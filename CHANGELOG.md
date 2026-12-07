@@ -6,6 +6,8 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
 ### Added
 - Remote targets: a Claude Code session can run on the hub and work on a workspace on any SSH host. Commands, background jobs, file reads and edits run on the target over SSH and SFTP, and the target needs nothing installed. Add one by typing `host:path` in the workspace dialog. See [Remote Targets](docs/wiki/Remote-Targets.md).
 - English interface by default on Web, Desktop and Android, with Chinese under **Settings → Language**. The hub and node follow `TETHER_LANG` (`en` by default, or `zh`).
@@ -16,3 +18,6 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ### Fixed
 - Tests no longer write the managed skill into the real home directory.
+
+[Unreleased]: https://github.com/kheesu/Tether/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kheesu/Tether/releases/tag/v0.1.0

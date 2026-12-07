@@ -121,3 +121,68 @@ are served by the runner Node through the Target:
 6. Codex.
 7. Push notifications without a held connection (UnifiedPush), and a relay
    for hubs without a public address.
+8. pi as an agent. A driver for the `pi` coding agent: check which
+   headless interface it offers (its RPC mode over stdio, or an ACP
+   adapter) and reuse `driver/rpc` or `acp` accordingly; probe its models
+   and modes like the others. Remote targets through the same MCP server.
+   Terms: like OpenCode, pi can sign in to subscription plans of other
+   vendors; document that Tether users should give it API keys or
+   providers that allow third-party use, never a Claude Pro/Max login.
+9. One machine list for both fleets (see "Machines and connections" below).
+
+## Machines and connections
+
+Today the UI shows the node fleet only. The sidebar has one folder per
+node; a workspace on an SSH target shows up under the hub's own node with
+a `host:path` path, so the target machine has no place of its own, no
+status and no telemetry. The two fleets are:
+
+- **node fleet**: machines running `tether-node` (local, installed over
+  SSH, reverse, WSL, Windows); agents run on the machine;
+- **tunnel fleet**: machines reached as SSH targets (directly or through a
+  reverse tunnel); agents run on the hub, tools on the machine.
+
+### Approaches
+
+A. **Two sections.** "Machines" (nodes) and "Remote targets" in the
+   sidebar and on the Machines page. Smallest change: targets get a list of
+   their own built from the workspaces' targets. But the same machine can
+   be in both (a laptop with a node that is also an SSH target), and the
+   split makes the user think about plumbing first.
+
+B. **Machines first, connection is a property** (preferred). A machine is
+   listed once, with the ways the hub can reach it:
+   - `node` — a `tether-node` connection (any of today's kinds);
+   - `ssh` — an SSH target (alias, through a tunnel or not).
+   Each workspace belongs to a machine and says where its agent runs:
+   "on this machine" (node) or "on the hub" (target). New sessions pick
+   Node when it is online and fall back to SSH, which is phase 5's
+   Node-first rule, made visible. Status per connection: node online,
+   SSH reachable, both, neither.
+
+C. **Workspaces first.** Hide machines and list workspaces with a badge for
+   where they run. Simple, but loses the machine view (telemetry, adding
+   machines), which Trizano's users rely on.
+
+### What B needs
+
+- A hub-level machine record (hub store + `tether.hub.v1`): id, title,
+  connections (node id, SSH alias), created from "Add machine" either way.
+  Today SSH targets exist only as strings inside workspace paths.
+- Identity, so one machine with both connections is listed once: read
+  `/etc/machine-id` (or the Windows MachineGuid) over each connection and
+  match; let the user merge or split by hand when it can't be read.
+- Workspaces keyed by machine plus path rather than by the node that runs
+  them; the runner (hub's node or the machine's node) is derived from the
+  chosen connection. Existing `host:path` workspaces migrate to a machine
+  with an `ssh` connection.
+- Status and telemetry for SSH connections: a periodic cheap probe
+  (`ssh host true` through the shared ControlMaster), and CPU/memory/disk
+  from `/proc` or `uptime`/`df` over the same connection, so the Machines
+  page shows both fleets alike.
+- UI: the sidebar groups by machine with a small connection badge per
+  machine and per workspace; the Add machine dialog offers "install the
+  node" or "use SSH only" for the same host; Android follows the same model
+  (`state/Store` mirrors the web).
+- Order: the machine record and migration first, then the sidebar and the
+  Machines page, then Node-first/SSH-fallback (phase 5) on top of it.

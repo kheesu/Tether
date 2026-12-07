@@ -46,6 +46,9 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
+	if spec.Remote != nil {
+		return nil, driver.ErrRemoteUnsupported
+	}
 	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, "app-server")
 	if err != nil {
 		return nil, err

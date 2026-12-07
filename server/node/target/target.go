@@ -10,9 +10,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os/exec"
+	"strings"
+
+	"github.com/1molchuan/trizano/server/hub/sshx"
 )
 
 // Target runs commands and serves files on one machine.
@@ -69,6 +73,8 @@ type FS interface {
 	Remove(ctx context.Context, name string) error
 	// Rename replaces newname if it exists.
 	Rename(ctx context.Context, oldname, newname string) error
+	// Home is the home directory of the user the target runs as.
+	Home(ctx context.Context) (string, error)
 }
 
 // ErrTooLarge is a file over ReadFile's limit.
@@ -114,4 +120,41 @@ func Run(ctx context.Context, t Target, spec ExecSpec) (Result, error) {
 		err = nil
 	}
 	return r, err
+}
+
+// Open returns the target id names: "" or "local", or "ssh:<host>" reached
+// with client.
+func Open(id string, client *sshx.Client) (Target, error) {
+	switch {
+	case id == "" || id == "local":
+		return Local{}, nil
+	case strings.HasPrefix(id, "ssh:") && len(id) > len("ssh:"):
+		return NewSSH(client, strings.TrimPrefix(id, "ssh:")), nil
+	}
+	return nil, fmt.Errorf("unknown target %q", id)
+}
+
+// SplitRemote reads a location on an ssh host as host:path, where path may
+// be empty, "~", "~/…" or absolute. ok is false for a local path, including
+// a Windows one such as C:/x.
+func SplitRemote(s string) (host, rest string, ok bool) {
+	host, rest, found := strings.Cut(s, ":")
+	if !found || len(host) < 2 || strings.ContainsAny(host, "/\\ ") {
+		return "", "", false
+	}
+	if rest != "" && rest != "~" && !strings.HasPrefix(rest, "~/") && !strings.HasPrefix(rest, "/") {
+		return "", "", false
+	}
+	return host, rest, true
+}
+
+// SplitLocation reads a workspace location given as host:/abs/path, as scp
+// does, into the target "ssh:host" and the path. ok is false for anything
+// else, such as a plain or Windows path.
+func SplitLocation(s string) (id, dir string, ok bool) {
+	host, dir, found := strings.Cut(s, ":")
+	if !found || len(host) < 2 || !strings.HasPrefix(dir, "/") || strings.ContainsAny(host, "/\\ ") {
+		return "", "", false
+	}
+	return "ssh:" + host, dir, true
 }

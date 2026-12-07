@@ -92,6 +92,9 @@ func (l Layout) ReviewBlobs() string { return filepath.Join(l.Root, "review", "b
 // Scripts is the node-wide scripts manifest shared by every workspace.
 func (l Layout) Scripts() string { return filepath.Join(l.Root, "scripts.json") }
 
+// SSHControl holds the sockets of ssh master connections to targets.
+func (l Layout) SSHControl() string { return filepath.Join(l.Root, "run", "ssh") }
+
 // ErrRunning is returned by Serve when another node daemon holds the layout.
 var ErrRunning = errors.New("a node daemon is already running")
 

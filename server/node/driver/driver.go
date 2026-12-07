@@ -52,7 +52,26 @@ type Spec struct {
 	Settings Settings
 	// Extra KEY=VALUE environment variables injected into the agent subprocess.
 	Env []string
+	// Remote, when set, has the agent work on another machine: Cwd is then a
+	// scratch directory of the session on this node, and the agent's file
+	// and shell tools are replaced by those Remote.Tools serves.
+	Remote *Remote
 }
+
+// Remote is a workspace on another machine.
+type Remote struct {
+	// Target names the machine, e.g. "ssh:deck".
+	Target string
+	// Dir is the workspace directory there.
+	Dir string
+	// Tools is the command line of an MCP server on stdio serving the
+	// tools of package node/target/tools for Dir on Target.
+	Tools []string
+}
+
+// ErrRemoteUnsupported tells that a driver cannot yet run an agent whose
+// workspace is on another machine.
+var ErrRemoteUnsupported = errors.New("this agent cannot work on a workspace on another machine yet; use Claude Code")
 
 // ErrRestart tells that the agent takes the settings only in a new process.
 var ErrRestart = errors.New("the agent must restart to apply these settings")

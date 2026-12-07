@@ -125,6 +125,8 @@ func (localFS) WriteFile(_ context.Context, name string, data []byte, perm fs.Fi
 func (localFS) MkdirAll(_ context.Context, name string, perm fs.FileMode) error {
 	return os.MkdirAll(name, perm)
 }
+func (localFS) Home(context.Context) (string, error) { return os.UserHomeDir() }
+
 func (localFS) Remove(_ context.Context, name string) error { return os.Remove(name) }
 func (localFS) Rename(_ context.Context, oldname, newname string) error {
 	return os.Rename(oldname, newname)

@@ -135,7 +135,7 @@ func TestGitServiceWorktreeBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ws, err := n.workspaces.create(repoDir, "")
+	ws, err := n.workspaces.create(repoDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,19 +192,19 @@ func TestGitServiceListWorktreesWorkspaces(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	wsMain, err := n.workspaces.create(repoDir, "")
+	wsMain, err := n.workspaces.create(repoDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	wsSub, err := n.workspaces.create(subDir, "")
+	wsSub, err := n.workspaces.create(subDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	wsNested, err := n.workspaces.create(nested, "")
+	wsNested, err := n.workspaces.create(nested, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	wsSibling, err := n.workspaces.create(siblingDir, "")
+	wsSibling, err := n.workspaces.create(siblingDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestGitServiceWorktreeGuards(t *testing.T) {
 	runGit(t, repoDir, "branch", "feat-a2")
 	nestedSlash := filepath.ToSlash(nested)
 
-	ws, err := n.workspaces.create(repoDir, "")
+	ws, err := n.workspaces.create(repoDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +344,7 @@ func TestCreateSessionWorktreePathAndReadExternalFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ws, err := n.workspaces.create(repoDir, "")
+	ws, err := n.workspaces.create(repoDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

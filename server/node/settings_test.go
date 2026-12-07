@@ -20,6 +20,8 @@ type agentLog struct {
 	probes map[string]int
 	// starts lists the command of each process started, by agent id.
 	starts map[string][]string
+	// specs are what the processes were started with, in order.
+	specs []driver.Spec
 }
 
 func (l *agentLog) probed(id string) int {
@@ -56,6 +58,7 @@ func (d commandDriver) Start(ctx context.Context, spec driver.Spec) (driver.Conn
 	d.log.mu.Lock()
 	defer d.log.mu.Unlock()
 	d.log.starts[d.id] = append(d.log.starts[d.id], d.command)
+	d.log.specs = append(d.log.specs, spec)
 	return nil, errors.New("not started")
 }
 
@@ -143,7 +146,7 @@ func TestAgentCommand(t *testing.T) {
 	log := newAgentLog()
 	root := t.TempDir()
 	n := openNode(t, root, log)
-	ws, err := n.workspaces.create(t.TempDir(), "")
+	ws, err := n.workspaces.create(t.TempDir(), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

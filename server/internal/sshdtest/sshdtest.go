@@ -19,6 +19,10 @@ const Alias = "test-target"
 // ssh config file that reaches it as Alias. It skips t unless
 // TRIZANO_TEST_SSHD=1 and sshd is installed. PATH on the server is
 // pathPrefix (if any) and the usual directories; HOME is home.
+//
+// The server runs as the current user, so sftp's working directory, and
+// anything that resolves ~ through it, is that user's real home directory,
+// not home: tests must not write there.
 func Start(t *testing.T, pathPrefix, home string) string {
 	t.Helper()
 	if os.Getenv("TRIZANO_TEST_SSHD") != "1" {

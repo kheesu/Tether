@@ -107,6 +107,9 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 func (d *Driver) Interactive() []string { return []string{d.agent.Command} }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
+	if spec.Remote != nil {
+		return nil, driver.ErrRemoteUnsupported
+	}
 	env := append(append([]string(nil), d.agent.Env...), spec.Env...)
 	cliPath := envValue(spec.Env, "TRIZANO_CLI")
 	socketPath := envValue(spec.Env, "TRIZANO_SOCKET")

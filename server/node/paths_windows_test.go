@@ -13,6 +13,7 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/store"
+	wstarget "github.com/1molchuan/trizano/server/node/target"
 )
 
 // Above the drives' roots, "/" lists the drives; a drive's root goes up to it.
@@ -78,26 +79,26 @@ func TestWindowsWorkspaceSlashes(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"))
+	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"), wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	ws, err := w.create(dir, "")
+	ws, err := w.create(dir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(ws.Path, `\`) || !filepath.IsAbs(ws.Path) {
 		t.Fatalf("path %q", ws.Path)
 	}
-	again, err := w.create(filepath.ToSlash(dir), "")
+	again, err := w.create(filepath.ToSlash(dir), "", "")
 	if err != nil || again.Name != ws.Name {
 		t.Fatalf("again %v, %v", again, err)
 	}
 	if err := st.PutWorkspace("legacy", &nodev1.Workspace{Name: "workspaces/legacy", Path: `C:\Users\me\app`}); err != nil {
 		t.Fatal(err)
 	}
-	w, err = loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"))
+	w, err = loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"), wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}

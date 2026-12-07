@@ -46,6 +46,7 @@ type toolInput struct {
 
 // toolItem renders a tool_use block. TodoWrite becomes a todo list.
 func toolItem(id, name string, raw json.RawMessage) *nodev1.Item {
+	name = builtinName(name)
 	var in toolInput
 	json.Unmarshal(raw, &in)
 	if name == "TodoWrite" {
@@ -154,7 +155,7 @@ func permissionPrompt(requestID string, req *controlRequest) *nodev1.Item {
 		Title:    firstNonEmpty(req.Title, "允许使用 "+req.ToolName+"？"),
 		ToolItem: req.ToolUseID,
 	}
-	switch req.ToolName {
+	switch builtinName(req.ToolName) {
 	case "AskUserQuestion":
 		return promptItem(requestID, questionPrompt(req))
 	case "ExitPlanMode":

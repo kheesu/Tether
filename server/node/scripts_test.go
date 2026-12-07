@@ -10,6 +10,7 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/store"
+	wstarget "github.com/1molchuan/trizano/server/node/target"
 )
 
 func TestScriptManifest(t *testing.T) {
@@ -85,12 +86,12 @@ func TestListScriptsMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, nodeScriptsPath)
+	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, nodeScriptsPath, wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
 	wsDir := t.TempDir()
-	ws, err := w.create(wsDir, "")
+	ws, err := w.create(wsDir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

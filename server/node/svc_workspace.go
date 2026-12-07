@@ -2,10 +2,12 @@ package node
 
 import (
 	"context"
+	"path/filepath"
 
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	wstarget "github.com/1molchuan/trizano/server/node/target"
 )
 
 // The Connect handlers of WorkspaceService. They only translate requests;
@@ -18,7 +20,7 @@ func (s workspaceService) ListWorkspaces(ctx context.Context, _ *nodev1.ListWork
 }
 
 func (s workspaceService) CreateWorkspace(ctx context.Context, req *nodev1.CreateWorkspaceRequest) (*nodev1.CreateWorkspaceResponse, error) {
-	ws, err := s.n.workspaces.create(req.Path, req.Title)
+	ws, err := s.n.workspaces.create(req.Path, req.Title, req.Target)
 	if err != nil {
 		return nil, err
 	}
@@ -44,11 +46,20 @@ func (s workspaceService) DeleteWorkspace(ctx context.Context, req *nodev1.Delet
 }
 
 func (s workspaceService) BrowseDirectory(ctx context.Context, req *nodev1.BrowseDirectoryRequest) (*nodev1.BrowseDirectoryResponse, error) {
+	if host, rest, ok := wstarget.SplitRemote(req.Path); ok && !filepath.IsAbs(req.Path) {
+		return s.n.workspaces.browseRemote(host, rest)
+	}
 	return browse(req.Path)
 }
 
 func (s workspaceService) CreateDirectory(ctx context.Context, req *nodev1.CreateDirectoryRequest) (*nodev1.CreateDirectoryResponse, error) {
-	entry, err := createDirectory(req.Parent, req.Name)
+	create := createDirectory
+	if host, rest, ok := wstarget.SplitRemote(req.Parent); ok && !filepath.IsAbs(req.Parent) {
+		create = func(_, name string) (*nodev1.DirectoryEntry, error) {
+			return s.n.workspaces.createRemoteDirectory(host, rest, name)
+		}
+	}
+	entry, err := create(req.Parent, req.Name)
 	if err != nil {
 		return nil, err
 	}

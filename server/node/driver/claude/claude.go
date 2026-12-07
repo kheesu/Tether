@@ -111,8 +111,13 @@ func args(spec driver.Spec, session string) []string {
 	if pm := permissionMode(s); pm != "" {
 		out = append(out, "--permission-mode", pm)
 	}
+	out = append(out, remoteArgs(spec)...)
 	if spec.ReadOnly {
-		out = append(out, "--disallowedTools", "Edit,Write,NotebookEdit")
+		disallowed := "Edit,Write,NotebookEdit"
+		if spec.Remote != nil {
+			disallowed += "," + remoteTool("Edit") + "," + remoteTool("Write")
+		}
+		out = append(out, "--disallowedTools", disallowed)
 	}
 	if thinkingOff(s) {
 		out = append(out, "--thinking", "disabled")
@@ -912,6 +917,9 @@ func (c *conn) controlRequest(id string, raw json.RawMessage) error {
 	}
 	switch req.Subtype {
 	case "can_use_tool":
+		if c.autoAllowed(req.ToolName) {
+			return c.respond(id, permissionAllow{Behavior: "allow", UpdatedInput: req.Input, ToolUseID: req.ToolUseID})
+		}
 		it := permissionPrompt(id, &req)
 		c.mu.Lock()
 		c.pending[id] = pendingPermission{item: it, toolUseID: req.ToolUseID, input: req.Input, suggestions: req.Suggestions}

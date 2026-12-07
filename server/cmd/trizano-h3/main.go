@@ -42,6 +42,12 @@ func main() {
 		}
 		return
 	}
+	if cmd == "mcp-target" {
+		if err := runMCPTarget(ctx, args); err != nil {
+			fail(err)
+		}
+		return
+	}
 	if cmd == "admin" {
 		if err := node.RunAdminCLI(ctx, args, os.Stdout); err != nil {
 			fail(err)

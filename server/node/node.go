@@ -21,6 +21,7 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+	"github.com/1molchuan/trizano/server/hub/sshx"
 	"github.com/1molchuan/trizano/server/internal/buildid"
 	"github.com/1molchuan/trizano/server/internal/eventlog"
 	"github.com/1molchuan/trizano/server/internal/orch"
@@ -31,6 +32,7 @@ import (
 	"github.com/1molchuan/trizano/server/node/review"
 	"github.com/1molchuan/trizano/server/node/session"
 	"github.com/1molchuan/trizano/server/node/store"
+	wstarget "github.com/1molchuan/trizano/server/node/target"
 	"github.com/1molchuan/trizano/server/node/terminal"
 )
 
@@ -45,6 +47,8 @@ const (
 type Node struct {
 	layout Layout
 	stop   func()
+	// targets are the machines of workspaces not on this node.
+	targets *wstarget.Registry
 	// restart is the program InstallBuild placed for main to switch to once
 	// Serve returns.
 	restart atomic.Pointer[string]
@@ -109,7 +113,8 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	n.review = review.NewManager(st, layout.ReviewBlobs(), n.publish)
 	n.terminals = terminal.NewManager(n.publish)
 	n.terminals.EnablePersistence(st, filepath.Join(filepath.Dir(layout.Socket()), "tmux.sock"))
-	if n.workspaces, err = loadWorkspaces(st, n.publish, layout.Scripts()); err != nil {
+	n.targets = wstarget.NewRegistry(&sshx.Client{ControlDir: layout.SSHControl()})
+	if n.workspaces, err = loadWorkspaces(st, n.publish, layout.Scripts(), n.targets); err != nil {
 		st.Close()
 		return nil, err
 	}
@@ -231,6 +236,7 @@ func (n *Node) Close() error {
 	n.sessions.Close()
 	n.rateLimits.Close()
 	n.review.Close()
+	n.targets.Close()
 	return n.store.Close()
 }
 

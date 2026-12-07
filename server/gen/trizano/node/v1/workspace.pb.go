@@ -143,7 +143,11 @@ type Workspace struct {
 	Title      string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// Commands the person runs in a terminal of the workspace with one click.
-	Scripts       []*ProjectScript `protobuf:"bytes,5,rep,name=scripts,proto3" json:"scripts,omitempty"`
+	Scripts []*ProjectScript `protobuf:"bytes,5,rep,name=scripts,proto3" json:"scripts,omitempty"`
+	// Where the files and commands are when not on this node: "ssh:<host>".
+	// Agents still run on this node; their file and shell tools work on the
+	// target, and path is a directory there. Empty for this node.
+	Target        string `protobuf:"bytes,6,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,6 +215,13 @@ func (x *Workspace) GetScripts() []*ProjectScript {
 		return x.Scripts
 	}
 	return nil
+}
+
+func (x *Workspace) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
 }
 
 type ProjectScript struct {
@@ -522,10 +533,13 @@ func (x *ListWorkspacesResponse) GetWorkspaces() []*Workspace {
 
 type CreateWorkspaceRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Absolute path of an existing directory.
+	// Absolute path of an existing directory. "host:/abs/path" is a directory
+	// on the ssh host host, as target "ssh:host" with path "/abs/path".
 	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
 	// Display title. The directory's base name when empty.
-	Title         string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// See Workspace.target; empty for this node.
+	Target        string `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -570,6 +584,13 @@ func (x *CreateWorkspaceRequest) GetPath() string {
 func (x *CreateWorkspaceRequest) GetTitle() string {
 	if x != nil {
 		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateWorkspaceRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
 	}
 	return ""
 }
@@ -1084,14 +1105,15 @@ var File_trizano_node_v1_workspace_proto protoreflect.FileDescriptor
 
 const file_trizano_node_v1_workspace_proto_rawDesc = "" +
 	"\n" +
-	"\x1ftrizano/node/v1/workspace.proto\x12\x0ftrizano.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc0\x01\n" +
+	"\x1ftrizano/node/v1/workspace.proto\x12\x0ftrizano.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd8\x01\n" +
 	"\tWorkspace\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12;\n" +
 	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x128\n" +
-	"\ascripts\x18\x05 \x03(\v2\x1e.trizano.node.v1.ProjectScriptR\ascripts\"\xd5\x01\n" +
+	"\ascripts\x18\x05 \x03(\v2\x1e.trizano.node.v1.ProjectScriptR\ascripts\x12\x16\n" +
+	"\x06target\x18\x06 \x01(\tR\x06target\"\xd5\x01\n" +
 	"\rProjectScript\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -1111,10 +1133,11 @@ const file_trizano_node_v1_workspace_proto_rawDesc = "" +
 	"\x16ListWorkspacesResponse\x12:\n" +
 	"\n" +
 	"workspaces\x18\x01 \x03(\v2\x1a.trizano.node.v1.WorkspaceR\n" +
-	"workspaces\"B\n" +
+	"workspaces\"Z\n" +
 	"\x16CreateWorkspaceRequest\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"S\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
+	"\x06target\x18\x03 \x01(\tR\x06target\"S\n" +
 	"\x17CreateWorkspaceResponse\x128\n" +
 	"\tworkspace\x18\x01 \x01(\v2\x1a.trizano.node.v1.WorkspaceR\tworkspace\",\n" +
 	"\x16DeleteWorkspaceRequest\x12\x12\n" +

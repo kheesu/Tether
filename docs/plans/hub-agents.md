@@ -94,6 +94,31 @@ are served by the runner Node through the Target:
 2. Proto + store: `Workspace.target`; create a workspace on an `ssh:` target
    from the hub's local Node. Claude driver remote mode + `mcp-target`.
    **Milestone**: from the phone, Claude on the hub edits files on the Deck.
+   *Done in code, checked with the real `claude` against a throwaway sshd;
+   not yet tried on the Deck.*
+   - `Workspace.target` / `CreateWorkspaceRequest.target`; clients without
+     the field give `host:/abs/path` (or `host:~/…`) as the path. The web
+     dialog's path bar takes `deck:~` and browses the host
+     (`BrowseDirectory` / `CreateDirectory` accept `host:path`). Android
+     cannot add workspaces (upstream), only use them.
+   - `workspaces.Path` refuses remote workspaces, so files/git/terminal/
+     review/scripts views fail cleanly instead of reading the hub's disk;
+     sessions use `Location`. Worktrees are refused on remote workspaces.
+   - A remote session runs its agent in `<node root>/runs/<session id>`
+     (stable, so `--resume` finds the conversation) with
+     `driver.Spec.Remote`; codex and ACP drivers refuse it for now.
+   - `trizano-h3 mcp-target` serves Bash (background jobs via
+     BashOutput/KillShell), Read (images too), Write, Edit, Glob, Grep with
+     Claude's argument names; stderr is joined to stdout on the target.
+   - Claude: `--mcp-config` with `alwaysLoad` (else tool search defers
+     them), built-ins disallowed, remote Read/Glob/Grep/BashOutput allowed,
+     appended system prompt naming the host and directory and asking to
+     read its CLAUDE.md/AGENTS.md. The driver shows `mcp__target__X` as the
+     built-in X (diffs, shell cards) and allows remote Edit/Write itself in
+     acceptEdits/bypassPermissions, which the CLI does only for its own.
+   - Needs: an ssh config alias for the target (the node uses
+     `~/.ssh/config`, BatchMode), a key usable without a prompt by the node
+     daemon.
 3. ACP fs/terminal + MCP for agy/opencode/copilot.
 4. Workspace services over Target (terminal, git, files, review).
 5. `Node` target + `ExecService`, Node-first with SSH fallback.

@@ -24,7 +24,7 @@ func TestDiscussStopRejectsNonDiscussionSession(t *testing.T) {
 	n := openNode(t, root, log)
 	defer n.Close()
 
-	ws, err := n.workspaces.create(wsDir, "ws")
+	ws, err := n.workspaces.create(wsDir, "ws", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestOrchForbidsMutationsForReadOnlyAndDiscussionParticipants(t *testing.T) 
 	n := openNode(t, root, log)
 	defer n.Close()
 
-	ws, err := n.workspaces.create(wsDir, "ws")
+	ws, err := n.workspaces.create(wsDir, "ws", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestOrchThreadArchive(t *testing.T) {
 	defer n.Close()
 	waitProbed(t, n, "hold")
 
-	ws, err := n.workspaces.create(t.TempDir(), "ws")
+	ws, err := n.workspaces.create(t.TempDir(), "ws", "")
 	if err != nil {
 		t.Fatal(err)
 	}

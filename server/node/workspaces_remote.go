@@ -1,0 +1,122 @@
+package node
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"io/fs"
+	pathpkg "path"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"connectrpc.com/connect/v2"
+
+	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+)
+
+// remoteDir resolves host:path, with ~ for the home directory there, to
+// the host's target and an absolute clean path.
+func (w *workspaces) remoteDir(ctx context.Context, host, rest string) (fsys interface {
+	ReadDir(context.Context, string) ([]fs.FileInfo, error)
+	Stat(context.Context, string) (fs.FileInfo, error)
+	MkdirAll(context.Context, string, fs.FileMode) error
+}, dir string, err error) {
+	t, err := w.targets.Get("ssh:" + host)
+	if err != nil {
+		return nil, "", connect.Errorf(connect.CodeInvalidArgument, "%v", err)
+	}
+	if rest == "" || rest == "~" || strings.HasPrefix(rest, "~/") {
+		home, err := t.FS().Home(ctx)
+		if err != nil {
+			return nil, "", connect.Errorf(connect.CodeUnavailable, "%s: %v", host, err)
+		}
+		rest = home + strings.TrimPrefix(rest, "~")
+	}
+	return t.FS(), pathpkg.Clean(rest), nil
+}
+
+// browseRemote lists a directory on an ssh host. Paths in the answer are
+// host:/abs, which browse and create take back.
+func (w *workspaces) browseRemote(host, rest string) (*nodev1.BrowseDirectoryResponse, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	fsys, dir, err := w.remoteDir(ctx, host, rest)
+	if err != nil {
+		return nil, err
+	}
+	infos, err := fsys.ReadDir(ctx, dir)
+	if err != nil {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%s:%s: %v", host, dir, err)
+	}
+	at := func(p string) string { return host + ":" + p }
+	res := &nodev1.BrowseDirectoryResponse{Path: at(dir)}
+	if parent := pathpkg.Dir(dir); parent != dir {
+		res.Parent = at(parent)
+	}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 16)
+	for _, info := range infos {
+		p := pathpkg.Join(dir, info.Name())
+		isDir := info.IsDir()
+		if info.Mode()&fs.ModeSymlink != 0 {
+			if target, err := fsys.Stat(ctx, p); err == nil {
+				isDir = target.IsDir()
+			}
+		}
+		entry := &nodev1.DirectoryEntry{Name: info.Name(), Directory: isDir, Path: at(p)}
+		res.Entries = append(res.Entries, entry)
+		if isDir {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func() {
+				defer func() { <-sem; wg.Done() }()
+				_, err := fsys.Stat(ctx, pathpkg.Join(p, ".git"))
+				mu.Lock()
+				entry.GitRepository = err == nil
+				mu.Unlock()
+			}()
+		}
+	}
+	wg.Wait()
+	slices.SortFunc(res.Entries, func(a, b *nodev1.DirectoryEntry) int {
+		if a.Directory != b.Directory {
+			if a.Directory {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(a.Name, b.Name)
+	})
+	return res, nil
+}
+
+// createRemoteDirectory makes the directory name in host:parent.
+func (w *workspaces) createRemoteDirectory(host, parent, name string) (*nodev1.DirectoryEntry, error) {
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q 不能用作文件夹名", name)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	fsys, dir, err := w.remoteDir(ctx, host, parent)
+	if err != nil {
+		return nil, err
+	}
+	p := pathpkg.Join(dir, name)
+	if _, err := fsys.Stat(ctx, p); err == nil {
+		return nil, connect.Errorf(connect.CodeAlreadyExists, "已有名为 %q 的文件或文件夹", name)
+	}
+	if _, err := fsys.Stat(ctx, dir); errors.Is(err, fs.ErrNotExist) {
+		return nil, connect.Errorf(connect.CodeNotFound, "%s:%s: %v", host, dir, err)
+	}
+	if err := fsys.MkdirAll(ctx, p, 0o755); err != nil {
+		code := connect.CodeInvalidArgument
+		if errors.Is(err, fs.ErrPermission) {
+			code = connect.CodePermissionDenied
+		}
+		return nil, connect.NewError(code, err.Error()).WithCause(err)
+	}
+	return &nodev1.DirectoryEntry{Name: name, Directory: true, Path: host + ":" + p}, nil
+}

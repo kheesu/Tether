@@ -37,6 +37,10 @@ message Workspace {
   google.protobuf.Timestamp create_time = 4;
   // Commands the person runs in a terminal of the workspace with one click.
   repeated ProjectScript scripts = 5;
+  // Where the files and commands are when not on this node: "ssh:<host>".
+  // Agents still run on this node; their file and shell tools work on the
+  // target, and path is a directory there. Empty for this node.
+  string target = 6;
 }
 
 message ProjectScript {
@@ -96,10 +100,13 @@ message ListWorkspacesResponse {
 }
 
 message CreateWorkspaceRequest {
-  // Absolute path of an existing directory.
+  // Absolute path of an existing directory. "host:/abs/path" is a directory
+  // on the ssh host host, as target "ssh:host" with path "/abs/path".
   string path = 1;
   // Display title. The directory's base name when empty.
   string title = 2;
+  // See Workspace.target; empty for this node.
+  string target = 3;
 }
 
 message CreateWorkspaceResponse {

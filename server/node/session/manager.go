@@ -881,7 +881,15 @@ func (m *Manager) Create(ctx context.Context, req *nodev1.CreateSessionRequest) 
 func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRequest, resolveParent bool) (*nodev1.Session, error) {
 	wsPath, err := m.workspaces.Path(req.Workspace)
 	if err != nil {
-		return nil, err
+		// A workspace on another machine has no local path, which only
+		// worktrees need.
+		target := m.targetOf(req.Workspace)
+		if target == "" {
+			return nil, err
+		}
+		if strings.TrimSpace(req.WorktreeBranch) != "" || req.WorktreePath != "" {
+			return nil, connect.Errorf(connect.CodeFailedPrecondition, "worktrees are not supported on %s yet", target)
+		}
 	}
 	agent, err := m.agent(req.Agent)
 	if err != nil {

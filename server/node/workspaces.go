@@ -2,13 +2,16 @@ package node
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"io/fs"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
@@ -17,6 +20,7 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/store"
+	wstarget "github.com/1molchuan/trizano/server/node/target"
 )
 
 // workspaces are the directories sessions run in.
@@ -24,12 +28,13 @@ type workspaces struct {
 	store       *store.Store
 	publish     func(*nodev1.Event)
 	nodeScripts string
+	targets     *wstarget.Registry
 
 	mu   sync.Mutex
 	byID map[string]*nodev1.Workspace
 }
 
-func loadWorkspaces(st *store.Store, publish func(*nodev1.Event), nodeScripts string) (*workspaces, error) {
+func loadWorkspaces(st *store.Store, publish func(*nodev1.Event), nodeScripts string, targets *wstarget.Registry) (*workspaces, error) {
 	list, err := st.Workspaces()
 	if err != nil {
 		return nil, err
@@ -38,12 +43,15 @@ func loadWorkspaces(st *store.Store, publish func(*nodev1.Event), nodeScripts st
 		store:       st,
 		publish:     publish,
 		nodeScripts: nodeScripts,
+		targets:     targets,
 		byID:        make(map[string]*nodev1.Workspace, len(list)),
 	}
 	for _, ws := range list {
 		id, _ := ids.ID("workspaces", ws.Name)
 		// Written before paths were given with forward slashes on Windows.
-		ws.Path = filepath.ToSlash(ws.Path)
+		if ws.Target == "" {
+			ws.Path = filepath.ToSlash(ws.Path)
+		}
 		w.byID[id] = ws
 	}
 	return w, nil
@@ -69,12 +77,28 @@ func (w *workspaces) lookup(name string) (string, *nodev1.Workspace, error) {
 	return id, ws, nil
 }
 
+// Path is the workspace's directory on this node. A workspace on another
+// target has none: the node's files, git, terminal and review services work
+// on local paths and would reach the wrong machine.
 func (w *workspaces) Path(name string) (string, error) {
 	ws, err := w.get(name)
 	if err != nil {
 		return "", err
 	}
+	if ws.Target != "" {
+		return "", connect.Errorf(connect.CodeFailedPrecondition, "%s is on %s; only its agents work there so far", cmp.Or(ws.Title, name), ws.Target)
+	}
 	return ws.Path, nil
+}
+
+// Location is where the workspace is: its target ("" for this node) and its
+// directory there.
+func (w *workspaces) Location(name string) (targetID, dir string, err error) {
+	ws, err := w.get(name)
+	if err != nil {
+		return "", "", err
+	}
+	return ws.Target, ws.Path, nil
 }
 
 func (w *workspaces) list() []*nodev1.Workspace {
@@ -90,7 +114,15 @@ func (w *workspaces) list() []*nodev1.Workspace {
 	return out
 }
 
-func (w *workspaces) create(path, title string) (*nodev1.Workspace, error) {
+func (w *workspaces) create(path, title, targetID string) (*nodev1.Workspace, error) {
+	if targetID == "" {
+		if host, rest, ok := wstarget.SplitRemote(path); ok && !filepath.IsAbs(path) {
+			targetID, path = "ssh:"+host, rest
+		}
+	}
+	if targetID != "" && targetID != "local" {
+		return w.createRemote(path, title, targetID)
+	}
 	if !filepath.IsAbs(path) {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q is not an absolute path", path)
 	}
@@ -111,7 +143,7 @@ func (w *workspaces) create(path, title string) (*nodev1.Workspace, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for _, ws := range w.byID {
-		if ws.Path == path {
+		if ws.Target == "" && ws.Path == path {
 			return ws, nil
 		}
 	}
@@ -121,6 +153,55 @@ func (w *workspaces) create(path, title string) (*nodev1.Workspace, error) {
 		Path:       path,
 		Title:      cmp.Or(title, filepath.Base(path)),
 		CreateTime: timestamppb.Now(),
+	}
+	if err := w.store.PutWorkspace(id, ws); err != nil {
+		return nil, err
+	}
+	w.byID[id] = ws
+	w.publish(&nodev1.Event{Kind: &nodev1.Event_Workspace{Workspace: &nodev1.WorkspaceChanged{Workspace: ws}}})
+	return ws, nil
+}
+
+// createRemote adds a workspace whose files are on another target.
+func (w *workspaces) createRemote(dir, title, targetID string) (*nodev1.Workspace, error) {
+	t, err := w.targets.Get(targetID)
+	if err != nil {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if dir == "" || dir == "~" || strings.HasPrefix(dir, "~/") {
+		home, err := t.FS().Home(ctx)
+		if err != nil {
+			return nil, connect.Errorf(connect.CodeUnavailable, "%s: %v", targetID, err)
+		}
+		dir = home + strings.TrimPrefix(dir, "~")
+	}
+	if !strings.HasPrefix(dir, "/") {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q is not an absolute path", dir)
+	}
+	dir = pathpkg.Clean(dir)
+	info, err := t.FS().Stat(ctx, dir)
+	if err != nil {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%s on %s: %v", dir, targetID, err)
+	}
+	if !info.IsDir() {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%s on %s is not a directory", dir, targetID)
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, ws := range w.byID {
+		if ws.Target == targetID && ws.Path == dir {
+			return ws, nil
+		}
+	}
+	id := ids.New()
+	ws := &nodev1.Workspace{
+		Name:       ids.Name("workspaces", id),
+		Path:       dir,
+		Title:      cmp.Or(title, pathpkg.Base(dir)),
+		CreateTime: timestamppb.Now(),
+		Target:     targetID,
 	}
 	if err := w.store.PutWorkspace(id, ws); err != nil {
 		return nil, err
@@ -171,9 +252,12 @@ func (w *workspaces) listScripts(name string) ([]*nodev1.ProjectScript, error) {
 	if err != nil {
 		return nil, err
 	}
-	repo, err := loadScriptManifest(filepath.Join(ws.Path, ".trizano", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
-	if err != nil {
-		return nil, err
+	var repo []*nodev1.ProjectScript
+	if ws.Target == "" { // a remote repository's manifest is not read yet
+		repo, err = loadScriptManifest(filepath.Join(ws.Path, ".trizano", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+		if err != nil {
+			return nil, err
+		}
 	}
 	nodeList, err := loadScriptManifest(w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)
 	if err != nil {
@@ -194,7 +278,7 @@ func (w *workspaces) script(name, id string) (*nodev1.ProjectScript, error) {
 	}
 	var list []*nodev1.ProjectScript
 	switch {
-	case strings.HasPrefix(id, "repo:"):
+	case strings.HasPrefix(id, "repo:") && ws.Target == "":
 		list, err = loadScriptManifest(filepath.Join(ws.Path, ".trizano", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
 	case strings.HasPrefix(id, "node:"):
 		list, err = loadScriptManifest(w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)

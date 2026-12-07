@@ -10,6 +10,7 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/store"
+	wstarget "github.com/1molchuan/trizano/server/node/target"
 )
 
 // A workspace is at its real path: a link to it names the same workspace.
@@ -19,7 +20,7 @@ func TestWorkspaceRealPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"))
+	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"), wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,11 +32,11 @@ func TestWorkspaceRealPath(t *testing.T) {
 	if err := os.Symlink(dir, link); err != nil {
 		t.Fatal(err)
 	}
-	ws, err := w.create(link, "")
+	ws, err := w.create(link, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := w.create(dir, "")
+	again, err := w.create(dir, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,11 +52,11 @@ func TestUpdateWorkspace(t *testing.T) {
 	}
 	defer st.Close()
 	var events []*nodev1.Event
-	w, err := loadWorkspaces(st, func(ev *nodev1.Event) { events = append(events, ev) }, filepath.Join(t.TempDir(), "scripts.json"))
+	w, err := loadWorkspaces(st, func(ev *nodev1.Event) { events = append(events, ev) }, filepath.Join(t.TempDir(), "scripts.json"), wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
-	ws, err := w.create(t.TempDir(), "")
+	ws, err := w.create(t.TempDir(), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +97,7 @@ func TestUpdateWorkspace(t *testing.T) {
 		t.Errorf("a script without a command: %v", err)
 	}
 
-	reloaded, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"))
+	reloaded, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"), wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,23 +114,23 @@ func TestCreateWorkspaceTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"))
+	w, err := loadWorkspaces(st, func(*nodev1.Event) {}, filepath.Join(t.TempDir(), "scripts.json"), wstarget.NewRegistry(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	ws, err := w.create(dir, "前端")
+	ws, err := w.create(dir, "前端", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := w.create(dir, "别的名字")
+	again, err := w.create(dir, "别的名字", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ws.Title != "前端" || again.Name != ws.Name || again.Title != "前端" {
 		t.Errorf("created %v, then %v", ws, again)
 	}
-	other, err := w.create(t.TempDir(), "")
+	other, err := w.create(t.TempDir(), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

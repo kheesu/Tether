@@ -370,6 +370,11 @@ func (s sshFS) MkdirAll(_ context.Context, name string, perm fs.FileMode) error 
 	})
 }
 
+func (s sshFS) Home(context.Context) (home string, err error) {
+	err = s.t.do("getwd", "~", func(c *sftp.Client) error { home, err = c.Getwd(); return err })
+	return home, err
+}
+
 func (s sshFS) Remove(_ context.Context, name string) error {
 	return s.t.do("remove", name, func(c *sftp.Client) error { return c.Remove(name) })
 }

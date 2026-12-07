@@ -972,9 +972,17 @@ func (s *Session) startConn(ctx context.Context) error {
 		s.conn = conn
 		return nil
 	}
+	remote, err := s.mgr.remote(s.data)
+	if err != nil {
+		return err
+	}
 	cwd := s.data.WorktreePath
-	if cwd == "" {
-		var err error
+	if remote != nil {
+		cwd, err = s.mgr.scratchDir(s.data.Name)
+		if err != nil {
+			return err
+		}
+	} else if cwd == "" {
 		cwd, err = s.mgr.workspaces.Path(s.data.Workspace)
 		if err != nil {
 			return err
@@ -991,6 +999,7 @@ func (s *Session) startConn(ctx context.Context) error {
 		ReadOnly: s.data.ReadOnly,
 		Settings: effective(agent, settings(s.data)),
 		Env:      s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
+		Remote:   remote,
 	})
 	if err != nil {
 		return err

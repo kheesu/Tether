@@ -73,15 +73,32 @@ func (c *Client) options(host string) []string {
 
 // Command returns the ssh command that runs remoteCommand on host.
 func (c *Client) Command(ctx context.Context, host, remoteCommand string) (*exec.Cmd, error) {
-	if strings.HasPrefix(strings.TrimSpace(host), "-") {
-		return nil, fmt.Errorf("invalid ssh host %q", host)
-	}
-	if multiplex {
-		if err := os.MkdirAll(filepath.Dir(c.controlPath(host)), 0o700); err != nil {
-			return nil, err
-		}
+	if err := c.prepare(host); err != nil {
+		return nil, err
 	}
 	return exec.CommandContext(ctx, "ssh", c.Args(host, remoteCommand)...), nil
+}
+
+// Subsystem returns the ssh command that starts subsystem name, e.g. "sftp",
+// on host; its stdin and stdout are the subsystem's.
+func (c *Client) Subsystem(ctx context.Context, host, name string) (*exec.Cmd, error) {
+	if err := c.prepare(host); err != nil {
+		return nil, err
+	}
+	args := append(append([]string{"-T", "-s"}, c.options(host)...), "--", host, name)
+	return exec.CommandContext(ctx, "ssh", args...), nil
+}
+
+// prepare rejects a host ssh would read as an option and makes the directory
+// of host's master connection socket.
+func (c *Client) prepare(host string) error {
+	if strings.HasPrefix(strings.TrimSpace(host), "-") {
+		return fmt.Errorf("invalid ssh host %q", host)
+	}
+	if multiplex {
+		return os.MkdirAll(filepath.Dir(c.controlPath(host)), 0o700)
+	}
+	return nil
 }
 
 // Run runs remoteCommand on host with stdin and returns its stdout. A failure

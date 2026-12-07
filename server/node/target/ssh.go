@@ -1,0 +1,379 @@
+package target
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/pkg/sftp"
+
+	"github.com/1molchuan/trizano/server/hub/sshx"
+)
+
+// SSH is a machine reached with the system's OpenSSH client; nothing needs
+// to be installed there but a POSIX sh and the sftp subsystem.
+//
+// Commands run in a process group of their own: sshd starts the login shell
+// as a session leader and the command replaces it, keeping its pid, so
+// Terminate and Kill reach everything the command started.
+type SSH struct {
+	Host string
+	SSH  *sshx.Client
+
+	mu   sync.Mutex
+	sftp *sftp.Client
+	sub  *exec.Cmd // ssh -s host sftp
+}
+
+// NewSSH returns the target host, an alias or [user@]host of the ssh config.
+func NewSSH(client *sshx.Client, host string) *SSH {
+	if client == nil {
+		client = &sshx.Client{}
+	}
+	return &SSH{Host: host, SSH: client}
+}
+
+func (t *SSH) ID() string { return "ssh:" + t.Host }
+func (t *SSH) FS() FS     { return sshFS{t} }
+
+func (t *SSH) Close() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.dropLocked()
+	return nil
+}
+
+// pidMarker starts the line the remote shell writes to stderr, before
+// anything else, with the pid of the command it becomes.
+const pidMarker = "\x00trizano-pid "
+
+// remoteCommand is the line ssh hands to the remote login shell, whatever
+// shell that is: it execs sh, which reports its pid and execs the command.
+func remoteCommand(spec ExecSpec) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `printf '\000trizano-pid %%s\n' "$$" >&2; `)
+	if spec.Dir != "" {
+		fmt.Fprintf(&b, "cd -- %s || exit 126; ", sshx.Quote(spec.Dir))
+	}
+	b.WriteString("exec ")
+	if len(spec.Env) > 0 {
+		b.WriteString("env")
+		for _, kv := range spec.Env {
+			b.WriteString(" " + sshx.Quote(kv))
+		}
+		b.WriteString(" ")
+	}
+	for i, a := range spec.Argv {
+		if i > 0 {
+			b.WriteString(" ")
+		}
+		b.WriteString(sshx.Quote(a))
+	}
+	return "exec sh -c " + sshx.Quote(b.String())
+}
+
+func (t *SSH) Start(ctx context.Context, spec ExecSpec) (Proc, error) {
+	if len(spec.Argv) == 0 {
+		return nil, errors.New("no command")
+	}
+	// The ssh process lives as long as the command; ctx only ends it early,
+	// through Kill so the remote side ends too.
+	cmd, err := t.SSH.Command(context.Background(), t.Host, remoteCommand(spec))
+	if err != nil {
+		return nil, err
+	}
+	p := &sshProc{t: t, cmd: cmd, pid: make(chan int, 1), done: make(chan struct{})}
+	p.stderr = &pidWriter{out: spec.Stderr, found: p.pid}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = spec.Stdin, spec.Stdout, p.stderr
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	go func() {
+		select {
+		case <-ctx.Done():
+			p.Kill()
+		case <-p.done:
+		}
+	}()
+	return p, nil
+}
+
+type sshProc struct {
+	t      *SSH
+	cmd    *exec.Cmd
+	stderr *pidWriter
+	pid    chan int // receives the remote pid once
+
+	once    sync.Once
+	err     error
+	done    chan struct{}
+	pidOnce sync.Once
+	remote  int
+}
+
+func (p *sshProc) Wait() error {
+	p.once.Do(func() {
+		p.err = p.cmd.Wait()
+		close(p.done)
+	})
+	return p.err
+}
+
+// remotePid waits briefly for the remote shell to report its pid; 0 when it
+// has not, e.g. ssh could not connect.
+func (p *sshProc) remotePid() int {
+	p.pidOnce.Do(func() {
+		select {
+		case p.remote = <-p.pid:
+		case <-p.done:
+		case <-time.After(15 * time.Second):
+		}
+	})
+	return p.remote
+}
+
+func (p *sshProc) signal(sig string) error {
+	pid := p.remotePid()
+	select {
+	case <-p.done:
+		return nil
+	default:
+	}
+	if pid == 0 {
+		return p.cmd.Process.Kill()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	_, err := p.t.SSH.Run(ctx, p.t.Host, fmt.Sprintf("kill -%s -- -%d 2>/dev/null || kill -%s %d", sig, pid, sig, pid), nil)
+	return err
+}
+
+func (p *sshProc) Terminate() error { return p.signal("TERM") }
+
+func (p *sshProc) Kill() error {
+	err := p.signal("KILL")
+	select {
+	case <-p.done:
+	case <-time.After(5 * time.Second):
+		// The connection may be gone; the remote side ends when sshd sees it.
+		p.cmd.Process.Kill()
+	}
+	return err
+}
+
+// pidWriter passes stderr on after taking out the pid line.
+type pidWriter struct {
+	out   io.Writer
+	found chan<- int
+	head  []byte // stderr before the pid line, held until it ends
+	seen  bool
+}
+
+func (w *pidWriter) Write(b []byte) (int, error) {
+	n := len(b)
+	if !w.seen {
+		w.head = append(w.head, b...)
+		i := bytes.Index(w.head, []byte(pidMarker))
+		if i < 0 {
+			// Login shells may print before the marker; keep only what
+			// could be the start of it.
+			if keep := len(pidMarker) + 20; len(w.head) > 4096+keep {
+				w.emit(w.head[:len(w.head)-keep])
+				w.head = append([]byte(nil), w.head[len(w.head)-keep:]...)
+			}
+			return n, nil
+		}
+		end := bytes.IndexByte(w.head[i:], '\n')
+		if end < 0 {
+			return n, nil
+		}
+		pid, _ := strconv.Atoi(string(w.head[i+len(pidMarker) : i+end]))
+		w.seen = true
+		w.found <- pid
+		w.emit(w.head[:i])
+		b = w.head[i+end+1:]
+		w.head = nil
+	}
+	w.emit(b)
+	return n, nil
+}
+
+func (w *pidWriter) emit(b []byte) {
+	if w.out != nil && len(b) > 0 {
+		w.out.Write(b)
+	}
+}
+
+// client returns the sftp session, starting it if needed.
+func (t *SSH) client() (*sftp.Client, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.sftp != nil {
+		return t.sftp, nil
+	}
+	cmd, err := t.SSH.Subsystem(context.Background(), t.Host, "sftp")
+	if err != nil {
+		return nil, err
+	}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	w, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	r, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	c, err := sftp.NewClientPipe(r, w)
+	if err != nil {
+		cmd.Process.Kill()
+		cmd.Wait()
+		return nil, &sshx.Error{What: "sftp " + t.Host, Stderr: strings.TrimSpace(stderr.String()), Err: err}
+	}
+	t.sftp, t.sub = c, cmd
+	return c, nil
+}
+
+func (t *SSH) dropLocked() {
+	if t.sftp != nil {
+		t.sftp.Close()
+		t.sub.Process.Kill()
+		t.sub.Wait()
+		t.sftp, t.sub = nil, nil
+	}
+}
+
+// lost tells whether err means the sftp session broke rather than the
+// operation failed.
+func lost(err error) bool {
+	return errors.Is(err, sftp.ErrSSHFxConnectionLost) || errors.Is(err, io.EOF) ||
+		errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, os.ErrClosed)
+}
+
+// do runs op on the sftp session, once more on a new session if the old one
+// broke.
+func (t *SSH) do(op string, name string, f func(c *sftp.Client) error) error {
+	for attempt := 0; ; attempt++ {
+		c, err := t.client()
+		if err != nil {
+			return err
+		}
+		err = f(c)
+		if err == nil {
+			return nil
+		}
+		if lost(err) && attempt == 0 {
+			t.mu.Lock()
+			if t.sftp == c {
+				t.dropLocked()
+			}
+			t.mu.Unlock()
+			continue
+		}
+		var pe *fs.PathError
+		if errors.As(err, &pe) || errors.Is(err, ErrTooLarge) {
+			return err
+		}
+		return &fs.PathError{Op: op, Path: name, Err: err}
+	}
+}
+
+var errNotDir = errors.New("not a directory")
+
+type sshFS struct{ t *SSH }
+
+func (s sshFS) Stat(_ context.Context, name string) (info fs.FileInfo, err error) {
+	err = s.t.do("stat", name, func(c *sftp.Client) error { info, err = c.Stat(name); return err })
+	return info, err
+}
+
+func (s sshFS) Lstat(_ context.Context, name string) (info fs.FileInfo, err error) {
+	err = s.t.do("lstat", name, func(c *sftp.Client) error { info, err = c.Lstat(name); return err })
+	return info, err
+}
+
+func (s sshFS) ReadDir(ctx context.Context, name string) (infos []fs.FileInfo, err error) {
+	err = s.t.do("readdir", name, func(c *sftp.Client) error { infos, err = c.ReadDirContext(ctx, name); return err })
+	sort.Slice(infos, func(i, j int) bool { return infos[i].Name() < infos[j].Name() })
+	return infos, err
+}
+
+func (s sshFS) ReadFile(_ context.Context, name string, limit int64) (data []byte, err error) {
+	err = s.t.do("open", name, func(c *sftp.Client) error {
+		f, err := c.Open(name)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		data, err = readLimited(f, limit)
+		return err
+	})
+	return data, err
+}
+
+func (s sshFS) WriteFile(_ context.Context, name string, data []byte, perm fs.FileMode) error {
+	return s.t.do("write", name, func(c *sftp.Client) error {
+		if info, err := c.Stat(name); err == nil {
+			perm = info.Mode().Perm()
+		}
+		var r [6]byte
+		rand.Read(r[:])
+		tmp := path.Join(path.Dir(name), "."+path.Base(name)+".tz"+hex.EncodeToString(r[:]))
+		f, err := c.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+		if err != nil {
+			return err
+		}
+		defer c.Remove(tmp) // fails once renamed
+		if _, err := f.Write(data); err != nil {
+			f.Close()
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+		if err := c.Chmod(tmp, perm); err != nil {
+			return err
+		}
+		return c.PosixRename(tmp, name)
+	})
+}
+
+func (s sshFS) MkdirAll(_ context.Context, name string, perm fs.FileMode) error {
+	return s.t.do("mkdir", name, func(c *sftp.Client) error {
+		if info, err := c.Stat(name); err == nil {
+			if !info.IsDir() {
+				return errNotDir
+			}
+			return nil
+		}
+		if err := c.MkdirAll(name); err != nil {
+			return err
+		}
+		return c.Chmod(name, perm)
+	})
+}
+
+func (s sshFS) Remove(_ context.Context, name string) error {
+	return s.t.do("remove", name, func(c *sftp.Client) error { return c.Remove(name) })
+}
+
+func (s sshFS) Rename(_ context.Context, oldname, newname string) error {
+	return s.t.do("rename", oldname, func(c *sftp.Client) error { return c.PosixRename(oldname, newname) })
+}

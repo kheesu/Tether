@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogPopup } from "~/components/ui/dialog";
 import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 export interface ImageLightboxTarget {
   src: string;
@@ -72,7 +73,7 @@ export function ImageLightbox({
         {/* Header bar */}
         <div className="flex items-center justify-between gap-3 border-divider border-b bg-card/90 px-4 py-2.5">
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium text-foreground text-sm">{target.title || "图片预览"}</div>
+            <div className="truncate font-medium text-foreground text-sm">{target.title || tr("Image preview")}</div>
             {(target.subtitle || dims) && (
               <div className="flex items-center gap-2 truncate font-mono text-2xs text-muted-foreground">
                 {dims && (
@@ -90,8 +91,8 @@ export function ImageLightbox({
               <>
                 <button
                   type="button"
-                  aria-label="缩小"
-                  title="缩小"
+                  aria-label={tr("Zoom out")}
+                  title={tr("Zoom out")}
                   disabled={zoom <= 0.25}
                   onClick={() => zoomTo((z) => Math.max(0.25, Math.round((z - 0.25) * 100) / 100))}
                   className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -100,7 +101,7 @@ export function ImageLightbox({
                 </button>
                 <button
                   type="button"
-                  title="重置缩放"
+                  title={tr("Reset zoom")}
                   onClick={() => zoomTo((z) => (Math.abs(z - 1) < 0.05 ? 2 : 1))}
                   className="inline-flex h-7 min-w-11 cursor-pointer items-center justify-center rounded-md px-1.5 font-mono text-2xs text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-foreground"
                 >
@@ -108,8 +109,8 @@ export function ImageLightbox({
                 </button>
                 <button
                   type="button"
-                  aria-label="放大"
-                  title="放大"
+                  aria-label={tr("Zoom in")}
+                  title={tr("Zoom in")}
                   disabled={zoom >= 4}
                   onClick={() => zoomTo((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100))}
                   className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -121,7 +122,7 @@ export function ImageLightbox({
             {target.onOpenInFiles && (
               <button
                 type="button"
-                title="在文件面板打开"
+                title={tr("Open in the Files panel")}
                 onClick={() => {
                   onClose();
                   target.onOpenInFiles?.();
@@ -129,23 +130,23 @@ export function ImageLightbox({
                 className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-foreground"
               >
                 <FolderOpenIcon className="size-3.5" />
-                <span className="hidden sm:inline">文件面板</span>
+                <span className="hidden sm:inline">{tr("Files panel")}</span>
               </button>
             )}
             {target.downloadUrl && (
               <a
                 href={target.downloadUrl}
                 download={target.title || ""}
-                title="下载图片"
+                title={tr("Download image")}
                 className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-foreground"
               >
                 <DownloadIcon className="size-3.5" />
-                <span className="hidden sm:inline">下载</span>
+                <span className="hidden sm:inline">{tr("Download")}</span>
               </a>
             )}
             <button
               type="button"
-              aria-label="关闭预览"
+              aria-label={tr("Close preview")}
               onClick={onClose}
               className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
@@ -170,14 +171,14 @@ export function ImageLightbox({
           {status === "loading" && (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
               <Spinner className="size-5" />
-              <span>正在加载图片…</span>
+              <span>{tr("Loading image…")}</span>
             </div>
           )}
 
           {status === "error" ? (
             <div className="flex max-w-md flex-col items-center gap-3 px-4 py-8 text-center">
               <ImageOffIcon className="size-8 text-muted-foreground/70" />
-              <div className="font-medium text-foreground text-sm">无法加载图片</div>
+              <div className="font-medium text-foreground text-sm">{tr("Couldn't load the image")}</div>
               <div className="break-all font-mono text-2xs text-muted-foreground">{target.subtitle || target.src}</div>
               <button
                 type="button"
@@ -188,7 +189,7 @@ export function ImageLightbox({
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-foreground text-xs transition-colors hover:bg-accent"
               >
                 <RefreshCwIcon className="size-3.5" />
-                <span>重试</span>
+                <span>{tr("Retry")}</span>
               </button>
             </div>
           ) : (

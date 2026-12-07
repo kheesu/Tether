@@ -19,6 +19,7 @@ import { TodoList } from "./TodosCard";
 import { ToolDetail, toolFileOf } from "./ToolDetail";
 import { useDisclosureHold } from "./useDisclosureHold";
 import { Chevron, LogRow, useFold, WorkDetails, WorkLine } from "./WorkLog";
+import { trx } from "~/lib/i18n";
 
 /** A work group; the entry a search or a link jumps to opens, with the group around it. */
 export function WorkGroup({ row, forceOpenItemId }: { row: WorkRow; forceOpenItemId?: string }) {
@@ -57,7 +58,7 @@ function GroupHeader({ row, forceOpenItemId }: { row: WorkRow; forceOpenItemId?:
         label={
           <>
             <WorkLabel label={row.summary} active={row.live} failed={row.failed > 0 && !row.live} />
-            {row.failed > 0 && <span className="text-destructive-foreground">（{row.failed} 个失败）</span>}
+            {row.failed > 0 && <span className="text-destructive-foreground">{trx(" ({0} failed)", row.failed)}</span>}
           </>
         }
         inlineTrailing={<Chevron open={open} hoverOnly />}

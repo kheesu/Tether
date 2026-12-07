@@ -31,6 +31,7 @@ import { useHighlightedLines } from "~/lib/highlight";
 import { cn } from "~/lib/utils";
 import { isExternalPath, slashPath } from "~/lib/paths";
 import { useSession } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 type CodeElement = ReactElement<{ className?: string; children?: string }>;
 
@@ -226,17 +227,17 @@ function MermaidBlock({ code, pending }: { code: string; pending: boolean }) {
         <div className="flex items-center gap-1">
           <button
             type="button"
-            aria-label={view === "preview" ? "查看源码" : "查看图表"}
+            aria-label={view === "preview" ? tr("View source") : tr("View diagram")}
             onClick={() => setView((v) => (v === "preview" ? "source" : "preview"))}
             className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-2xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             {view === "preview" ? <CodeIcon className="size-3" /> : <EyeIcon className="size-3" />}
-            <span>{view === "preview" ? "源码" : "预览"}</span>
+            <span>{view === "preview" ? tr("Source") : tr("Preview")}</span>
           </button>
           {svg && view === "preview" && (
             <button
               type="button"
-              aria-label="放大查看"
+              aria-label={tr("View larger")}
               onClick={() => setZoom(true)}
               className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
@@ -244,7 +245,7 @@ function MermaidBlock({ code, pending }: { code: string; pending: boolean }) {
             </button>
           )}
           <button
-            aria-label={isCopied ? "已复制" : "复制代码"}
+            aria-label={isCopied ? tr("Copied") : tr("Copy code")}
             className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => copyToClipboard(code)}
             type="button"
@@ -256,7 +257,7 @@ function MermaidBlock({ code, pending }: { code: string; pending: boolean }) {
       {view === "source" || pending || error || !svg ? (
         <pre className="code-surface">
           <code>{code}</code>
-          {error && !pending && <div className="mt-2 text-destructive-foreground text-xs">Mermaid 渲染失败：{error}</div>}
+          {error && !pending && <div className="mt-2 text-destructive-foreground text-xs">{trx("Mermaid rendering failed: {0}", error)}</div>}
         </pre>
       ) : (
         <div
@@ -339,9 +340,9 @@ function HighlightedCodeBlock({
     const needsConfirm = prepared.includes("\n") || RISKY_SHELL.test(prepared);
     if (needsConfirm) {
       const ok = await confirm({
-        title: "在终端中执行命令？",
+        title: tr("Run the command in the terminal?"),
         description: prepared.length > 240 ? `${prepared.slice(0, 240)}…` : prepared,
-        action: "执行",
+        action: tr("Run it"),
         destructive: RISKY_SHELL.test(prepared),
       });
       if (!ok) return;
@@ -357,29 +358,29 @@ function HighlightedCodeBlock({
           {canInsert && (
             <button
               type="button"
-              aria-label="插入到终端"
-              title="插入到终端（不执行）"
+              aria-label={tr("Insert into terminal")}
+              title={tr("Insert into terminal (don't run)")}
               onClick={handleInsert}
               className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-2xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <TerminalIcon className="size-3" />
-              <span>插入</span>
+              <span>{tr("Insert")}</span>
             </button>
           )}
           {canRun && (
             <button
               type="button"
-              aria-label="在终端运行"
-              title="在工作区终端中运行"
+              aria-label={tr("Run in terminal")}
+              title={tr("Run in the workspace terminal")}
               onClick={() => void handleRun()}
               className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-2xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <PlayIcon className="size-3" />
-              <span>运行</span>
+              <span>{tr("Run")}</span>
             </button>
           )}
           <button
-            aria-label={isCopied ? "已复制" : "复制代码"}
+            aria-label={isCopied ? tr("Copied") : tr("Copy code")}
             className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => copyToClipboard(text)}
             type="button"
@@ -414,7 +415,7 @@ function InlineCode({ node: _node, className, children, ...props }: ComponentPro
             {...props}
             role="button"
             tabIndex={0}
-            title="点击预览图片"
+            title={tr("Click to preview the image")}
             onClick={(e) => {
               e.preventDefault();
               onPreviewImage({
@@ -453,7 +454,7 @@ function InlineCode({ node: _node, className, children, ...props }: ComponentPro
             {...props}
             role="button"
             tabIndex={0}
-            title={ref.line ? `打开 ${ref.path} 第 ${ref.line} 行` : `打开 ${ref.path}`}
+            title={ref.line ? tr("Open {0} at line {1}", ref.path, ref.line) : tr("Open {0}", ref.path)}
             onClick={(e) => {
               e.preventDefault();
               onOpenFile(ref.path, ref.line);
@@ -548,7 +549,7 @@ function MarkdownLink({ node: _node, href, children, onClick, ...props }: Compon
         <a
           {...props}
           href={src}
-          title="点击预览图片"
+          title={tr("Click to preview the image")}
           onClick={(e) => {
             onClick?.(e);
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -574,7 +575,7 @@ function MarkdownLink({ node: _node, href, children, onClick, ...props }: Compon
       <a
         {...props}
         href={href}
-        title={local.line ? `打开 ${local.path} 第 ${local.line} 行` : `打开 ${local.path}`}
+        title={local.line ? tr("Open {0} at line {1}", local.path, local.line) : tr("Open {0}", local.path)}
         onClick={(e) => {
           onClick?.(e);
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -594,7 +595,7 @@ function MarkdownLink({ node: _node, href, children, onClick, ...props }: Compon
       <a
         {...props}
         href={href}
-        title="点击预览图片"
+        title={tr("Click to preview the image")}
         onClick={(e) => {
           onClick?.(e);
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -648,7 +649,7 @@ function MarkdownImage({ node: _node, src, alt, className, ...props }: Component
       src={resolvedSrc}
       alt={alt ?? ""}
       loading="lazy"
-      title="点击放大预览"
+      title={tr("Click to enlarge")}
       onClick={() => {
         onPreviewImage?.({
           src: resolvedSrc,

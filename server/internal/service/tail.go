@@ -10,6 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // tailFile prints the last n lines of path to w, then polls for appended output
@@ -18,7 +20,7 @@ func tailFile(w io.Writer, path string, lines int, follow bool) error {
 	f, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("日志文件不存在：%s", path)
+			return fmt.Errorf(l10n.T("Log file not found: %s"), path)
 		}
 		return err
 	}

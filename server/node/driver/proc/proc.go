@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/1molchuan/trizano/server/internal/sysproc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -177,9 +179,9 @@ func Version(ctx context.Context, name string) (string, error) {
 // Unavailable says, for people, why the CLI name cannot run.
 func Unavailable(name string, err error) string {
 	if errors.Is(err, exec.ErrNotFound) {
-		return fmt.Sprintf("没有安装 %s（PATH 里找不到）", name)
+		return fmt.Sprintf(l10n.T("%s isn't installed (not found on PATH)"), name)
 	}
-	return fmt.Sprintf("无法运行 %s：%v", name, err)
+	return fmt.Sprintf(l10n.T("Can't run %s: %v"), name, err)
 }
 
 // tail keeps the last max bytes written to it.

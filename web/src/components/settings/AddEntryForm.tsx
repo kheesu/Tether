@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogTitle } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 function initialExistingOrigin(entries: Entry[], currentOrigin: string): string {
   const matched = entries.find((e) => e.origin === currentOrigin);
@@ -30,8 +31,8 @@ export function AddEntryForm({
   const [newOrigin, setNewOrigin] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const existing = existingOrigin.trim().replace(/\/+$/, "") || "<已有入口地址>";
-  const next = newOrigin.trim().replace(/\/+$/, "") || "<新入口地址>";
+  const existing = existingOrigin.trim().replace(/\/+$/, "") || tr("<existing entry address>");
+  const next = newOrigin.trim().replace(/\/+$/, "") || tr("<new entry address>");
   const joinCommand = `trizano-carbon entry join ${existing} --origin ${next}`;
 
   const copyJoin = async () => {
@@ -40,19 +41,19 @@ export function AddEntryForm({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast("复制失败", "请手动复制下方命令", { tone: "error" });
+      toast(tr("Copy failed"), tr("Copy the command below by hand"), { tone: "error" });
     }
   };
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>添加入口</DialogTitle>
-        <DialogDescription>在另一台机器（比如 VPS）上再部署一个入口，作为备用。</DialogDescription>
+        <DialogTitle>{tr("Add entry")}</DialogTitle>
+        <DialogDescription>{tr("Deploy another entry on another machine (a VPS, for example) as a backup.")}</DialogDescription>
       </DialogHeader>
       <DialogPanel className="flex flex-col gap-3 text-sm">
         <label className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-xs">已有入口地址</span>
+          <span className="text-muted-foreground text-xs">{tr("Existing entry address")}</span>
           <Input
             value={existingOrigin}
             onChange={(e) => setExistingOrigin(e.target.value)}
@@ -61,7 +62,7 @@ export function AddEntryForm({
           />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-xs">新入口的对外地址（可选）</span>
+          <span className="text-muted-foreground text-xs">{tr("New entry's public address (optional)")}</span>
           <Input
             value={newOrigin}
             onChange={(e) => setNewOrigin(e.target.value)}
@@ -70,34 +71,22 @@ export function AddEntryForm({
           />
         </label>
         <div className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-xs">
-            1. 先给新机器配好 HTTPS 地址（Tailscale Serve、Cloudflare Tunnel 或 Caddy，见 deploy/README.md），再在新机器上运行：
-          </span>
+          <span className="text-muted-foreground text-xs">{tr("1. Give the new machine an HTTPS address first (Tailscale Serve, Cloudflare Tunnel or Caddy; see deploy/README.md), then run on it:")}</span>
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2">
             <code className="min-w-0 flex-1 overflow-x-auto font-mono text-xs">{joinCommand}</code>
-            <Button size="icon-xs" variant="ghost" onClick={() => void copyJoin()} aria-label="复制加入命令">
+            <Button size="icon-xs" variant="ghost" onClick={() => void copyJoin()} aria-label={tr("Copy join command")}>
               {copied ? <CheckIcon className="size-3.5 text-success" /> : <CopyIcon className="size-3.5" />}
             </Button>
           </div>
         </div>
         <div className="flex flex-col gap-1 text-muted-foreground text-xs">
-          <span>
-            2. 新机器会显示 6 位验证码，在已登录的设备上批准，或在已有入口的机器上运行{" "}
-            <code className="font-mono text-foreground">trizano-carbon approve &lt;验证码&gt;</code>。
-          </span>
-          <span>
-            3. 批准后在新机器上启动入口：
-            <code className="font-mono text-foreground">trizano-carbon --origin {next} --no-local-node</code>
-            （这台机器也要跑智能体的话，去掉 <code className="font-mono text-foreground">--no-local-node</code>）。
-          </span>
-          <span className="mt-1 text-[11px] text-muted-foreground/80">
-            手机和桌面端会自动发现新入口，不用重新配对。第一个入口的密钥是名册的最终依据，记得用{" "}
-            <code className="font-mono">trizano-carbon backup</code> 备份它。
-          </span>
+          <span>{tr("2. The new machine shows a 6-digit code. Approve it on a signed-in device, or run this on an existing entry's machine:")}{" "}<code className="font-mono text-foreground">{tr("trizano-carbon approve <code>")}</code>{tr(".")}</span>
+          <span>{tr("3. Once approved, start the entry on the new machine:")}<code className="font-mono text-foreground">trizano-carbon --origin {next} --no-local-node</code>{tr("(If this machine should run agents too, drop")}{" "}<code className="font-mono text-foreground">--no-local-node</code>{tr(".)")}</span>
+          <span className="mt-1 text-[11px] text-muted-foreground/80">{tr("Phones and desktops discover the new entry automatically, with no re-pairing. The first entry's key is the roster's final authority; back it up with ")}{" "}<code className="font-mono">trizano-carbon backup</code>{" "}{tr(" regularly.")}</span>
         </div>
       </DialogPanel>
       <DialogFooter>
-        <Button onClick={onDone}>关闭</Button>
+        <Button onClick={onDone}>{tr("Close")}</Button>
       </DialogFooter>
     </>
   );

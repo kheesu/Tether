@@ -44,6 +44,7 @@ import { runSync } from "~/state/sync";
 
 import "~/hooks/useTheme";
 import "./index.css";
+import { tr, trx } from "~/lib/i18n";
 
 const SIDEBAR_WIDTH_KEY = "trizano:sidebar-width";
 const SIDEBAR_MIN_WIDTH = 13 * 16;
@@ -214,10 +215,8 @@ function NotFound() {
         {sidebarAway && <SidebarTrigger className="size-7 text-muted-foreground hover:text-foreground" />}
       </header>
       <main className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-sm">
-        <p className="text-muted-foreground">没有这个页面</p>
-        <Button variant="outline" onClick={() => void navigate({ to: "/" })}>
-          返回首页
-        </Button>
+        <p className="text-muted-foreground">{tr("Page not found")}</p>
+        <Button variant="outline" onClick={() => void navigate({ to: "/" })}>{tr("Back to home")}</Button>
       </main>
     </div>
   );
@@ -295,10 +294,8 @@ function AuthGate() {
     }
     return error ? (
       <main className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-sm">
-        <p>无法连接 hub：{error}</p>
-        <Button variant="outline" onClick={() => void checkSignIn()}>
-          重试
-        </Button>
+        <p>{trx("Can't connect to the hub: {0}", error)}</p>
+        <Button variant="outline" onClick={() => void checkSignIn()}>{tr("Retry")}</Button>
       </main>
     ) : (
       <Connecting />
@@ -319,9 +316,7 @@ function Connecting() {
         <span className="font-semibold text-base tracking-tight">Trizano</span>
       </div>
       <p className="flex items-center gap-2 text-muted-foreground text-xs">
-        <Spinner className="size-3.5" />
-        正在连接…
-      </p>
+        <Spinner className="size-3.5" />{tr("Connecting…")}</p>
     </main>
   );
 }

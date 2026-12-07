@@ -26,6 +26,7 @@ import { SessionState, TaskKind, TaskState, type Session, type Task } from "@tri
 
 import { isDiscussionSession } from "./discussion";
 import { formatElapsed } from "./format";
+import { tr } from "~/lib/i18n";
 
 export type WorkBucket = "shell" | "explore" | "edit" | "fetch" | "skill" | "other" | "reasoning" | "misc";
 export type ToolBucket = "shell" | "explore" | "edit" | "fetch" | "skill" | "other";
@@ -89,7 +90,7 @@ export interface DeriveOptions {
 const SHOWN_ALONE: DeriveOptions = { nodeId: "", runningDelegated: new Set(), showReasoning: true };
 
 /** The notice Claude's compact_boundary becomes; drawn as a divider, never grouped. */
-export const COMPACTED = "上下文已压缩";
+export const COMPACTED = tr("Context compacted");
 
 export function isTerminalWatchOutcome(outcome: WatchOutcome): boolean {
   return (
@@ -515,12 +516,12 @@ export function summarize(
   switch (bucket) {
     case "reasoning": {
       if (entries.length === 1) return { summary: entryLabel(entries[0]!), failed, adds, dels };
-      if (live) return { summary: { verb: "正在思考" }, failed, adds, dels };
+      if (live) return { summary: { verb: tr("Thinking") }, failed, adds, dels };
       const durations = entries.flatMap((it) =>
         it.body.case === "reasoning" && it.body.value.duration ? [seconds(it.body.value.duration)] : [],
       );
       const target = durations.length > 0 ? formatDuration(durations.reduce((a, b) => a + b)) : undefined;
-      return { summary: target ? { verb: "已思考", target } : { verb: "已思考" }, failed, adds, dels };
+      return { summary: target ? { verb: tr("Thought"), target } : { verb: tr("Thought") }, failed, adds, dels };
     }
     case "explore": {
       const reads = tools.filter((t) => t.kind === ToolKind.READ);
@@ -528,44 +529,44 @@ export function summarize(
       const readPaths = distinctPaths(reads);
       const parts: string[] = [];
       if (readPaths.length === 1) parts.push(basename(readPaths[0]!));
-      else if (readPaths.length > 1) parts.push(`${readPaths.length} 个文件`);
-      else if (reads.length > 0) parts.push(`${reads.length} 个文件`);
-      if (searches > 0) parts.push(`${searches} 次搜索`);
+      else if (readPaths.length > 1) parts.push(tr("{0} files", readPaths.length));
+      else if (reads.length > 0) parts.push(tr("{0} files", reads.length));
+      if (searches > 0) parts.push(tr("{0} searches", searches));
       return {
-        summary: { verb: live ? "正在探索" : "探索了", ...(parts.length > 0 ? { target: parts.join("、") } : {}) },
+        summary: { verb: live ? tr("Exploring") : tr("Explored"), ...(parts.length > 0 ? { target: parts.join(tr(",")) } : {}) },
         failed,
         adds,
         dels,
       };
     }
     case "shell": {
-      const verb = live ? "正在运行" : "运行了";
-      const target = tools.length === 1 ? shellTitle(tools[0]!) : `${tools.length} 条命令`;
+      const verb = live ? tr("In progress") : tr("Ran");
+      const target = tools.length === 1 ? shellTitle(tools[0]!) : tr("{0} commands", tools.length);
       return { summary: { verb, ...(target ? { target } : {}) }, failed, adds, dels };
     }
     case "edit": {
-      const verb = live ? "正在修改" : "修改了";
+      const verb = live ? tr("Editing") : tr("Edited");
       const paths = distinctPaths(tools);
-      const target = paths.length === 1 ? basename(paths[0]!) : `${paths.length || tools.length} 个文件`;
+      const target = paths.length === 1 ? basename(paths[0]!) : tr("{0} files", paths.length || tools.length);
       return { summary: { verb, target }, failed, adds, dels };
     }
     case "fetch": {
-      const verb = live ? "正在访问" : "访问了";
-      const target = tools.length === 1 ? tools[0]!.title : `${tools.length} 次`;
+      const verb = live ? tr("Fetching") : tr("Fetched");
+      const target = tools.length === 1 ? tools[0]!.title : tr("{0} times", tools.length);
       return { summary: { verb, ...(target ? { target } : {}) }, failed, adds, dels };
     }
     case "skill": {
-      const verb = live ? "正在使用" : "使用了";
-      const target = tools.length === 1 ? tools[0]!.title || tools[0]!.name : `${tools.length} 个技能`;
+      const verb = live ? tr("Using") : tr("Used");
+      const target = tools.length === 1 ? tools[0]!.title || tools[0]!.name : tr("{0} skills", tools.length);
       return { summary: { verb, target }, failed, adds, dels };
     }
     case "other": {
-      const verb = live ? "正在使用" : "使用了";
-      const target = tools.length === 1 ? tools[0]!.title || tools[0]!.name : `${tools.length} 个工具`;
+      const verb = live ? tr("Using") : tr("Used");
+      const target = tools.length === 1 ? tools[0]!.title || tools[0]!.name : tr("{0} tools", tools.length);
       return { summary: { verb, target }, failed, adds, dels };
     }
     case "misc": {
-      const summary = entries.length === 1 ? entryLabel(entries[0]!) : { verb: "处理了", target: `${entries.length} 项操作` };
+      const summary = entries.length === 1 ? entryLabel(entries[0]!) : { verb: tr("Processed"), target: tr("{0} actions", entries.length) };
       return { summary, failed, adds, dels };
     }
   }
@@ -638,13 +639,13 @@ export function sumStats(changes: FileChange[]): { adds: number; dels: number } 
 }
 
 const toolVerbs: Record<Category, [running: string, done: string]> = {
-  shell: ["正在运行", "运行了"],
-  read: ["正在读取", "读取了"],
-  edit: ["正在修改", "修改了"],
-  search: ["正在搜索", "搜索了"],
-  fetch: ["正在访问", "访问了"],
-  task: ["子智能体：", "子智能体完成："],
-  other: ["正在使用", "使用了"],
+  shell: [tr("In progress"), tr("Ran")],
+  read: [tr("Reading"), tr("Read")],
+  edit: [tr("Editing"), tr("Edited")],
+  search: [tr("Searching"), tr("Searched")],
+  fetch: [tr("Fetching"), tr("Fetched")],
+  task: [tr("Subagent:"), tr("Subagent finished:")],
+  other: [tr("Using"), tr("Used")],
 };
 
 /** `tool` is the call a prompt gated, when the timeline still holds it. */
@@ -654,15 +655,15 @@ export function entryLabel(it: Item, tool?: ToolCall): EntryLabel {
     case "tool":
       return toolLabel(b.value);
     case "reasoning": {
-      if (b.value.streaming) return { verb: "正在思考" };
+      if (b.value.streaming) return { verb: tr("Thinking") };
       const dur = b.value.duration ? formatDuration(seconds(b.value.duration)) : undefined;
-      return dur ? { verb: "已思考", target: dur } : { verb: "已思考" };
+      return dur ? { verb: tr("Thought"), target: dur } : { verb: tr("Thought") };
     }
     case "notice":
       return { verb: b.value.text };
     case "todos": {
       const done = b.value.todos.filter((t) => t.state === TodoState.COMPLETED).length;
-      return { verb: `更新了本轮步骤（${done}/${b.value.todos.length}）` };
+      return { verb: tr("Updated this turn's steps ({0}/{1})", done, b.value.todos.length) };
     }
     case "prompt":
       return b.value.kind === PromptKind.TOOL_APPROVAL
@@ -676,7 +677,7 @@ export function entryLabel(it: Item, tool?: ToolCall): EntryLabel {
 function toolLabel(call: ToolCall): EntryLabel {
   const running = call.status === ToolStatus.RUNNING;
   if (call.kind === ToolKind.SKILL) {
-    return { verb: running ? "正在使用" : "使用了", target: call.title || call.name };
+    return { verb: running ? tr("Using") : tr("Used"), target: call.title || call.name };
   }
   const category = categoryOf(call);
   const verb = toolVerbs[category][running ? 0 : 1];
@@ -688,7 +689,7 @@ function toolLabel(call: ToolCall): EntryLabel {
     case "read":
     case "edit": {
       const paths = pathsOf(call);
-      return { verb, target: paths.length > 1 ? `${paths.length} 个文件` : basename(paths[0]!) };
+      return { verb, target: paths.length > 1 ? tr("{0} files", paths.length) : basename(paths[0]!) };
     }
     case "other":
       return { verb, target: call.title || call.name };
@@ -719,24 +720,24 @@ export function thoughtPreview(text: string): string | undefined {
 
 /** How an answered prompt was resolved, e.g. "已允许", "已回答问题", "已取消". */
 function answerVerb(p: Prompt): string {
-  if (p.state === PromptState.CANCELED) return "已取消";
+  if (p.state === PromptState.CANCELED) return tr("Cancelled");
   const chosen = p.options.find((o) => o.id === p.answerOption);
   const denied = chosen?.kind === PromptOptionKind.DENY;
   switch (p.kind) {
     case PromptKind.QUESTION:
-      return denied ? "未回答问题" : "已回答问题";
+      return denied ? tr("Question not answered") : tr("Question answered");
     case PromptKind.PLAN:
-      return denied ? "计划已退回" : "已批准计划";
+      return denied ? tr("Plan sent back") : tr("Plan approved");
   }
   switch (chosen?.kind) {
     case PromptOptionKind.ALLOW_ONCE:
-      return "已允许";
+      return tr("Allowed");
     case PromptOptionKind.ALLOW_ALWAYS:
-      return "已始终允许";
+      return tr("Always allowed");
     case PromptOptionKind.DENY:
-      return "已拒绝";
+      return tr("Denied");
     default:
-      return `已选择「${chosen?.label ?? p.answerOption}」`;
+      return tr("Chose \"{0}\"", chosen?.label ?? p.answerOption);
   }
 }
 
@@ -769,7 +770,7 @@ export function liveSubagentActivity(children: Item[], call?: ToolCall, task?: T
     const b = children[i]!.body;
     if (b.case === "reasoning" && b.value.streaming) {
       const preview = thoughtPreview(b.value.text);
-      return { kind: "thinking", text: preview ? `思考中：${preview}` : "思考中…", live: true };
+      return { kind: "thinking", text: preview ? tr("Thinking: {0}", preview) : tr("Thinking it over…"), live: true };
     }
     if (b.case === "tool" && b.value.status === ToolStatus.RUNNING) {
       const l = entryLabel(children[i]!);
@@ -791,7 +792,7 @@ export function liveSubagentActivity(children: Item[], call?: ToolCall, task?: T
     }
     if (b.case === "reasoning") {
       const preview = thoughtPreview(b.value.text);
-      if (preview) return { kind: "thinking", text: `思考：${preview}`, live: false };
+      if (preview) return { kind: "thinking", text: tr("Thought: {0}", preview), live: false };
     }
     if (b.case === "text") {
       const preview = thoughtPreview(b.value.text);
@@ -824,7 +825,7 @@ export function activeTodos(items: Item[] | undefined): ActiveTodos | undefined 
       const todos = it.body.value.todos;
       if (todos.length === 0) return undefined;
       const done = todos.filter((t) => t.state === TodoState.COMPLETED).length;
-      const label = done === todos.length ? `已完成 ${done}/${todos.length}` : `本轮步骤 ${done}/${todos.length}`;
+      const label = done === todos.length ? tr("Done {0}/{1}", done, todos.length) : tr("Steps this turn {0}/{1}", done, todos.length);
       return { todos, label };
     }
   }

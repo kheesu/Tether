@@ -10,6 +10,7 @@ import { Switch } from "~/components/ui/switch";
 import { isBoolean, isFast, valueOf, type OptionLayout, type OptionValues } from "~/lib/agentOptions";
 
 import { Hint } from "~/components/ui/hint";
+import { tr } from "~/lib/i18n";
 
 /** The picker's footer: speed, other switches, thinking and the agent's warning, each one click away. */
 export function PickerFooter({
@@ -41,7 +42,7 @@ export function PickerFooter({
         </div>
       ))}
       {switches.map((o) => (
-        <Hint key={o.id} label={o.restarts ? "切换后下次发送会重启智能体" : o.description}>
+        <Hint key={o.id} label={o.restarts ? tr("After switching, the agent restarts on the next send") : o.description}>
           <label className="flex h-7 cursor-pointer items-center gap-2 px-1 text-muted-foreground text-xs">
             {o.title}
             <Switch checked={valueOf(o, values) === "true"} onCheckedChange={(on) => onChange(o.id, String(on))} />

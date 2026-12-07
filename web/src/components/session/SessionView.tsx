@@ -42,6 +42,7 @@ import { splitSession, usePaneFocused } from "~/state/split";
 import { sessionIdOf, timelineKey, useAppStore, useNode, useSession, useTimeline } from "~/state/store";
 import { loadTimeline, openTimeline, putSession } from "~/state/sync";
 import { attempt, toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export function SessionView({
   nodeId,
@@ -69,7 +70,7 @@ export function SessionView({
   // Search looks through the whole conversation.
   const earlier = timeline?.earlier ?? 0;
   useEffect(() => {
-    if (searchOpen && earlier > 0) void attempt("无法加载更早的对话", () => loadTimeline(nodeId, sessionName, true));
+    if (searchOpen && earlier > 0) void attempt(tr("Couldn't load earlier chats"), () => loadTimeline(nodeId, sessionName, true));
   }, [searchOpen, earlier, nodeId, sessionName]);
   const [highlightedItemId, setHighlightedItemId] = useState<string>();
   const [scrollTarget, setScrollTarget] = useState<{ itemId: string; nonce: number }>();
@@ -117,7 +118,7 @@ export function SessionView({
   }, [nodeId, sessionName]);
 
   useEffect(() => {
-    if (live && node) void attempt("无法打开会话", () => openTimeline(nodeId, sessionName));
+    if (live && node) void attempt(tr("Couldn't open the session"), () => openTimeline(nodeId, sessionName));
   }, [live, nodeId, sessionName, node !== undefined]);
 
   // What is on screen counts as seen, including what arrives while it stays open.
@@ -159,12 +160,12 @@ export function SessionView({
 
   const handleFork = useCallback(
     async (cutoffTurn: number) => {
-      const res = await attempt("分叉会话失败", () =>
+      const res = await attempt(tr("Couldn't fork the session"), () =>
         nodeApi(nodeId).sessions.forkSession({ session: sessionName, cutoffTurn }),
       );
       if (!res?.session) return;
       putSession(nodeId, res.session);
-      toast("已创建分叉会话", cutoffTurn > 0 ? `基于第 ${cutoffTurn} 轮上下文分叉` : "基于最新上下文分叉", {
+      toast(tr("Forked session created"), cutoffTurn > 0 ? tr("Fork from the context at turn {0}", cutoffTurn) : tr("Fork from the latest context"), {
         tone: "success",
         duration: 2500,
       });
@@ -176,19 +177,19 @@ export function SessionView({
   const handleRewind = useCallback(
     async (toTurn: number) => {
       const yes = await confirm({
-        title: `回滚到第 ${toTurn} 轮？`,
-        description: `第 ${toTurn} 轮之后的对话记录将被永久截断并重置会话状态（如需保留原记录，请使用「分叉」）。`,
-        action: "回滚",
+        title: tr("Roll back to turn {0}?", toTurn),
+        description: tr("The conversation after turn {0} will be truncated permanently and the session state reset (use \"Fork\" to keep the original record).", toTurn),
+        action: tr("Roll back"),
         destructive: true,
       });
       if (!yes) return;
-      const res = await attempt("回滚会话失败", () =>
+      const res = await attempt(tr("Couldn't roll back the session"), () =>
         nodeApi(nodeId).sessions.rewindSession({ session: sessionName, toTurn }),
       );
       if (!res?.session) return;
       putSession(nodeId, res.session);
       void loadTimeline(nodeId, sessionName);
-      toast("会话已回滚", res.droppedTurns > 0 ? `已移除后续 ${res.droppedTurns} 轮对话` : `已定位到第 ${toTurn} 轮`, {
+      toast(tr("Session rolled back"), res.droppedTurns > 0 ? tr("Removed the following {0} turns", res.droppedTurns) : tr("Jumped to turn {0}", toTurn), {
         tone: "success",
         duration: 2500,
       });
@@ -243,11 +244,11 @@ export function SessionView({
   const timelineBottomInset = scrolledAway ? Math.max(composerHeight, reservedHeight) : composerHeight;
 
   if (!node || !session || !workspace) {
-    if (!pane.isMulti) return <MissingView loading={!live} message="找不到这个会话" />;
+    if (!pane.isMulti) return <MissingView loading={!live} message={tr("Session not found")} />;
     const titleBar = hasCustomTitleBar();
     const sidebarAway = pane.atTopLeft && (isMobile || !sidebarOpen);
     const drag = titleBar && pane.atTop;
-    const missing = <div className="flex flex-1 items-center justify-center text-muted-foreground text-sm">{live ? "找不到这个会话" : <Spinner />}</div>;
+    const missing = <div className="flex flex-1 items-center justify-center text-muted-foreground text-sm">{live ? tr("Session not found") : <Spinner />}</div>;
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header
@@ -308,7 +309,7 @@ export function SessionView({
                 agent={agent}
                 items={timeline?.items}
                 earlier={earlier}
-                onLoadEarlier={() => attempt("无法加载更早的对话", () => loadTimeline(nodeId, sessionName, true))}
+                onLoadEarlier={() => attempt(tr("Couldn't load earlier chats"), () => loadTimeline(nodeId, sessionName, true))}
                 onAnswer={handlers.onAnswer}
                 onHandoff={(cutoffTurn = 0) => openHandoff(cutoffTurn)}
                 onFork={isDiscussion ? undefined : (cutoffTurn) => void handleFork(cutoffTurn)}
@@ -416,10 +417,8 @@ export function SessionView({
         {gitFullscreen && !ownWorktree && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-3">
             <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-card/95 py-1.5 ps-4 pe-2 text-xs shadow-panel backdrop-blur-md">
-              <span className="text-muted-foreground">正在查看其他 worktree</span>
-              <Button size="xs" variant="secondary" onClick={() => panes.showGit(scope, gitView.tab, session.worktreePath)}>
-                回到本会话的 worktree
-              </Button>
+              <span className="text-muted-foreground">{tr("Viewing another worktree")}</span>
+              <Button size="xs" variant="secondary" onClick={() => panes.showGit(scope, gitView.tab, session.worktreePath)}>{tr("Back to this session's worktree")}</Button>
             </div>
           </div>
         )}

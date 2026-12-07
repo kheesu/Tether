@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Option ids, see Session.options.
@@ -62,7 +64,7 @@ func agentModel(m modelInfo, s *settingsResponse) *nodev1.AgentModel {
 		model.Options = append(model.Options, &nodev1.AgentOption{
 			Id:           optFast,
 			Title:        "Fast",
-			Description:  "更快的输出速度",
+			Description:  l10n.T("Faster output"),
 			Role:         nodev1.OptionRole_OPTION_ROLE_SPEED,
 			DefaultValue: boolValue(s.Effective.FastMode),
 		})
@@ -71,14 +73,14 @@ func agentModel(m modelInfo, s *settingsResponse) *nodev1.AgentModel {
 		model.Options = append(model.Options, &nodev1.AgentOption{
 			Id:           optUltracode,
 			Title:        "Ultracode",
-			Description:  "xhigh 力度 + 多智能体工作流编排",
+			Description:  l10n.T("xhigh effort + multi-agent workflow orchestration"),
 			DefaultValue: "false",
 		})
 	}
 	if m.SupportsThinkingOff {
 		model.Options = append(model.Options, &nodev1.AgentOption{
 			Id:           optThinking,
-			Title:        "扩展思考",
+			Title:        l10n.T("Extended thinking"),
 			Role:         nodev1.OptionRole_OPTION_ROLE_THINKING,
 			DefaultValue: "true",
 			Restarts:     true,
@@ -90,7 +92,7 @@ func agentModel(m modelInfo, s *settingsResponse) *nodev1.AgentModel {
 // effortOption offers the model's effort levels. Its default is the one the
 // person's settings give, or "default" that sends none when they give none.
 func effortOption(m modelInfo, s *settingsResponse) *nodev1.AgentOption {
-	opt := &nodev1.AgentOption{Id: optEffort, Title: "思考力度", Role: nodev1.OptionRole_OPTION_ROLE_REASONING}
+	opt := &nodev1.AgentOption{Id: optEffort, Title: l10n.T("Effort"), Role: nodev1.OptionRole_OPTION_ROLE_REASONING}
 	for _, level := range m.SupportedEffortLevels {
 		opt.Choices = append(opt.Choices, &nodev1.OptionChoice{Id: level, Title: effortTitles[level]})
 	}
@@ -105,7 +107,7 @@ func effortOption(m modelInfo, s *settingsResponse) *nodev1.AgentOption {
 			return opt
 		}
 	}
-	opt.Choices = append(opt.Choices, &nodev1.OptionChoice{Id: "default", Title: "Default", Description: "跟随 Claude Code 设置"})
+	opt.Choices = append(opt.Choices, &nodev1.OptionChoice{Id: "default", Title: "Default", Description: l10n.T("Follow Claude Code settings")})
 	opt.DefaultValue = "default"
 	return opt
 }
@@ -114,17 +116,17 @@ func effortOption(m modelInfo, s *settingsResponse) *nodev1.AgentOption {
 // auto needs a model that supports it.
 func modes(auto bool) []*nodev1.AgentMode {
 	out := []*nodev1.AgentMode{
-		{Id: "default", Title: "逐项询问", Description: "改文件和执行命令前询问", Level: nodev1.ModeLevel_MODE_LEVEL_ASK},
-		{Id: "acceptEdits", Title: "自动接受编辑", Description: "直接改文件，执行命令前询问", Level: nodev1.ModeLevel_MODE_LEVEL_ACCEPT_EDITS},
+		{Id: "default", Title: l10n.T("Ask each time"), Description: l10n.T("Asks before changing files and running commands"), Level: nodev1.ModeLevel_MODE_LEVEL_ASK},
+		{Id: "acceptEdits", Title: l10n.T("Accept edits automatically"), Description: l10n.T("Edits files directly; asks before running commands"), Level: nodev1.ModeLevel_MODE_LEVEL_ACCEPT_EDITS},
 	}
 	if auto {
-		out = append(out, &nodev1.AgentMode{Id: "auto", Title: "自动审批", Description: "由分类器判断是否放行", Level: nodev1.ModeLevel_MODE_LEVEL_AUTO})
+		out = append(out, &nodev1.AgentMode{Id: "auto", Title: l10n.T("Auto-approve"), Description: l10n.T("A classifier decides what to let through"), Level: nodev1.ModeLevel_MODE_LEVEL_AUTO})
 	}
-	out = append(out, &nodev1.AgentMode{Id: "dontAsk", Title: "不询问（未授权即拒绝）", Description: "没有预先允许的操作一律拒绝", Level: nodev1.ModeLevel_MODE_LEVEL_READ_ONLY})
+	out = append(out, &nodev1.AgentMode{Id: "dontAsk", Title: l10n.T("Don't ask (deny anything not pre-approved)"), Description: l10n.T("Denies every action that wasn't allowed in advance"), Level: nodev1.ModeLevel_MODE_LEVEL_READ_ONLY})
 	if !bypassPermissionsAvailable(nil) {
 		return out
 	}
-	return append(out, &nodev1.AgentMode{Id: "bypassPermissions", Title: "完全放行", Description: "不再询问", Level: nodev1.ModeLevel_MODE_LEVEL_FULL_ACCESS})
+	return append(out, &nodev1.AgentMode{Id: "bypassPermissions", Title: l10n.T("Full access"), Description: l10n.T("Don't ask again"), Level: nodev1.ModeLevel_MODE_LEVEL_FULL_ACCESS})
 }
 
 func slashCommands(in []slashCommand) []*nodev1.SlashCommand {

@@ -82,9 +82,9 @@ func netDeltaRates(prev, cur map[string]netCounters, dt float64) (totalRx, total
 		totalRx += rxRate
 		totalTx += txRate
 		ifaces = append(ifaces, &nodev1.NetInterface{
-			Name:           name,
-			RxBytesPerSec:  rxRate,
-			TxBytesPerSec:  txRate,
+			Name:          name,
+			RxBytesPerSec: rxRate,
+			TxBytesPerSec: txRate,
 		})
 	}
 	slices.SortFunc(ifaces, func(a, b *nodev1.NetInterface) int {

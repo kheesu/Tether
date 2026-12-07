@@ -42,6 +42,7 @@ import { loadTimeline, openTimeline, putSession } from "~/state/sync";
 import { attempt } from "~/state/toast";
 
 import { newChatChoice, workspaceSessions } from "./agentPanel";
+import { tr, trx } from "~/lib/i18n";
 
 export interface IdeAgentPanelProps {
   nodeId: string;
@@ -60,7 +61,7 @@ export function IdeAgentPanel({ nodeId, workspace, session, onSession }: IdeAgen
   const current = useSession(nodeId, session ?? "");
   // The machine's workspaces come with the rest of its state, before the stream is live.
   const ws = node?.workspaces[workspace];
-  if (!node || !ws) return <Notice>{live ? "找不到这个工作区" : <Spinner />}</Notice>;
+  if (!node || !ws) return <Notice>{live ? tr("Workspace not found") : <Spinner />}</Notice>;
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-background">
@@ -68,12 +69,12 @@ export function IdeAgentPanel({ nodeId, workspace, session, onSession }: IdeAgen
         <Menu>
           <MenuTrigger className="group/title inline-flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent">
             {current && <AgentIcon agent={current.agent} className="size-3.5" />}
-            <span className="min-w-0 truncate font-medium text-foreground">{session === undefined ? "新对话" : (current?.title ?? "找不到这个会话")}</span>
+            <span className="min-w-0 truncate font-medium text-foreground">{session === undefined ? tr("New chat") : (current?.title ?? tr("Session not found"))}</span>
             <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground/70 group-hover/title:text-foreground" />
           </MenuTrigger>
           <MenuPopup align="start" className="max-h-80 w-72">
             {sessions.length === 0 ? (
-              <MenuItem disabled>这个工作区还没有对话</MenuItem>
+              <MenuItem disabled>{tr("No chats in this workspace yet")}</MenuItem>
             ) : (
               sessions.map((s) => (
                 <MenuItem key={s.name} onClick={() => onSession(s.name)}>
@@ -83,8 +84,8 @@ export function IdeAgentPanel({ nodeId, workspace, session, onSession }: IdeAgen
             )}
           </MenuPopup>
         </Menu>
-        <Hint label="新对话" side="bottom">
-          <Button variant="ghost" size="icon-xs" className="ms-auto" aria-label="新对话" onClick={() => onSession(undefined)}>
+        <Hint label={tr("New chat")} side="bottom">
+          <Button variant="ghost" size="icon-xs" className="ms-auto" aria-label={tr("New chat")} onClick={() => onSession(undefined)}>
             <PlusIcon />
           </Button>
         </Hint>
@@ -109,7 +110,7 @@ function SessionLine({ nodeId, session, current }: { nodeId: string; session: Se
     <>
       <AgentIcon agent={session.agent} className="size-3.5" />
       <span className="min-w-0 flex-1 truncate">{session.title}</span>
-      {current ? <CheckIcon className="size-3.5 shrink-0 text-primary" aria-label="当前对话" /> : status ? <StatusDot status={status} /> : <Ago time={session.updateTime} />}
+      {current ? <CheckIcon className="size-3.5 shrink-0 text-primary" aria-label={tr("Current chat")} /> : status ? <StatusDot status={status} /> : <Ago time={session.updateTime} />}
     </>
   );
 }
@@ -131,7 +132,7 @@ function PanelChat({ nodeId, agents, sessionName }: { nodeId: string; agents: Ag
   const [scrollTarget, setScrollTarget] = useState<{ itemId: string; nonce: number }>();
 
   useEffect(() => {
-    if (live) void attempt("无法打开会话", () => openTimeline(nodeId, sessionName));
+    if (live) void attempt(tr("Couldn't open the session"), () => openTimeline(nodeId, sessionName));
   }, [live, nodeId, sessionName]);
   // What is on screen counts as seen, as in the session view.
   const rev = session?.rev;
@@ -139,7 +140,7 @@ function PanelChat({ nodeId, agents, sessionName }: { nodeId: string; agents: Ag
     if (rev !== undefined) markSeen(nodeId, sessionName, rev);
   }, [nodeId, sessionName, rev]);
 
-  if (!session) return <Notice>{live ? "找不到这个会话" : <Spinner />}</Notice>;
+  if (!session) return <Notice>{live ? tr("Session not found") : <Spinner />}</Notice>;
   const key = wsKey(nodeId, session.workspace);
   const agent = agents.find((a) => a.id === session.agent);
   // A note on a file quote leads to it in the editor, one on a diff line to the diff, any other to its message.
@@ -159,7 +160,7 @@ function PanelChat({ nodeId, agents, sessionName }: { nodeId: string; agents: Ag
         agent={agent}
         items={timeline?.items}
         earlier={timeline?.earlier ?? 0}
-        onLoadEarlier={() => attempt("无法加载更早的对话", () => loadTimeline(nodeId, sessionName, true))}
+        onLoadEarlier={() => attempt(tr("Couldn't load earlier chats"), () => loadTimeline(nodeId, sessionName, true))}
         onAnswer={handlers.onAnswer}
         onOpenFile={handlers.onOpenFile}
         onRunCommand={handlers.onRunCommand}
@@ -257,7 +258,7 @@ function NewChat({
   const { text, attachments } = useDraft(draftScope);
 
   const start = async (text: string, atts: UploadedAttachment[]) => {
-    const res = await attempt("无法创建会话", () =>
+    const res = await attempt(tr("Couldn't create the session"), () =>
       nodeApi(nodeId).sessions.createSession({ workspace: workspace.name, ...choice!, text, attachments: atts.map((a) => a.id) }),
     );
     if (!res) return false;
@@ -270,10 +271,10 @@ function NewChat({
   return (
     <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 overflow-y-auto py-4">
-        <p className="text-center text-muted-foreground text-sm">在「{workspace.title}」中开始新对话</p>
+        <p className="text-center text-muted-foreground text-sm">{trx("Start a new chat in \"{0}\"", workspace.title)}</p>
         {sessions.length > 0 && (
           <div className="flex flex-col">
-            <span className="px-2 pb-1 text-muted-foreground text-xs">最近的对话</span>
+            <span className="px-2 pb-1 text-muted-foreground text-xs">{tr("Recent chats")}</span>
             {sessions.slice(0, 5).map((s) => (
               <button
                 key={s.name}
@@ -294,7 +295,7 @@ function NewChat({
         onAttachmentsChange={(next) =>
           updateDraft(draftScope, (d) => ({ ...d, attachments: typeof next === "function" ? next(d.attachments) : next }))
         }
-        placeholder={agent ? `向 ${agent.title} 描述你的任务…` : "这台机器上没有可用的智能体"}
+        placeholder={agent ? tr("Describe your task to {0}…", agent.title) : tr("No agents available on this machine")}
         running={false}
         disabled={!agent}
         uploadNodeId={nodeId}

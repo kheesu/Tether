@@ -13,11 +13,13 @@ import (
 	"time"
 
 	"golang.org/x/term"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 var (
-	ErrCanceled       = errors.New("已取消")
-	ErrNonInteractive = errors.New("当前非交互终端，请通过命令行参数指定所需选项")
+	ErrCanceled       = errors.New(l10n.T("Cancelled"))
+	ErrNonInteractive = errors.New(l10n.T("Not an interactive terminal; give the options as command-line flags"))
 )
 
 var (
@@ -134,7 +136,7 @@ func Select(prompt string, opts []Option, def int) (int, error) {
 		if !first {
 			fmt.Fprintf(&b, "\x1b[%dA\r\x1b[J", lines)
 		}
-		fmt.Fprintf(&b, "%s  %s %s\r\n", Clay("◆"), Bold(prompt), Dim("(↑↓ 选择，Enter 确认)"))
+		fmt.Fprintf(&b, "%s  %s %s\r\n", Clay("◆"), Bold(prompt), Dim(l10n.T("(↑↓ to choose, Enter to confirm)")))
 		for i, o := range opts {
 			if i == idx {
 				fmt.Fprintf(&b, "%s  %s %s", bar(), Green("●"), Bold(o.Label))
@@ -209,7 +211,7 @@ func Input(prompt, def, placeholder string, validate func(string) error) (string
 	if def != "" {
 		hint = " " + Dim("["+def+"]")
 	} else if placeholder != "" {
-		hint = " " + Dim("(示例: "+placeholder+")")
+		hint = " " + Dim(l10n.T("(e.g. ")+placeholder+")")
 	}
 
 	for {
@@ -265,7 +267,7 @@ func Confirm(prompt string, def bool) (bool, error) {
 			Blank()
 			return false, nil
 		default:
-			Fail("请输入 y 或 n")
+			Fail("%s", l10n.T("Enter y or n"))
 			Blank()
 		}
 	}

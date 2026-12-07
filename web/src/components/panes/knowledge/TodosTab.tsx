@@ -53,6 +53,7 @@ import { attempt, toast } from "~/state/toast";
 import { sortTodos, todoBlockers } from "./logic";
 import { createKnowledgeSession, sendToCurrentSession } from "./sessionLaunch";
 import { HighlightText, KnowledgeComposer } from "./shared";
+import { tr, trx } from "~/lib/i18n";
 
 export function TodosTab({
   nodeId,
@@ -81,18 +82,18 @@ export function TodosTab({
   const planTitleByName = new Map(plans.map((p) => [p.name, p.title]));
 
   const addTodo = async (text: string) => {
-    const res = await attempt("添加待办失败", () =>
+    const res = await attempt(tr("Couldn't add the to-do"), () =>
       nodeApi(nodeId).knowledge.createTodo({ workspace: workspaceName, text }),
     );
     return res !== undefined;
   };
 
   const clearDone = async () => {
-    const res = await attempt("清除已完成待办失败", () =>
+    const res = await attempt(tr("Couldn't clear finished to-dos"), () =>
       nodeApi(nodeId).knowledge.clearDoneTodos({ workspace: workspaceName }),
     );
     if (res && res.removed > 0) {
-      toast(`已清除 ${res.removed} 条已完成待办`, undefined, { tone: "success", duration: 2200 });
+      toast(tr("Cleared {0} finished to-dos", res.removed), undefined, { tone: "success", duration: 2200 });
     }
   };
 
@@ -102,19 +103,19 @@ export function TodosTab({
     const target = idx + delta;
     if (idx < 0 || target < 0 || target >= names.length) return;
     [names[idx], names[target]] = [names[target]!, names[idx]!];
-    await attempt("排序待办失败", () => nodeApi(nodeId).knowledge.reorderTodos({ workspace: workspaceName, names }));
+    await attempt(tr("Couldn't reorder the to-dos"), () => nodeApi(nodeId).knowledge.reorderTodos({ workspace: workspaceName, names }));
   };
 
   return (
     <div className="pane-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-2.5 pb-4">
       <KnowledgeComposer
         draftScope={`knowledge:todo:${key}`}
-        placeholder="添加项目待办…"
+        placeholder={tr("Add a project to-do…")}
         readOnly={readOnly}
         onSubmit={addTodo}
       />
       {sorted.length === 0 && query.trim() !== "" ? (
-        <p className="py-8 text-center text-muted-foreground text-xs">没有匹配的项目待办</p>
+        <p className="py-8 text-center text-muted-foreground text-xs">{tr("No matching project to-dos")}</p>
       ) : (
         <div className="flex flex-col">
           {sorted.map((todo) => {
@@ -194,7 +195,7 @@ export function TodoRow({
 
   const toggleDone = () => {
     if (readOnly) return;
-    void attempt("更新待办状态失败", () =>
+    void attempt(tr("Couldn't update the to-do's status"), () =>
       nodeApi(nodeId).knowledge.updateTodo({ name: todo.name, done: !todo.done }),
     );
   };
@@ -209,7 +210,7 @@ export function TodoRow({
     const trimmed = editText.trim();
     setEditing(false);
     if (!trimmed || trimmed === todo.text) return;
-    void attempt("更新待办失败", () =>
+    void attempt(tr("Couldn't update the to-do"), () =>
       nodeApi(nodeId).knowledge.updateTodo({ name: todo.name, text: trimmed }),
     );
   };
@@ -231,7 +232,7 @@ export function TodoRow({
   };
 
   const linkPlan = (planName: string) => {
-    void attempt("更新关联计划失败", () =>
+    void attempt(tr("Couldn't update the linked plan"), () =>
       nodeApi(nodeId).knowledge.updateTodo({
         name: todo.name,
         plan: planName,
@@ -244,7 +245,7 @@ export function TodoRow({
     const next = todo.dependsOn.includes(depName)
       ? todo.dependsOn.filter((d) => d !== depName)
       : [...todo.dependsOn, depName];
-    void attempt("更新前置依赖失败", () =>
+    void attempt(tr("Couldn't update the prerequisites"), () =>
       nodeApi(nodeId).knowledge.updateTodo({ name: todo.name, dependsOn: { names: next } }),
     );
   };
@@ -264,7 +265,7 @@ export function TodoRow({
         type="button"
         role="checkbox"
         aria-checked={todo.done}
-        aria-label={todo.done ? `取消完成 ${todo.text}` : `完成 ${todo.text}`}
+        aria-label={todo.done ? tr("Mark {0} not done", todo.text) : tr("Mark {0} done", todo.text)}
         disabled={readOnly}
         onClick={toggleDone}
         className={cn(
@@ -286,7 +287,7 @@ export function TodoRow({
               type="text"
               value={editText}
               autoFocus
-              aria-label="编辑项目待办"
+              aria-label={tr("Edit project to-do")}
               onChange={(e) => setEditText(e.target.value)}
               onBlur={commitEdit}
               onKeyDown={(e) => {
@@ -302,7 +303,7 @@ export function TodoRow({
               }}
               className="h-[26px] w-full rounded-md border border-ring bg-card px-2 text-[12.5px] text-foreground outline-none"
             />
-            <div className="mt-0.5 text-[10px] text-muted-foreground">Enter 保存 · Esc 或清空取消</div>
+            <div className="mt-0.5 text-[10px] text-muted-foreground">{tr("Enter to save · Esc or clear to cancel")}</div>
           </div>
         ) : (
           <div className="flex items-start gap-1.5">
@@ -324,8 +325,8 @@ export function TodoRow({
             {locked && (
               <button
                 type="button"
-                title={`等待前置待办完成：${blockers.map((b) => b.text).join("、")}`}
-                aria-label="查看前置依赖"
+                title={tr("Waiting for prerequisites: {0}", blockers.map((b) => b.text).join(tr(",")))}
+                aria-label={tr("View prerequisites")}
                 onClick={() => setShowBlockerTip((v) => !v)}
                 className="mt-0.5 flex shrink-0 cursor-pointer items-center text-warning-foreground"
               >
@@ -338,7 +339,7 @@ export function TodoRow({
                 type="button"
                 onClick={() => onOpenPlan?.(todo.plan)}
                 className="mt-px max-w-28 shrink-0 cursor-pointer truncate rounded bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-selected hover:text-foreground"
-                title={`所属计划：${planTitle}`}
+                title={tr("Plan: {0}", planTitle)}
               >
                 {planTitle}
               </button>
@@ -349,7 +350,7 @@ export function TodoRow({
         {locked && showBlockerTip && (
           <div className="mt-1 flex items-center gap-1.5 rounded-md bg-warning-surface px-2 py-1 text-[10.5px] text-warning-foreground">
             <LockIcon className="size-3 shrink-0" />
-            <span className="truncate">等待前置待办完成：{blockers.map((b) => b.text).join("、")}</span>
+            <span className="truncate">{trx("Waiting for prerequisites: {0}", blockers.map((b) => b.text).join(tr(",")))}</span>
           </div>
         )}
       </div>
@@ -359,8 +360,8 @@ export function TodoRow({
           {!readOnly && (
             <Menu>
               <MenuTrigger
-                aria-label="发送到会话"
-                title="发送到会话"
+                aria-label={tr("Send to session")}
+                title={tr("Send to session")}
                 className="flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-selected hover:text-foreground focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-popup-open:bg-selected data-popup-open:opacity-100"
               >
                 <SendIcon className="size-3" />
@@ -368,18 +369,12 @@ export function TodoRow({
               <MenuPopup align="end" className="w-52">
                 {session && (
                   <MenuItem onClick={sendCurrent}>
-                    <CornerDownRightIcon />
-                    发到当前会话
-                  </MenuItem>
+                    <CornerDownRightIcon />{tr("Send to current session")}</MenuItem>
                 )}
                 <MenuItem onClick={() => void sendNew(false)}>
-                  <PlusIcon />
-                  发到新会话
-                </MenuItem>
+                  <PlusIcon />{tr("Send to new session")}</MenuItem>
                 <MenuItem onClick={() => void sendNew(true)}>
-                  <GitBranchIcon />
-                  发到新 worktree 会话
-                </MenuItem>
+                  <GitBranchIcon />{tr("Send to new worktree session")}</MenuItem>
               </MenuPopup>
             </Menu>
           )}
@@ -387,47 +382,35 @@ export function TodoRow({
           {!readOnly && (
             <Menu>
               <MenuTrigger
-                aria-label="待办操作"
+                aria-label={tr("To-do actions")}
                 className="flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-selected hover:text-foreground focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-popup-open:bg-selected data-popup-open:opacity-100"
               >
                 <EllipsisIcon className="size-3.5" />
               </MenuTrigger>
               <MenuPopup align="end" className="w-52">
                 <MenuItem onClick={startEdit}>
-                  <PencilIcon />
-                  编辑
-                </MenuItem>
+                  <PencilIcon />{tr("Edit")}</MenuItem>
                 <MenuSub>
                   <MenuSubTrigger>
-                    <SendIcon />
-                    发到会话
-                  </MenuSubTrigger>
+                    <SendIcon />{tr("Send to a session")}</MenuSubTrigger>
                   <MenuSubPopup className="w-52">
                     {session && (
                       <MenuItem onClick={sendCurrent}>
-                        <CornerDownRightIcon />
-                        发到当前会话
-                      </MenuItem>
+                        <CornerDownRightIcon />{tr("Send to current session")}</MenuItem>
                     )}
                     <MenuItem onClick={() => void sendNew(false)}>
-                      <PlusIcon />
-                      发到新会话
-                    </MenuItem>
+                      <PlusIcon />{tr("Send to new session")}</MenuItem>
                     <MenuItem onClick={() => void sendNew(true)}>
-                      <GitBranchIcon />
-                      发到新 worktree 会话
-                    </MenuItem>
+                      <GitBranchIcon />{tr("Send to new worktree session")}</MenuItem>
                   </MenuSubPopup>
                 </MenuSub>
                 {plans.length > 0 && (
                   <MenuSub>
                     <MenuSubTrigger>
-                      <FileTextIcon />
-                      关联计划
-                    </MenuSubTrigger>
+                      <FileTextIcon />{tr("Linked plan")}</MenuSubTrigger>
                     <MenuSubPopup className="w-52">
                       <MenuRadioGroup value={todo.plan} onValueChange={linkPlan}>
-                        <MenuRadioItem value="">不关联计划</MenuRadioItem>
+                        <MenuRadioItem value="">{tr("No linked plan")}</MenuRadioItem>
                         {plans.map((p) => (
                           <MenuRadioItem key={p.name} value={p.name}>
                             <span className="truncate">{p.title}</span>
@@ -440,9 +423,7 @@ export function TodoRow({
                 {samePlanPeers.length > 0 && (
                   <MenuSub>
                     <MenuSubTrigger>
-                      <Link2Icon />
-                      前置依赖
-                    </MenuSubTrigger>
+                      <Link2Icon />{tr("Prerequisites")}</MenuSubTrigger>
                     <MenuSubPopup className="w-52">
                       {samePlanPeers.map((peer) => (
                         <MenuCheckboxItem
@@ -461,30 +442,22 @@ export function TodoRow({
                     <MenuSeparator />
                     {canMoveUp && (
                       <MenuItem onClick={onMoveUp}>
-                        <ArrowUpIcon />
-                        上移
-                      </MenuItem>
+                        <ArrowUpIcon />{tr("Move up")}</MenuItem>
                     )}
                     {canMoveDown && (
                       <MenuItem onClick={onMoveDown}>
-                        <ArrowDownIcon />
-                        下移
-                      </MenuItem>
+                        <ArrowDownIcon />{tr("Move down")}</MenuItem>
                     )}
                   </>
                 )}
                 <MenuSeparator />
                 <MenuItem variant="destructive" onClick={removeTodo}>
-                  <Trash2Icon />
-                  删除
-                </MenuItem>
+                  <Trash2Icon />{tr("Delete")}</MenuItem>
                 {todo.done && doneCount > 0 && onClearDone && (
                   <>
                     <MenuSeparator />
                     <MenuItem onClick={onClearDone}>
-                      <CheckIcon />
-                      清除已完成（{doneCount}）
-                    </MenuItem>
+                      <CheckIcon />{trx("Clear finished ({0})", doneCount)}</MenuItem>
                   </>
                 )}
               </MenuPopup>
@@ -501,35 +474,23 @@ export function TodoRow({
       <ContextMenuTrigger render={rowInner} />
       <ContextMenuPopup className="w-52">
         <ContextMenuItem onClick={startEdit}>
-          <PencilIcon />
-          编辑
-        </ContextMenuItem>
+          <PencilIcon />{tr("Edit")}</ContextMenuItem>
         {session && (
           <ContextMenuItem onClick={sendCurrent}>
-            <CornerDownRightIcon />
-            发到当前会话
-          </ContextMenuItem>
+            <CornerDownRightIcon />{tr("Send to current session")}</ContextMenuItem>
         )}
         <ContextMenuItem onClick={() => void sendNew(false)}>
-          <PlusIcon />
-          发到新会话
-        </ContextMenuItem>
+          <PlusIcon />{tr("Send to new session")}</ContextMenuItem>
         <ContextMenuItem onClick={() => void sendNew(true)}>
-          <GitBranchIcon />
-          发到新 worktree 会话
-        </ContextMenuItem>
+          <GitBranchIcon />{tr("Send to new worktree session")}</ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onClick={removeTodo}>
-          <Trash2Icon />
-          删除
-        </ContextMenuItem>
+          <Trash2Icon />{tr("Delete")}</ContextMenuItem>
         {todo.done && doneCount > 0 && onClearDone && (
           <>
             <ContextMenuSeparator />
             <ContextMenuItem onClick={onClearDone}>
-              <CheckIcon />
-              清除已完成（{doneCount}）
-            </ContextMenuItem>
+              <CheckIcon />{trx("Clear finished ({0})", doneCount)}</ContextMenuItem>
           </>
         )}
       </ContextMenuPopup>

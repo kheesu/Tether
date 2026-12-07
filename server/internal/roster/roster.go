@@ -33,6 +33,8 @@ import (
 
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Version is the only statement format version this package reads.
@@ -42,7 +44,7 @@ const statementContext = "trizano-roster-v1\n"
 
 // ErrNewerFormat fails a whole sync that carries a statement this program
 // cannot read; skipping it could evaluate a different roster than peers do.
-var ErrNewerFormat = connect.NewError(connect.CodeFailedPrecondition, "名册格式比本程序新，请升级")
+var ErrNewerFormat = connect.NewError(connect.CodeFailedPrecondition, l10n.T("The roster format is newer than this program; upgrade it"))
 
 // ID identifies a statement: sha256(signer || signing input), the signer
 // being SPKI DER and so self-delimiting. The signature is not part of it, so
@@ -107,15 +109,15 @@ func sign(key *ecdsa.PrivateKey, st *rosterv1.Statement) (*Verified, error) {
 func Verify(s *rosterv1.Signed) (*Verified, error) {
 	pub, err := nodeauth.ParseP256PublicKey(s.GetSigner())
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "名册条的签名者不是 P-256 公钥：%v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("The roster statement's signer isn't a P-256 public key: %v"), err)
 	}
 	input := signingInput(s.GetBody())
 	if !nodeauth.Verify(pub, input, s.GetSignature()) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "名册条的签名不对")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The roster statement's signature is wrong"))
 	}
 	st := &rosterv1.Statement{}
 	if err := proto.Unmarshal(s.GetBody(), st); err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "名册条无法解码：%v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Couldn't decode the roster statement: %v"), err)
 	}
 	if st.GetVersion() != Version || st.GetKind() == nil {
 		return nil, ErrNewerFormat
@@ -131,17 +133,17 @@ func Verify(s *rosterv1.Signed) (*Verified, error) {
 // that is not a sha256.
 func checkStatement(st *rosterv1.Statement) error {
 	if st.Epoch == 0 {
-		return connect.NewError(connect.CodeInvalidArgument, "名册条缺少纪元")
+		return connect.NewError(connect.CodeInvalidArgument, l10n.T("The roster statement has no epoch"))
 	}
 	switch k := st.Kind.(type) {
 	case *rosterv1.Statement_Add:
 		if k.Add.Member == nil {
-			return connect.NewError(connect.CodeInvalidArgument, "名册加入条缺少成员")
+			return connect.NewError(connect.CodeInvalidArgument, l10n.T("The roster join statement has no member"))
 		}
 	case *rosterv1.Statement_Remove:
 		for _, t := range k.Remove.Tags {
 			if len(t) != len(Tag{}) {
-				return connect.Errorf(connect.CodeInvalidArgument, "名册移除条的标签长度不对：%d", len(t))
+				return connect.Errorf(connect.CodeInvalidArgument, l10n.T("The roster removal statement's label has the wrong length: %d"), len(t))
 			}
 		}
 	}

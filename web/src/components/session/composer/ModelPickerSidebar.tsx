@@ -8,11 +8,12 @@ import { AgentIcon } from "~/components/AgentIcon";
 import { cn } from "~/lib/utils";
 
 import { Hint } from "~/components/ui/hint";
+import { tr } from "~/lib/i18n";
 
 /** Why an agent in the rail cannot be picked, if it cannot. */
 export function blockedReason(agent: Agent, lockedAgent: string | undefined, canHandoff = false): string {
-  if (agent.unavailableReason) return `${agent.title} 不可用：${agent.unavailableReason}`;
-  if (lockedAgent && agent.id !== lockedAgent && !canHandoff) return "会话创建后不能更换智能体";
+  if (agent.unavailableReason) return tr("{0} unavailable: {1}", agent.title, agent.unavailableReason);
+  if (lockedAgent && agent.id !== lockedAgent && !canHandoff) return tr("The agent can't be changed after the session is created");
   return "";
 }
 
@@ -38,7 +39,7 @@ export function ModelPickerSidebar({
     <div
       role="toolbar"
       aria-orientation="vertical"
-      aria-label="智能体"
+      aria-label={tr("Agent")}
       className="flex w-11 shrink-0 flex-col gap-1 overflow-y-auto bg-foreground/[0.03] p-1 [scrollbar-width:none]"
     >
       {agents.map((agent) => {
@@ -56,7 +57,7 @@ export function ModelPickerSidebar({
               type="button"
               aria-pressed={pressed}
               aria-disabled={blocked !== ""}
-              aria-label={isHandoffTarget ? `交接给 ${agent.title}` : agent.title}
+              aria-label={isHandoffTarget ? tr("Hand off to {0}", agent.title) : agent.title}
               onClick={() => !blocked && onSelect(agent)}
               className={cn(
                 "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 aria-pressed:bg-foreground/10",
@@ -85,8 +86,8 @@ export function ModelPickerSidebar({
 
 /** The agent's name, or that it cannot run, on a line of its own; why under it. */
 function AgentHint({ agent, blocked, handoff }: { agent: Agent; blocked: string; handoff: boolean }) {
-  const title = agent.unavailableReason ? `${agent.title} 不可用` : handoff ? `交接给 ${agent.title}` : agent.title;
-  const detail = agent.unavailableReason || blocked || (handoff ? "带上当前上下文，在新会话里换它继续" : agent.warning);
+  const title = agent.unavailableReason ? tr("{0} unavailable", agent.title) : handoff ? tr("Hand off to {0}", agent.title) : agent.title;
+  const detail = agent.unavailableReason || blocked || (handoff ? tr("Continue in a new session with it, bringing the current context") : agent.warning);
   if (!detail) return title;
   return (
     <span className="block space-y-0.5">

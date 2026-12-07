@@ -3,6 +3,8 @@
 // or blocked cookies make touching it throw. This is the one place that
 // reads and writes it; callers get parsed, shape-checked values or nothing.
 
+import { tr } from "~/lib/i18n";
+
 export type StorageArea = "local" | "session";
 
 /** The storage area, or none where the page may not use it (no DOM, blocked by the browser). */
@@ -28,7 +30,7 @@ export function writeText(key: string, value: string, area: StorageArea = "local
   try {
     areaOf(area)?.setItem(key, value);
   } catch (err) {
-    console.warn(`无法保存 ${key}`, err);
+    console.warn(tr("Couldn't save {0}", key), err);
   }
 }
 
@@ -36,7 +38,7 @@ export function removeItem(key: string, area: StorageArea = "local") {
   try {
     areaOf(area)?.removeItem(key);
   } catch (err) {
-    console.warn(`无法删除 ${key}`, err);
+    console.warn(tr("Couldn't delete {0}", key), err);
   }
 }
 

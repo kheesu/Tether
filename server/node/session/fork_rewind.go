@@ -15,6 +15,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Fork branches a session at req.CutoffTurn (0 = latest completed turn).
@@ -40,10 +42,10 @@ func (m *Manager) Fork(ctx context.Context, req *nodev1.ForkSessionRequest) (*no
 	)
 	if err := src.do(ctx, func() error {
 		if src.data.Agent == DiscussionAgentID {
-			return connect.NewError(connect.CodeFailedPrecondition, "讨论室不支持分叉")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Discussion rooms can't be forked"))
 		}
 		if src.data.State == nodev1.SessionState_SESSION_STATE_RUNNING {
-			return connect.NewError(connect.CodeFailedPrecondition, "会话正在运行中，请等待本轮结束后再分叉")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The session is running; wait for this turn to end before forking"))
 		}
 		srcData = proto.Clone(src.data).(*nodev1.Session)
 		srcHandle = cmp.Or(src.handle, src.forkFrom)
@@ -119,12 +121,12 @@ func (m *Manager) Fork(ctx context.Context, req *nodev1.ForkSessionRequest) (*no
 	if title == "" {
 		base := strings.TrimSpace(srcData.Title)
 		if base == "" {
-			base = "会话"
+			base = l10n.T("Session")
 		}
 		if actualCutoff > 0 && actualCutoff < totalTurns {
-			title = fmt.Sprintf("%s (第 %d 轮分叉)", base, actualCutoff)
+			title = fmt.Sprintf(l10n.T("%s (fork at turn %d)"), base, actualCutoff)
 		} else {
-			title = base + " (分叉)"
+			title = base + l10n.T(" (fork)")
 		}
 	}
 
@@ -194,16 +196,16 @@ func (s *Session) Rewind(ctx context.Context, toTurn int32) (*nodev1.Session, in
 	)
 	err := s.do(ctx, func() error {
 		if s.data.Agent == DiscussionAgentID {
-			return connect.NewError(connect.CodeFailedPrecondition, "讨论室不支持回滚")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Discussion rooms can't be rolled back"))
 		}
 		if s.data.State == nodev1.SessionState_SESSION_STATE_RUNNING {
-			return connect.NewError(connect.CodeFailedPrecondition, "会话正在运行中，请先停止后再回滚")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The session is running; stop it before rolling back"))
 		}
 		turns := ExtractTurns(s.items)
 		total := len(turns)
 		target := int(toTurn)
 		if target < 0 || target >= total {
-			return connect.Errorf(connect.CodeInvalidArgument, "无效的回滚目标轮次 %d（当前共 %d 轮）", target, total)
+			return connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid rollback turn %d (there are %d turns)"), target, total)
 		}
 		dropCount := total - target
 		droppedTurns = int32(dropCount)
@@ -279,9 +281,9 @@ func (s *Session) Rewind(ctx context.Context, toTurn int32) (*nodev1.Session, in
 		s.data.State = nodev1.SessionState_SESSION_STATE_IDLE
 		s.data.Attention = s.pendingPrompt()
 
-		msg := fmt.Sprintf("已回滚至第 %d 轮（移除 %d 轮）", target, dropCount)
+		msg := fmt.Sprintf(l10n.T("Rolled back to turn %d (removed %d turns)"), target, dropCount)
 		if target == 0 {
-			msg = fmt.Sprintf("已清空全部 %d 轮对话记录", dropCount)
+			msg = fmt.Sprintf(l10n.T("Cleared all %d turns of the conversation"), dropCount)
 		}
 		infoItem := &nodev1.Item{
 			Id:         "notice-" + ids.New(),

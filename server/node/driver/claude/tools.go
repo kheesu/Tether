@@ -9,6 +9,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver/diff"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // toolInput is the union of the tool inputs this driver presents specially.
@@ -21,7 +23,7 @@ type toolInput struct {
 	NewString    string `json:"new_string"`
 	NewSource    string `json:"new_source"`
 	Content      string `json:"content"`
-	Edits       []struct {
+	Edits        []struct {
 		OldString string `json:"old_string"`
 		NewString string `json:"new_string"`
 	} `json:"edits"`
@@ -152,7 +154,7 @@ func permissionPrompt(requestID string, req *controlRequest) *nodev1.Item {
 	prompt := &nodev1.Prompt{
 		Kind:     nodev1.PromptKind_PROMPT_KIND_TOOL_APPROVAL,
 		State:    nodev1.PromptState_PROMPT_STATE_PENDING,
-		Title:    firstNonEmpty(req.Title, "允许使用 "+req.ToolName+"？"),
+		Title:    firstNonEmpty(req.Title, l10n.T("Allow using ")+req.ToolName+l10n.T("?")),
 		ToolItem: req.ToolUseID,
 	}
 	switch builtinName(req.ToolName) {
@@ -160,19 +162,19 @@ func permissionPrompt(requestID string, req *controlRequest) *nodev1.Item {
 		return promptItem(requestID, questionPrompt(req))
 	case "ExitPlanMode":
 		prompt.Kind = nodev1.PromptKind_PROMPT_KIND_PLAN
-		prompt.Title = "按这个计划执行？"
+		prompt.Title = l10n.T("Carry out this plan?")
 		prompt.Body = in.Plan
 		prompt.Options = []*nodev1.PromptOption{
-			{Id: optionAllow, Label: "执行", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+			{Id: optionAllow, Label: l10n.T("Run"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
 		}
 		// The suggestions switch to acceptEdits.
 		if hasSuggestions(req.Suggestions) {
 			prompt.Options = append(prompt.Options, &nodev1.PromptOption{
-				Id: optionAllowAlways, Label: "执行并自动接受编辑", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS,
+				Id: optionAllowAlways, Label: l10n.T("Run and accept edits automatically"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS,
 			})
 		}
 		prompt.Options = append(prompt.Options, &nodev1.PromptOption{
-			Id: optionDeny, Label: "继续规划", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY,
+			Id: optionDeny, Label: l10n.T("Keep planning"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY,
 		})
 		return promptItem(requestID, prompt)
 	case "Bash":
@@ -185,7 +187,7 @@ func permissionPrompt(requestID string, req *controlRequest) *nodev1.Item {
 		prompt.Body = d + "\n\n" + prompt.Body
 	}
 	prompt.Options = []*nodev1.PromptOption{
-		{Id: optionAllow, Label: "仅允许本次", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+		{Id: optionAllow, Label: l10n.T("Allow once"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
 	}
 	if hasSuggestions(req.Suggestions) {
 		prompt.Options = append(prompt.Options, &nodev1.PromptOption{
@@ -193,7 +195,7 @@ func permissionPrompt(requestID string, req *controlRequest) *nodev1.Item {
 		})
 	}
 	prompt.Options = append(prompt.Options, &nodev1.PromptOption{
-		Id: optionDeny, Label: "拒绝", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY,
+		Id: optionDeny, Label: l10n.T("Deny"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY,
 	})
 	return promptItem(requestID, prompt)
 }
@@ -216,11 +218,11 @@ func questionPrompt(req *controlRequest) *nodev1.Prompt {
 	prompt := &nodev1.Prompt{
 		Kind:     nodev1.PromptKind_PROMPT_KIND_QUESTION,
 		State:    nodev1.PromptState_PROMPT_STATE_PENDING,
-		Title:    "Claude 想问你",
+		Title:    l10n.T("Claude has a question"),
 		ToolItem: req.ToolUseID,
 		Options: []*nodev1.PromptOption{
-			{Id: optionAllow, Label: "提交回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
-			{Id: optionDeny, Label: "不回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+			{Id: optionAllow, Label: l10n.T("Submit answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+			{Id: optionDeny, Label: l10n.T("Don't answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
 		},
 	}
 	for _, q := range in.Questions {
@@ -278,7 +280,7 @@ func sessionAllowLabel(raw json.RawMessage) string {
 		Directories []string `json:"directories"`
 	}
 	if json.Unmarshal(raw, &suggestions) != nil || len(suggestions) == 0 {
-		return "本会话内总是允许"
+		return l10n.T("Always allow in this session")
 	}
 	for _, s := range suggestions {
 		switch s.Type {
@@ -289,25 +291,25 @@ func sessionAllowLabel(raw json.RawMessage) string {
 			r := s.Rules[0]
 			content := strings.TrimSpace(r.RuleContent)
 			if r.ToolName == "Bash" && content != "" {
-				return "本会话内允许同类命令（" + truncateRunes(content, 36) + "）"
+				return l10n.T("Allow similar commands in this session (") + truncateRunes(content, 36) + l10n.T(")")
 			}
 			if r.ToolName != "" && content != "" {
-				return "本会话内总是允许 " + r.ToolName + "（" + truncateRunes(content, 32) + "）"
+				return l10n.T("Always allow in this session: ") + r.ToolName + l10n.T(" (") + truncateRunes(content, 32) + l10n.T(")")
 			}
 			if r.ToolName != "" {
-				return "本会话内总是允许 " + r.ToolName
+				return l10n.T("Always allow in this session: ") + r.ToolName
 			}
 		case "setMode":
 			if s.Mode == "acceptEdits" {
-				return "本会话内自动接受编辑"
+				return l10n.T("Accept edits automatically in this session")
 			}
 		case "addDirectories":
 			if len(s.Directories) > 0 {
-				return "本会话内允许访问该目录"
+				return l10n.T("Allow access to this directory in this session")
 			}
 		}
 	}
-	return "本会话内总是允许"
+	return l10n.T("Always allow in this session")
 }
 
 func truncateRunes(s string, max int) string {

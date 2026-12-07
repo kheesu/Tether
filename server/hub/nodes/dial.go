@@ -12,6 +12,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/buildid"
 	"github.com/1molchuan/trizano/server/internal/sysproc"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Link is a byte stream to a node daemon, attached by a program of a known build.
@@ -55,7 +57,7 @@ func (d LocalDialer) Dial(ctx context.Context, phase func(string)) (*Link, error
 	if d.Root != "" {
 		args = append(args, "--root", d.Root)
 	}
-	phase("启动节点")
+	phase(l10n.T("Starting node"))
 	conn, err := attachCommand(exec.Command(d.Bin, args...))
 	if err != nil {
 		return nil, err

@@ -4,6 +4,7 @@ import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field
 import { MinusIcon, PlusIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 const stepButton =
   "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5";
@@ -40,14 +41,14 @@ function NumberField({
       <NumberFieldPrimitive.Group
         className={cn("inline-flex h-8 items-center rounded-lg border border-input bg-background", className)}
       >
-        <NumberFieldPrimitive.Decrement className={stepButton} aria-label="减小">
+        <NumberFieldPrimitive.Decrement className={stepButton} aria-label={tr("Decrease")}>
           <MinusIcon />
         </NumberFieldPrimitive.Decrement>
         <NumberFieldPrimitive.Input
           aria-label={ariaLabel}
           className="h-full w-10 bg-transparent text-center text-sm tabular-nums outline-none"
         />
-        <NumberFieldPrimitive.Increment className={stepButton} aria-label="增大">
+        <NumberFieldPrimitive.Increment className={stepButton} aria-label={tr("Increase")}>
           <PlusIcon />
         </NumberFieldPrimitive.Increment>
       </NumberFieldPrimitive.Group>

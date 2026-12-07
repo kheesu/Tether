@@ -13,6 +13,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { useCommand } from "~/lib/keybindings";
 import { cn } from "~/lib/utils";
 import { usePaneFocused } from "~/state/split";
+import { tr } from "~/lib/i18n";
 
 const levelIcons: Record<ModeLevel, LucideIcon> = {
   [ModeLevel.UNSPECIFIED]: ShieldIcon,
@@ -59,10 +60,10 @@ export function ModeMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {/* A narrow composer footer keeps the mode's icon only, named by the tooltip. */}
-      <Hint label={`权限：${current.title}`}>
+      <Hint label={tr("Permissions: {0}", current.title)}>
         <PopoverTrigger
           render={<Button variant="ghost" size="chip" className={cn("min-w-0", levelColor(current.level))} />}
-          aria-label={`权限：${current.title}`}
+          aria-label={tr("Permissions: {0}", current.title)}
         >
           <Icon className="size-4" />
           <span className="truncate @max-[32rem]/composer-footer:hidden">{current.title}</span>
@@ -72,9 +73,9 @@ export function ModeMenu({
       {/* Opens on the current mode, so focusing it describes the mode in use. */}
       <PopoverPopup side="top" align="start" sideOffset={8} initialFocus={currentRef} className="w-72 rounded-menu shadow-panel">
         <div className="flex flex-col gap-2">
-          <p className="font-medium text-muted-foreground text-xs">权限</p>
+          <p className="font-medium text-muted-foreground text-xs">{tr("Permissions")}</p>
           <Segmented
-            aria-label="权限"
+            aria-label={tr("Permissions")}
             value={current.id}
             onValueChange={(id) => {
               onChange(id);

@@ -29,6 +29,7 @@ import { attempt } from "~/state/toast";
 import { CountedRow } from "./ContextLegend";
 import { ContextSection } from "./ContextSection";
 import { EnvironmentSection } from "./EnvironmentSection";
+import { tr, trx } from "~/lib/i18n";
 
 /** Which composer's popover is open: a session's scope, or FOCUSED for the command palette's. */
 export const useContextPopover = create<{ open: string | null }>(() => ({ open: null }));
@@ -170,15 +171,15 @@ function CostSection({ at }: { at: ContextScope }) {
   if (total <= 0) return null;
 
   return (
-    <Section title="费用" trailing={<span className="font-medium text-foreground tabular-nums">{sub.costUsd > 0 ? `合计 ${formatUsd(total)}` : formatUsd(total)}</span>}>
+    <Section title={tr("Cost")} trailing={<span className="font-medium text-foreground tabular-nums">{sub.costUsd > 0 ? tr("Total {0}", formatUsd(total)) : formatUsd(total)}</span>}>
       {sub.costUsd > 0 && (
         <div className="mt-0.5 flex flex-col gap-0.5 px-2 text-xs tabular-nums">
           <div className="flex items-center justify-between text-foreground/85">
-            <span className="text-muted-foreground">本会话</span>
+            <span className="text-muted-foreground">{tr("This session")}</span>
             <span>{formatUsd(selfCost)}</span>
           </div>
           <div className="flex items-center justify-between text-foreground/85">
-            <span className="text-muted-foreground">子代理（{sub.count} 个）</span>
+            <span className="text-muted-foreground">{trx("Subagents ({0})", sub.count)}</span>
             <span>{formatUsd(sub.costUsd)}</span>
           </div>
         </div>
@@ -194,7 +195,7 @@ function QuotaSection({ at }: { at: ContextScope }) {
 
   return (
     <Section
-      title="额度"
+      title={tr("Quota")}
       trailing={limits.accountLabel ? <span className="truncate text-[11px] text-muted-foreground">{limits.accountLabel}</span> : undefined}
     >
       <div className="mt-1 flex flex-col gap-2 px-2">
@@ -229,7 +230,7 @@ function SourcesSection({ at }: { at: ContextScope }) {
     const counted = usage?.windowTokens && usage.categories.length > 0 ? breakdown(usage).counted : [];
     if (workspaceSkills.length > 0 && !counted.some((r) => r.id === "skills")) {
       return [
-        { id: "skills", title: "技能", color: "var(--ctx-other)", tokens: 0, share: 0, count: workspaceSkills.length, files: [] },
+        { id: "skills", title: tr("Skills"), color: "var(--ctx-other)", tokens: 0, share: 0, count: workspaceSkills.length, files: [] },
         ...counted,
       ];
     }
@@ -238,7 +239,7 @@ function SourcesSection({ at }: { at: ContextScope }) {
   if (rows.length === 0) return null;
 
   return (
-    <Section title="上下文来源">
+    <Section title={tr("Context sources")}>
       {rows.map((r) => (
         <CountedRow key={r.id} at={at} row={r} />
       ))}
@@ -253,10 +254,10 @@ function Outputs({ at, items, earlier }: { at: ContextScope; items: Item[] | und
   if (outputs.length === 0 && earlier === 0) return null;
   const loadEarlier = () => {
     setLoading(true);
-    void attempt("无法加载更早的对话", () => loadTimeline(at.nodeId, at.session.name, true)).finally(() => setLoading(false));
+    void attempt(tr("Couldn't load earlier chats"), () => loadTimeline(at.nodeId, at.session.name, true)).finally(() => setLoading(false));
   };
   return (
-    <Section title="输出">
+    <Section title={tr("Output")}>
       {outputs.map(({ path }) => (
         <button
           key={path}
@@ -275,7 +276,7 @@ function Outputs({ at, items, earlier }: { at: ContextScope; items: Item[] | und
       {earlier > 0 && (
         <button type="button" disabled={loading} className={cn(ROW, "text-muted-foreground disabled:cursor-default")} onClick={loadEarlier}>
           {loading ? <Spinner className="size-3.5 shrink-0" /> : <HistoryIcon className="size-3.5 shrink-0 text-subtle" />}
-          <span className="truncate">{loading ? "正在加载更早轮次…" : "加载更早轮次的产出"}</span>
+          <span className="truncate">{loading ? tr("Loading earlier turns…") : tr("Load output from earlier turns")}</span>
         </button>
       )}
     </Section>

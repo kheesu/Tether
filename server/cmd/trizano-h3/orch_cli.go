@@ -25,6 +25,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/orch"
 	"github.com/1molchuan/trizano/server/node"
 	"github.com/1molchuan/trizano/server/node/session/discussion"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func runOrchCLI(ctx context.Context, cmd string, args []string) error {
@@ -599,7 +601,7 @@ func callOrch(ctx context.Context, method string, payload any, out any) error {
 	sock := os.Getenv("TRIZANO_SOCKET")
 	token := os.Getenv("TRIZANO_SESSION_TOKEN")
 	if sock == "" || token == "" {
-		return errors.New("TRIZANO_SOCKET 和 TRIZANO_SESSION_TOKEN 环境变量未设置（仅可在 Trizano 会话内调用）")
+		return errors.New(l10n.T("TRIZANO_SOCKET and TRIZANO_SESSION_TOKEN aren't set (this only works inside a Trizano session)"))
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

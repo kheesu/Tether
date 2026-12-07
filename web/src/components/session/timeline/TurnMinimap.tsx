@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import { TurnOutcome, type Item } from "@trizano/proto/node/v1/item";
 
 import { cn } from "~/lib/utils";
+import { tr, trx } from "~/lib/i18n";
 
 export interface MinimapTurn {
   index: number;
@@ -68,7 +69,7 @@ export function extractMinimapTurns(items: Item[], earlier = 0): MinimapTurn[] {
       case "user":
         entry.anchorItemId = it.id;
         if (it.body.value.watchCallbacks.length > 0) {
-          entry.userSnippet = `回调：${it.body.value.watchCallbacks.map((c) => c.title || c.session).join("、")}`;
+          entry.userSnippet = tr("Callback: {0}", it.body.value.watchCallbacks.map((c) => c.title || c.session).join(tr(",")));
         } else if (!entry.userSnippet) {
           entry.userSnippet = plainSnippet(it.body.value.text);
         }
@@ -185,12 +186,12 @@ export function TurnMinimap({
       : undefined;
 
   return (
-    <div className="pointer-events-none absolute top-1/2 left-2 z-20 flex -translate-y-1/2 items-center" aria-label="对话轮次导航">
+    <div className="pointer-events-none absolute top-1/2 left-2 z-20 flex -translate-y-1/2 items-center" aria-label={tr("Turn navigation")}>
       <div
         ref={railRef}
         role="slider"
         tabIndex={0}
-        aria-label="跳转对话轮次"
+        aria-label={tr("Go to turn")}
         aria-valuemin={1}
         aria-valuemax={turns.length}
         aria-valuenow={activeIndex + 1}
@@ -247,8 +248,8 @@ export function TurnMinimap({
       {previewTurn && (
         <div className="glass-surface pointer-events-none ms-2 w-64 rounded-xl border border-border/80 px-3 py-2 text-xs shadow-panel">
           <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="font-medium text-foreground tabular-nums">第 {previewTurn.index} 轮</span>
-            {previewTurn.failed && <span className="text-destructive text-[11px]">失败</span>}
+            <span className="font-medium text-foreground tabular-nums">{trx("Turn {0}", previewTurn.index)}</span>
+            {previewTurn.failed && <span className="text-destructive text-[11px]">{tr("Failed")}</span>}
           </div>
           {previewTurn.userSnippet && <p className="line-clamp-2 font-medium text-foreground/90">{previewTurn.userSnippet}</p>}
           {previewTurn.assistantSnippet && <p className="mt-1 line-clamp-2 text-muted-foreground">{previewTurn.assistantSnippet}</p>}

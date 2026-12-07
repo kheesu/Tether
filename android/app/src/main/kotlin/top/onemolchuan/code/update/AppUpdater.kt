@@ -30,6 +30,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import top.onemolchuan.code.tr
 
 const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/1molchuan/Trizano/releases/latest"
 const val GITHUB_RELEASES_URL = "https://github.com/1molchuan/Trizano/releases"
@@ -120,7 +121,7 @@ data class ReleaseInfo(
 internal fun parseReleaseJson(json: String): ReleaseInfo {
     val obj = JSONObject(json)
     val tag = obj.optString("tag_name").trim()
-    if (tag.isEmpty()) throw IOException("GitHub Release 响应缺少 tag_name")
+    if (tag.isEmpty()) throw IOException(tr("The GitHub release response has no tag_name"))
     val version = tag.removePrefix("v").removePrefix("V")
     val body = if (obj.isNull("body")) "" else obj.optString("body")
     val htmlUrl = obj.optString("html_url").trim().ifEmpty { GITHUB_RELEASES_URL }
@@ -289,7 +290,7 @@ class AppUpdater(context: Context) {
                 it.copy(
                     phase = UpdatePhase.DownloadFailed(
                         release = release,
-                        message = "该 Release 未包含安装包 ${apkAssetName(release.version)}",
+                        message = tr("This release doesn't include the installer {0}", apkAssetName(release.version)),
                         downloadedBytes = 0L,
                         totalBytes = 0L,
                     ),
@@ -352,7 +353,7 @@ class AppUpdater(context: Context) {
                             release = release,
                             apkFile = apkFile,
                             sha256 = sha256,
-                            title = "安装失败",
+                            title = tr("Install failed"),
                             detail = formatError(e),
                         ),
                     )
@@ -393,12 +394,12 @@ class AppUpdater(context: Context) {
             }
             else -> {
                 val title = when (status) {
-                    PackageInstaller.STATUS_FAILURE_CONFLICT -> "安装冲突（可能是签名不一致）"
-                    PackageInstaller.STATUS_FAILURE_STORAGE -> "存储空间不足"
-                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "安装包与当前设备不兼容"
-                    PackageInstaller.STATUS_FAILURE_INVALID -> "安装包无效"
-                    PackageInstaller.STATUS_FAILURE_BLOCKED -> "安装被系统拦截"
-                    else -> "系统安装失败"
+                    PackageInstaller.STATUS_FAILURE_CONFLICT -> tr("Install conflict (possibly a signature mismatch)")
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> tr("Not enough storage")
+                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> tr("The installer isn't compatible with this device")
+                    PackageInstaller.STATUS_FAILURE_INVALID -> tr("Invalid installer")
+                    PackageInstaller.STATUS_FAILURE_BLOCKED -> tr("The system blocked the install")
+                    else -> tr("System install failed")
                 }
                 _state.update {
                     it.copy(
@@ -483,16 +484,16 @@ class AppUpdater(context: Context) {
                 _state.update { it.copy(phase = UpdatePhase.VerifyFailed(release, expected, actualSha256, message)) }
             }
             val sha256Asset = release.sha256Asset
-                ?: return verifyFailed(null, "该 Release 未提供 SHA256SUMS 文件，已删除安装包，不会调起安装器。")
+                ?: return verifyFailed(null, tr("This release has no SHA256SUMS file; the installer was deleted and won't be opened."))
             val sumsText = try {
                 withContext(Dispatchers.IO) { fetchText(sha256Asset.downloadUrl) }
             } catch (e: IOException) {
-                return verifyFailed(null, "无法获取 SHA256SUMS（${formatError(e)}），已删除安装包。")
+                return verifyFailed(null, tr("Couldn't get SHA256SUMS ({0}); the installer was deleted.", formatError(e)))
             }
             val expectedSha256 = parseSha256Sums(sumsText)[apkAsset.name]
-                ?: return verifyFailed(null, "SHA256SUMS 中没有 ${apkAsset.name} 的记录，已删除安装包，不会调起安装器。")
+                ?: return verifyFailed(null, tr("SHA256SUMS has no entry for {0}; the installer was deleted and won't be opened.", apkAsset.name))
             if (expectedSha256 != actualSha256) {
-                return verifyFailed(expectedSha256, "下载文件的 SHA-256 与 SHA256SUMS 不一致，已删除损坏文件，不会调起安装器。")
+                return verifyFailed(expectedSha256, tr("The downloaded file's SHA-256 doesn't match SHA256SUMS; the damaged file was deleted and the installer won't be opened."))
             }
             check(partFile.renameTo(finalFile))
             _state.update { it.copy(phase = UpdatePhase.ReadyToInstall(release, finalFile, actualSha256)) }

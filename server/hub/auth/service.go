@@ -11,6 +11,8 @@ import (
 	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
 	"github.com/1molchuan/trizano/server/internal/roster"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // AuthService answers the hub's public AuthService.
@@ -97,7 +99,7 @@ type deviceService struct {
 // CreateBootstrap makes a one-time first-device link over the admin socket.
 func (s deviceService) CreateBootstrap(context.Context, *hubv1.CreateBootstrapRequest) (*hubv1.CreateBootstrapResponse, error) {
 	if !s.admin {
-		return nil, connect.NewError(connect.CodePermissionDenied, "首台设备配对链接只能从 hub 本机生成")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The first-device pairing link can only be made on the hub's own machine"))
 	}
 	return s.a.CreateBootstrap(s.origin)
 }

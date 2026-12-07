@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func launchdDomain() string {
@@ -39,7 +41,7 @@ func installPlatform(u Unit) error {
 		if msg == "" {
 			msg = err.Error()
 		}
-		return fmt.Errorf("执行 launchctl bootstrap 失败：%s", msg)
+		return fmt.Errorf(l10n.T("launchctl bootstrap failed: %s"), msg)
 	}
 	return nil
 }

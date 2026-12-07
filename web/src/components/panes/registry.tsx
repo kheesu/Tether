@@ -25,6 +25,7 @@ import { TasksPane } from "~/components/panes/tasks/TasksPane";
 import { TerminalsPane } from "~/components/panes/terminal/TerminalsPane";
 import type { CommandId } from "~/lib/keybindings";
 import type { PaneKind } from "~/state/panes";
+import { tr } from "~/lib/i18n";
 
 export interface PaneProps {
   scope: string;
@@ -44,14 +45,14 @@ export const PANES: Record<
   PaneKind,
   { title: string; icon: LucideIcon; command: CommandId; retain: boolean; component: (p: PaneProps) => JSX.Element }
 > = {
-  tasks: { title: "后台任务", icon: ListIcon, command: "pane.tasks", retain: false, component: TasksPane },
-  terminal: { title: "终端", icon: SquareTerminalIcon, command: "pane.terminal", retain: true, component: TerminalsPane },
+  tasks: { title: tr("Background tasks"), icon: ListIcon, command: "pane.tasks", retain: false, component: TasksPane },
+  terminal: { title: tr("Terminal"), icon: SquareTerminalIcon, command: "pane.terminal", retain: true, component: TerminalsPane },
   diff: { title: "Git", icon: GitBranchIcon, command: "pane.diff", retain: false, component: GitPane },
-  files: { title: "文件", icon: FolderIcon, command: "pane.files", retain: true, component: FilesPane },
-  knowledge: { title: "项目知识", icon: BookOpenIcon, command: "pane.knowledge", retain: true, component: KnowledgePane },
-  sidechat: { title: "侧栏对话", icon: MessageCircleIcon, command: "pane.sidechat", retain: true, component: SideChatPane },
-  services: { title: "服务", icon: ServerIcon, command: "pane.services", retain: false, component: ServicesPane },
-  browser: { title: "浏览器", icon: GlobeIcon, command: "pane.browser", retain: true, component: BrowserPane },
+  files: { title: tr("Files"), icon: FolderIcon, command: "pane.files", retain: true, component: FilesPane },
+  knowledge: { title: tr("Project knowledge"), icon: BookOpenIcon, command: "pane.knowledge", retain: true, component: KnowledgePane },
+  sidechat: { title: tr("Side chat"), icon: MessageCircleIcon, command: "pane.sidechat", retain: true, component: SideChatPane },
+  services: { title: tr("Services"), icon: ServerIcon, command: "pane.services", retain: false, component: ServicesPane },
+  browser: { title: tr("Browser"), icon: GlobeIcon, command: "pane.browser", retain: true, component: BrowserPane },
 };
 
 export const PANE_KINDS = Object.keys(PANES) as PaneKind[];

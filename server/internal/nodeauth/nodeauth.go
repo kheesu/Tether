@@ -26,6 +26,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -234,27 +236,27 @@ func InstanceHash(hostname, root string) (string, error) {
 func NormalizeOrigin(raw string, allowInsecureHTTP bool) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
-		return "", fmt.Errorf("无效的 hub 地址 %q: %w", raw, err)
+		return "", fmt.Errorf(l10n.T("Invalid hub address %q: %w"), raw, err)
 	}
 	scheme := strings.ToLower(u.Scheme)
 	if scheme != "https" && scheme != "http" {
-		return "", fmt.Errorf("hub 地址必须以 https:// 或 http:// 开头（收到 %q）", raw)
+		return "", fmt.Errorf(l10n.T("The hub address must start with https:// or http:// (got %q)"), raw)
 	}
 	host := strings.ToLower(u.Hostname())
 	if host == "" {
-		return "", fmt.Errorf("hub 地址缺少主机名: %q", raw)
+		return "", fmt.Errorf(l10n.T("The hub address has no host name: %q"), raw)
 	}
 	if u.User != nil {
-		return "", fmt.Errorf("hub 地址不能包含用户信息: %q", raw)
+		return "", fmt.Errorf(l10n.T("The hub address can't contain user info: %q"), raw)
 	}
 	if u.Fragment != "" || u.RawQuery != "" {
-		return "", fmt.Errorf("hub 地址不能包含查询参数或片段: %q", raw)
+		return "", fmt.Errorf(l10n.T("The hub address can't contain a query or fragment: %q"), raw)
 	}
 	if u.Path != "" && u.Path != "/" {
-		return "", fmt.Errorf("hub 地址只应包含协议和主机（如 https://hub.example），收到路径 %q", u.Path)
+		return "", fmt.Errorf(l10n.T("The hub address should only have a scheme and host (like https://hub.example); got the path %q"), u.Path)
 	}
 	if scheme == "http" && !IsLoopbackHost(host) && !allowInsecureHTTP {
-		return "", errors.New("默认只允许 https 连接（仅 loopback 例外）；局域网明文 http 请显式加上 --allow-insecure-http")
+		return "", errors.New(l10n.T("Only https connections are allowed by default (loopback excepted); for plain http on a LAN add --allow-insecure-http"))
 	}
 	port := u.Port()
 	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {

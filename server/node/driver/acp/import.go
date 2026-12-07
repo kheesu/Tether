@@ -11,6 +11,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/driver/proc"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Conversations lists what the agent keeps for cwd with session/list. An
@@ -108,7 +110,7 @@ func (c *conn) load(ctx context.Context, handle string) error {
 		return err
 	}
 	if !init.AgentCapabilities.LoadSession {
-		return fmt.Errorf("%s 不能读回之前的对话", c.agentTitle)
+		return fmt.Errorf(l10n.T("%s can't read back the previous conversation"), c.agentTitle)
 	}
 	c.mu.Lock()
 	c.sessionID = handle

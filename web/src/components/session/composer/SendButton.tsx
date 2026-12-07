@@ -3,6 +3,7 @@
 import { cn } from "~/lib/utils";
 
 import { Hint } from "~/components/ui/hint";
+import { tr } from "~/lib/i18n";
 
 const ROUND = "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-[opacity,scale,background-color] duration-120 starting:scale-60 starting:opacity-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";
 
@@ -28,8 +29,8 @@ export function SendButton({
 }) {
   if (running && empty && onStop) {
     return (
-      <Hint label="停止 (Esc)">
-        <button type="button" aria-label="停止" onClick={onStop} className={cn(ROUND, "bg-primary text-primary-foreground hover:bg-primary/90")}>
+      <Hint label={tr("Stop (Esc)")}>
+        <button type="button" aria-label={tr("Stop")} onClick={onStop} className={cn(ROUND, "bg-primary text-primary-foreground hover:bg-primary/90")}>
           <svg viewBox="0 0 8 8" className="size-2" fill="currentColor" aria-hidden>
             <rect width="8" height="8" rx="1.5" />
           </svg>
@@ -39,10 +40,10 @@ export function SendButton({
   }
   const off = disabled || empty || (running && !queues);
   return (
-    <Hint label={running && !empty ? (queues ? "加入队列，回合结束后自动发送" : "等这一轮结束再发送") : ""}>
+    <Hint label={running && !empty ? (queues ? tr("Queue; sent automatically when the turn ends") : tr("Send when this turn ends")) : ""}>
       <button
         type="button"
-        aria-label="发送"
+        aria-label={tr("Send")}
         aria-disabled={off}
         onClick={() => !off && onSend()}
         className={cn(ROUND, "bg-clay-emphasized text-white", off ? "cursor-default bg-clay-emphasized/40 dark:bg-foreground/10 dark:text-foreground/40" : "hover:bg-clay")}

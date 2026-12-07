@@ -13,6 +13,7 @@ import { changesOf, diffStat, sumStats } from "~/lib/workLog";
 import { nodeApi } from "~/rpc/client";
 import { useReview, type ReviewEntry } from "~/state/review";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 export interface ChangedFile {
   path: string;
@@ -124,24 +125,24 @@ export function ChangesDock({
 
 /** Accepts every file awaiting review; true when it did. */
 export async function acceptAllReview(nodeId: string, workspace: string): Promise<boolean> {
-  return (await attempt("全部接受失败", () => nodeApi(nodeId).review.acceptFiles({ workspace, paths: [] }))) !== undefined;
+  return (await attempt(tr("Couldn't accept all"), () => nodeApi(nodeId).review.acceptFiles({ workspace, paths: [] }))) !== undefined;
 }
 
 /** Rejects every file awaiting review once confirmed; true when it did. */
 export async function rejectAllReview(nodeId: string, workspace: string, files: number): Promise<boolean> {
   const ok = await confirm({
-    title: `拒绝全部 ${files} 个文件的待审阅改动？`,
-    description: "所有待审阅文件将恢复为基线内容，新增的文件将被删除，此操作无法撤销。",
-    action: "全部拒绝",
+    title: tr("Reject the pending changes to all {0} files?", files),
+    description: tr("All files under review will be restored to their base content and added files deleted. This can't be undone."),
+    action: tr("Reject all"),
     destructive: true,
   });
-  return ok && (await attempt("全部拒绝失败", () => nodeApi(nodeId).review.rejectFiles({ workspace, paths: [] }))) !== undefined;
+  return ok && (await attempt(tr("Couldn't reject all"), () => nodeApi(nodeId).review.rejectFiles({ workspace, paths: [] }))) !== undefined;
 }
 
 /** The files awaiting review, each its name, then its folder dimmed and cut from the start, then its counts. */
 export function ReviewFileList({ files, onOpen, className }: { files: ReviewFile[]; onOpen: (path: string) => void; className?: string }) {
   return (
-    <ul aria-label="待审阅文件" className={cn("overflow-y-auto", className)}>
+    <ul aria-label={tr("Files to review")} className={cn("overflow-y-auto", className)}>
       {files.map((f) => {
         const cut = f.path.search(/[^/\\]*$/);
         const name = f.path.slice(cut);
@@ -160,7 +161,7 @@ export function ReviewFileList({ files, onOpen, className }: { files: ReviewFile
               <span className="min-w-0 flex-1 truncate text-left text-muted-foreground [direction:rtl]">
                 <bdi>{dir}</bdi>
               </span>
-              {f.binary ? <span className="shrink-0 text-[11px] text-muted-foreground">二进制</span> : <Stat adds={f.added} dels={f.removed} />}
+              {f.binary ? <span className="shrink-0 text-[11px] text-muted-foreground">{tr("Binary")}</span> : <Stat adds={f.added} dels={f.removed} />}
             </button>
           </li>
         );
@@ -215,7 +216,7 @@ function ReviewSummaryBar({
         >
           <ChevronRightIcon className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-90")} />
           {running && <span className="size-1.5 shrink-0 rounded-full bg-clay status-pulse" />}
-          <span className="whitespace-nowrap font-medium text-foreground tabular-nums">{review.files} 个文件待审阅</span>
+          <span className="whitespace-nowrap font-medium text-foreground tabular-nums">{trx("{0} files to review", review.files)}</span>
           <Stat adds={review.added} dels={review.removed} />
         </button>
         <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -224,27 +225,21 @@ function ReviewSummaryBar({
             disabled={busy}
             onClick={() => openFile(files[0]?.path)}
             className="inline-flex h-6 cursor-pointer items-center whitespace-nowrap rounded-md px-2 font-medium text-foreground/85 transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-          >
-            查看
-          </button>
+          >{tr("View")}</button>
           <button
             type="button"
             disabled={busy}
             onClick={() => void rejectAll()}
             className="inline-flex h-6 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium text-diff-deletion-foreground transition-colors hover:bg-diff-deletion disabled:pointer-events-none disabled:opacity-50"
           >
-            <XIcon className="size-3" />
-            全部拒绝
-          </button>
+            <XIcon className="size-3" />{tr("Reject all")}</button>
           <button
             type="button"
             disabled={busy}
             onClick={() => void acceptAll()}
             className="inline-flex h-6 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md bg-diff-addition px-2 font-medium text-diff-addition-foreground transition-colors hover:brightness-95 dark:hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
           >
-            <CheckIcon className="size-3" />
-            全部接受
-          </button>
+            <CheckIcon className="size-3" />{tr("Accept all")}</button>
         </div>
       </div>
     </div>
@@ -278,14 +273,14 @@ function SessionChangesBar({
         openOnHover
         delay={250}
         closeDelay={150}
-        aria-label={`在Git 窗格查看全部 ${summary.files} 个文件的改动`}
+        aria-label={tr("View changes to all {0} files in the Git pane", summary.files)}
         onClick={() => show()}
         onFocus={(e) => e.currentTarget.matches(":focus-visible") && setOpen(true)}
         className="glass-surface inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border border-border/80 px-3 py-1 text-xs shadow-panel-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent"
       >
         <span className={cn("size-1.5 shrink-0 rounded-full", running ? "bg-clay status-pulse" : "bg-success")} />
         <FileDiffIcon className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="shrink-0 font-medium text-foreground tabular-nums">{summary.files} 个文件变更</span>
+        <span className="shrink-0 font-medium text-foreground tabular-nums">{trx("{0} files changed", summary.files)}</span>
         <Stat adds={summary.adds} dels={summary.dels} />
         {base && <span className="hidden min-w-0 max-w-44 truncate text-muted-foreground sm:inline @max-[28rem]/chat-panel:hidden">· {base}</span>}
       </PopoverTrigger>
@@ -300,8 +295,8 @@ function SessionChangesBar({
 function ChangedFileList({ files, onOpen }: { files: ChangedFile[]; onOpen: (path: string) => void }) {
   return (
     <div className="-mx-1 flex flex-col">
-      <p className="px-1.5 pt-0.5 pb-1 text-muted-foreground">点击文件查看它的差异</p>
-      <ul aria-label="变更的文件" className="flex max-h-72 flex-col overflow-y-auto">
+      <p className="px-1.5 pt-0.5 pb-1 text-muted-foreground">{tr("Click a file to see its diff")}</p>
+      <ul aria-label={tr("Files changed")} className="flex max-h-72 flex-col overflow-y-auto">
         {files.map((f) => {
           const cut = f.path.search(/[^/\\]*$/);
           const name = f.path.slice(cut);

@@ -37,6 +37,7 @@ import { panes, usePaneViewOf } from "~/state/panes";
 import { sessionIdOf, timelineKey, useNode, useSession, useTimeline } from "~/state/store";
 import { openTimeline, putSession } from "~/state/sync";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 /** Within this many pixels of the bottom the list follows what streams in; further up it stays where it was read. */
 const FOLLOW_PX = 48;
@@ -93,7 +94,7 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
   const items = sideTimeline?.items;
 
   useEffect(() => {
-    if (sideName) void attempt("无法打开侧栏对话", () => openTimeline(nodeId, sideName));
+    if (sideName) void attempt(tr("Couldn't open the side chat"), () => openTimeline(nodeId, sideName));
   }, [nodeId, sideName]);
 
   // On screen, what it says counts as seen, as in the session view.
@@ -126,11 +127,11 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
 
   const forkFromMain = async () => {
     setBusy(true);
-    const res = await attempt("无法创建侧栏追问", () =>
+    const res = await attempt(tr("Couldn't create the side question"), () =>
       nodeApi(nodeId).sessions.forkSession({
         session: session.name,
         cutoffTurn: 0,
-        title: `${session.title} · 侧栏追问`,
+        title: tr("{0} · side question", session.title),
       }),
     );
     setBusy(false);
@@ -157,20 +158,20 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
     setBusy(true);
     try {
       if (!sideName || !sideSession) {
-        const res = await attempt("无法创建侧栏对话", () =>
+        const res = await attempt(tr("Couldn't create the side chat"), () =>
           nodeApi(nodeId).sessions.createSession({
             workspace: workspace.name,
             agent: session.agent,
             model: session.model,
             mode: session.mode,
-            title: `${session.title} · 侧栏`,
+            title: tr("{0} · side", session.title),
             text,
           }),
         );
         if (!res?.session) return;
         putSession(nodeId, res.session);
         bindSide(res.session.name);
-      } else if (!(await attempt("发送失败", () => nodeApi(nodeId).sessions.sendMessage({ session: sideName, text })))) {
+      } else if (!(await attempt(tr("Couldn't send"), () => nodeApi(nodeId).sessions.sendMessage({ session: sideName, text })))) {
         return;
       }
       pinned.current = true;
@@ -185,20 +186,20 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
   const stop = () => {
     if (!sideName) return;
     markInterrupted(timelineKey(nodeId, sideName));
-    void attempt("无法停止", () => nodeApi(nodeId).sessions.interrupt({ session: sideName }));
+    void attempt(tr("Couldn't stop"), () => nodeApi(nodeId).sessions.interrupt({ session: sideName }));
   };
 
   return (
     <PaneFrame
       scope={scope}
       kind="sidechat"
-      title="侧栏对话"
+      title={tr("Side chat")}
       actions={
         <>
           {sideName && sideSession && (
             <PaneButton
               icon={ExternalLinkIcon}
-              label="在主视图打开"
+              label={tr("Open in main view")}
               onClick={() =>
                 void navigate({
                   to: "/s/$node/$session",
@@ -207,7 +208,7 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
               }
             />
           )}
-          <PaneButton icon={PlusIcon} label="新建空白侧栏对话" onClick={startFresh} />
+          <PaneButton icon={PlusIcon} label={tr("New blank side chat")} onClick={startFresh} />
         </>
       }
     >
@@ -224,15 +225,11 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
             <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
               <MessageCircleIcon className="size-7 text-muted-foreground/50" />
               <div className="space-y-1">
-                <p className="font-medium text-foreground text-sm">不污染主会话上下文的独立追问</p>
-                <p className="text-muted-foreground text-xs">
-                  在下方直接提问会新建独立会话，也可以一键从当前会话上下文分叉出来追问细节。
-                </p>
+                <p className="font-medium text-foreground text-sm">{tr("Separate questions that stay out of the main session's context")}</p>
+                <p className="text-muted-foreground text-xs">{tr("Asking below creates a separate session; you can also fork from the current session's context to ask about details.")}</p>
               </div>
               <Button variant="outline" size="xs" disabled={busy || session.state === SessionState.RUNNING} onClick={() => void forkFromMain()}>
-                <GitForkIcon className="size-3.5" />
-                基于当前上下文分叉追问
-              </Button>
+                <GitForkIcon className="size-3.5" />{tr("Fork from current context to ask")}</Button>
             </div>
           ) : !sideTimeline ? (
             <div className="flex h-32 items-center justify-center">
@@ -272,7 +269,7 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
                       <p key={it.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                         <ShieldQuestionIcon className="size-3 shrink-0" />
                         <span className="truncate">
-                          {it.body.value.state === PromptState.PENDING ? "等待你的回应：" : "已回应："}
+                          {it.body.value.state === PromptState.PENDING ? tr("Waiting for your reply:") : tr("Replied:")}
                           {it.body.value.title}
                         </span>
                       </p>
@@ -290,7 +287,7 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
               {running && !slots.attached && (
                 <div className="flex items-center gap-2 text-muted-foreground text-xs">
                   <Spinner className="size-3" />
-                  <span>正在思考…</span>
+                  <span>{tr("Thinking…")}</span>
                 </div>
               )}
             </div>
@@ -317,18 +314,18 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
               placeholder={
                 slots.placeholder ??
                 (running
-                  ? "侧栏智能体正在工作…"
+                  ? tr("The side agent is working…")
                   : quotes.length > 0
-                    ? "就所选片段提问…"
+                    ? tr("Ask about the selected excerpts…")
                     : sideName
-                      ? "继续侧栏追问…"
-                      : "输入独立问题，回车发送…")
+                      ? tr("Continue the side question…")
+                      : tr("Type a separate question, Enter to send…"))
               }
               className="field-sizing-content max-h-28 min-h-7 flex-1 resize-none bg-transparent py-1 text-xs leading-relaxed outline-none placeholder:text-placeholder"
             />
             {slots.primary ??
               (running && sideName ? (
-                <Button type="button" size="icon-xs" variant="outline" aria-label="停止侧栏对话" onClick={stop}>
+                <Button type="button" size="icon-xs" variant="outline" aria-label={tr("Stop side chat")} onClick={stop}>
                   <SquareIcon className="size-3 fill-current" />
                 </Button>
               ) : (
@@ -336,7 +333,7 @@ export function SideChatPane({ scope, nodeId, session, workspace }: PaneProps) {
                   type="button"
                   size="icon-xs"
                   disabled={!draft.trim() || busy}
-                  aria-label="发送"
+                  aria-label={tr("Send")}
                   className="shrink-0"
                   onClick={() => void send()}
                 >
@@ -366,7 +363,7 @@ function SideQuotes({ scope, quotes }: { scope: string; quotes: TextAnnotation[]
   return (
     <div className="mb-1.5 flex flex-col gap-1">
       {open && (
-        <ul aria-label="已选文本片段" className="flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border bg-card p-1">
+        <ul aria-label={tr("Selected excerpts")} className="flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border bg-card p-1">
           {quotes.map((q) => (
             <li key={q.id} className="flex items-center gap-1">
               <button
@@ -379,7 +376,7 @@ function SideQuotes({ scope, quotes }: { scope: string; quotes: TextAnnotation[]
               </button>
               <button
                 type="button"
-                aria-label="移除片段"
+                aria-label={tr("Remove excerpt")}
                 onClick={() => annotationsStore.remove(quotesScope(scope), q.id)}
                 className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
               >
@@ -397,12 +394,12 @@ function SideQuotes({ scope, quotes }: { scope: string; quotes: TextAnnotation[]
           className="inline-flex cursor-pointer items-center gap-1.5 text-foreground"
         >
           <QuoteIcon className="size-3 text-muted-foreground" />
-          <span>{quotes.length} 个已选文本片段</span>
+          <span>{trx("{0} selected excerpts", quotes.length)}</span>
           <ChevronDownIcon className={cn("size-3 text-muted-foreground transition-transform", open && "rotate-180")} />
         </button>
         <button
           type="button"
-          aria-label="移除全部片段"
+          aria-label={tr("Remove all excerpts")}
           onClick={() => annotationsStore.clear(quotesScope(scope))}
           className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
         >

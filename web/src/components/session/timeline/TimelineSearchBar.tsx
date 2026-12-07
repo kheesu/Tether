@@ -8,6 +8,7 @@ import { useSetting } from "~/lib/settings";
 import { isComposing } from "~/lib/utils";
 import { useOverlay } from "~/state/overlay";
 import { paneFocused } from "~/state/split";
+import { tr } from "~/lib/i18n";
 
 function searchableText(it: Item): string {
   switch (it.body.case) {
@@ -106,7 +107,7 @@ export function TimelineSearchBar({
   return (
     <div
       role="search"
-      aria-label="会话内搜索"
+      aria-label={tr("Search in session")}
       className="absolute top-2 right-4 z-30 flex w-72 max-w-[calc(100%-2rem)] items-center gap-1 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 shadow-panel backdrop-blur-md"
     >
       <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -121,7 +122,7 @@ export function TimelineSearchBar({
             step(e.shiftKey ? -1 : 1);
           }
         }}
-        placeholder="在当前会话中查找…"
+        placeholder={tr("Find in this session…")}
         className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-placeholder"
       />
       {query && (
@@ -129,13 +130,13 @@ export function TimelineSearchBar({
           {`${idx + 1}/${matches.length}`}
         </span>
       )}
-      <Button type="button" variant="ghost" size="icon-xs" disabled={matches.length === 0} aria-label="上一处" onClick={() => step(-1)}>
+      <Button type="button" variant="ghost" size="icon-xs" disabled={matches.length === 0} aria-label={tr("Previous change")} onClick={() => step(-1)}>
         <ChevronUpIcon className="size-3.5" />
       </Button>
-      <Button type="button" variant="ghost" size="icon-xs" disabled={matches.length === 0} aria-label="下一处" onClick={() => step(1)}>
+      <Button type="button" variant="ghost" size="icon-xs" disabled={matches.length === 0} aria-label={tr("Next change")} onClick={() => step(1)}>
         <ChevronDownIcon className="size-3.5" />
       </Button>
-      <Button type="button" variant="ghost" size="icon-xs" aria-label="关闭搜索" onClick={onClose}>
+      <Button type="button" variant="ghost" size="icon-xs" aria-label={tr("Close search")} onClick={onClose}>
         <XIcon className="size-3.5" />
       </Button>
     </div>

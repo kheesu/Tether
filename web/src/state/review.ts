@@ -13,6 +13,7 @@ import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";
 import { onAppStoreReset, storeEpoch } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export interface ReviewEntry {
   rev: bigint;
@@ -71,7 +72,7 @@ export async function acceptUnreviewedPaths(
   if (review) putReview(nodeId, workspace, review);
 }
 
-const load = (nodeId: string, workspace: string) => void attempt("无法加载待审阅的改动", () => loadReview(nodeId, workspace));
+const load = (nodeId: string, workspace: string) => void attempt(tr("Couldn't load the changes to review"), () => loadReview(nodeId, workspace));
 
 export function applyReviewChanged(nodeId: string, ev: ReviewChanged) {
   const key = wsKey(nodeId, ev.workspace);
@@ -102,7 +103,7 @@ const shown = (nodeId: string, workspaces: Set<string>) => [...watched.values()]
 /** A node that could not resume: forgets its reviews and loads those shown again. */
 export async function reloadNodeReviews(nodeId: string, workspaces: Set<string>) {
   drop((k) => !k.startsWith(`${nodeId}/`));
-  await Promise.all(shown(nodeId, workspaces).map((w) => attempt("无法加载待审阅的改动", () => loadReview(nodeId, w.workspace))));
+  await Promise.all(shown(nodeId, workspaces).map((w) => attempt(tr("Couldn't load the changes to review"), () => loadReview(nodeId, w.workspace))));
 }
 
 /** A node back after a failed load: loads the shown reviews it lacks. */

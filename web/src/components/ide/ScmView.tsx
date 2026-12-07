@@ -40,6 +40,7 @@ import { nodeApi } from "~/rpc/client";
 import { panes, useDiffJump, useFiles, wsKey } from "~/state/panes";
 import { useReview } from "~/state/review";
 import { attempt, toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 const POPOVER_ITEM = "flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-start text-[13px] outline-none hover:bg-accent focus-visible:bg-accent";
 
@@ -93,10 +94,10 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
       if (!res) return;
       setMessage("");
       const detail = res.sha ? (trimmed ? `${res.sha} · ${trimmed}` : res.sha) : trimmed;
-      toast(amend ? "已修补上次提交" : "已创建提交", detail, { tone: "success", duration: 2500 });
+      toast(amend ? tr("Amended the last commit") : tr("Commit created"), detail, { tone: "success", duration: 2500 });
       if (andPush && res.status?.branch) {
         const pushed = await pushBranch(nodeId, workspace.name, "", !res.status.upstream);
-        if (pushed) toast("推送成功", pushed.output || res.status.branch, { tone: "success", duration: 2500 });
+        if (pushed) toast(tr("Pushed"), pushed.output || res.status.branch, { tone: "success", duration: 2500 });
       }
     });
   };
@@ -105,7 +106,7 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
     void runGit(async () => {
       const st = status!;
       const res = await pushBranch(nodeId, workspace.name, "", !st.upstream);
-      if (res) toast("推送成功", res.output || st.branch || "已推送到远端", { tone: "success", duration: 2500 });
+      if (res) toast(tr("Pushed"), res.output || st.branch || tr("Pushed to the remote"), { tone: "success", duration: 2500 });
     });
 
   const stage = (paths?: string[], all = false) => void runGit(() => stageFiles(nodeId, workspace.name, "", { paths, all }));
@@ -116,9 +117,9 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
   const discardOne = async (file: GitFile) => {
     const isUntracked = file.unstaged === GitChange.UNTRACKED && file.staged === GitChange.UNSPECIFIED;
     const ok = await confirm({
-      title: `放弃「${baseName(file.path)}」的更改？`,
-      description: isUntracked ? `${file.path} 是未跟踪文件，将被永久删除，无法恢复。` : `${file.path} 未暂存的修改将被还原为索引内容，无法恢复。`,
-      action: "放弃更改",
+      title: tr("Discard changes to \"{0}\"?", baseName(file.path)),
+      description: isUntracked ? tr("{0} is untracked and will be deleted permanently. This can't be undone.", file.path) : tr("The unstaged changes to {0} will be reverted to the index. This can't be undone.", file.path),
+      action: tr("Discard changes"),
       destructive: true,
     });
     if (!ok) return;
@@ -131,12 +132,12 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
     const paths = unstaged.map((e) => e.file.path);
     const untracked = unstaged.filter((e) => e.change === GitChange.UNTRACKED && e.file.staged === GitChange.UNSPECIFIED).length;
     const ok = await confirm({
-      title: `放弃全部 ${paths.length} 个文件的未暂存更改？`,
+      title: tr("Discard unstaged changes to all {0} files?", paths.length),
       description:
         untracked > 0
-          ? `将还原已跟踪文件并永久删除 ${untracked} 个未跟踪文件，此操作无法撤销。`
-          : "所有未暂存的修改将被还原为索引内容，此操作无法撤销。",
-      action: "放弃全部更改",
+          ? tr("Tracked files will be reverted and {0} untracked files deleted permanently. This can't be undone.", untracked)
+          : tr("All unstaged changes will be reverted to the index. This can't be undone."),
+      action: tr("Discard all changes"),
       destructive: true,
     });
     if (!ok) return;
@@ -148,15 +149,15 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
   const commitKey = keysLabel("mod+enter");
   const placeholder =
     staged.length > 0
-      ? `消息（${commitKey} 提交已暂存的 ${staged.length} 个文件）`
+      ? tr("Message ({0} to commit {1} staged files)", commitKey, staged.length)
       : unstaged.length > 0
-        ? `消息（${commitKey} 提交，将自动暂存全部改动）`
-        : `消息（${commitKey} 提交）`;
+        ? tr("Message ({0} to commit; all changes are staged automatically)", commitKey)
+        : tr("Message ({0} to commit)", commitKey);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ViewHeader title="源代码管理">
-        <ViewButton label="刷新" onClick={git.refresh}>
+      <ViewHeader title={tr("Source control")}>
+        <ViewButton label={tr("Refresh")} onClick={git.refresh}>
           <RefreshCwIcon />
         </ViewButton>
       </ViewHeader>
@@ -167,13 +168,13 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
           <Spinner />
         </div>
       ) : !status.repository ? (
-        <p className="px-4 text-muted-foreground text-xs">当前工作区不在 git 仓库内。</p>
+        <p className="px-4 text-muted-foreground text-xs">{tr("This workspace isn't in a git repository.")}</p>
       ) : (
         <>
           <div className="flex h-8 shrink-0 items-center gap-1.5 border-divider border-b px-2.5 text-xs">
             <BranchPicker nodeId={nodeId} workspace={workspace.name} wsKey={key} status={status} busy={busy} runGit={runGit} />
             {status.upstream && status.behind > 0 && (
-              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums" title={`落后上游 ${status.upstream} ${status.behind} 个提交`}>
+              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums" title={tr("{1} commits behind upstream {0}", status.upstream, status.behind)}>
                 ↓{status.behind}
               </span>
             )}
@@ -185,13 +186,13 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
               className="ms-auto h-6 px-2 text-[11px]"
             >
               <ArrowUpIcon className="size-3" />
-              {status.upstream ? (status.ahead > 0 ? `推送 ↑${status.ahead}` : "推送") : "发布分支"}
+              {status.upstream ? (status.ahead > 0 ? tr("Push ↑{0}", status.ahead) : tr("Push")) : tr("Publish branch")}
             </Button>
           </div>
           <div className="shrink-0 border-divider border-b px-2.5 py-2">
             <textarea
               rows={2}
-              aria-label="提交说明"
+              aria-label={tr("Commit message")}
               value={message}
               placeholder={placeholder}
               onChange={(e) => setMessage(e.target.value)}
@@ -211,48 +212,38 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
                 onClick={() => void commit(false, false)}
                 className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 bg-primary px-2 font-medium text-primary-foreground text-xs outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
               >
-                <CheckIcon className="size-3.5 shrink-0" />
-                提交
-              </button>
+                <CheckIcon className="size-3.5 shrink-0" />{tr("Commit")}</button>
               <Menu>
                 <MenuTrigger
-                  aria-label="更多提交选项"
+                  aria-label={tr("More commit options")}
                   disabled={busy}
                   className="flex w-7 shrink-0 cursor-pointer items-center justify-center border-primary-foreground/20 border-s bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 data-popup-open:bg-primary/85"
                 >
                   <ChevronDownIcon className="size-3.5" />
                 </MenuTrigger>
                 <MenuPopup align="end" className="w-48">
-                  <MenuItem disabled={!canCommit} onClick={() => void commit(false, false)}>
-                    提交
-                  </MenuItem>
-                  <MenuItem disabled={!canAmend} onClick={() => void commit(true, false)}>
-                    修补上次提交 (Amend)
-                  </MenuItem>
+                  <MenuItem disabled={!canCommit} onClick={() => void commit(false, false)}>{tr("Commit")}</MenuItem>
+                  <MenuItem disabled={!canAmend} onClick={() => void commit(true, false)}>{tr("Amend last commit")}</MenuItem>
                   <MenuSeparator />
-                  <MenuItem disabled={!canCommit || !status.branch} onClick={() => void commit(false, true)}>
-                    提交并推送
-                  </MenuItem>
-                  <MenuItem disabled={!canAmend || !status.branch} onClick={() => void commit(true, true)}>
-                    修补并推送
-                  </MenuItem>
+                  <MenuItem disabled={!canCommit || !status.branch} onClick={() => void commit(false, true)}>{tr("Commit and push")}</MenuItem>
+                  <MenuItem disabled={!canAmend || !status.branch} onClick={() => void commit(true, true)}>{tr("Amend and push")}</MenuItem>
                 </MenuPopup>
               </Menu>
             </div>
           </div>
           <div className="pane-scroll min-h-0 flex-1 overflow-y-auto py-1">
             {!hasChanges ? (
-              <p className="px-4 py-3 text-muted-foreground text-xs">没有未提交的更改。</p>
+              <p className="px-4 py-3 text-muted-foreground text-xs">{tr("No uncommitted changes.")}</p>
             ) : (
               <>
                 {staged.length > 0 && (
                   <ScmSection
-                    title="暂存的更改"
+                    title={tr("Staged changes")}
                     count={staged.length}
                     open={stagedOpen}
                     onToggle={() => setStagedOpen((o) => !o)}
                     actions={
-                      <RowAction label="取消暂存全部更改" disabled={busy} onClick={() => unstage()}>
+                      <RowAction label={tr("Unstage all changes")} disabled={busy} onClick={() => unstage()}>
                         <MinusIcon />
                       </RowAction>
                     }
@@ -267,7 +258,7 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
                         busy={busy}
                         onOpen={(rel) => panes.showFile(key, rel)}
                         actions={
-                          <RowAction label="取消暂存更改" disabled={busy} onClick={() => unstage(entry.file)}>
+                          <RowAction label={tr("Unstage changes")} disabled={busy} onClick={() => unstage(entry.file)}>
                             <MinusIcon />
                           </RowAction>
                         }
@@ -277,16 +268,16 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
                 )}
                 {unstaged.length > 0 && (
                   <ScmSection
-                    title="更改"
+                    title={tr("Changes")}
                     count={unstaged.length}
                     open={unstagedOpen}
                     onToggle={() => setUnstagedOpen((o) => !o)}
                     actions={
                       <>
-                        <RowAction label="放弃全部更改" disabled={busy} onClick={() => void discardAll()}>
+                        <RowAction label={tr("Discard all changes")} disabled={busy} onClick={() => void discardAll()}>
                           <Undo2Icon />
                         </RowAction>
-                        <RowAction label="暂存全部更改" disabled={busy} onClick={() => stage(undefined, true)}>
+                        <RowAction label={tr("Stage all changes")} disabled={busy} onClick={() => stage(undefined, true)}>
                           <PlusIcon />
                         </RowAction>
                       </>
@@ -303,10 +294,10 @@ export function ScmView({ nodeId, workspace }: { nodeId: string; workspace: Work
                         onOpen={(rel) => panes.showFile(key, rel)}
                         actions={
                           <>
-                            <RowAction label="放弃更改" disabled={busy} onClick={() => void discardOne(entry.file)}>
+                            <RowAction label={tr("Discard changes")} disabled={busy} onClick={() => void discardOne(entry.file)}>
                               <Undo2Icon />
                             </RowAction>
-                            <RowAction label="暂存更改" disabled={busy} onClick={() => stage([entry.file.path])}>
+                            <RowAction label={tr("Stage changes")} disabled={busy} onClick={() => stage([entry.file.path])}>
                               <PlusIcon />
                             </RowAction>
                           </>
@@ -403,7 +394,7 @@ function ScmFileRow(p: {
         </button>
         <div className="hidden shrink-0 items-center gap-0.5 group-hover/row:flex group-focus-within/row:flex pointer-coarse:flex">
           {openable && (
-            <RowAction label="打开文件" disabled={false} onClick={() => p.onOpen(at.relative)}>
+            <RowAction label={tr("Open file")} disabled={false} onClick={() => p.onOpen(at.relative)}>
               <FileTextIcon />
             </RowAction>
           )}
@@ -445,12 +436,12 @@ function BranchPicker(p: {
   runGit: (fn: () => Promise<unknown>) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
-  const label = p.status.branch || p.status.head || "无提交";
+  const label = p.status.branch || p.status.head || tr("No commits");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         disabled={p.busy}
-        title={p.status.branch ? `切换分支（当前：${p.status.branch}）` : "切换分支"}
+        title={p.status.branch ? tr("Switch branch (current: {0})", p.status.branch) : tr("Switch branch")}
         className="flex h-6 min-w-0 max-w-40 cursor-pointer items-center gap-1 rounded px-1.5 text-foreground/90 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-popup-open:bg-accent"
       >
         <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -478,7 +469,7 @@ function BranchPickerBody(p: {
 
   useEffect(() => {
     let live = true;
-    void attempt("无法列出分支", () => nodeApi(p.nodeId).git.listBranches({ workspace: p.workspace })).then(
+    void attempt(tr("Couldn't list branches"), () => nodeApi(p.nodeId).git.listBranches({ workspace: p.workspace })).then(
       (res) => live && res && setBranches(res.branches),
     );
     return () => {
@@ -494,7 +485,7 @@ function BranchPickerBody(p: {
       if (!next) return;
       filesView.refresh(p.wsKey);
       p.onClose();
-      toast(create ? "已创建并切换分支" : "已切换分支", name, { tone: "success", duration: 2000 });
+      toast(create ? tr("Created and switched to the branch") : tr("Switched branch"), name, { tone: "success", duration: 2000 });
     });
 
   return (
@@ -513,7 +504,7 @@ function BranchPickerBody(p: {
             if (creating && query.trim()) choose(query.trim(), true);
             else if (!creating && first) choose(first.name);
           }}
-          placeholder={creating ? "新分支名称，回车创建" : "查找分支…"}
+          placeholder={creating ? tr("New branch name, Enter to create") : tr("Find branch…")}
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder"
         />
       </label>
@@ -528,12 +519,8 @@ function BranchPickerBody(p: {
               input.current!.focus();
             }}
           >
-            <ArrowLeftIcon />
-            返回
-          </Button>
-          <Button size="xs" disabled={!query.trim()} onClick={() => choose(query.trim(), true)}>
-            创建
-          </Button>
+            <ArrowLeftIcon />{tr("Back")}</Button>
+          <Button size="xs" disabled={!query.trim()} onClick={() => choose(query.trim(), true)}>{tr("Create")}</Button>
         </div>
       ) : (
         <>
@@ -543,7 +530,7 @@ function BranchPickerBody(p: {
                 <Spinner className="size-4" />
               </div>
             ) : shown.length === 0 ? (
-              <p className="px-2 py-1.5 text-muted-foreground text-xs">没有匹配的分支</p>
+              <p className="px-2 py-1.5 text-muted-foreground text-xs">{tr("No matching branches")}</p>
             ) : (
               shown.map((b) => (
                 <button
@@ -568,9 +555,7 @@ function BranchPickerBody(p: {
               input.current!.focus();
             }}
           >
-            <GitBranchPlusIcon className="size-3.5 shrink-0 text-subtle" />
-            新建分支…
-          </button>
+            <GitBranchPlusIcon className="size-3.5 shrink-0 text-subtle" />{tr("New branch…")}</button>
         </>
       )}
     </div>

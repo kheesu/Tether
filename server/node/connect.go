@@ -25,6 +25,8 @@ import (
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/roster"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -76,8 +78,8 @@ type ReverseConnector struct {
 }
 
 var (
-	errRevoked      = errors.New("入口拒绝了反向连接：该入口的名册中没有本节点（可能已被移除，或该入口尚未同步到本节点的加入记录），5 分钟后重试")
-	errOwnerChannel = errors.New("该入口经本机或 SSH 通道直接管理本节点，无需反向连接，5 分钟后再检查")
+	errRevoked      = errors.New(l10n.T("The entry refused the reverse connection: this node isn't in its roster (it may have been removed, or the entry hasn't synced this node's join yet). Retrying in 5 minutes"))
+	errOwnerChannel = errors.New(l10n.T("The entry manages this node directly through its own machine or SSH, so no reverse connection is needed; checking again in 5 minutes"))
 )
 
 // Run connects to the entry and serves handler over inner mTLS + h2c until
@@ -86,12 +88,12 @@ var (
 func (c *ReverseConnector) Run(ctx context.Context, handler http.Handler) {
 	hubPub, err := nodeauth.ParseP256PublicKey(c.EntryKey)
 	if err != nil {
-		c.setState(ConnectStateRevoked, fmt.Errorf("入口公钥无效: %w", err))
+		c.setState(ConnectStateRevoked, fmt.Errorf(l10n.T("Invalid entry public key: %w"), err))
 		return
 	}
 	nodeCert, err := nodeauth.SelfSignedCert(c.Key, "trizano-h3")
 	if err != nil {
-		c.setState(ConnectStateDisconnected, fmt.Errorf("生成节点 TLS 证书失败: %w", err))
+		c.setState(ConnectStateDisconnected, fmt.Errorf(l10n.T("Couldn't generate the node's TLS certificate: %w"), err))
 		return
 	}
 	httpClient := c.HTTPClient
@@ -194,7 +196,7 @@ func (c *ReverseConnector) connectOnce(
 	}
 
 	if !nodeauth.Verify(hubPub, nodeauth.ConnectHubMessage(startRes.ConnectId, clientNonce, startRes.Challenge), startRes.HubSignature) {
-		return time.Time{}, errors.New("Hub 身份签名验证失败，拒绝连接（可能存在中间人攻击或 Hub 密钥已变更）")
+		return time.Time{}, errors.New(l10n.T("The hub's identity signature didn't verify; refusing to connect (possible man-in-the-middle, or the hub's key changed)"))
 	}
 
 	nodeMsg := nodeauth.ConnectNodeMessage(c.NodeID, startRes.ConnectId, startRes.Challenge, c.EntryKey)
@@ -236,7 +238,7 @@ func (c *ReverseConnector) connectOnce(
 	hsCancel()
 	if hsErr != nil {
 		_ = tlsConn.Close()
-		return time.Time{}, fmt.Errorf("反向通道双向 TLS 校验失败（可能存在中间人拦截）: %w", hsErr)
+		return time.Time{}, fmt.Errorf(l10n.T("Mutual TLS check on the reverse channel failed (possible man-in-the-middle): %w"), hsErr)
 	}
 
 	pingDone := make(chan struct{})
@@ -520,9 +522,9 @@ func WaitConnected(ctx context.Context, layout Layout, timeout time.Duration) (C
 		}
 		if time.Now().After(deadline) {
 			if lastErr != "" {
-				return ConnectorStatus{}, fmt.Errorf("等待节点连回超时（%s）: %s", timeout, lastErr)
+				return ConnectorStatus{}, fmt.Errorf(l10n.T("Timed out waiting for the node to connect back (%s): %s"), timeout, lastErr)
 			}
-			return ConnectorStatus{}, fmt.Errorf("等待节点连回超时（%s）", timeout)
+			return ConnectorStatus{}, fmt.Errorf(l10n.T("Timed out waiting for the node to connect back (%s)"), timeout)
 		}
 		select {
 		case <-ctx.Done():

@@ -8,16 +8,17 @@ import { useAppStore } from "~/state/store";
 import { SettingSelect, TextField } from "./controls";
 import { useOnlineNodes } from "./nodes";
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 export function EditorSettings() {
   const online = useOnlineNodes();
   return (
     <>
-      <SettingsSection title="外部编辑器">
+      <SettingsSection title={tr("External editor")}>
         <SettingsRow
           id="editor"
-          title="首选编辑器"
-          description={`标题栏的“在 … 中打开”、${keysLabel("mod+o")} 和各处菜单默认用它。`}
+          title={tr("Preferred editor")}
+          description={tr("Used by default for \"Open in …\" in the title bar, {0} and menus everywhere.", keysLabel("mod+o"))}
           setting="editor"
           control={
             <SettingSelect
@@ -35,8 +36,8 @@ export function EditorSettings() {
           }
         />
       </SettingsSection>
-      <SettingsSection id="editor-hosts" title="SSH 主机">
-        {online.length === 0 ? <SettingsEmpty>没有在线的机器</SettingsEmpty> : online.map((id) => <HostRow key={id} nodeId={id} />)}
+      <SettingsSection id="editor-hosts" title={tr("SSH host")}>
+        {online.length === 0 ? <SettingsEmpty>{tr("No machines online")}</SettingsEmpty> : online.map((id) => <HostRow key={id} nodeId={id} />)}
       </SettingsSection>
     </>
   );
@@ -55,10 +56,10 @@ function HostRow({ nodeId }: { nodeId: string }) {
       title={node.title}
       description={
         node.kind === NodeKind.REVERSE
-          ? `${node.title} 通过节点主动接入连接到 Hub，没有默认 SSH 地址；如果本机能经内网或 Tailscale SSH 到它，请在此填 SSH 主机名或 user@host。`
+          ? tr("{0} connects to the hub on its own and has no default SSH address. If this device can SSH to it over the LAN or Tailscale, enter its SSH host name or user@host here.", node.title)
           : node.wslDistro
-            ? `${node.title} 在 WSL 分发 ${node.wslDistro} 里：在它所在的 Windows 上用 VS Code 的 WSL 扩展打开；别的设备上，填这台设备的 SSH 配置里能直接连到这个分发的主机名或 user@host。`
-            : `这台设备的 SSH 配置里连到 ${node.title} 的主机名或 user@host。VS Code 需要装 Remote-SSH 扩展。`
+            ? tr("{0} is in the WSL distribution {1}: on its Windows machine, open it with VS Code's WSL extension; on other devices, enter a host name or user@host from this device's SSH config that reaches the distribution directly.", node.title, node.wslDistro)
+            : tr("The host name or user@host in this device's SSH config that reaches {0}. VS Code needs the Remote-SSH extension.", node.title)
       }
       control={
         <TextField
@@ -66,12 +67,12 @@ function HostRow({ nodeId }: { nodeId: string }) {
           onCommit={save}
           placeholder={
             node.kind === NodeKind.REVERSE
-              ? "未配置（主动接入节点）"
+              ? tr("Not set (node connects in)")
               : node.wslDistro && !node.sshHost
-                ? `本机 WSL ${node.wslDistro}`
-                : (defaultEditorHost(node) ?? "本机")
+                ? tr("Local WSL {0}", node.wslDistro)
+                : (defaultEditorHost(node) ?? tr("This machine"))
           }
-          aria-label={`${node.title} 的 SSH 主机`}
+          aria-label={tr("SSH host for {0}", node.title)}
         />
       }
     />

@@ -17,6 +17,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -84,11 +86,11 @@ func (wm *watchManager) trigger() {
 
 func (wm *watchManager) Register(ctx context.Context, req *nodev1.WatchSessionRequest) (*nodev1.WatchSessionResponse, error) {
 	if req.Session == "" || req.NotifySession == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "session 与 notify_session 不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("session and notify_session can't be empty"))
 	}
 	localID := wm.mgr.LocalNodeID()
 	if sameTargetNode(req.NotifyNodeId, "", localID) && req.Session == req.NotifySession {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "会话不能监听自身")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("A session can't watch itself"))
 	}
 	sess, err := wm.mgr.Get(req.Session)
 	if err != nil {
@@ -222,7 +224,7 @@ func (wm *watchManager) upsertWatch(req *nodev1.WatchSessionRequest, armedTurn i
 
 func (wm *watchManager) Unwatch(req *nodev1.UnwatchSessionRequest) (*nodev1.UnwatchSessionResponse, error) {
 	if req.WatchId == "" && (req.Session == "" || req.NotifySession == "") {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "watch_id 或 (session, notify_session) 不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("watch_id or (session, notify_session) can't be empty"))
 	}
 	localID := wm.mgr.LocalNodeID()
 	wm.mu.Lock()
@@ -326,7 +328,7 @@ func observe(snap *watchSnapshot, armedTurn int64, stall time.Duration, now time
 			kind:        obsTerminal,
 			outcome:     nodev1.WatchOutcome_WATCH_OUTCOME_INTERRUPTED,
 			fingerprint: "terminal:deleted",
-			detail:      "子会话已被删除",
+			detail:      l10n.T("The child session was deleted"),
 		}
 	}
 	if snap.State != nodev1.SessionState_SESSION_STATE_RUNNING && snap.TurnSeq >= armedTurn {
@@ -544,7 +546,7 @@ func (wm *watchManager) reconcile() {
 				if err != nil {
 					cur.LastError = err.Error()
 				} else {
-					cur.LastError = "目标会话长时间忙碌，超过投递窗口"
+					cur.LastError = l10n.T("The target session stayed busy past the delivery window")
 				}
 				cur.UpdateTime = ts
 				_ = wm.mgr.store.PutWatch(cur.Id, idOf(cur.Session), cur)
@@ -602,7 +604,7 @@ func formatNeedsInputDetail(prompts []*nodev1.PendingQuestionSummary) string {
 	for _, p := range prompts {
 		title := strings.TrimSpace(p.Title)
 		if title == "" {
-			title = "待处理请求"
+			title = l10n.T("Pending request")
 		}
 		fmt.Fprintf(&b, "- %s (item=%s)", title, p.ItemId)
 		if len(p.Options) > 0 {
@@ -628,12 +630,12 @@ func formatNeedsInputDetail(prompts []*nodev1.PendingQuestionSummary) string {
 		}
 		b.WriteByte('\n')
 	}
-	b.WriteString("这条 watch 仍然有效，回答后不需要重新 watch。")
+	b.WriteString(l10n.T("This watch is still active; no need to watch again after answering."))
 	return b.String()
 }
 
 func formatStalledDetail(mins int) string {
-	return fmt.Sprintf("%d 分钟没有新进展，可调用 thread read 查看、thread send 催一下，或 thread cancel 中断；这条 watch 仍然有效。", mins)
+	return fmt.Sprintf(l10n.T("No progress for %d minutes. Use thread read to look, thread send to nudge, or thread cancel to interrupt; this watch is still active."), mins)
 }
 
 func terminalWatchOutcome(state nodev1.SessionState, last nodev1.TurnOutcome) nodev1.WatchOutcome {

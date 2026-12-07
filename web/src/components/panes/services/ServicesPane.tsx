@@ -15,6 +15,7 @@ import { useNode } from "~/state/store";
 import { attempt } from "~/state/toast";
 
 import { portSecondaryLabel, sortListeningPorts, useListeningPorts } from "./usePorts";
+import { tr } from "~/lib/i18n";
 
 const EMPTY_WS: Record<string, { title: string }> = {};
 
@@ -39,16 +40,16 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
   const stopPort = async (p: ListeningPort) => {
     const label = p.name && p.name !== `:${p.port}` ? `${p.name} (:${p.port})` : `:${p.port}`;
     const ok = await confirm({
-      title: `停止 ${label}？`,
-      description: `将向进程 ${p.process || p.pid}（PID ${p.pid}）发送停止信号。`,
-      action: "停止",
+      title: tr("Stop {0}?", label),
+      description: tr("Sends a stop signal to process {0} (PID {1}).", p.process || p.pid, p.pid),
+      action: tr("Stop"),
       destructive: true,
     });
     if (!ok) return;
     const key = `kill:${p.port}:${p.pid}`;
     setBusyKey(key);
     try {
-      await attempt("无法停止服务", () => nodeApi(nodeId).ports.killPort({ pid: p.pid }));
+      await attempt(tr("Couldn't stop the service"), () => nodeApi(nodeId).ports.killPort({ pid: p.pid }));
     } finally {
       setBusyKey(null);
     }
@@ -63,9 +64,9 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
           <Spinner />
         </div>
       ) : sorted.length === 0 ? (
-        <PaneEmpty icon={ServerIcon}>当前节点没有正在监听的开发服务器</PaneEmpty>
+        <PaneEmpty icon={ServerIcon}>{tr("No dev servers are listening on this node")}</PaneEmpty>
       ) : (
-        <ul aria-label="开发服务器列表" className="pane-scroll flex min-h-0 flex-1 flex-col divide-y divide-divider overflow-y-auto p-2">
+        <ul aria-label={tr("Dev server list")} className="pane-scroll flex min-h-0 flex-1 flex-col divide-y divide-divider overflow-y-auto p-2">
           {sorted.map((p) => {
             const secondary = portSecondaryLabel(p, workspaces);
             const showPortSuffix = p.name !== `:${p.port}`;
@@ -84,9 +85,7 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
                       <span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">:{p.port}</span>
                     )}
                     {isMine && (
-                      <span className="shrink-0 rounded bg-primary/12 px-1.5 py-0.5 font-medium text-[10px] text-primary">
-                        当前工作区
-                      </span>
+                      <span className="shrink-0 rounded bg-primary/12 px-1.5 py-0.5 font-medium text-[10px] text-primary">{tr("Current workspace")}</span>
                     )}
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -103,9 +102,7 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
                     onClick={() => void openInBrowser(p)}
                     className="gap-1"
                   >
-                    {opening ? <Spinner className="size-3" /> : <GlobeIcon className="size-3" />}
-                    打开
-                  </Button>
+                    {opening ? <Spinner className="size-3" /> : <GlobeIcon className="size-3" />}{tr("Open")}</Button>
                   <Button
                     type="button"
                     variant="ghost"
@@ -114,9 +111,7 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
                     onClick={() => void stopPort(p)}
                     className="gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
-                    {killing ? <Spinner className="size-3" /> : <SquareIcon className="size-3" />}
-                    停止
-                  </Button>
+                    {killing ? <Spinner className="size-3" /> : <SquareIcon className="size-3" />}{tr("Stop")}</Button>
                 </div>
               </li>
             );

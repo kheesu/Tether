@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { dismissToast, useToastStore, type ToastTone } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 const DOT: Record<ToastTone, string> = {
   info: "bg-info",
@@ -51,7 +52,7 @@ export function Toaster() {
             type="button"
             className="mt-0.5 text-muted-foreground hover:text-foreground"
             onClick={() => dismissToast(t.id)}
-            aria-label="关闭"
+            aria-label={tr("Close")}
           >
             <XIcon className="size-3.5" />
           </button>

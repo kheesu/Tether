@@ -18,6 +18,7 @@ import {
 } from "~/components/ui/menu";
 import { IDE_MENUS, type IdeCommand, type IdeMenuId } from "~/lib/commands";
 import { keysLabel } from "~/lib/keybindings";
+import { tr } from "~/lib/i18n";
 
 function renderMenuItems(items: IdeCommand[]) {
   return items.map((cmd, idx) => {
@@ -70,7 +71,7 @@ export function MenuBar({ commands, compact }: { commands: IdeCommand[]; compact
     return (
       <Menu>
         <MenuTrigger
-          aria-label="菜单"
+          aria-label={tr("Menu")}
           data-drag-region="false"
           className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent data-popup-open:text-foreground [&_svg]:size-4"
         >
@@ -91,7 +92,7 @@ export function MenuBar({ commands, compact }: { commands: IdeCommand[]; compact
   }
 
   return (
-    <nav aria-label="菜单栏" className="flex shrink-0 items-center">
+    <nav aria-label={tr("Menu bar")} className="flex shrink-0 items-center">
       {IDE_MENUS.map((m) => (
         <Menu
           key={m.id}

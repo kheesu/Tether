@@ -2,17 +2,16 @@ import { Kbd } from "~/components/ui/kbd";
 import { BINDINGS, type Binding } from "~/lib/keybindings";
 
 import { SettingsGroup } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
-const GROUPS: Binding["group"][] = ["通用", "会话", "窗格", "输入框", "终端"];
-const WHEN: Record<Binding["when"], string> = { always: "任何时候", notTerminal: "终端外", terminal: "终端内" };
+const GROUPS: Binding["group"][] = [tr("General"), tr("Sessions"), tr("Pane"), tr("Input box"), tr("Terminal")];
+const WHEN: Record<Binding["when"], string> = { always: tr("Anytime"), notTerminal: tr("Outside terminal"), terminal: tr("In terminal") };
 
 /** The shortcut table, read-only. */
 export function KeybindingSettings() {
   return (
     <div id="keybindings" className="flex scroll-my-6 flex-col gap-8">
-      <p className="px-3 text-muted-foreground text-xs sm:px-4">
-        浏览器自己占用 Ctrl+N、Ctrl+T、Ctrl+W 和 Mac 上的 ⌘⇧[、⌘⇧] 等，所以这里不用它们。
-      </p>
+      <p className="px-3 text-muted-foreground text-xs sm:px-4">{tr("The browser keeps Ctrl+N, Ctrl+T, Ctrl+W and, on Mac, ⌘⇧[ and ⌘⇧] for itself, so they aren't used here.")}</p>
       {GROUPS.map((group) => (
         <section key={group}>
           <h2 className="mb-3 px-3 font-semibold text-base sm:px-4">{group}</h2>

@@ -7,6 +7,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 
 import { useDisclosureHold } from "./useDisclosureHold";
+import { tr, trx } from "~/lib/i18n";
 
 export function TodosCard({ todos }: { todos: Todo[] }) {
   const [open, setOpen] = useState(true);
@@ -21,10 +22,8 @@ export function TodosCard({ todos }: { todos: Todo[] }) {
         className="flex w-full cursor-pointer items-center gap-1.5 rounded-card px-3 py-2 text-left text-muted-foreground text-xs transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       >
         <ListTodoIcon className="size-3.5 shrink-0" />
-        <span>本轮步骤</span>
-        <span className="tabular-nums">
-          {done}/{todos.length} 已完成
-        </span>
+        <span>{tr("Steps this turn")}</span>
+        <span className="tabular-nums">{trx("{0}/{1} done", done, todos.length)}</span>
         <ChevronRightIcon className={cn("ms-auto size-3.5 shrink-0 transition-transform duration-150", open && "rotate-90")} />
       </button>
       {open && <TodoList todos={todos} className="max-h-64 overflow-y-auto border-divider/60 border-t px-3 py-2.5" />}

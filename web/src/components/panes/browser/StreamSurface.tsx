@@ -21,6 +21,7 @@ import { attempt, toast } from "~/state/toast";
 import { AnnotationOverlay, type HoverHit, type PendingCapture } from "./AnnotationOverlay";
 import { VIEWPORT_PRESETS } from "./BrowserToolbar";
 import { attachBrowserTab, type BrowserSocket, type BrowserSocketStatus } from "./socket";
+import { tr } from "~/lib/i18n";
 
 const SPECIAL_KEYS = new Set([
   "Enter", "Backspace", "Tab", "Escape", "Delete",
@@ -145,7 +146,7 @@ export function StreamSurface({
       openUrl: (newTabName) => {
         if (newTabName.startsWith("tabs/")) panes.setBrowserTab(nodeId, newTabName);
       },
-      notice: (msg) => toast("浏览器提示", msg, { tone: "info", duration: 3500 }),
+      notice: (msg) => toast(tr("Browser prompt"), msg, { tone: "info", duration: 3500 }),
       status: (st) => setSocketStatus(st),
     });
     socketRef.current = sock;
@@ -221,7 +222,7 @@ export function StreamSurface({
 
   const captureStream = useCallback(
     async (rect: WebAnnotationRect): Promise<PendingCapture | null> => {
-      const res = await attempt("采集页面批注失败", () =>
+      const res = await attempt(tr("Couldn't capture the page annotation"), () =>
         nodeApi(nodeId).browser.captureAnnotation({ tab: tabName, rect, withScreenshot: true }),
       );
       if (!res) return null;
@@ -273,7 +274,7 @@ export function StreamSurface({
       {/* Hidden textarea for IME composition and clipboard paste */}
       <textarea
         ref={imeRef}
-        aria-label="网页输入"
+        aria-label={tr("Page input")}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
@@ -377,9 +378,9 @@ export function StreamSurface({
               )}
               <span>
                 {socketStatus.kind === "connecting"
-                  ? "正在连接浏览器…"
+                  ? tr("Connecting to the browser…")
                   : socketStatus.kind === "reconnecting"
-                    ? "正在重新连接浏览器…"
+                    ? tr("Reconnecting to the browser…")
                     : socketStatus.reason}
               </span>
             </div>

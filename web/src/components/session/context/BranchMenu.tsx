@@ -15,6 +15,7 @@ import { panes } from "~/state/panes";
 import { attempt } from "~/state/toast";
 
 import type { ContextScope } from "./ContextPopover";
+import { tr } from "~/lib/i18n";
 
 const ITEM = "flex h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2.5 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent";
 
@@ -30,13 +31,13 @@ export function BranchMenu({ at }: { at: ContextScope }) {
   const mobile = useIsMobile();
 
   useEffect(() => {
-    void attempt("无法列出分支", () => nodeApi(at.nodeId).git.listBranches({ workspace, worktree })).then((res) => res && setBranches(res.branches));
+    void attempt(tr("Couldn't list branches"), () => nodeApi(at.nodeId).git.listBranches({ workspace, worktree })).then((res) => res && setBranches(res.branches));
   }, [at.nodeId, workspace, worktree]);
 
   const shown = branches?.filter((b) => b.name.toLowerCase().includes(query.toLowerCase())) ?? [];
 
   const choose = async (name: string) => {
-    if (!(await confirm({ title: `切换到分支 ${name}？`, action: "切换" }))) return;
+    if (!(await confirm({ title: tr("Switch to branch {0}?", name), action: tr("Switch") }))) return;
     if (await switchBranch(at.nodeId, workspace, worktree, name)) at.close();
   };
   const create = async () => {
@@ -66,7 +67,7 @@ export function BranchMenu({ at }: { at: ContextScope }) {
             if (creating && query.trim()) void create();
             else if (!creating && first) void choose(first.name);
           }}
-          placeholder={creating ? "新分支名称，回车创建" : "查找分支…"}
+          placeholder={creating ? tr("New branch name, Enter to create") : tr("Find branch…")}
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder"
         />
       </label>
@@ -91,7 +92,7 @@ export function BranchMenu({ at }: { at: ContextScope }) {
               </button>
             ))
           )}
-          {branches && shown.length === 0 && <p className="px-2.5 py-1.5 text-muted-foreground text-sm">没有匹配的分支</p>}
+          {branches && shown.length === 0 && <p className="px-2.5 py-1.5 text-muted-foreground text-sm">{tr("No matching branches")}</p>}
         </div>
       )}
       {creating && (
@@ -104,12 +105,8 @@ export function BranchMenu({ at }: { at: ContextScope }) {
               input.current!.focus();
             }}
           >
-            <ArrowLeftIcon />
-            返回
-          </Button>
-          <Button size="xs" disabled={!query.trim()} onClick={() => void create()}>
-            创建
-          </Button>
+            <ArrowLeftIcon />{tr("Back")}</Button>
+          <Button size="xs" disabled={!query.trim()} onClick={() => void create()}>{tr("Create")}</Button>
         </div>
       )}
       <div className="my-1 border-border border-t" />
@@ -122,9 +119,7 @@ export function BranchMenu({ at }: { at: ContextScope }) {
             input.current!.focus();
           }}
         >
-          <GitBranchPlusIcon className="size-4 shrink-0 text-subtle" />
-          新建分支…
-        </button>
+          <GitBranchPlusIcon className="size-4 shrink-0 text-subtle" />{tr("New branch…")}</button>
       )}
       <button
         type="button"
@@ -134,9 +129,7 @@ export function BranchMenu({ at }: { at: ContextScope }) {
           at.close();
         }}
       >
-        <FileDiffIcon className="size-4 shrink-0 text-subtle" />
-        查看更改
-      </button>
+        <FileDiffIcon className="size-4 shrink-0 text-subtle" />{tr("Review changes")}</button>
     </PopoverPopup>
   );
 }

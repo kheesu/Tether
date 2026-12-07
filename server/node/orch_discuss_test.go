@@ -192,13 +192,17 @@ type holdConn struct {
 	once   sync.Once
 }
 
-func (c *holdConn) Events() <-chan driver.Event                      { return c.events }
-func (c *holdConn) Err() error                                       { return nil }
-func (c *holdConn) Send(driver.Input) error                          { return nil }
-func (c *holdConn) Interrupt() error                                 { return nil }
-func (c *holdConn) Apply(driver.Settings) <-chan error               { ch := make(chan error, 1); ch <- nil; return ch }
-func (c *holdConn) Answer(*nodev1.Item, string, string) error        { return nil }
-func (c *holdConn) Close() error                                     { c.once.Do(func() { close(c.events) }); return nil }
+func (c *holdConn) Events() <-chan driver.Event { return c.events }
+func (c *holdConn) Err() error                  { return nil }
+func (c *holdConn) Send(driver.Input) error     { return nil }
+func (c *holdConn) Interrupt() error            { return nil }
+func (c *holdConn) Apply(driver.Settings) <-chan error {
+	ch := make(chan error, 1)
+	ch <- nil
+	return ch
+}
+func (c *holdConn) Answer(*nodev1.Item, string, string) error { return nil }
+func (c *holdConn) Close() error                              { c.once.Do(func() { close(c.events) }); return nil }
 
 func TestOrchThreadArchive(t *testing.T) {
 	n, err := open(t.Context(), Layout{Root: t.TempDir()}, func() {}, map[string]factory{

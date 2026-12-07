@@ -13,6 +13,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/session"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const rateLimitReadTimeout = 20 * time.Second
@@ -100,7 +102,7 @@ func (r *rateLimits) do(ctx context.Context, fn func()) error {
 	select {
 	case r.ops <- op:
 	case <-r.ctx.Done():
-		return connect.NewError(connect.CodeUnavailable, "节点正在关闭")
+		return connect.NewError(connect.CodeUnavailable, l10n.T("The node is shutting down"))
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -108,7 +110,7 @@ func (r *rateLimits) do(ctx context.Context, fn func()) error {
 	case <-reply:
 		return nil
 	case <-r.ctx.Done():
-		return connect.NewError(connect.CodeUnavailable, "节点正在关闭")
+		return connect.NewError(connect.CodeUnavailable, l10n.T("The node is shutting down"))
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -132,7 +134,7 @@ func (r *rateLimits) Get(ctx context.Context, refresh bool) ([]*nodev1.AgentRate
 			select {
 			case <-ch:
 			case <-r.ctx.Done():
-				return nil, connect.NewError(connect.CodeUnavailable, "节点正在关闭")
+				return nil, connect.NewError(connect.CodeUnavailable, l10n.T("The node is shutting down"))
 			case <-ctx.Done():
 				return nil, ctx.Err()
 			}

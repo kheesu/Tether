@@ -34,6 +34,7 @@ import { EffortColumn, focusColumn } from "./EffortColumn";
 import { PickerFooter } from "./PickerFooter";
 import { listRows, ModelPickerList, rowKey, type Row } from "./ModelPickerList";
 import { blockedReason, ModelPickerSidebar } from "./ModelPickerSidebar";
+import { tr } from "~/lib/i18n";
 
 export interface ModelChoice {
   agent: string;
@@ -89,24 +90,24 @@ export function ModelPicker({
   const agent = agents.find((a) => a.id === value.agent);
   const onOpenChange = (next: boolean) => {
     setOpen(next);
-    if (next && stale(agents)) void attempt("无法刷新智能体目录", () => refreshAgents(nodeId));
+    if (next && stale(agents)) void attempt(tr("Couldn't refresh the agent list"), () => refreshAgents(nodeId));
   };
   useCommand("composer.model", () => onOpenChange(!open), usePaneFocused(paneId));
   const model = agent && modelOf(agent, value.model);
-  const title = `${agent?.title ?? value.agent} · ${model ? shortModelTitle(model) : value.model || "默认模型"}`;
+  const title = `${agent?.title ?? value.agent} · ${model ? shortModelTitle(model) : value.model || tr("Default model")}`;
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <Hint label={title}>
         <PopoverTrigger
-          aria-label={`模型：${title}`}
+          aria-label={tr("Model: {0}", title)}
           render={<Button variant="ghost" size="chip" className="min-w-0 max-w-64 shrink sm:max-w-80" />}
         >
           <AgentIcon agent={value.agent} className="size-4" />
           {agent ? (
             <TriggerLabel agent={agent} value={value} />
           ) : (
-            <span className="truncate @max-[20rem]/composer-footer:hidden">{value.model || "默认模型"}</span>
+            <span className="truncate @max-[20rem]/composer-footer:hidden">{value.model || tr("Default model")}</span>
           )}
           {busy && <Spinner className="size-3" />}
         </PopoverTrigger>
@@ -140,7 +141,7 @@ function TriggerLabel({ agent, value }: { agent: Agent; value: ModelChoice }) {
   const { reasoning, speed, toggles } = layoutOf(optionsOf(agent, value.model));
   return (
     <>
-      <span className="truncate @max-[20rem]/composer-footer:hidden">{model ? shortModelTitle(model) : value.model || "默认模型"}</span>
+      <span className="truncate @max-[20rem]/composer-footer:hidden">{model ? shortModelTitle(model) : value.model || tr("Default model")}</span>
       {reasoning && !isBoolean(reasoning) && (
         <span className="-ms-0.5 shrink-0 text-muted-foreground @max-[28rem]/composer-footer:hidden">
           {choiceTitle(reasoning, valueOf(reasoning, value.options))}
@@ -182,7 +183,7 @@ function PickerBody({
   const usable = agents.filter((a) => !blockedReason(a, lockedAgent));
   const agent = agents.find((a) => a.id === value.agent) ?? usable[0];
   const [showHidden, setShowHidden] = useState(() => agent !== undefined && (modelOf(agent, value.model)?.hidden ?? false));
-  if (!agent) return <p className="w-72 p-4 text-muted-foreground text-sm">这台机器上没有可用的智能体</p>;
+  if (!agent) return <p className="w-72 p-4 text-muted-foreground text-sm">{tr("No agents available on this machine")}</p>;
 
   const rows = listRows(agent, usable, query, showHidden);
   // While searching, Enter takes the first match unless the arrows moved on.
@@ -270,7 +271,7 @@ function PickerBody({
             onPick={pick}
             onKeyDown={onSearchKey}
             searchRef={searchRef}
-            empty={agent.models.length > 0 ? "没有匹配的模型" : agent.warning ? "没能读到模型列表，原因见下方" : "这个智能体还没报告模型（正在探测…）"}
+            empty={agent.models.length > 0 ? tr("No matching models") : agent.warning ? tr("Couldn't read the model list; see below for why") : tr("This agent hasn't reported its models yet (probing…)")}
           />
         </div>
         <div
@@ -292,7 +293,7 @@ function PickerBody({
         warning={targetAgent.warning}
         action={
           onOpenNativeCli && agent.unavailableReason === "" ? (
-            <Hint label={`在独立终端启动 ${agent.title} 原版 CLI`}>
+            <Hint label={tr("Start the original {0} CLI in a separate terminal", agent.title)}>
               <Button
                 variant="ghost"
                 size="xs"
@@ -302,9 +303,7 @@ function PickerBody({
                   onOpenNativeCli(agent);
                 }}
               >
-                <SquareTerminalIcon />
-                原版 CLI
-              </Button>
+                <SquareTerminalIcon />{tr("Original CLI")}</Button>
             </Hint>
           ) : undefined
         }

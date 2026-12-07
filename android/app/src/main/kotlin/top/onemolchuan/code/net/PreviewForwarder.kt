@@ -21,6 +21,7 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import top.onemolchuan.code.tr
 
 /**
  * Maps remote node loopback ports to the same local 127.0.0.1:<port> over
@@ -72,8 +73,8 @@ class PreviewForwarder(
      * so local and remote ports stay identical.
      */
     fun acquire(nodeId: String, remotePort: Int, localPort: Int = remotePort): Lease {
-        require(remotePort in 1..65535) { "端口号必须在 1–65535 之间" }
-        require(localPort in 1..65535) { "端口号必须在 1–65535 之间" }
+        require(remotePort in 1..65535) { tr("The port must be from 1 to 65535") }
+        require(localPort in 1..65535) { tr("The port must be from 1 to 65535") }
 
         val entry: ActivePort
         var started = false
@@ -84,7 +85,7 @@ class PreviewForwarder(
                     existing.refs++
                     entry = existing
                 } else {
-                    throw IOException("本机端口 $localPort 已被占用")
+                    throw IOException(tr("Local port {0} is already in use", localPort))
                 }
             } else {
                 val server = try {
@@ -93,7 +94,7 @@ class PreviewForwarder(
                         bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), localPort))
                     }
                 } catch (e: BindException) {
-                    throw IOException("本机端口 $localPort 已被占用", e)
+                    throw IOException(tr("Local port {0} is already in use", localPort), e)
                 }
                 entry = ActivePort(nodeId, remotePort, localPort, server)
                 active[localPort] = entry
@@ -187,7 +188,7 @@ class PreviewForwarder(
                         }
                     }.toByteArray().toByteString()
                     if (!webSocket.send(openFrame)) {
-                        finish(webSocket, closeWs = false, errorMessage = "预览隧道初始化失败")
+                        finish(webSocket, closeWs = false, errorMessage = tr("Couldn't set up the preview tunnel"))
                         return
                     }
                     executor.execute {
@@ -199,7 +200,7 @@ class PreviewForwarder(
                     val res = try {
                         DialResponse.parseFrom(bytes.toByteArray())
                     } catch (_: IOException) {
-                        finish(webSocket, closeWs = true, errorMessage = "预览隧道返回了无法解析的数据")
+                        finish(webSocket, closeWs = true, errorMessage = tr("The preview tunnel returned data that couldn't be parsed"))
                         return
                     }
                     try {
@@ -221,12 +222,12 @@ class PreviewForwarder(
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                     webSocket.close(1000, null)
-                    val err = if (code != 1000) reason.ifBlank { "预览隧道异常关闭（$code）" } else null
+                    val err = if (code != 1000) reason.ifBlank { tr("The preview tunnel closed unexpectedly ({0})", code) } else null
                     finish(webSocket, closeWs = false, errorMessage = err)
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                    val err = if (code != 1000) reason.ifBlank { "预览隧道异常关闭（$code）" } else null
+                    val err = if (code != 1000) reason.ifBlank { tr("The preview tunnel closed unexpectedly ({0})", code) } else null
                     finish(webSocket, closeWs = false, errorMessage = err)
                 }
 
@@ -273,9 +274,9 @@ class PreviewForwarder(
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
         val body = (
-            "<!doctype html><meta charset=\"utf-8\"><title>预览连接失败</title>" +
+            tr("<!doctype html><meta charset=\"utf-8\"><title>Preview connection failed</title>") +
                 "<body style=\"font-family:system-ui,sans-serif;padding:24px;color:#334155\">" +
-                "<h3 style=\"margin:0 0 8px;font-size:15px\">无法连接预览服务</h3>" +
+                tr("<h3 style=\"margin:0 0 8px;font-size:15px\">Can't connect to the preview service</h3>") +
                 "<p style=\"margin:0;font-size:13px\">$escaped</p></body>"
             ).toByteArray(Charsets.UTF_8)
         val header = (

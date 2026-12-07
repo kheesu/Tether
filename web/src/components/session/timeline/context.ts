@@ -10,6 +10,7 @@ import type { SubagentRef } from "~/lib/subagents";
 import { nodeApi } from "~/rpc/client";
 import { putSession } from "~/state/sync";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export interface TimelineCtx {
   nodeId: string;
@@ -54,10 +55,10 @@ export function useTimelineCtx(): TimelineCtx {
  * out of plan mode no longer offers the plan to run, so it runs once.
  */
 export async function runPlan({ nodeId, session }: TimelineCtx) {
-  await attempt("无法按计划执行", async () => {
+  await attempt(tr("Couldn't carry out the plan"), async () => {
     const api = nodeApi(nodeId).sessions;
     putSession(nodeId, (await api.updateSession({ name: session.name, plan: false })).session!);
-    await api.sendMessage({ session: session.name, text: "按这个计划执行" });
+    await api.sendMessage({ session: session.name, text: tr("Carry out this plan") });
   });
 }
 

@@ -6,13 +6,14 @@ import { useAppStore } from "~/state/store";
 
 import { useOnlineNodes } from "./nodes";
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 /** Whom a new session on each machine starts with; the new-session page keeps it too. */
 export function NewSessionSettings() {
   const online = useOnlineNodes();
   return (
-    <SettingsSection id="new-session" title="默认智能体与模型">
-      {online.length === 0 ? <SettingsEmpty>没有在线的机器</SettingsEmpty> : online.map((id) => <NodeDefaults key={id} nodeId={id} />)}
+    <SettingsSection id="new-session" title={tr("Default agent and model")}>
+      {online.length === 0 ? <SettingsEmpty>{tr("No machines online")}</SettingsEmpty> : online.map((id) => <NodeDefaults key={id} nodeId={id} />)}
     </SettingsSection>
   );
 }
@@ -26,7 +27,7 @@ function NodeDefaults({ nodeId }: { nodeId: string }) {
     <SettingsRow
       id={`new-session-${nodeId}`}
       title={data.node.title}
-      description={agent ? "在这台机器上新建会话时预选这些。新建页上换了选择，这里也跟着变。" : "这台机器上没有可用的智能体。"}
+      description={agent ? tr("Preselected when creating sessions on this machine. Changing them on the new-session page changes them here too.") : tr("No agents available on this machine.")}
       control={
         choice &&
         agent && (

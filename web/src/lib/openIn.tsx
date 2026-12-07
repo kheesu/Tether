@@ -16,6 +16,7 @@ import { getSetting, type EditorId } from "~/lib/settings";
 import { cn } from "~/lib/utils";
 import { nodeIdOf } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -106,7 +107,7 @@ export function openInUrl(editor: EditorId, t: OpenTarget): string {
     // Remote-SSH and Remote-WSL do not chain, and Zed reaches no WSL by URL.
     if (t.host !== null || editor === "zed") {
       throw new Error(
-        `WSL ${t.wsl} 的文件只能在它所在的 Windows 上用 VS Code 一类的编辑器打开；在别的设备上，请在「编辑器 › SSH 主机」里填一个能直接连到这个分发的 ssh 主机`,
+        tr("Files in WSL {0} can only be opened with an editor like VS Code on its Windows machine; on other devices, set an ssh host that reaches the distribution directly under \"Editor › SSH host\"", t.wsl),
       );
     }
     const position = t.directory ? "?windowId=_blank" : `:${t.line ?? 1}:1`;
@@ -143,7 +144,7 @@ export function editorTarget(node: Node, hubHost = location.hostname): Pick<Open
   const own = getSetting("editorHosts")[nodeIdOf(node.name)];
   if (own) return { host: own };
   if (node.kind === NodeKind.REVERSE) {
-    throw new Error("主动接入的节点没有默认 SSH 地址；请在「设置 › 编辑器 › SSH 主机」里填写这台机器可达的 SSH 主机名");
+    throw new Error(tr("Nodes that connect in have no default SSH address; set an SSH host name this machine can reach under \"Settings › Editor › SSH host\""));
   }
   return { host: defaultEditorHost(node, hubHost), wsl: node.wslDistro || undefined };
 }
@@ -168,7 +169,7 @@ async function desktopHubHost(): Promise<string> {
 }
 
 export function openIn(editor: EditorId, node: Node, absPath: string, opts: { line?: number; directory?: boolean } = {}) {
-  const title = `无法在 ${editorOf(editor).title} 中打开`;
+  const title = tr("Couldn't open in {0}", editorOf(editor).title);
   const url = (hubHost?: string) =>
     openInUrl(editor, { ...editorTarget(node, hubHost), path: absPath, line: opts.line, directory: opts.directory ?? false });
   if (isDesktop()) {

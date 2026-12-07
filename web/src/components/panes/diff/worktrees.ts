@@ -7,6 +7,7 @@ import type { Worktree } from "@trizano/proto/node/v1/git";
 import { SessionState, type Session } from "@trizano/proto/node/v1/session";
 
 import { worktreeOf } from "~/lib/git";
+import { tr } from "~/lib/i18n";
 
 /** The worktree argument GitService takes for wt: "" when it holds workspaceName, so review scope stays available. */
 export function worktreeArg(wt: Worktree, workspaceName: string): string {
@@ -37,10 +38,10 @@ export function worktreeSessions(worktrees: Worktree[], sessions: Iterable<Sessi
 
 /** Why wt cannot be removed right now, or undefined when removal is allowed. */
 export function removeDisabledReason(wt: Worktree, sessions: readonly Session[]): string | undefined {
-  if (wt.main) return "主工作区不能移除";
-  if (wt.locked) return wt.lockReason ? `已锁定（${wt.lockReason}），请先解锁` : "已锁定，请先解锁";
+  if (wt.main) return tr("The main worktree can't be removed");
+  if (wt.locked) return wt.lockReason ? tr("Locked ({0}); unlock it first", wt.lockReason) : tr("Locked; unlock it first");
   if (sessions.some((s) => s.archiveTime === undefined && s.state === SessionState.RUNNING)) {
-    return "有运行中的会话，请先停止";
+    return tr("Has running sessions; stop them first");
   }
   return undefined;
 }

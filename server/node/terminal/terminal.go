@@ -22,6 +22,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/store"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Store persists tmux-backed terminals across node daemon hot-upgrades.
@@ -220,7 +222,7 @@ type Spec struct {
 // the session runs inside a detached tmux session that survives node restarts.
 func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 	if spec.Agent != nil && spec.Shell != "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "智能体终端不能指定 shell")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Agent terminals can't choose a shell"))
 	}
 	var (
 		argv     []string
@@ -398,7 +400,7 @@ func (m *Manager) publishTerminal(t *Terminal) {
 // Rename gives the terminal a title.
 func (m *Manager) Rename(name, title string) (*nodev1.Terminal, error) {
 	if title == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "终端名不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The terminal name can't be empty"))
 	}
 	t, err := m.Get(name)
 	if err != nil {

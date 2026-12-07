@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func windowsTaskName(name string) string {
@@ -46,14 +48,14 @@ func installPlatform(u Unit) error {
 		if msg == "" {
 			msg = err.Error()
 		}
-		return fmt.Errorf("创建计划任务失败：%s", msg)
+		return fmt.Errorf(l10n.T("Couldn't create the scheduled task: %s"), msg)
 	}
 	if out, err := exec.Command("schtasks", "/Run", "/TN", task).CombinedOutput(); err != nil {
 		msg := strings.TrimSpace(string(out))
 		if msg == "" {
 			msg = err.Error()
 		}
-		return fmt.Errorf("启动计划任务失败：%s", msg)
+		return fmt.Errorf(l10n.T("Couldn't start the scheduled task: %s"), msg)
 	}
 	return nil
 }
@@ -69,7 +71,7 @@ func uninstallPlatform(name string) error {
 		if msg == "" {
 			msg = err.Error()
 		}
-		return fmt.Errorf("删除计划任务失败：%s", msg)
+		return fmt.Errorf(l10n.T("Couldn't delete the scheduled task: %s"), msg)
 	}
 	return nil
 }
@@ -85,7 +87,7 @@ func queryPlatform(name string) (Status, error) {
 	records, err := csv.NewReader(strings.NewReader(string(out))).ReadAll()
 	if err == nil && len(records) > 0 && len(records[0]) >= 3 {
 		status := strings.TrimSpace(records[0][2])
-		st.Running = strings.EqualFold(status, "Running") || strings.Contains(status, "正在运行")
+		st.Running = strings.EqualFold(status, "Running") || strings.Contains(status, l10n.T("Running"))
 	}
 	return st, nil
 }

@@ -11,6 +11,7 @@ import { formatPercent, formatTokens } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { usePaneFocused } from "~/state/split";
 import { timelineKey } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 const RADIUS = 2.75; // the pie's stroke runs from the center out to 5.5
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -54,7 +55,7 @@ export function ContextRing({
   const size = Number(context?.windowTokens ?? 0n);
   const used = Number(context?.usedTokens ?? 0n);
   const share = size > 0 ? Math.min(1, used / size) : 0;
-  const label = size > 0 ? `上下文 ${formatTokens(used)} / ${formatTokens(size)}（${formatPercent(share)}）` : "上下文";
+  const label = size > 0 ? tr("Context {0} / {1} ({2})", formatTokens(used), formatTokens(size), formatPercent(share)) : tr("Context");
 
   return (
     <Popover open={open} onOpenChange={(o) => setContextOpen(o ? scope : null)}>
@@ -64,7 +65,7 @@ export function ContextRing({
           render={
             <PopoverTrigger
               ref={trigger}
-              aria-label="上下文"
+              aria-label={tr("Context")}
               className={cn(
                 "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                 share >= 0.9 ? "text-destructive" : share >= 0.75 && "text-warning",

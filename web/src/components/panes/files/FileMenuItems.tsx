@@ -8,6 +8,7 @@ import { MenuItem } from "~/components/ui/menu";
 import { editorOf, openIn, useCanOpenIn } from "~/lib/openIn";
 import { useSetting } from "~/lib/settings";
 import { useNode } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 /** What can be done with a file or folder from its menus: open it in the editor, copy its path, download or upload. */
 export function FileMenuItems(props: {
@@ -27,30 +28,21 @@ export function FileMenuItems(props: {
     <>
       {directory && onUpload && (
         <MenuItem onClick={onUpload}>
-          <UploadIcon />
-          上传文件到此目录
-        </MenuItem>
+          <UploadIcon />{tr("Upload files to this directory")}</MenuItem>
       )}
       {canOpenIn && (
         <MenuItem onClick={() => openIn(editor.id, node, absolute, { line: props.line, directory })}>
-          <editor.icon className="size-4" />在 {editor.title} 中打开
-        </MenuItem>
+          <editor.icon className="size-4" />{trx("Open in {0}", editor.title)}</MenuItem>
       )}
-      <MenuItem onClick={() => void copyText(absolute, "已复制路径")}>
-        <CopyIcon />
-        复制路径
-      </MenuItem>
+      <MenuItem onClick={() => void copyText(absolute, tr("Path copied"))}>
+        <CopyIcon />{tr("Copy path")}</MenuItem>
       {path !== "" && (
-        <MenuItem onClick={() => void copyText(path, "已复制相对路径")}>
-          <ClipboardCopyIcon />
-          复制相对路径
-        </MenuItem>
+        <MenuItem onClick={() => void copyText(path, tr("Relative path copied"))}>
+          <ClipboardCopyIcon />{tr("Copy relative path")}</MenuItem>
       )}
       {!directory && (
         <MenuItem onClick={() => download(rawUrl(nodeId, workspace.name, path, { download: true }))}>
-          <DownloadIcon />
-          下载
-        </MenuItem>
+          <DownloadIcon />{tr("Download")}</MenuItem>
       )}
     </>
   );

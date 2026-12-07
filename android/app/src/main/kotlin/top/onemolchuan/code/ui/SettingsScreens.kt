@@ -70,6 +70,8 @@ import top.onemolchuan.code.update.ReleaseInfo
 import top.onemolchuan.code.update.UpdatePhase
 import top.onemolchuan.code.update.apkAssetName
 import java.util.Locale
+import top.onemolchuan.code.L10n
+import top.onemolchuan.code.tr
 
 /** Top-level Settings screen consolidating Devices & Login and About & Update. */
 @Composable
@@ -101,11 +103,11 @@ fun SettingsScreen(
         ) {
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
+                contentDescription = tr("Back"),
                 onClick = nav::back,
                 size = 40.dp,
             )
-            Text("设置", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(tr("Settings"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         }
 
         Column(
@@ -120,8 +122,8 @@ fun SettingsScreen(
                     icon = Icons.Filled.Lock,
                     iconBg = extra.chip,
                     iconTint = MaterialTheme.colorScheme.onSurface,
-                    title = "设备与登录",
-                    note = "入口管理、已授权设备与退出登录",
+                    title = tr("Devices and sign-in"),
+                    note = tr("Entry management, authorized devices and sign-out"),
                     badge = null,
                     onClick = { nav.push(Route.Devices) },
                 )
@@ -130,14 +132,33 @@ fun SettingsScreen(
                     icon = Icons.Filled.Info,
                     iconBg = if (badgeVersion != null) MaterialTheme.colorScheme.primaryContainer else extra.chip,
                     iconTint = if (badgeVersion != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    title = "关于与更新",
+                    title = tr("About and updates"),
                     note = if (badgeVersion != null) {
-                        "当前 ${updateState.currentVersion} · 发现新版本可安装"
+                        tr("Current {0} · a new version is available", updateState.currentVersion)
                     } else {
-                        "当前 ${updateState.currentVersion} · 检查更新与版本信息"
+                        tr("Current {0} · check for updates and version info", updateState.currentVersion)
                     },
                     badge = badgeVersion,
                     onClick = { nav.push(Route.About) },
+                )
+                GroupDivider(66.dp)
+                val context = LocalContext.current
+                SettingsEntryRow(
+                    icon = Icons.Filled.Info,
+                    iconBg = extra.chip,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    title = tr("Language"),
+                    note = tr("{0} · tap to switch; the app restarts", L10n.languages.first { it.first == L10n.language }.second),
+                    badge = null,
+                    onClick = {
+                        val next = L10n.languages.first { it.first != L10n.language }.first
+                        L10n.save(context, next)
+                        // The text is chosen at start: start again.
+                        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+                            context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                        }
+                        Runtime.getRuntime().exit(0)
+                    },
                 )
             }
 
@@ -287,21 +308,21 @@ fun AboutUpdateScreen(
         ) {
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
+                contentDescription = tr("Back"),
                 onClick = nav::back,
                 size = 40.dp,
             )
             Column(Modifier.weight(1f)) {
-                Text("关于与更新", style = MaterialTheme.typography.titleMedium)
+                Text(tr("About and updates"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "设置 → 关于与更新",
+                    tr("Settings → About and updates"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             RoundIconBtn(
                 icon = Icons.Filled.Refresh,
-                contentDescription = "检查更新",
+                contentDescription = tr("Check for updates"),
                 onClick = { updater.checkNow() },
                 enabled = !busy,
                 size = 38.dp,
@@ -328,7 +349,7 @@ fun AboutUpdateScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Trizano", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Text(
-                                "当前版本 ${updateState.currentVersion} (${updateState.currentVersionCode})",
+                                tr("Current version {0} ({1})", updateState.currentVersion, updateState.currentVersionCode),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -343,12 +364,12 @@ fun AboutUpdateScreen(
                         when {
                             phase is UpdatePhase.Checking -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                             updateState.badgeVersion != null -> StatusPill(
-                                text = "有新版",
+                                text = tr("Update available"),
                                 bg = extra.warning.copy(alpha = 0.16f),
                                 fg = extra.warning,
                             )
                             phase is UpdatePhase.UpToDate -> StatusPill(
-                                text = "已是最新",
+                                text = tr("Up to date"),
                                 bg = extra.success.copy(alpha = 0.16f),
                                 fg = extra.success,
                             )
@@ -395,8 +416,8 @@ fun AboutUpdateScreen(
                         onBackToReady = { updater.resetInstallingToReady() },
                     )
                     is UpdatePhase.CheckFailed -> ErrorCard(
-                        badge = "检查失败",
-                        title = "无法获取最新版本信息",
+                        badge = tr("Check failed"),
+                        title = tr("Couldn't get the latest version info"),
                         detail = phase.message,
                         onRetry = { updater.checkNow() },
                         onOpenBrowser = { openUrl(GITHUB_RELEASES_URL) },
@@ -404,13 +425,13 @@ fun AboutUpdateScreen(
                     is UpdatePhase.DownloadFailed -> {
                         val progressNote = if (phase.downloadedBytes > 0L) {
                             val totalPart = if (phase.totalBytes > 0L) " / ${formatBytes(phase.totalBytes)}" else ""
-                            "（已下载 ${formatBytes(phase.downloadedBytes)}$totalPart）"
+                            tr(" (downloaded {0}{1})", formatBytes(phase.downloadedBytes), totalPart)
                         } else {
                             ""
                         }
                         ErrorCard(
-                            badge = "下载失败",
-                            title = "${phase.release.version} 下载未完成",
+                            badge = tr("Download failed"),
+                            title = tr("{0} download unfinished", phase.release.version),
                             detail = "${phase.message}$progressNote",
                             onRetry = { updater.startDownload(phase.release) },
                             onOpenBrowser = { openUrl(phase.release.htmlUrl) },
@@ -422,7 +443,7 @@ fun AboutUpdateScreen(
                         onOpenBrowser = { openUrl(phase.release.htmlUrl) },
                     )
                     is UpdatePhase.InstallFailed -> ErrorCard(
-                        badge = "安装失败",
+                        badge = tr("Install failed"),
                         title = phase.title,
                         detail = phase.detail,
                         onRetry = ::requestInstall,
@@ -433,13 +454,13 @@ fun AboutUpdateScreen(
 
             // Update settings section
             item(key = "update-settings-hdr") {
-                SectionHeading("更新设置", Modifier.padding(start = 0.dp))
+                SectionHeading(tr("Update settings"), Modifier.padding(start = 0.dp))
             }
             item(key = "update-settings") {
                 SurfaceGroup {
                     GroupRow(
-                        title = "启动时检查更新",
-                        note = "每天最多检查一次，仅拉取 Release 元数据，不自动下载 APK",
+                        title = tr("Check for updates at launch"),
+                        note = tr("Checks at most once a day; fetches only release metadata and never downloads the APK automatically"),
                         trailing = {
                             GroupSwitch(
                                 checked = updateState.checkOnStartup,
@@ -450,7 +471,7 @@ fun AboutUpdateScreen(
                     )
                     GroupDivider()
                     GroupRow(
-                        title = "上次检查",
+                        title = tr("Last checked"),
                         note = "${formatLastCheck(updateState.lastCheckMs)} · github.com/1molchuan/Trizano",
                         chevron = true,
                         onClick = { openUrl(GITHUB_RELEASES_URL) },
@@ -469,16 +490,16 @@ fun AboutUpdateScreen(
         }
         AlertDialog(
             onDismissRequest = { showPermissionGuide = false },
-            title = { Text("需要允许「安装未知应用」") },
+            title = { Text(tr("\"Install unknown apps\" needs allowing")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "首次应用内更新需要在系统设置中授予 Trizano 安装权限。开启后按返回键即可继续安装${if (targetVersion.isNotEmpty()) " $targetVersion" else ""}。",
+                        tr("The first in-app update needs install permission for Trizano in system settings. After turning it on, press Back to continue installing{0}.", if (targetVersion.isNotEmpty()) " $targetVersion" else ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "系统设置 → 安装未知应用 → 开启「允许来自此来源的应用」",
+                        tr("System settings → Install unknown apps → turn on \"Allow from this source\""),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
@@ -490,7 +511,7 @@ fun AboutUpdateScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPermissionGuide = false }) { Text("暂不") }
+                TextButton(onClick = { showPermissionGuide = false }) { Text(tr("Not now")) }
             },
             confirmButton = {
                 Button(
@@ -504,7 +525,7 @@ fun AboutUpdateScreen(
                         context.startActivity(intent)
                     },
                     shape = CircleShape,
-                ) { Text("去系统设置开启") }
+                ) { Text(tr("Open system settings")) }
             },
         )
     }
@@ -521,7 +542,7 @@ private fun CheckingCard() {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            Text("正在检查 GitHub 最新版本…", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Checking GitHub for the latest version…"), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -539,14 +560,14 @@ private fun UpToDateCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("当前已是最新版本", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Muted("GitHub 最新 Release 为 v$latestVersion。")
+            Text(tr("You're on the latest version"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Muted(tr("The latest GitHub release is v{0}.", latestVersion))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onCheckAgain, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Text("重新检查")
+                    Text(tr("Check again"))
                 }
                 OutlinedButton(onClick = onOpenBrowser, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Text("在浏览器查看")
+                    Text(tr("View in browser"))
                 }
             }
         }
@@ -566,14 +587,14 @@ private fun SkippedReleaseCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("已跳过版本 ${release.version}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Muted("首页不再提示此版本；你仍可随时下载安装或在浏览器查看。")
+            Text(tr("Skipped version {0}", release.version), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Muted(tr("The home screen won't mention this version again; you can still download and install it or view it in a browser any time."))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onDownload, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Text("下载并安装")
+                    Text(tr("Download and install"))
                 }
                 OutlinedButton(onClick = onOpenBrowser, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Text("在浏览器查看")
+                    Text(tr("View in browser"))
                 }
             }
         }
@@ -605,7 +626,7 @@ private fun AvailableReleaseCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatusPill(
-                    text = "发现新版本",
+                    text = tr("New version available"),
                     bg = MaterialTheme.colorScheme.primaryContainer,
                     fg = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -638,11 +659,11 @@ private fun AvailableReleaseCard(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("更新说明", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(tr("Release notes"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             if (release.body.isNotBlank()) {
                 StreamingMd(text = release.body, streaming = false)
             } else {
-                Muted("暂无更新说明")
+                Muted(tr("No release notes"))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -651,7 +672,7 @@ private fun AvailableReleaseCard(
                 shape = CircleShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("下载并安装 ${release.version}")
+                Text(tr("Download and install {0}", release.version))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
@@ -659,14 +680,14 @@ private fun AvailableReleaseCard(
                     shape = CircleShape,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("跳过此版本", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Skip this version"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onOpenBrowser,
                     shape = CircleShape,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("在浏览器查看", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("View in browser"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -695,7 +716,7 @@ private fun DownloadingCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("正在下载 ${phase.release.version}…", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(tr("Downloading {0}…", phase.release.version), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 if (fraction != null) {
                     Text(
                         "${(fraction * 100).toInt()}%",
@@ -736,9 +757,9 @@ private fun DownloadingCard(
                     Text(speedEta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Muted("下载完成后自动比对 Release 中的 SHA256SUMS")
+            Muted(tr("Compares with the release's SHA256SUMS after downloading"))
             OutlinedButton(onClick = onCancel, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
-                Text("取消下载")
+                Text(tr("Cancel download"))
             }
         }
     }
@@ -756,8 +777,8 @@ private fun VerifyingCard(version: String) {
         ) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("正在校验 SHA-256…", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Muted("比对 $version 的 SHA256SUMS")
+                Text(tr("Verifying SHA-256…"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Muted(tr("Comparing with {0}'s SHA256SUMS", version))
             }
         }
     }
@@ -779,11 +800,11 @@ private fun ReadyToInstallCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusPill(
-                    text = "✓ SHA-256 校验通过",
+                    text = tr("✓ SHA-256 verified"),
                     bg = extra.success.copy(alpha = 0.16f),
                     fg = extra.success,
                 )
-                Text("已就绪 · ${phase.release.version}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(tr("Ready · {0}", phase.release.version), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
             Column(
                 Modifier
@@ -793,20 +814,20 @@ private fun ReadyToInstallCard(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("文件：${phase.apkFile.name}", style = Mono)
+                Text(tr("File: {0}", phase.apkFile.name), style = Mono)
                 Text(
                     "sha256: ${shortHash(phase.sha256)} ✓",
                     style = Mono,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Muted("不会自动弹窗打断；点击下方「立即安装」后调起系统安装器。")
+            Muted(tr("No pop-up will interrupt you; tap \"Install now\" below to open the system installer."))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onDelete, shape = CircleShape) {
-                    Text("删除安装包")
+                    Text(tr("Delete installer"))
                 }
                 Button(onClick = onInstall, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Text("立即安装")
+                    Text(tr("Install now"))
                 }
             }
         }
@@ -825,12 +846,12 @@ private fun InstallingCard(onBackToReady: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("正在调起系统安装器…", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Muted("请在系统弹出的安装框中确认更新。")
+                    Text(tr("Opening the system installer…"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Muted(tr("Confirm the update in the system install dialog."))
                 }
             }
             OutlinedButton(onClick = onBackToReady, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
-                Text("返回安装准备")
+                Text(tr("Back to install preparation"))
             }
         }
     }
@@ -854,11 +875,11 @@ private fun VerifyFailedCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusPill(
-                text = "校验失败",
+                text = tr("Verification failed"),
                 bg = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
                 fg = MaterialTheme.colorScheme.error,
             )
-            Text("安装包完整性不匹配", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("The installer's integrity doesn't match"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
         Muted(phase.message)
         Column(
@@ -870,22 +891,22 @@ private fun VerifyFailedCard(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                "期望：${phase.expectedSha256?.let(::shortHash) ?: "未提供"}",
+                tr("Expected: {0}", phase.expectedSha256?.let(::shortHash) ?: tr("not provided")),
                 style = Mono,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "实际：${shortHash(phase.actualSha256)}",
+                tr("Actual: {0}", shortHash(phase.actualSha256)),
                 style = Mono,
                 color = MaterialTheme.colorScheme.error,
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onRetry, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                Text("重试")
+                Text(tr("Retry"))
             }
             OutlinedButton(onClick = onOpenBrowser, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                Text("在浏览器查看")
+                Text(tr("View in browser"))
             }
         }
     }
@@ -935,10 +956,10 @@ private fun ErrorCard(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onRetry, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                Text("重试")
+                Text(tr("Retry"))
             }
             OutlinedButton(onClick = onOpenBrowser, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                Text("在浏览器查看")
+                Text(tr("View in browser"))
             }
         }
     }
@@ -968,10 +989,10 @@ private fun hubVersionSummary(state: AppState, entry: EntryRef?): String {
         ?.node?.info?.version?.takeIf { it.isNotBlank() }
     val entryLabel = entry?.let { it.title.ifBlank { it.origin } }
     return when {
-        hostVersion != null && entryLabel != null -> "已连接 Hub $hostVersion · $entryLabel"
-        hostVersion != null -> "已连接 Hub $hostVersion"
-        entryLabel != null -> "已连接 Hub · $entryLabel"
-        else -> "已连接 Hub"
+        hostVersion != null && entryLabel != null -> tr("Connected to hub {0} · {1}", hostVersion, entryLabel)
+        hostVersion != null -> tr("Connected to hub {0}", hostVersion)
+        entryLabel != null -> tr("Connected to hub · {0}", entryLabel)
+        else -> tr("Connected to the Hub")
     }
 }
 
@@ -984,14 +1005,14 @@ private fun formatSpeedAndEta(downloaded: Long, total: Long, bytesPerSec: Long):
     if (total <= 0L || downloaded >= total) return speed
     val remainingSec = ((total - downloaded) / bytesPerSec).coerceAtLeast(1L)
     val eta = if (remainingSec < 60L) {
-        "剩余 $remainingSec 秒"
+        tr("{0} s left", remainingSec)
     } else {
-        String.format(Locale.US, "剩余 %d 分 %d 秒", remainingSec / 60L, remainingSec % 60L)
+        String.format(Locale.US, tr("%d min %d s left"), remainingSec / 60L, remainingSec % 60L)
     }
     return "$speed · $eta"
 }
 
 private fun formatLastCheck(lastCheckMs: Long): String {
-    if (lastCheckMs <= 0L) return "尚未检查"
+    if (lastCheckMs <= 0L) return tr("Not checked yet")
     return ago(Timestamp.newBuilder().setSeconds(lastCheckMs / 1000L).build())
 }

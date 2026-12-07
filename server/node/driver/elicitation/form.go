@@ -15,6 +15,8 @@ import (
 	"strings"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -165,8 +167,8 @@ func Parse(raw json.RawMessage, title string) (*Form, error) {
 		Title:    title,
 		ToolItem: in.ToolCallID,
 		Options: []*nodev1.PromptOption{
-			{Id: OptionAllow, Label: "提交回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
-			{Id: OptionDeny, Label: "不回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+			{Id: OptionAllow, Label: l10n.T("Submit answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+			{Id: OptionDeny, Label: l10n.T("Don't answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
 		},
 	}
 
@@ -218,7 +220,7 @@ func (f *Form) Reply(prompt *nodev1.Prompt, option string) (Result, error) {
 		return Result{Action: "decline"}, nil
 	}
 	if prompt == nil || len(prompt.Questions) != len(f.fields) {
-		return Result{}, fmt.Errorf("回答数量不匹配（期望 %d，收到 %d）", len(f.fields), len(prompt.GetQuestions()))
+		return Result{}, fmt.Errorf(l10n.T("Wrong number of answers (expected %d, got %d)"), len(f.fields), len(prompt.GetQuestions()))
 	}
 	content := make(map[string]any, len(f.fields))
 	for i, fld := range f.fields {
@@ -227,7 +229,7 @@ func (f *Form) Reply(prompt *nodev1.Prompt, option string) (Result, error) {
 			if fld.optional {
 				continue
 			}
-			return Result{}, fmt.Errorf("第 %d 题需要回答", i+1)
+			return Result{}, fmt.Errorf(l10n.T("Question %d needs an answer"), i+1)
 		}
 		if len(fld.choices) == 0 {
 			val, err := parseScalar(fld.propType, strings.Join(ans, ", "))
@@ -358,8 +360,8 @@ func buildChoices(p schemaProperty, hasOther, dropOtherChoice bool) ([]choice, e
 	switch p.Type {
 	case "boolean":
 		return []choice{
-			{value: "true", label: "是"},
-			{value: "false", label: "否"},
+			{value: "true", label: l10n.T("Yes")},
+			{value: "false", label: l10n.T("No")},
 		}, nil
 	case "string", "array":
 		var out []choice
@@ -451,13 +453,13 @@ func parseScalar(propType, raw string) (any, error) {
 	case "integer":
 		n, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("需要整数：%q", raw)
+			return nil, fmt.Errorf(l10n.T("Needs a whole number: %q"), raw)
 		}
 		return n, nil
 	case "number":
 		n, err := strconv.ParseFloat(raw, 64)
 		if err != nil {
-			return nil, fmt.Errorf("需要数字：%q", raw)
+			return nil, fmt.Errorf(l10n.T("Needs a number: %q"), raw)
 		}
 		return n, nil
 	default:
@@ -467,11 +469,11 @@ func parseScalar(propType, raw string) (any, error) {
 
 func parseBool(raw string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "true", "yes", "y", "1", "是":
+	case "true", "yes", "y", "1", "是": // i18n-ignore: parses replies
 		return true, nil
-	case "false", "no", "n", "0", "否":
+	case "false", "no", "n", "0", "否": // i18n-ignore: parses replies
 		return false, nil
 	default:
-		return false, fmt.Errorf("需要选「是」或「否」：%q", raw)
+		return false, fmt.Errorf(l10n.T("Needs \"Yes\" or \"No\": %q"), raw)
 	}
 }

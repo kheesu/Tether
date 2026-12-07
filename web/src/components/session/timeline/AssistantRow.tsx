@@ -10,6 +10,7 @@ import { cn } from "~/lib/utils";
 import { CopyButton } from "./CopyButton";
 import { useTimelineCtx } from "./context";
 import { RelativeTime } from "./WorkLog";
+import { tr } from "~/lib/i18n";
 
 export function AssistantRow({
   itemId,
@@ -56,8 +57,8 @@ export function AssistantRow({
             <Button
               variant="ghost"
               size="icon-xs"
-              title={`从第 ${turnIndex} 轮分叉出新会话`}
-              aria-label={`从第 ${turnIndex} 轮分叉出新会话`}
+              title={tr("Fork a new session from turn {0}", turnIndex)}
+              aria-label={tr("Fork a new session from turn {0}", turnIndex)}
               onClick={() => onFork(turnIndex)}
             >
               <GitForkIcon className="size-3" />

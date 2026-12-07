@@ -12,6 +12,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/version"
 	"github.com/1molchuan/trizano/server/node/driver/proc"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // probed is what app-server tells about its catalog, the user's config and
@@ -144,7 +146,7 @@ func catalog(r *probed) *nodev1.Agent {
 		agent.SupportsPlan = agent.SupportsPlan || m.Mode == "plan"
 	}
 	if r.account.RequiresOpenaiAuth && (len(r.account.Account) == 0 || string(r.account.Account) == "null") {
-		agent.Warning = "Codex 未登录：在终端运行 codex login"
+		agent.Warning = l10n.T("Codex isn't signed in: run codex login in a terminal")
 	}
 	return agent
 }
@@ -165,7 +167,7 @@ func catalogModel(m model, cfg config, isDefault bool) *nodev1.AgentModel {
 	}
 	if len(m.SupportedReasoningEfforts) > 0 {
 		effort := &nodev1.AgentOption{
-			Id: optEffort, Title: "思考力度", Role: nodev1.OptionRole_OPTION_ROLE_REASONING, DefaultValue: m.DefaultReasoningEffort,
+			Id: optEffort, Title: l10n.T("Effort"), Role: nodev1.OptionRole_OPTION_ROLE_REASONING, DefaultValue: m.DefaultReasoningEffort,
 		}
 		for _, e := range m.SupportedReasoningEfforts {
 			effort.Choices = append(effort.Choices, &nodev1.OptionChoice{Id: e.ReasoningEffort, Title: effortTitles[e.ReasoningEffort], Description: e.Description})
@@ -177,7 +179,7 @@ func catalogModel(m model, cfg config, isDefault bool) *nodev1.AgentModel {
 	}
 	if len(m.ServiceTiers) > 0 || len(m.AdditionalSpeedTiers) > 0 {
 		tier := &nodev1.AgentOption{
-			Id: optServiceTier, Title: "速度", Role: nodev1.OptionRole_OPTION_ROLE_SPEED, DefaultValue: standardTier,
+			Id: optServiceTier, Title: l10n.T("Speed"), Role: nodev1.OptionRole_OPTION_ROLE_SPEED, DefaultValue: standardTier,
 			Choices: []*nodev1.OptionChoice{{Id: standardTier, Title: "Standard"}},
 		}
 		if len(m.ServiceTiers) > 0 {

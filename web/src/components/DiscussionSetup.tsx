@@ -34,6 +34,7 @@ import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";
 import { acceptUnreviewedPaths, pendingReviewPaths, watchReview } from "~/state/review";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
@@ -158,7 +159,7 @@ export function DiscussionSetup({
     for (const p of value.participants) roleCounts.set(p.role, (roleCounts.get(p.role) ?? 0) + 1);
     const defaultRole = pickDefaultRole(selectedMode.roles, roleCounts);
     const id = `p${nextIdx + 1}`;
-    const baseName = picked?.title ?? picked?.id ?? `参与者 ${nextIdx + 1}`;
+    const baseName = picked?.title ?? picked?.id ?? tr("Participant {0}", nextIdx + 1);
     const existingCount = value.participants.filter((p) => p.agent === picked?.id).length;
     onChange({
       ...value,
@@ -189,18 +190,18 @@ export function DiscussionSetup({
     const yes = await confirm(
       fromUser
         ? {
-            title: "复制到当前仓库以编辑",
-            description: `将在当前仓库 .trizano/ 创建用户级模式「${name}」的副本，在这个仓库里替代用户级版本。之后对用户级版本的修改不会同步到这个副本，删除副本即可恢复使用用户级版本；已有讨论室不受影响。`,
-            action: "创建并编辑",
+            title: tr("Copy into this repo to edit"),
+            description: tr("Creates a copy of the user-level mode \"{0}\" in this repo's .trizano/, replacing the user-level version in this repo. Later changes to the user-level version won't reach the copy; delete the copy to go back to the user-level version. Existing discussion rooms are unaffected.", name),
+            action: tr("Create and edit"),
           }
         : {
-            title: "自定义此模式",
-            description: `将在当前仓库 .trizano/ 创建「${name}」的覆盖副本。后续内置模式更新不会自动合并，随时可「恢复默认」；已有讨论室不受影响。`,
-            action: "创建并编辑",
+            title: tr("Customize this mode"),
+            description: tr("Creates an override copy of \"{0}\" in this repo's .trizano/. Later updates to the built-in mode won't be merged automatically; you can \"Restore default\" at any time. Existing discussion rooms are unaffected.", name),
+            action: tr("Create and edit"),
           },
     );
     if (!yes) return;
-    const res = await attempt("无法创建覆盖副本", async () => {
+    const res = await attempt(tr("Couldn't create the override copy"), async () => {
       const pendingBefore = await pendingReviewPaths(nodeId, workspace);
       const created = await nodeApi(nodeId).sessions.createDiscussionMode({ workspace, from: mode.id, override: true });
       await acceptUnreviewedPaths(nodeId, workspace, pendingBefore, [created.manifestPath, created.scriptPath]);
@@ -214,13 +215,13 @@ export function DiscussionSetup({
   const restoreDefaultMode = async (mode: DiscussionMode) => {
     if (!nodeId || !workspace) return;
     const yes = await confirm({
-      title: "恢复默认",
-      description: `将从 .trizano/discussion-modes.json 移除「${mode.title || mode.id}」的覆盖并恢复内置版本；已有讨论室不受影响。`,
-      action: "恢复默认",
+      title: tr("Restore default"),
+      description: tr("Removes the override of \"{0}\" from .trizano/discussion-modes.json and restores the built-in version. Existing discussion rooms are unaffected.", mode.title || mode.id),
+      action: tr("Restore default"),
       destructive: true,
     });
     if (!yes) return;
-    const res = await attempt("无法恢复默认", async () => {
+    const res = await attempt(tr("Couldn't restore the default"), async () => {
       const pendingBefore = await pendingReviewPaths(nodeId, workspace);
       const deleted = await nodeApi(nodeId).sessions.deleteDiscussionMode({ workspace, id: mode.id });
       await acceptUnreviewedPaths(nodeId, workspace, pendingBefore, deleted.paths);
@@ -242,13 +243,13 @@ export function DiscussionSetup({
   const deleteCustomMode = async (mode: DiscussionMode) => {
     if (!nodeId || !workspace) return;
     const yes = await confirm({
-      title: "删除模式",
-      description: `将从 .trizano/discussion-modes.json 删除「${mode.title || mode.id}」及其未被引用的脚本文件；已有讨论室不受影响。`,
-      action: "删除",
+      title: tr("Delete mode"),
+      description: tr("Deletes \"{0}\" and its unreferenced script files from .trizano/discussion-modes.json. Existing discussion rooms are unaffected.", mode.title || mode.id),
+      action: tr("Delete"),
       destructive: true,
     });
     if (!yes) return;
-    const res = await attempt("无法删除模式", async () => {
+    const res = await attempt(tr("Couldn't delete the mode"), async () => {
       const pendingBefore = await pendingReviewPaths(nodeId, workspace);
       const deleted = await nodeApi(nodeId).sessions.deleteDiscussionMode({ workspace, id: mode.id });
       await acceptUnreviewedPaths(nodeId, workspace, pendingBefore, deleted.paths);
@@ -266,7 +267,7 @@ export function DiscussionSetup({
           <span className="inline-flex size-6 items-center justify-center rounded-lg bg-clay/12 text-clay">
             <UsersIcon className="size-3.5" />
           </span>
-          <span className="font-medium text-foreground text-sm">多智能体讨论室</span>
+          <span className="font-medium text-foreground text-sm">{tr("Multi-agent discussion room")}</span>
           {selectedMode && (
             <span
               className={cn(
@@ -276,14 +277,14 @@ export function DiscussionSetup({
                   : "bg-clay/10 text-clay",
               )}
             >
-              {editable ? "可写" : "全员只读"}
+              {editable ? tr("Can write") : tr("All read-only")}
             </span>
           )}
         </div>
       </div>
 
       {loading && modes.length === 0 ? (
-        <p className="py-3 text-center text-muted-foreground text-xs">正在加载讨论模式…</p>
+        <p className="py-3 text-center text-muted-foreground text-xs">{tr("Loading discussion modes…")}</p>
       ) : (
         <div className="mb-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {modes.map((info, idx) => {
@@ -291,7 +292,7 @@ export function DiscussionSetup({
             const mode = info.mode;
             const active = !broken && mode !== undefined && mode.id === selectedMode?.id;
             const canEdit = !broken && mode !== undefined && modeHasEditableRole(mode);
-            const title = mode?.title || mode?.id || info.path || "清单解析失败";
+            const title = mode?.title || mode?.id || info.path || tr("Couldn't parse the manifest");
             const customized = info.source === "workspace" && info.overridesBuiltin;
             return (
               <div
@@ -337,9 +338,7 @@ export function DiscussionSetup({
                       {modeSourceLabel(info.source, info.overridesBuiltin)}
                     </span>
                     {canEdit && (
-                      <span className="rounded-full border border-amber-500/35 bg-amber-500/12 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
-                        可写
-                      </span>
+                      <span className="rounded-full border border-amber-500/35 bg-amber-500/12 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">{tr("Can write")}</span>
                     )}
                   </div>
                   {broken ? (
@@ -371,9 +370,7 @@ export function DiscussionSetup({
                         );
                       }}
                       className="h-6 border-destructive/35 px-2 text-destructive text-[11px] hover:bg-destructive/10"
-                    >
-                      在 IDE 中修复
-                    </Button>
+                    >{tr("Fix in IDE")}</Button>
                   </div>
                 )}
 
@@ -381,7 +378,7 @@ export function DiscussionSetup({
                   <div className="absolute end-1.5 top-1.5">
                     <Menu>
                       <MenuTrigger
-                        aria-label={`${title} 更多操作`}
+                        aria-label={tr("{0} more actions", title)}
                         className={cn(
                           "flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent data-popup-open:text-foreground data-popup-open:opacity-100",
                           active ? "opacity-90" : "opacity-40 group-hover:opacity-100",
@@ -392,14 +389,12 @@ export function DiscussionSetup({
                       <MenuPopup align="end" className="w-48">
                         {info.source === "builtin" && (
                           <>
-                            <MenuItem onClick={() => void overrideMode(mode, false)}>自定义此模式</MenuItem>
+                            <MenuItem onClick={() => void overrideMode(mode, false)}>{tr("Customize this mode")}</MenuItem>
                             <MenuItem
                               onClick={() =>
                                 setCreateDialog({ open: true, tab: "manual", template: mode.id })
                               }
-                            >
-                              基于此新建模式
-                            </MenuItem>
+                            >{tr("New mode based on this")}</MenuItem>
                           </>
                         )}
                         {info.source === "workspace" && (
@@ -413,35 +408,25 @@ export function DiscussionSetup({
                                   }),
                                 )
                               }
-                            >
-                              在 IDE 中编辑
-                            </MenuItem>
+                            >{tr("Edit in IDE")}</MenuItem>
                             <MenuItem
                               onClick={() =>
                                 setCreateDialog({ open: true, tab: "manual", template: mode.id })
                               }
-                            >
-                              基于此新建模式
-                            </MenuItem>
+                            >{tr("New mode based on this")}</MenuItem>
                             <MenuSeparator />
                             {info.overridesBuiltin ? (
-                              <MenuItem variant="destructive" onClick={() => void restoreDefaultMode(mode)}>
-                                恢复默认
-                              </MenuItem>
+                              <MenuItem variant="destructive" onClick={() => void restoreDefaultMode(mode)}>{tr("Restore default")}</MenuItem>
                             ) : (
-                              <MenuItem variant="destructive" onClick={() => void deleteCustomMode(mode)}>
-                                删除模式
-                              </MenuItem>
+                              <MenuItem variant="destructive" onClick={() => void deleteCustomMode(mode)}>{tr("Delete mode")}</MenuItem>
                             )}
                           </>
                         )}
                         {info.source === "user" && (
                           <>
-                            <MenuItem onClick={() => void overrideMode(mode, true)}>复制到当前仓库以编辑</MenuItem>
+                            <MenuItem onClick={() => void overrideMode(mode, true)}>{tr("Copy into this repo to edit")}</MenuItem>
                             <MenuSeparator />
-                            <p className="px-2 py-1 text-[11px] text-muted-foreground">
-                              用户级配置位于工作区外
-                            </p>
+                            <p className="px-2 py-1 text-[11px] text-muted-foreground">{tr("User-level config is outside the workspace")}</p>
                           </>
                         )}
                       </MenuPopup>
@@ -455,7 +440,7 @@ export function DiscussionSetup({
           <button
             type="button"
             disabled={!nodeId || !workspace}
-            title={!workspace ? "请先选择工作区" : undefined}
+            title={!workspace ? tr("Choose a workspace first") : undefined}
             onClick={() => setCreateDialog({ open: true, tab: "agent", template: "" })}
             className={cn(
               "flex flex-col items-start justify-center gap-1 rounded-lg border border-dashed px-2.5 py-2 text-left transition-colors",
@@ -466,10 +451,10 @@ export function DiscussionSetup({
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground text-xs">
               <PlusIcon className="size-3.5 text-clay" />
-              <span>新建自定义模式</span>
+              <span>{tr("New custom mode")}</span>
             </span>
             <span className="text-[11px] text-muted-foreground">
-              {workspace ? "让智能体编写，或在 IDE 手动创建" : "请先选择工作区"}
+              {workspace ? tr("Have an agent write it, or create it by hand in the IDE") : tr("Choose a workspace first")}
             </span>
           </button>
         </div>
@@ -482,11 +467,11 @@ export function DiscussionSetup({
               type="text"
               value={value.title}
               onChange={(e) => onChange({ ...value, title: e.target.value })}
-              placeholder="讨论标题（留空按首条议题自动命名）"
+              placeholder={tr("Discussion title (leave empty to name it after the first topic)")}
               className="min-w-44 flex-1 rounded-lg border border-border/80 bg-background/70 px-2.5 py-1 text-foreground text-xs outline-none placeholder:text-placeholder focus:border-clay/50"
             />
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-background/70 px-2.5 py-1 text-muted-foreground text-xs">
-              <span>轮次上限</span>
+              <span>{tr("Round limit")}</span>
               <input
                 type="number"
                 min={1}
@@ -513,7 +498,7 @@ export function DiscussionSetup({
                 >
                   <button
                     type="button"
-                    title={isChair ? "当前主席（负责总结）" : "设为主席"}
+                    title={isChair ? tr("Current chair (writes the summary)") : tr("Make chair")}
                     onClick={() => onChange({ ...value, chairId: p.id })}
                     className={cn(
                       "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors",
@@ -528,7 +513,7 @@ export function DiscussionSetup({
                   <AgentIcon agent={p.agent} className="size-4 shrink-0" />
 
                   <select
-                    aria-label={`参与者 ${idx + 1} 智能体`}
+                    aria-label={tr("Participant {0} agent", idx + 1)}
                     value={p.agent}
                     onChange={(e) => {
                       const nextAgent = enabledAgents.find((a) => a.id === e.target.value);
@@ -548,12 +533,12 @@ export function DiscussionSetup({
                   </select>
 
                   <select
-                    aria-label={`参与者 ${idx + 1} 模型`}
+                    aria-label={tr("Participant {0} model", idx + 1)}
                     value={p.model}
                     onChange={(e) => updateParticipant(idx, { model: e.target.value })}
                     className="max-w-40 truncate rounded-md border border-border/70 bg-card px-2 py-1 text-foreground text-xs outline-none focus:border-clay/50"
                   >
-                    <option value="">默认模型</option>
+                    <option value="">{tr("Default model")}</option>
                     {(ag?.models ?? []).map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.title || m.id}
@@ -562,24 +547,24 @@ export function DiscussionSetup({
                   </select>
 
                   <select
-                    aria-label={`参与者 ${idx + 1} 角色`}
+                    aria-label={tr("Participant {0} role", idx + 1)}
                     value={p.role}
                     onChange={(e) => updateParticipant(idx, { role: e.target.value })}
                     className="rounded-md border border-border/70 bg-card px-2 py-1 text-foreground text-xs outline-none focus:border-clay/50"
                   >
                     {selectedMode.roles.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.canEdit ? `${r.label || r.id}（可写）` : r.label || r.id}
+                        {r.canEdit ? tr("{0} (can write)", r.label || r.id) : r.label || r.id}
                       </option>
                     ))}
                   </select>
 
                   <input
                     type="text"
-                    aria-label={`参与者 ${idx + 1} 名称`}
+                    aria-label={tr("Participant {0} name", idx + 1)}
                     value={p.name}
                     onChange={(e) => updateParticipant(idx, { name: e.target.value })}
-                    placeholder="显示名（用于 @）"
+                    placeholder={tr("Display name (for @)")}
                     className="min-w-24 flex-1 rounded-md border border-border/70 bg-card px-2 py-1 text-foreground text-xs outline-none focus:border-clay/50"
                   />
 
@@ -588,7 +573,7 @@ export function DiscussionSetup({
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="移除参与者"
+                      aria-label={tr("Remove participant")}
                       onClick={() => removeParticipant(idx)}
                       className="size-6 shrink-0 text-muted-foreground hover:text-destructive"
                     >
@@ -605,9 +590,7 @@ export function DiscussionSetup({
           )}
 
           <div className="mt-2.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              点选皇冠指定主席 · 当前 {value.participants.length} 位参与者
-            </span>
+            <span className="text-[11px] text-muted-foreground">{trx("Click a crown to pick the chair · {0} participants", value.participants.length)}</span>
             {(maxParticipants === null || value.participants.length < maxParticipants) && (
               <Button
                 type="button"
@@ -618,17 +601,17 @@ export function DiscussionSetup({
                 className="gap-1 border-clay/30 text-clay hover:bg-clay/10"
               >
                 <PlusIcon className="size-3" />
-                <span>添加参与者</span>
+                <span>{tr("Add participant")}</span>
               </Button>
             )}
           </div>
 
           <DiscussionGraphCard
             graph={preview.graph}
-            title="流程预览"
-            note="示意，实际以讨论为准"
-            buttonLabel="查看流程图"
-            dialogTitle="流程预览（示意）"
+            title={tr("Flow preview")}
+            note={tr("Illustrative; the actual discussion decides")}
+            buttonLabel={tr("View flow chart")}
+            dialogTitle={tr("Flow preview (illustrative)")}
             error={preview.error}
             loading={preview.loading}
             className="mt-3 bg-background/60"

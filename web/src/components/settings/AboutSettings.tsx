@@ -32,6 +32,7 @@ import { useAppStore } from "~/state/store";
 import { attempt } from "~/state/toast";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr, trx } from "~/lib/i18n";
 
 const PLATFORM_LABELS: Record<DesktopPlatform, string> = {
   macos: "macOS",
@@ -47,12 +48,12 @@ export function AboutSettings() {
   return (
     <>
       {desktop && <DesktopAppSection />}
-      <SettingsSection id="about" title="版本">
+      <SettingsSection id="about" title={tr("Version")}>
         {order.map((id) => {
           const { node } = nodes[id]!;
           const info = node.state === NodeState.ONLINE ? node.info! : undefined;
           const update = pendingUpdate(node);
-          const baseDesc = info ? `节点 ${info.version} · 构建 ${info.build}` : "离线";
+          const baseDesc = info ? tr("Node {0} · build {1}", info.version, info.build) : tr("Offline");
           return (
             <SettingsRow
               key={id}
@@ -60,7 +61,7 @@ export function AboutSettings() {
               title={
                 <>
                   {node.title}
-                  {update && <Badge variant="warning">待更新</Badge>}
+                  {update && <Badge variant="warning">{tr("Update pending")}</Badge>}
                 </>
               }
               description={
@@ -77,7 +78,7 @@ export function AboutSettings() {
           );
         })}
       </SettingsSection>
-      <p className="px-3 text-muted-foreground text-xs sm:px-4">Web 界面的部分代码来自 t3code（MIT 许可）。</p>
+      <p className="px-3 text-muted-foreground text-xs sm:px-4">{tr("Parts of the web interface come from t3code (MIT license).")}</p>
     </>
   );
 }
@@ -131,21 +132,21 @@ function DesktopAppSection() {
   const activeHub = desktopState?.hubs.find((h) => h.id === desktopState.activeId);
   const hubVersion = isStandalone ? (entryNode?.info?.version ?? appVer) : entryNode?.info?.version;
 
-  let versionDesc = `桌面端 ${appVer}`;
+  let versionDesc = tr("Desktop {0}", appVer);
   if (isStandalone) {
     const hostSuffix = entryNode ? ` · ${entryNode.title}` : "";
-    versionDesc += ` · 已连接 Hub ${hubVersion}（独立模式${hostSuffix}）`;
+    versionDesc += tr(" · connected to hub {0} (standalone{1})", hubVersion, hostSuffix);
   } else if (hubVersion) {
-    const hubSuffix = activeHub?.title ? `（${activeHub.title}）` : "";
-    versionDesc += ` · 已连接 Hub ${hubVersion}${hubSuffix}`;
+    const hubSuffix = activeHub?.title ? tr(" ({0})", activeHub.title) : "";
+    versionDesc += tr(" · connected to hub {0}{1}", hubVersion, hubSuffix);
   } else if (activeHub?.title) {
-    versionDesc += ` · 已连接 Hub（${activeHub.title}）`;
+    versionDesc += tr(" · connected to hub ({0})", activeHub.title);
   }
 
   const handleCheck = async () => {
     setBusy(true);
     try {
-      await attempt("检查更新失败", async () => {
+      await attempt(tr("Couldn't check for updates"), async () => {
         setUpdate(await checkDesktopUpdate());
         setLoadError(null);
       });
@@ -157,7 +158,7 @@ function DesktopAppSection() {
   const handleSetting = async (patch: { automaticChecks?: boolean; automaticDownloads?: boolean }) => {
     setBusy(true);
     try {
-      await attempt("保存更新设置失败", async () => {
+      await attempt(tr("Couldn't save update settings"), async () => {
         setUpdate(await setDesktopUpdateSettings(patch));
       });
     } finally {
@@ -169,7 +170,7 @@ function DesktopAppSection() {
     setConfirmTasks(null);
     setBusy(true);
     try {
-      await attempt("重启更新失败", async () => {
+      await attempt(tr("Couldn't restart to update"), async () => {
         setUpdate(await relaunchDesktopUpdate(action));
       });
     } finally {
@@ -186,7 +187,7 @@ function DesktopAppSection() {
         setConfirmTasks(fresh.runningTasks!);
         return;
       }
-      await attempt("重启更新失败", async () => {
+      await attempt(tr("Couldn't restart to update"), async () => {
         setUpdate(await relaunchDesktopUpdate("now"));
       });
     } catch (err) {
@@ -205,12 +206,12 @@ function DesktopAppSection() {
 
   return (
     <>
-      <SettingsSection id="about-desktop" title="桌面应用">
+      <SettingsSection id="about-desktop" title={tr("Desktop app")}>
         <SettingsRow
           id="about-desktop-version"
           title={
             <>
-              <span>Trizano 桌面端</span>
+              <span>{tr("Trizano desktop")}</span>
               {platform && <Badge variant="secondary">{PLATFORM_LABELS[platform]}</Badge>}
             </>
           }
@@ -224,8 +225,8 @@ function DesktopAppSection() {
         />
         <SettingsRow
           id="about-desktop-auto-check"
-          title="自动检查更新"
-          description="每 24 小时在后台静默检查新版本，不打断当前会话"
+          title={tr("Check for updates automatically")}
+          description={tr("Quietly checks for new versions every 24 hours in the background without interrupting sessions")}
           control={
             <Switch
               checked={update?.automaticChecks ?? false}
@@ -236,8 +237,8 @@ function DesktopAppSection() {
         />
         <SettingsRow
           id="about-desktop-auto-download"
-          title="自动下载并安装更新"
-          description="发现新版本后后台下载并校验，下次启动 Trizano 时自动生效"
+          title={tr("Download and install updates automatically")}
+          description={tr("Downloads and verifies new versions in the background; they take effect the next time Trizano starts")}
           control={
             <Switch
               checked={update?.automaticDownloads ?? false}
@@ -251,19 +252,13 @@ function DesktopAppSection() {
       <AlertDialog open={confirmTasks !== null} onOpenChange={(open) => !open && setConfirmTasks(null)}>
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>重新启动以完成更新</AlertDialogTitle>
-            <AlertDialogDescription>
-              本机还有 {confirmTasks} 个任务在运行，它们会在后台继续，界面会短暂重连
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("Restart to finish updating")}</AlertDialogTitle>
+            <AlertDialogDescription>{trx("{0} tasks are still running on this machine. They continue in the background and the interface reconnects briefly", confirmTasks)}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button variant="outline" onClick={() => setConfirmTasks(null)}>
-              取消
-            </Button>
-            <Button variant="outline" onClick={() => void handleRelaunch("wait")}>
-              等任务结束后重启
-            </Button>
-            <Button onClick={() => void handleRelaunch("now")}>仍要重启</Button>
+            <Button variant="outline" onClick={() => setConfirmTasks(null)}>{tr("Cancel")}</Button>
+            <Button variant="outline" onClick={() => void handleRelaunch("wait")}>{tr("Restart when tasks finish")}</Button>
+            <Button onClick={() => void handleRelaunch("now")}>{tr("Restart anyway")}</Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
@@ -286,8 +281,8 @@ function renderUpdateStatus(
     return {
       title: (
         <>
-          <span>软件更新</span>
-          <Badge variant="error">读取失败</Badge>
+          <span>{tr("Software update")}</span>
+          <Badge variant="error">{tr("Couldn't read")}</Badge>
         </>
       ),
       description: (
@@ -296,21 +291,17 @@ function renderUpdateStatus(
         </div>
       ),
       control: (
-        <Button size="sm" variant="outline" onClick={actions.onCheck} disabled={busy}>
-          重试
-        </Button>
+        <Button size="sm" variant="outline" onClick={actions.onCheck} disabled={busy}>{tr("Retry")}</Button>
       ),
     };
   }
 
   if (!update) {
     return {
-      title: <span>软件更新</span>,
-      description: "正在读取更新状态…",
+      title: <span>{tr("Software update")}</span>,
+      description: tr("Reading update status…"),
       control: (
-        <Button size="sm" variant="outline" disabled>
-          检查更新
-        </Button>
+        <Button size="sm" variant="outline" disabled>{tr("Check for updates")}</Button>
       ),
     };
   }
@@ -321,15 +312,13 @@ function renderUpdateStatus(
       return {
         title: (
           <>
-            <span>软件更新</span>
-            <Badge variant="secondary">由系统包管理器更新</Badge>
+            <span>{tr("Software update")}</span>
+            <Badge variant="secondary">{tr("Updated by the system package manager")}</Badge>
           </>
         ),
-        description: "当前安装位置不支持应用内自更新，请通过系统包管理器或安装包更新。",
+        description: tr("This install location doesn't support in-app updates. Update through the system package manager or an installer."),
         control: (
-          <Button size="sm" variant="outline" disabled>
-            检查更新
-          </Button>
+          <Button size="sm" variant="outline" disabled>{tr("Check for updates")}</Button>
         ),
       };
 
@@ -337,15 +326,13 @@ function renderUpdateStatus(
       return {
         title: (
           <>
-            <span>软件更新</span>
-            <Badge variant="info">{avail} 可用</Badge>
+            <span>{tr("Software update")}</span>
+            <Badge variant="info">{trx("{0} available", avail)}</Badge>
           </>
         ),
-        description: `当前 ${appVer} → 新版本 ${avail}，点击打开更新说明并安装`,
+        description: tr("Current {0} → new {1}; click to open the release notes and install", appVer, avail),
         control: (
-          <Button size="sm" onClick={actions.onCheck} disabled={busy}>
-            安装更新
-          </Button>
+          <Button size="sm" onClick={actions.onCheck} disabled={busy}>{tr("Install update")}</Button>
         ),
       };
 
@@ -354,19 +341,15 @@ function renderUpdateStatus(
         return {
           title: (
             <>
-              <span>软件更新</span>
-              <Badge variant="warning">等待任务结束</Badge>
+              <span>{tr("Software update")}</span>
+              <Badge variant="warning">{tr("Waiting for tasks to finish")}</Badge>
             </>
           ),
-          description: `本机还有 ${update.runningTasks ?? 0} 个任务在运行，全部完成后自动重启更新到 ${avail}`,
+          description: tr("{0} tasks are still running on this machine; it restarts to update to {1} when they all finish", update.runningTasks ?? 0, avail),
           control: (
             <>
-              <Button size="sm" variant="outline" onClick={() => actions.onRelaunchAction("cancel")} disabled={busy}>
-                取消等待
-              </Button>
-              <Button size="sm" onClick={() => actions.onRelaunchAction("now")} disabled={busy}>
-                仍要重启
-              </Button>
+              <Button size="sm" variant="outline" onClick={() => actions.onRelaunchAction("cancel")} disabled={busy}>{tr("Stop waiting")}</Button>
+              <Button size="sm" onClick={() => actions.onRelaunchAction("now")} disabled={busy}>{tr("Restart anyway")}</Button>
             </>
           ),
         };
@@ -374,15 +357,13 @@ function renderUpdateStatus(
       return {
         title: (
           <>
-            <span>软件更新</span>
-            <Badge variant="success">待重启</Badge>
+            <span>{tr("Software update")}</span>
+            <Badge variant="success">{tr("Restart pending")}</Badge>
           </>
         ),
-        description: `Trizano ${avail} 已下载并校验通过，重启后生效`,
+        description: tr("Trizano {0} is downloaded and verified; it takes effect after a restart", avail),
         control: (
-          <Button size="sm" onClick={actions.onRelaunchClick} disabled={busy}>
-            立即重新启动
-          </Button>
+          <Button size="sm" onClick={actions.onRelaunchClick} disabled={busy}>{tr("Restart now")}</Button>
         ),
       };
 
@@ -390,17 +371,15 @@ function renderUpdateStatus(
       return {
         title: (
           <>
-            <span>软件更新</span>
-            <Badge variant="success">已是最新</Badge>
+            <span>{tr("Software update")}</span>
+            <Badge variant="success">{tr("Up to date")}</Badge>
           </>
         ),
         description: update.lastCheck
-          ? `当前 ${appVer} 是最新版本 · 上次检查：${formatRelativeTime(new Date(update.lastCheck))}`
-          : `当前 ${appVer} 是最新版本`,
+          ? tr("{0} is the latest version · last checked: {1}", appVer, formatRelativeTime(new Date(update.lastCheck)))
+          : tr("{0} is the latest version", appVer),
         control: (
-          <Button size="sm" variant="outline" onClick={actions.onCheck} disabled={busy}>
-            检查更新
-          </Button>
+          <Button size="sm" variant="outline" onClick={actions.onCheck} disabled={busy}>{tr("Check for updates")}</Button>
         ),
       };
   }

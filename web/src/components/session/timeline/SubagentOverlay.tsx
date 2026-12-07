@@ -25,6 +25,7 @@ import { loadTimeline, openTimeline } from "~/state/sync";
 import { attempt } from "~/state/toast";
 
 import { Timeline } from "./Timeline";
+import { tr } from "~/lib/i18n";
 
 export function SubagentOverlay({
   subagent,
@@ -119,8 +120,8 @@ function OverlayFrame({
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label="在会话页打开"
-              title="在会话页打开"
+              aria-label={tr("Open in the session page")}
+              title={tr("Open in the session page")}
               onClick={onExpand}
               className="text-muted-foreground hover:text-foreground"
             >
@@ -131,8 +132,8 @@ function OverlayFrame({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label="关闭子代理详情"
-            title="关闭 (Esc)"
+            aria-label={tr("Close subagent details")}
+            title={tr("Close (Esc)")}
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground"
           >
@@ -170,7 +171,7 @@ function DelegatedOverlayContent({
   const agent = node?.agents.find((a) => a.id === session?.agent);
 
   useEffect(() => {
-    if (live && node) void attempt("无法打开子代理会话", () => openTimeline(nodeId, sessionName));
+    if (live && node) void attempt(tr("Couldn't open the subagent session"), () => openTimeline(nodeId, sessionName));
   }, [live, nodeId, sessionName, node !== undefined]);
 
   const rev = session?.rev;
@@ -182,7 +183,7 @@ function DelegatedOverlayContent({
     <OverlayFrame title={session?.title ?? ""} running={session?.state === SessionState.RUNNING} onExpand={onExpand} onClose={onClose}>
       {!session ? (
         <div className="flex flex-1 items-center justify-center text-muted-foreground text-sm">
-          {live ? "找不到这个子代理会话" : <Spinner />}
+          {live ? tr("Subagent session not found") : <Spinner />}
         </div>
       ) : (
         <Timeline
@@ -192,7 +193,7 @@ function DelegatedOverlayContent({
           agent={agent}
           items={timeline?.items}
           earlier={timeline?.earlier ?? 0}
-          onLoadEarlier={() => attempt("无法加载更早的对话", () => loadTimeline(nodeId, sessionName, true))}
+          onLoadEarlier={() => attempt(tr("Couldn't load earlier chats"), () => loadTimeline(nodeId, sessionName, true))}
           onAnswer={handlers.onAnswer}
           onOpenFile={handlers.onOpenFile}
           onRunCommand={handlers.onRunCommand}

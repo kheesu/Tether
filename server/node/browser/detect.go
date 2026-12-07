@@ -7,6 +7,8 @@ import (
 	"runtime"
 
 	"connectrpc.com/connect/v2"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // detectBinary resolves the Chromium/Chrome/Edge binary without downloading.
@@ -15,7 +17,7 @@ func detectBinary() (string, error) {
 		if info, err := os.Stat(env); err == nil && !info.IsDir() {
 			return env, nil
 		}
-		return "", connect.Errorf(connect.CodeFailedPrecondition, "环境变量 TRIZANO_BROWSER_BIN 指定的浏览器不存在：%s", env)
+		return "", connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The browser set in TRIZANO_BROWSER_BIN doesn't exist: %s"), env)
 	}
 
 	for _, p := range platformCandidates() {
@@ -83,10 +85,10 @@ func pathNames() []string {
 func installHint() string {
 	switch runtime.GOOS {
 	case "darwin":
-		return "未找到可用的浏览器（Chrome / Chromium / Edge）。请安装 Google Chrome 或通过 brew install --cask chromium 安装，也可通过 TRIZANO_BROWSER_BIN 指定路径。"
+		return l10n.T("No usable browser found (Chrome / Chromium / Edge). Install Google Chrome or run brew install --cask chromium, or set the path with TRIZANO_BROWSER_BIN.")
 	case "windows":
-		return "未找到可用的浏览器（Edge / Chrome）。请安装 Microsoft Edge 或 Google Chrome，也可通过 TRIZANO_BROWSER_BIN 指定路径。"
+		return l10n.T("No usable browser found (Edge / Chrome). Install Microsoft Edge or Google Chrome, or set the path with TRIZANO_BROWSER_BIN.")
 	default:
-		return "未找到可用的浏览器（Chromium / Chrome / Edge）。请先安装浏览器（例如 apt install chromium fonts-noto-cjk，安装 fonts-noto-cjk 可避免中文显示为方块），也可通过 TRIZANO_BROWSER_BIN 指定路径。"
+		return l10n.T("No usable browser found (Chromium / Chrome / Edge). Install a browser first (e.g. apt install chromium fonts-noto-cjk; fonts-noto-cjk keeps CJK text from showing as boxes), or set the path with TRIZANO_BROWSER_BIN.")
 	}
 }

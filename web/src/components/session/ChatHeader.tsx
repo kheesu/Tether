@@ -54,6 +54,7 @@ import { cn, isComposing } from "~/lib/utils";
 import { useLayout, usePaneViewOf } from "~/state/panes";
 import { sessionKeysInTree, splitSession, useSplitSession } from "~/state/split";
 import { sessionIdOf, useAppStore, type NodeData } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 const crumbChip =
   "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-card/80 px-2 py-0.5 text-[11px] text-muted-foreground";
@@ -98,19 +99,19 @@ export function ChatHeader(props: {
     >
       {sidebarAway && (
         <div className="-ms-1 flex shrink-0 items-center">
-          <Hint label={<HintKeys text="展开侧边栏" keys={keysOf("sidebar.toggle")} />} side="bottom">
+          <Hint label={<HintKeys text={tr("Expand sidebar")} keys={keysOf("sidebar.toggle")} />} side="bottom">
             <SidebarTrigger className="size-7 text-muted-foreground hover:text-foreground" />
           </Hint>
           {!isMobile && (
-            <Hint label={<HintKeys text="新会话" keys={keysOf("session.new")} />} side="bottom">
-              <Button variant="ghost" size="icon-xs" aria-label="新会话" className="size-7 text-muted-foreground hover:text-foreground" onClick={startSession}>
+            <Hint label={<HintKeys text={tr("New session")} keys={keysOf("session.new")} />} side="bottom">
+              <Button variant="ghost" size="icon-xs" aria-label={tr("New session")} className="size-7 text-muted-foreground hover:text-foreground" onClick={startSession}>
                 <SquarePenIcon className="size-4" />
               </Button>
             </Hint>
           )}
         </div>
       )}
-      <ol className="flex min-w-0 flex-1 items-center gap-1.5 text-sm" aria-label="会话位置">
+      <ol className="flex min-w-0 flex-1 items-center gap-1.5 text-sm" aria-label={tr("Session location")}>
         <li className="hidden min-w-0 shrink items-center gap-1.5 text-muted-foreground @2xl/header:flex">
           <ServerIcon className="size-3.5 shrink-0 opacity-80" />
           <span className="truncate">{node.node.title}</span>
@@ -119,7 +120,7 @@ export function ChatHeader(props: {
           /
         </li>
         <li className="hidden min-w-0 shrink @lg/header:flex">
-          <Hint label="在这个工作区新建会话" side="bottom">
+          <Hint label={tr("New session in this workspace")} side="bottom">
             <Link
               to="/"
               search={{ node: nodeId, workspace: session.workspace }}
@@ -134,14 +135,14 @@ export function ChatHeader(props: {
         </li>
         {parentSessionId && (
           <li className="flex shrink-0 items-center">
-            <Hint label="返回父会话" side="bottom">
+            <Hint label={tr("Back to parent session")} side="bottom">
               <Link
                 to="/s/$node/$session"
                 params={{ node: parentNodeId, session: parentSessionId }}
                 className={cn(crumbChip, "text-xs transition-colors hover:bg-accent hover:text-foreground")}
               >
                 <CornerUpLeftIcon className="size-3 shrink-0" />
-                <span>父会话</span>
+                <span>{tr("Parent session")}</span>
               </Link>
             </Hint>
           </li>
@@ -150,20 +151,18 @@ export function ChatHeader(props: {
           <TitleMenu nodeId={nodeId} session={session} onHandoff={onHandoff} onSearch={onSearch} />
           {isDiscussionSession(session) && session.discussion && (
             <span className={cn(crumbChip, "hidden border-clay/30 bg-clay/10 text-clay @2xl/header:inline-flex")}>
-              <span>
-                {session.discussion.modeSnapshot!.title} · {session.discussion.participants.length} 人
-              </span>
+              <span>{trx("{0} · {1} people", session.discussion.modeSnapshot!.title, session.discussion.participants.length)}</span>
             </span>
           )}
           {session.forkedFrom && (
-            <Hint label={`查看分叉源会话${session.forkedAtTurn > 0 ? `（第 ${session.forkedAtTurn} 轮）` : ""}`} side="bottom">
+            <Hint label={tr("View the fork's source session{0}", session.forkedAtTurn > 0 ? tr(" (turn {0})", session.forkedAtTurn) : "")} side="bottom">
               <Link
                 to="/s/$node/$session"
                 params={{ node: nodeId, session: sessionIdOf(session.forkedFrom) }}
                 className={cn(crumbChip, "hidden transition-colors hover:bg-accent hover:text-foreground @3xl/header:inline-flex")}
               >
                 <GitForkIcon className="size-3 shrink-0 text-clay" />
-                <span>{session.forkedAtTurn > 0 ? `分叉自第 ${session.forkedAtTurn} 轮` : "分叉会话"}</span>
+                <span>{session.forkedAtTurn > 0 ? tr("Forked from turn {0}", session.forkedAtTurn) : tr("Fork session")}</span>
               </Link>
             </Hint>
           )}
@@ -182,7 +181,7 @@ export function ChatHeader(props: {
         {status && (
           <StatusPill
             status={status}
-            label={status === "working" && elapsed ? `工作中 ${elapsed}` : undefined}
+            label={status === "working" && elapsed ? tr("Working {0}", elapsed) : undefined}
             className={status === "working" && elapsed ? "tabular-nums" : undefined}
           />
         )}
@@ -244,7 +243,7 @@ function TitleMenu(props: {
     return (
       <input
         autoFocus
-        aria-label="会话标题"
+        aria-label={tr("Session title")}
         defaultValue={session.title}
         onFocus={(e) => e.currentTarget.select()}
         onBlur={(e) => rename(e.currentTarget.value.trim())}
@@ -265,10 +264,10 @@ function TitleMenu(props: {
     <Menu>
       <MenuTrigger
         className="group/title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent"
-        aria-label={`${session.title} 的操作`}
+        aria-label={tr("Actions for {0}", session.title)}
       >
         {session.titleGenerating && (
-          <SparklesIcon className="size-3.5 shrink-0 animate-pulse text-primary" aria-label="正在自动生成标题" />
+          <SparklesIcon className="size-3.5 shrink-0 animate-pulse text-primary" aria-label={tr("Generating a title")} />
         )}
         <h2 className={cn("min-w-0 truncate font-medium text-foreground", session.titleGenerating && "animate-pulse opacity-80")}>
           {session.title}
@@ -277,9 +276,7 @@ function TitleMenu(props: {
       </MenuTrigger>
       <MenuPopup align="start" finalFocus={() => !renamePicked.current} className="w-60">
         <MenuItem onClick={onSearch}>
-          <SearchIcon />
-          会话内搜索
-          <MenuShortcut>{keysLabel(keysOf("session.search"))}</MenuShortcut>
+          <SearchIcon />{tr("Search in session")}<MenuShortcut>{keysLabel(keysOf("session.search"))}</MenuShortcut>
         </MenuItem>
         {!pane.singleOnly && <SplitMenu />}
         <MenuSeparator />
@@ -304,20 +301,18 @@ function SplitMenu() {
     <MenuSub>
       <MenuSubTrigger>
         <Columns2Icon />
-        {pane.isMulti ? "分屏对比" : "与另一会话分屏对比"}
+        {pane.isMulti ? tr("Compare side by side") : tr("Compare side by side with another session")}
       </MenuSubTrigger>
       <MenuSubPopup className="max-h-72 w-64">
         {pane.canClose && (
           <>
             <MenuItem onClick={pane.closePane}>
-              <XIcon />
-              关闭当前面板
-            </MenuItem>
+              <XIcon />{tr("Close current pane")}</MenuItem>
             <MenuSeparator />
           </>
         )}
         {candidates.length === 0 ? (
-          <MenuItem disabled>没有其他可分屏的活跃会话</MenuItem>
+          <MenuItem disabled>{tr("No other active sessions to compare with")}</MenuItem>
         ) : (
           candidates.map(({ nodeId: cid, session: s }) => (
             <MenuItem

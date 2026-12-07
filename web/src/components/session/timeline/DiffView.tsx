@@ -12,11 +12,12 @@ import { panes, wsKey } from "~/state/panes";
 import { timelineKey, useAppStore } from "~/state/store";
 
 import { useTimelineCtx } from "./context";
+import { tr } from "~/lib/i18n";
 
 export function DiffStat({ adds, dels, aligned, className }: { adds: number; dels: number; aligned?: boolean; className?: string }) {
   return (
     <span
-      aria-label={`增加 ${adds} 行，删除 ${dels} 行`}
+      aria-label={tr("{0} lines added, {1} deleted", adds, dels)}
       className={cn(
         "font-mono text-xs tabular-nums",
         aligned ? "inline-grid grid-cols-[4ch_4ch] gap-2 text-right" : "inline-flex gap-1",
@@ -47,7 +48,7 @@ export function DiffView({ change }: { change: FileChange }) {
           {openFile ? (
             <button
               type="button"
-              title={`在文件窗格中打开 ${change.path}`}
+              title={tr("Open {0} in the Files pane", change.path)}
               onClick={openFile}
               className="max-w-full cursor-pointer truncate font-mono text-muted-foreground text-xs underline decoration-dotted underline-offset-4 hover:text-foreground"
             >
@@ -60,7 +61,7 @@ export function DiffView({ change }: { change: FileChange }) {
         <DiffStat adds={adds} dels={dels} aligned />
         <button
           type="button"
-          aria-label={isCopied ? "已复制" : "复制补丁"}
+          aria-label={isCopied ? tr("Copied") : tr("Copy patch")}
           onClick={() => copyToClipboard(change.unifiedDiff)}
           className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >

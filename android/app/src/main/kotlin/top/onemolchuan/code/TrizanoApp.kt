@@ -24,6 +24,12 @@ import top.onemolchuan.code.ui.loadClawdAssets
 import top.onemolchuan.code.update.AppUpdater
 
 class TrizanoApp : Application() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        // Before anything shows text: tr() reads the language.
+        L10n.load(base)
+    }
+
     /** The activity on screen, which the fingerprint prompt needs. */
     var activity: FragmentActivity? = null
 

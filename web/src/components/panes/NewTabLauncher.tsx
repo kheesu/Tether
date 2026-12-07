@@ -25,6 +25,7 @@ import { useKnowledge } from "~/state/knowledge";
 import { isOpen, panes, useFiles, useLayout, wsKey, type PaneKind } from "~/state/panes";
 import { useAppStore, useTasks } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 const DEBOUNCE_MS = 80;
 const LIMIT = 20;
@@ -85,7 +86,7 @@ export function NewTabLauncher({
     }
     let live = true;
     const timer = setTimeout(async () => {
-      const res = await attempt("无法查找文件", () =>
+      const res = await attempt(tr("Couldn't find files"), () =>
         nodeApi(nodeId).files.searchFiles({ workspace: session.workspace, query: q, limit: LIMIT }),
       );
       if (!live || !res) return;
@@ -111,30 +112,30 @@ export function NewTabLauncher({
   const badgeOf = (kind: PaneKind): { dot?: string; text?: string } => {
     if (kind === "diff" && git && git.files.length > 0) {
       const text =
-        git.insertions > 0 || git.deletions > 0 ? `+${git.insertions} −${git.deletions}` : `${git.files.length} 个文件`;
+        git.insertions > 0 || git.deletions > 0 ? `+${git.insertions} −${git.deletions}` : tr("{0} files", git.files.length);
       return { dot: "bg-warning", text };
     }
     if (kind === "tasks" && runningTasks > 0) {
-      return { dot: "bg-info", text: `${runningTasks} 运行中` };
+      return { dot: "bg-info", text: tr("{0} running", runningTasks) };
     }
     if (kind === "terminal" && activeTerminals > 0) {
-      return { dot: "bg-success", text: `${activeTerminals} 活跃` };
+      return { dot: "bg-success", text: tr("{0} active", activeTerminals) };
     }
     if (kind === "browser" && browserTabCount > 0) {
-      return { text: `${browserTabCount} 个标签` };
+      return { text: tr("{0} tabs", browserTabCount) };
     }
     if (kind === "services" && sortedPorts.length > 0) {
-      return { dot: "bg-success", text: `${sortedPorts.length} 个服务` };
+      return { dot: "bg-success", text: tr("{0} services", sortedPorts.length) };
     }
     if (kind === "files" && files.tabs.length > 0) {
-      return { text: `${files.tabs.length} 个标签` };
+      return { text: tr("{0} tabs", files.tabs.length) };
     }
     if (kind === "knowledge" && knowledge.loaded) {
       const parts: string[] = [];
-      if (knowledge.notes.length > 0) parts.push(`${knowledge.notes.length} 笔记`);
+      if (knowledge.notes.length > 0) parts.push(tr("{0} notes", knowledge.notes.length));
       const undone = knowledge.todos.filter((t) => !t.done).length;
-      if (undone > 0) parts.push(`${undone} 项目待办`);
-      else if (knowledge.plans.length > 0) parts.push(`${knowledge.plans.length} 计划`);
+      if (undone > 0) parts.push(tr("{0} project to-dos", undone));
+      else if (knowledge.plans.length > 0) parts.push(tr("{0} plans", knowledge.plans.length));
       if (parts.length > 0) return { dot: "bg-info", text: parts.join(" · ") };
     }
     return {};
@@ -171,8 +172,8 @@ export function NewTabLauncher({
                   else openFile(hits[currentIdx]!.path);
                 }
               }}
-              placeholder="搜索文件或输入 URL…"
-              aria-label="搜索文件或输入 URL"
+              placeholder={tr("Search files or enter a URL…")}
+              aria-label={tr("Search files or enter a URL")}
               className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
             />
           </label>
@@ -180,7 +181,7 @@ export function NewTabLauncher({
 
         {/* Search results mode */}
         {q !== "" ? (
-          <div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-1.5" role="listbox" aria-label="搜索结果">
+          <div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-1.5" role="listbox" aria-label={tr("Search results")}>
             {parsedUrl && (
               <button
                 type="button"
@@ -190,12 +191,12 @@ export function NewTabLauncher({
                 className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg bg-accent/80 px-2.5 text-left text-foreground text-xs transition-colors hover:bg-accent"
               >
                 <GlobeIcon className="size-3.5 shrink-0 text-primary" />
-                <span className="shrink-0 font-medium">在浏览器中打开</span>
+                <span className="shrink-0 font-medium">{tr("Open in browser")}</span>
                 <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground">{parsedUrl}</span>
               </button>
             )}
             {hits.length === 0 && !parsedUrl ? (
-              <p className="py-6 text-center text-muted-foreground text-xs">没有匹配的文件</p>
+              <p className="py-6 text-center text-muted-foreground text-xs">{tr("No matching files")}</p>
             ) : (
               hits.map((hit, i) => {
                 const Icon = fileIcon(hit.path);
@@ -239,7 +240,7 @@ export function NewTabLauncher({
             {/* Quick Open cards */}
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between px-0.5">
-                <h3 className="font-medium text-muted-foreground text-xs">快速打开</h3>
+                <h3 className="font-medium text-muted-foreground text-xs">{tr("Quick open")}</h3>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {QUICK_OPEN_ORDER.map((kind) => {
@@ -261,7 +262,7 @@ export function NewTabLauncher({
                         <div className="flex min-w-0 items-center gap-1.5">
                           <Kbd keys={keysOf(command)} className="hidden group-hover:inline-flex" />
                           {opened && (
-                            <span title="已打开" className="size-1.5 shrink-0 rounded-full bg-foreground/45" />
+                            <span title={tr("Opened")} className="size-1.5 shrink-0 rounded-full bg-foreground/45" />
                           )}
                         </div>
                       </div>
@@ -280,7 +281,7 @@ export function NewTabLauncher({
             {/* Recent open files in this workspace */}
             {files.tabs.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h3 className="px-0.5 font-medium text-muted-foreground text-xs">最近打开的文件</h3>
+                <h3 className="px-0.5 font-medium text-muted-foreground text-xs">{tr("Recently opened files")}</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {files.tabs.slice(-6).reverse().map((path) => {
                     const Icon = fileIcon(path);
@@ -304,7 +305,7 @@ export function NewTabLauncher({
             {/* Workspace scripts when configured */}
             {wsScripts.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h3 className="px-0.5 font-medium text-muted-foreground text-xs">工作区脚本</h3>
+                <h3 className="px-0.5 font-medium text-muted-foreground text-xs">{tr("Workspace scripts")}</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {wsScripts.map((script) => {
                     const Icon = SCRIPT_ICONS[script.icon];
@@ -330,7 +331,7 @@ export function NewTabLauncher({
             {/* Dev servers listening on this node */}
             {sortedPorts.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h3 className="px-0.5 font-medium text-muted-foreground text-xs">开发服务器</h3>
+                <h3 className="px-0.5 font-medium text-muted-foreground text-xs">{tr("Dev servers")}</h3>
                 <div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-1.5">
                   {sortedPorts.map((p) => {
                     const secondary = portSecondaryLabel(p, workspaces);

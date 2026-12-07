@@ -8,6 +8,7 @@ import { AgentIcon } from "~/components/AgentIcon";
 import { keyOf, readDismissed, readTabs, visited, writeDismissed, writeTabs, type SessionTabRef } from "~/components/session/sessionTabs";
 import { cn } from "~/lib/utils";
 import { sessionIdOf, useAppStore } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 /**
  * The phone's strip of session tabs over a conversation: the sessions shown
@@ -64,14 +65,14 @@ export function MobileSessionTabs({ nodeId, session }: { nodeId: string; session
 
   return (
     <nav
-      aria-label="近期与关联会话"
+      aria-label={tr("Recent and related sessions")}
       className="glass-surface hairline-b flex h-12 shrink-0 items-center border-divider border-b md:hidden"
     >
       <TabStrip activeKey={currentKey}>
         {tabs.map(({ ref, session: s }) => {
           const k = keyOf(ref);
           const active = k === currentKey;
-          const relation = k === familyKeys[0] && session.parent?.session ? "父" : !active && familyKeys.includes(k) ? "子" : undefined;
+          const relation = k === familyKeys[0] && session.parent?.session ? tr("Parent") : !active && familyKeys.includes(k) ? tr("Child") : undefined;
           const busy = s.state === SessionState.RUNNING;
           return (
             <div
@@ -100,7 +101,7 @@ export function MobileSessionTabs({ nodeId, session }: { nodeId: string; session
               {active && (
                 <button
                   type="button"
-                  aria-label={`关闭标签 ${s.title}`}
+                  aria-label={tr("Close tab {0}", s.title)}
                   onClick={closeCurrent}
                   className="ms-1.5 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-divider border-s text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
@@ -116,9 +117,7 @@ export function MobileSessionTabs({ nodeId, session }: { nodeId: string; session
           type="button"
           onClick={() => close(tabs.map((t) => keyOf(t.ref)).filter((k) => k !== currentKey))}
           className="h-9 shrink-0 cursor-pointer px-3 text-muted-foreground text-xs hover:text-foreground"
-        >
-          清空其他
-        </button>
+        >{tr("Clear others")}</button>
       )}
     </nav>
   );

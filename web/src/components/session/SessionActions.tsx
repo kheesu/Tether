@@ -35,6 +35,7 @@ import { MAX_PANES, countLeaves, findSessionLeaf, splitSession, useSplitSession 
 import { sessionIdOf, useNode } from "~/state/store";
 import { putSession } from "~/state/sync";
 import { attempt, toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export interface SessionAction {
   id: string;
@@ -53,21 +54,21 @@ async function update(nodeId: string, title: string, req: { name: string; title?
 
 export function renameSession(nodeId: string, session: Session, title: string) {
   if (!title || title === session.title) return;
-  void update(nodeId, "无法重命名", { name: session.name, title });
+  void update(nodeId, tr("Couldn't rename"), { name: session.name, title });
 }
 
 export async function regenerateSessionTitle(nodeId: string, session: Session) {
-  const res = await attempt("无法自动生成标题", () =>
+  const res = await attempt(tr("Couldn't generate a title"), () =>
     nodeApi(nodeId).sessions.regenerateSessionTitle({ name: session.name }),
   );
   if (res?.session) {
     putSession(nodeId, res.session);
-    toast("会话标题已更新", res.session.title, { tone: "success", duration: 2500 });
+    toast(tr("Session title updated"), res.session.title, { tone: "success", duration: 2500 });
   }
 }
 
 export function setPinned(nodeId: string, session: Session, pinned: boolean) {
-  void update(nodeId, pinned ? "无法置顶" : "无法取消置顶", { name: session.name, pinned });
+  void update(nodeId, pinned ? tr("Couldn't pin") : tr("Couldn't unpin"), { name: session.name, pinned });
 }
 
 /**
@@ -75,11 +76,11 @@ export function setPinned(nodeId: string, session: Session, pinned: boolean) {
  * sidebar's footer when it is on screen, else in a toast; Mod+Z either way.
  */
 export async function setArchived(nodeId: string, session: Session, archived: boolean) {
-  const done = await update(nodeId, archived ? "无法归档" : "无法取回", { name: session.name, archived });
+  const done = await update(nodeId, archived ? tr("Couldn't archive") : tr("Couldn't unarchive"), { name: session.name, archived });
   if (!done || !archived || archiveUndo.offer(nodeId, session)) return;
-  toast(`已归档「${session.title}」`, undefined, {
+  toast(tr("Archived \"{0}\"", session.title), undefined, {
     tone: "success",
-    actions: [{ label: "撤销", run: () => void setArchived(nodeId, session, false) }],
+    actions: [{ label: tr("Undo"), run: () => void setArchived(nodeId, session, false) }],
   });
 }
 
@@ -95,17 +96,17 @@ export async function removeSession(nodeId: string, session: Session): Promise<b
   let removeWorktree = false;
   if (getSetting("confirmDelete") || hasWorktree) {
     const res = await confirmWithOption({
-      title: `删除${isDiscussionSession(session) ? "讨论室" : "会话"}「${session.title}」？`,
+      title: tr("Delete {0} \"{1}\"?", isDiscussionSession(session) ? tr("Discussion room") : tr("Sessions"), session.title),
       description: isDiscussionSession(session)
-        ? "讨论室记录会被删除，参与者的子会话将保留并自动归档。"
-        : "对话记录会一起删除，无法恢复。",
-      action: "删除",
+        ? tr("The discussion room's record will be deleted; participants' child sessions are kept and archived automatically.")
+        : tr("The conversation record is deleted too and can't be recovered."),
+      action: tr("Delete"),
       destructive: true,
       ...(hasWorktree
         ? {
             option: {
-              label: "同时清理 Git Worktree 目录",
-              description: `仅在无未提交改动时安全移除（${session.worktreeBranch || session.worktreePath}）`,
+              label: tr("Also clean up the Git worktree directory"),
+              description: tr("Only removes it safely when there are no uncommitted changes ({0})", session.worktreeBranch || session.worktreePath),
               defaultChecked: false,
             },
           }
@@ -115,14 +116,14 @@ export async function removeSession(nodeId: string, session: Session): Promise<b
     removeWorktree = res.checked;
   }
   return (
-    (await attempt("无法删除会话", () =>
+    (await attempt(tr("Couldn't delete the session"), () =>
       nodeApi(nodeId).sessions.deleteSession({ name: session.name, removeWorktree }),
     )) !== undefined
   );
 }
 
 export async function copyText(text: string, done: string) {
-  const copied = await attempt("无法复制", async () => {
+  const copied = await attempt(tr("Couldn't copy"), async () => {
     await navigator.clipboard.writeText(text);
     return true;
   });
@@ -150,7 +151,7 @@ export function useSessionActions(
   const archived = session.archiveTime !== undefined;
 
   const openNative = async () => {
-    const res = await attempt("无法打开终端", () =>
+    const res = await attempt(tr("Couldn't open a terminal"), () =>
       nodeApi(nodeId).terminals.createTerminal({ workspace: session.workspace, agent: session.agent }),
     );
     if (res) void navigate({ to: "/t/$node/$terminal", params: { node: nodeId, terminal: res.terminal!.name.slice("terminals/".length) } });
@@ -160,18 +161,18 @@ export function useSessionActions(
   };
 
   const actions: (SessionAction | false)[] = [
-    opts?.onRename !== undefined && { id: "rename", label: "重命名", icon: PencilIcon, run: opts.onRename },
+    opts?.onRename !== undefined && { id: "rename", label: tr("Rename"), icon: PencilIcon, run: opts.onRename },
     {
       id: "regenerate-title",
-      label: session.titleGenerating ? "正在生成标题…" : "AI 重新生成标题",
+      label: session.titleGenerating ? tr("Generating a title…") : tr("Regenerate title with AI"),
       icon: SparklesIcon,
       disabled: session.titleGenerating,
       run: () => void regenerateSessionTitle(nodeId, session),
     },
-    opts?.onHandoff !== undefined && { id: "handoff", label: "交接上下文…", icon: ArrowRightLeftIcon, run: opts.onHandoff },
+    opts?.onHandoff !== undefined && { id: "handoff", label: tr("Hand off context…"), icon: ArrowRightLeftIcon, run: opts.onHandoff },
     {
       id: "split-open",
-      label: "在右侧分屏打开",
+      label: tr("Open in a split on the right"),
       icon: Columns2Icon,
       disabled: splitFull,
       run: () => {
@@ -180,28 +181,28 @@ export function useSessionActions(
       },
     },
     session.pinned
-      ? { id: "unpin", label: "取消置顶", icon: PinOffIcon, run: () => setPinned(nodeId, session, false) }
-      : { id: "pin", label: "置顶", icon: PinIcon, run: () => setPinned(nodeId, session, true) },
+      ? { id: "unpin", label: tr("Unpin"), icon: PinOffIcon, run: () => setPinned(nodeId, session, false) }
+      : { id: "pin", label: tr("Pin"), icon: PinIcon, run: () => setPinned(nodeId, session, true) },
     archived
-      ? { id: "unarchive", label: "取回", icon: ArchiveRestoreIcon, run: () => void setArchived(nodeId, session, false) }
-      : { id: "archive", label: "归档", icon: ArchiveIcon, run: () => void setArchived(nodeId, session, true) },
-    { id: "copy-id", label: "复制会话 ID", icon: CopyIcon, run: () => void copyText(id, "已复制会话 ID") },
-    root !== undefined && { id: "copy-path", label: "复制工作目录", icon: FolderIcon, run: () => void copyText(root, "已复制工作目录") },
+      ? { id: "unarchive", label: tr("Unarchive"), icon: ArchiveRestoreIcon, run: () => void setArchived(nodeId, session, false) }
+      : { id: "archive", label: tr("Archive"), icon: ArchiveIcon, run: () => void setArchived(nodeId, session, true) },
+    { id: "copy-id", label: tr("Copy session ID"), icon: CopyIcon, run: () => void copyText(id, tr("Session ID copied")) },
+    root !== undefined && { id: "copy-path", label: tr("Copy working directory"), icon: FolderIcon, run: () => void copyText(root, tr("Working directory copied")) },
     canOpenIn &&
       root !== undefined && {
         id: "open-in",
-        label: `在 ${editorOf(editor).title} 中打开`,
+        label: tr("Open in {0}", editorOf(editor).title),
         icon: CodeXmlIcon,
         run: () => openIn(editor, node.node, root, { directory: true }),
       },
     !isDiscussionSession(session) && {
       id: "native",
-      label: "在终端打开原版 CLI",
+      label: tr("Open the original CLI in a terminal"),
       icon: SquareTerminalIcon,
       disabled: !agent || agent.unavailableReason !== "",
       run: () => void openNative(),
     },
-    { id: "delete", label: "删除会话", icon: Trash2Icon, destructive: true, run: () => void remove() },
+    { id: "delete", label: tr("Delete session"), icon: Trash2Icon, destructive: true, run: () => void remove() },
   ];
   return actions.filter((a) => a !== false);
 }

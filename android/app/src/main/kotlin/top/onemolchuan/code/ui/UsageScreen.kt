@@ -65,12 +65,13 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 private enum class UsageRange(val label: String, val durationMs: Long?) {
-    DAY("24小时", 24L * 3600_000L),
-    WEEK("7天", 7L * 24L * 3600_000L),
-    MONTH("30天", 30L * 24L * 3600_000L),
-    ALL("全部", null),
+    DAY(tr("24 hours"), 24L * 3600_000L),
+    WEEK(tr("7 days"), 7L * 24L * 3600_000L),
+    MONTH(tr("30 days"), 30L * 24L * 3600_000L),
+    ALL(tr("All"), null),
 }
 
 @Composable
@@ -100,7 +101,7 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            snackbar.showSnackbar("无法加载用量统计：${reason(e)}")
+            snackbar.showSnackbar(tr("Couldn't load usage: {0}", reason(e)))
         } finally {
             loading = false
         }
@@ -122,13 +123,13 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
         ) {
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
+                contentDescription = tr("Back"),
                 onClick = nav::back,
                 size = 40.dp,
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 SegmentedPill(
-                    options = listOf(UsageTab.USAGE to "用量", UsageTab.SERVERS to "服务器"),
+                    options = listOf(UsageTab.USAGE to tr("Usage"), UsageTab.SERVERS to tr("Server")),
                     selected = tab,
                     onSelect = { tab = it },
                     modifier = Modifier.width(184.dp),
@@ -138,7 +139,7 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
             if (tab == UsageTab.USAGE) {
                 RoundIconBtn(
                     icon = Icons.Filled.Refresh,
-                    contentDescription = "刷新",
+                    contentDescription = tr("Refresh"),
                     onClick = { reloadNonce++ },
                     size = 40.dp,
                 )
@@ -180,7 +181,7 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
                                         } catch (e: CancellationException) {
                                             throw e
                                         } catch (e: Exception) {
-                                            snackbar.showSnackbar("无法刷新额度：${reason(e)}")
+                                            snackbar.showSnackbar(tr("Couldn't refresh the quota: {0}", reason(e)))
                                         }
                                     }
                                 } finally {
@@ -209,7 +210,7 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
                     Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Clawd("laptop", unit = ClawdSize.Inline)
-                            Muted("正在汇总多机用量…")
+                            Muted(tr("Totaling usage across machines…"))
                         }
                     }
                 }
@@ -220,7 +221,7 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
                 item(key = "offline") {
                     SurfaceGroup(color = MaterialTheme.colorScheme.primaryContainer) {
                         Text(
-                            "离线节点暂未计入：${data.unavailableNodesList.joinToString("、")}",
+                            tr("Offline nodes not counted yet: {0}", data.unavailableNodesList.joinToString(tr(","))),
                             Modifier.fillMaxWidth().padding(14.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -233,25 +234,25 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
                 item(key = "kpi") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            UsageKpiCard("总花费", formatUsageUsd(data.totalCostUsd), "共 ${data.totalTurns} 轮", Modifier.weight(1f))
+                            UsageKpiCard(tr("Total cost"), formatUsageUsd(data.totalCostUsd), tr("{0} turns in total", data.totalTurns), Modifier.weight(1f))
                             UsageKpiCard(
-                                "总 Token",
+                                tr("Total tokens"),
                                 formatUsageTokens(data.totalInputTokens + data.totalOutputTokens),
-                                "入 ${formatUsageTokens(data.totalInputTokens)} · 出 ${formatUsageTokens(data.totalOutputTokens)}",
+                                tr("In {0} · out {1}", formatUsageTokens(data.totalInputTokens), formatUsageTokens(data.totalOutputTokens)),
                                 Modifier.weight(1f),
                             )
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             UsageKpiCard(
-                                "缓存命中",
+                                tr("Cache hits"),
                                 "${(data.cacheHitRate * 100.0).roundToInt()}%",
-                                "命中 ${formatUsageTokens(data.totalCacheReadTokens)}",
+                                tr("Hits {0}", formatUsageTokens(data.totalCacheReadTokens)),
                                 Modifier.weight(1f),
                             )
                             UsageKpiCard(
-                                "平均速度",
+                                tr("Average speed"),
                                 if (data.avgTokensPerSec > 0) "%.1f tok/s".format(data.avgTokensPerSec) else "—",
-                                "纯输出阶段吞吐",
+                                tr("Output-only throughput"),
                                 Modifier.weight(1f),
                             )
                         }
@@ -265,9 +266,9 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
                 }
 
                 item(key = "agents") {
-                    UsageSectionCard("各智能体占比") {
+                    UsageSectionCard(tr("Share by agent")) {
                         if (data.byAgentList.isEmpty()) {
-                            Muted("所选范围内暂无用量记录")
+                            Muted(tr("No usage in the selected range"))
                         } else {
                             val maxVal = data.byAgentList.maxOf {
                                 if (data.totalCostUsd > 0) it.costUsd else (it.inputTokens + it.outputTokens).toDouble()
@@ -286,7 +287,7 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.Medium,
                                             )
-                                            Muted("${b.turns} 轮 · ${formatUsageTokens(b.inputTokens + b.outputTokens)}")
+                                            Muted(tr("{0} turns · {1}", b.turns, formatUsageTokens(b.inputTokens + b.outputTokens)))
                                             Text(formatUsageUsd(b.costUsd), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                                         }
                                         LinearProgressIndicator(
@@ -304,13 +305,13 @@ fun UsageScreen(hub: Hub, state: AppState, route: Route.Usage, nav: Nav) {
 
                 if (data.byModelList.isNotEmpty()) {
                     item(key = "models") {
-                        UsageBucketCard("按模型明细", data.byModelList)
+                        UsageBucketCard(tr("By model"), data.byModelList)
                     }
                 }
 
                 if (data.byNodeList.isNotEmpty()) {
                     item(key = "nodes") {
-                        UsageBucketCard("按机器节点明细", data.byNodeList)
+                        UsageBucketCard(tr("By machine node"), data.byNodeList)
                     }
                 }
             }
@@ -350,7 +351,7 @@ private fun UsageSectionCard(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun UsageDailyCard(days: List<DailyUsage>, byCost: Boolean) {
-    UsageSectionCard("每日趋势") {
+    UsageSectionCard(tr("Daily trend")) {
         val recent = days.takeLast(14)
         val maxVal = recent.maxOf {
             if (byCost) it.costUsd else (it.inputTokens + it.outputTokens).toDouble()
@@ -362,7 +363,7 @@ private fun UsageDailyCard(days: List<DailyUsage>, byCost: Boolean) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(d.date.removePrefix(d.date.substringBefore('-') + "-"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-                        Muted("${d.turns} 轮 · ${formatUsageTokens(d.inputTokens + d.outputTokens)}", Modifier.weight(1f))
+                        Muted(tr("{0} turns · {1}", d.turns, formatUsageTokens(d.inputTokens + d.outputTokens)), Modifier.weight(1f))
                         Text(formatUsageUsd(d.costUsd), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                     }
                     LinearProgressIndicator(
@@ -383,7 +384,7 @@ private fun UsageBucketCard(title: String, buckets: List<UsageBucket>) {
             for (b in buckets) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(b.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-                    Muted("${b.turns} 轮 · ${formatUsageTokens(b.inputTokens + b.outputTokens)}")
+                    Muted(tr("{0} turns · {1}", b.turns, formatUsageTokens(b.inputTokens + b.outputTokens)))
                     Text(formatUsageUsd(b.costUsd), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -459,10 +460,10 @@ private fun RateLimitsSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("账号额度", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(tr("Account quota"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             RoundIconBtn(
                 icon = Icons.Filled.Refresh,
-                contentDescription = "刷新额度",
+                contentDescription = tr("Refresh quota"),
                 onClick = onRefresh,
                 enabled = !refreshing,
                 size = 32.dp,
@@ -517,7 +518,7 @@ private fun RateLimitAccountCard(account: RateLimitAccount, nowMs: Long) {
                         modifier = Modifier.padding(top = 1.dp).size(14.dp),
                     )
                     Text(
-                        limits.error.ifEmpty { "获取额度失败" },
+                        limits.error.ifEmpty { tr("Couldn't get the quota") },
                         style = MaterialTheme.typography.labelSmall,
                         color = extra.warning,
                     )
@@ -525,7 +526,7 @@ private fun RateLimitAccountCard(account: RateLimitAccount, nowMs: Long) {
             }
 
             if (limits.status == RateLimitStatus.RATE_LIMIT_STATUS_USAGE_BILLED) {
-                Muted("按量计费")
+                Muted(tr("Pay as you go"))
             }
 
             if (limits.windowsList.isNotEmpty()) {
@@ -571,9 +572,9 @@ private fun RateLimitAccountCard(account: RateLimitAccount, nowMs: Long) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Muted("额外额度")
+                    Muted(tr("Extra usage"))
                     Text(
-                        if (limits.credits.unlimited) "不限量" else limits.credits.balance.ifEmpty { "可用" },
+                        if (limits.credits.unlimited) tr("Unlimited") else limits.credits.balance.ifEmpty { tr("Available") },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                     )
@@ -641,11 +642,11 @@ private fun formatResetsIn(resetTime: Timestamp, nowMs: Long): String {
 
 private fun formatWindowDuration(mins: Int): String = when {
     mins <= 0 -> ""
-    abs(mins - 300) <= 1 -> "5 小时"
-    abs(mins - 10080) <= 1 -> "每周"
-    mins >= 1440 && mins % 1440 == 0 -> if (mins == 1440) "每日" else "${mins / 1440} 天"
-    mins >= 60 && mins % 60 == 0 -> "${mins / 60} 小时"
-    else -> "${mins} 分钟"
+    abs(mins - 300) <= 1 -> tr("5 hours")
+    abs(mins - 10080) <= 1 -> tr("Weekly")
+    mins >= 1440 && mins % 1440 == 0 -> if (mins == 1440) tr("Daily") else tr("{0} days", mins / 1440)
+    mins >= 60 && mins % 60 == 0 -> tr("{0} hours", mins / 60)
+    else -> tr("{0} minutes", mins)
 }
 
 private fun formatWindowLabel(window: RateLimitWindow): String {

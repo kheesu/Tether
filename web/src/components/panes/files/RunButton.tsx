@@ -13,6 +13,7 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { keysLabel, keysOf, useCommand } from "~/lib/keybindings";
 import { runScript, SCRIPT_ICONS, SCRIPT_SOURCE_LABELS, scriptsForFile, useScripts } from "~/lib/scripts";
 import { wsKey } from "~/state/panes";
+import { tr, trx } from "~/lib/i18n";
 
 const look =
   "inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 text-muted-foreground text-xs transition-colors outline-none hover:bg-accent/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
@@ -33,15 +34,14 @@ export function RunButton({ nodeId, scope, workspace, path, active }: { nodeId: 
     return (
       <Hint
         label={
-          <span className="flex items-center gap-2">
-            运行 {only.name} <Kbd keys={keysOf("file.run")} />
+          <span className="flex items-center gap-2">{trx("Run {0}", only.name)}{" "}<Kbd keys={keysOf("file.run")} />
           </span>
         }
         side="bottom"
       >
-        <button type="button" aria-label={`运行 ${only.name}`} onClick={() => run(only)} className={look}>
+        <button type="button" aria-label={tr("Run {0}", only.name)} onClick={() => run(only)} className={look}>
           <Icon className="size-3.5" />
-          <span>运行</span>
+          <span>{tr("Run")}</span>
         </button>
       </Hint>
     );
@@ -49,12 +49,12 @@ export function RunButton({ nodeId, scope, workspace, path, active }: { nodeId: 
   return (
     <Menu open={menuOpen} onOpenChange={setMenuOpen}>
       <MenuTrigger
-        aria-label="运行当前文件脚本"
-        title={`运行当前文件脚本（${keysLabel(keysOf("file.run"))}）`}
+        aria-label={tr("Run current file script")}
+        title={tr("Run current file script ({0})", keysLabel(keysOf("file.run")))}
         className={`${look} data-popup-open:bg-accent data-popup-open:text-foreground`}
       >
         <PlayIcon className="size-3.5" />
-        <span>运行</span>
+        <span>{tr("Run")}</span>
         <ChevronDownIcon className="size-3 opacity-70" />
       </MenuTrigger>
       <MenuPopup align="end" className="w-60">

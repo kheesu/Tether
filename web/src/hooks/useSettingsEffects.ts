@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { useTheme } from "~/hooks/useTheme";
 import { desktopSetWindowTheme, supportsWindowButtonsTheme } from "~/lib/desktop";
+import { language } from "~/lib/i18n";
 import { useSetting, type DeviceSettings } from "~/lib/settings";
 
 const CHAT_WIDTH: Record<DeviceSettings["chatWidth"], string> = {
@@ -48,6 +49,11 @@ export function monoFontStack(setting: string): string {
 
 /** Called once by the root component. */
 export function useSettingsEffects() {
+  // The text is chosen once at start, so a new language needs a reload.
+  const lang = useSetting("language");
+  useEffect(() => {
+    if (lang !== language) location.reload();
+  }, [lang]);
   const chatWidth = useSetting("chatWidth");
   const uiFontSize = useSetting("uiFontSize");
   const codeFontSize = useSetting("codeFontSize");

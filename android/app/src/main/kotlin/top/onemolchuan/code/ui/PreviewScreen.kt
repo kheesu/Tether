@@ -70,6 +70,7 @@ import top.onemolchuan.code.net.PreviewForwarder
 import top.onemolchuan.code.state.AppState
 import top.onemolchuan.code.state.Store
 import top.onemolchuan.code.state.timelineKey
+import top.onemolchuan.code.tr
 
 /**
  * Fullscreen local-rendered web preview backed by a same-port 127.0.0.1:<port>
@@ -141,7 +142,7 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                snackbar.showSnackbar("采集批注失败：${reason(e)}")
+                snackbar.showSnackbar(tr("Couldn't capture the annotation: {0}", reason(e)))
             } finally {
                 capturing = false
             }
@@ -156,7 +157,7 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box {
-                RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, "返回会话", nav::back, size = 38.dp, iconSize = 19.dp)
+                RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, tr("Back to session"), nav::back, size = 38.dp, iconSize = 19.dp)
                 if (pendingCount > 0) {
                     Box(
                         Modifier.align(Alignment.TopEnd).clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 5.dp, vertical = 1.dp),
@@ -172,11 +173,11 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
             }
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                contentDescription = "在系统浏览器打开",
+                contentDescription = tr("Open in system browser"),
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl))
                     runCatching { context.startActivity(intent) }.onFailure {
-                        scope.launch { snackbar.showSnackbar("无法打开系统浏览器：${it.message ?: ""}") }
+                        scope.launch { snackbar.showSnackbar(tr("Couldn't open the system browser: {0}", it.message ?: "")) }
                     }
                 },
                 size = 36.dp,
@@ -184,7 +185,7 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
                 enabled = lease != null,
             )
             PillChip(
-                label = if (annotating) "退出批注" else "批注",
+                label = if (annotating) tr("Exit annotation") else tr("Annotate"),
                 onClick = {
                     if (annotating) {
                         annotating = false
@@ -214,21 +215,21 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             IconButton(onClick = { webViewRef?.goBack() }, enabled = canGoBack, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "后退", modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Go back"), modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = { webViewRef?.goForward() }, enabled = canGoForward, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "前进", modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = tr("Forward"), modifier = Modifier.size(18.dp))
             }
             IconButton(
                 onClick = { loadError = null; webViewRef?.reload() },
                 enabled = lease != null,
                 modifier = Modifier.size(34.dp),
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "刷新", modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Refresh, contentDescription = tr("Refresh"), modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                if (annotating) "批注模式：单击选元素，长按拖动框选" else "127.0.0.1:${route.port}",
+                if (annotating) tr("Annotation mode: tap to pick an element, long-press and drag to select an area") else "127.0.0.1:${route.port}",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (annotating) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -253,14 +254,14 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
                     ) {
                         Text(forwardError!!, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.height(14.dp))
-                        OutlinedButton(onClick = nav::back, shape = CircleShape) { Text("返回") }
+                        OutlinedButton(onClick = nav::back, shape = CircleShape) { Text(tr("Back")) }
                     }
                 }
                 lease == null -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             CircularProgressIndicator(Modifier.size(24.dp))
-                            Muted("正在建立本地转发 127.0.0.1:${route.port}…")
+                            Muted(tr("Setting up local forwarding 127.0.0.1:{0}…", route.port))
                         }
                     }
                 }
@@ -284,7 +285,7 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
                             TextButton(
                                 onClick = { loadError = null; webViewRef?.reload() },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            ) { Text("重试") }
+                            ) { Text(tr("Retry")) }
                         }
                     }
                     if (annotating) {
@@ -313,11 +314,11 @@ fun PreviewScreen(store: Store, hub: Hub, state: AppState, route: Route.Preview,
                 try {
                     val count = submitPreviewAnnotation(hub, store, route.nodeId, route.sessionName, cap, comment, includeShot)
                     pendingCapture = null
-                    snackbar.showSnackbar("已添加批注 #$count")
+                    snackbar.showSnackbar(tr("Added annotation #{0}", count))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    snackbar.showSnackbar("上传批注截图失败：${reason(e)}")
+                    snackbar.showSnackbar(tr("Couldn't upload the annotation screenshot: {0}", reason(e)))
                 }
             },
         )
@@ -376,7 +377,7 @@ private fun PreviewWebView(
                     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                         if (request.isForMainFrame) {
                             onLoadingChanged(false)
-                            onMainFrameError("页面加载失败：${error.description}")
+                            onMainFrameError(tr("The page failed to load: {0}", error.description))
                         }
                     }
                 }

@@ -14,6 +14,8 @@ import (
 	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
 	"github.com/1molchuan/trizano/server/internal/cliui"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func runBootstrap(defaultData string, args []string) error {
@@ -32,7 +34,7 @@ func runBootstrap(defaultData string, args []string) error {
 	}
 	_, port, err := net.SplitHostPort(listen)
 	if err != nil {
-		return fmt.Errorf("无效的 --listen 地址 %q: %w", listen, err)
+		return fmt.Errorf(l10n.T("Invalid --listen address %q: %w"), listen, err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -56,8 +58,8 @@ func bootstrapFirstDevice(ctx context.Context, devices hubv1connect.DeviceServic
 	}
 	expireAt := boot.ExpireTime.AsTime()
 
-	cliui.Step("首台设备配对 " + cliui.Dim("(当前已配对 0 台设备，10 分钟内有效，用后即废)"))
-	cliui.Info("手机扫码，或在浏览器打开下方链接完成 Passkey / 设备密钥注册：")
+	cliui.Step(l10n.T("First device pairing ") + cliui.Dim(l10n.T("(0 devices paired; valid for 10 minutes, single use)")))
+	cliui.Info("%s", l10n.T("Scan with a phone, or open the link below in a browser to register a passkey / device key:"))
 	cliui.Blank()
 
 	if interactive {
@@ -68,14 +70,14 @@ func bootstrapFirstDevice(ctx context.Context, devices hubv1connect.DeviceServic
 			cliui.Blank()
 		}
 	}
-	cliui.Info("纯文本链接: %s", cliui.URL(pairURL))
+	cliui.Info(l10n.T("Plain link: %s"), cliui.URL(pairURL))
 
 	if !interactive {
 		cliui.Blank()
 		return nil
 	}
 
-	spin := cliui.StartSpinner("等待首台设备连接… " + cliui.Dim("(按 Ctrl+C 退出，服务继续后台运行)"))
+	spin := cliui.StartSpinner(l10n.T("Waiting for the first device… ") + cliui.Dim(l10n.T("(Ctrl+C to quit; the service keeps running in the background)")))
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 
@@ -83,16 +85,16 @@ func bootstrapFirstDevice(ctx context.Context, devices hubv1connect.DeviceServic
 		rem := time.Until(expireAt).Round(time.Second)
 		if rem <= 0 {
 			spin.Stop("")
-			cliui.Warn("引导链接已过期，可运行 trizano-carbon bootstrap 重新生成")
+			cliui.Warn("%s", l10n.T("The bootstrap link expired; run trizano-carbon bootstrap to make a new one"))
 			cliui.Blank()
 			return nil
 		}
-		spin.Update(fmt.Sprintf("等待首台设备连接… %s", cliui.Dim(fmt.Sprintf("(剩余 %02d:%02d · 按 Ctrl+C 退出，服务继续后台运行)", int(rem.Minutes()), int(rem.Seconds())%60))))
+		spin.Update(fmt.Sprintf(l10n.T("Waiting for the first device… %s"), cliui.Dim(fmt.Sprintf(l10n.T("(%02d:%02d left · Ctrl+C to quit; the service keeps running in the background)"), int(rem.Minutes()), int(rem.Seconds())%60))))
 
 		select {
 		case <-ctx.Done():
 			spin.Stop("")
-			cliui.Info("已退出等待，服务继续后台运行；之后可运行 %s 重新配对", cliui.Bold("trizano-carbon bootstrap"))
+			cliui.Info(l10n.T("Stopped waiting; the service keeps running in the background. Run %s later to pair"), cliui.Bold("trizano-carbon bootstrap"))
 			cliui.Blank()
 			return nil
 		case <-ticker.C:
@@ -105,7 +107,7 @@ func bootstrapFirstDevice(ctx context.Context, devices hubv1connect.DeviceServic
 			if len(list.Devices) > 0 {
 				d := list.Devices[0]
 				spin.Stop("")
-				cliui.Done("已连接「%s」 %s", d.Title, cliui.Dim("("+deviceKindLabel(d.Kind)+" · 引导令牌已失效)"))
+				cliui.Done(l10n.T("Connected \"%s\" %s"), d.Title, cliui.Dim("("+deviceKindLabel(d.Kind)+l10n.T(" · bootstrap token used up)")))
 				cliui.Blank()
 				return nil
 			}
@@ -118,8 +120,8 @@ func deviceKindLabel(k hubv1.DeviceKind) string {
 	case hubv1.DeviceKind_DEVICE_KIND_PASSKEY:
 		return "Passkey"
 	case hubv1.DeviceKind_DEVICE_KIND_DEVICE_KEY:
-		return "设备密钥"
+		return l10n.T("device key")
 	default:
-		return "设备"
+		return l10n.T("device")
 	}
 }

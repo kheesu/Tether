@@ -22,6 +22,7 @@ import { ensureJsonSchema, ensureLanguage, ensureLanguageId, ensureMonacoReady, 
 import { bindActiveEditor } from "./monaco-bridge";
 import { ConflictBanner, ReviewBar } from "./ReviewBar";
 import type { EditorTabProps } from "./types";
+import { tr, trx } from "~/lib/i18n";
 
 /** Thresholds above which syntax highlighting and word wrap are turned off (docs/ide.md §7). */
 const LARGE_TEXT_LENGTH = 256 * 1024;
@@ -144,13 +145,13 @@ function buildHunkWidget(
     node.append(btn);
   };
 
-  addButton("拒绝", MOD_N, "reject", () => onReject(change));
+  addButton(tr("Deny"), MOD_N, "reject", () => onReject(change));
   if (onRejectMenu) {
     const more = document.createElement("button");
     more.type = "button";
     more.className = "ide-hunk-btn ide-hunk-btn--reject ide-hunk-btn--more";
-    more.title = "更多拒绝操作";
-    more.setAttribute("aria-label", "更多拒绝操作");
+    more.title = tr("More reject actions");
+    more.setAttribute("aria-label", tr("More reject actions"));
     more.innerHTML =
       '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
     more.onmousedown = (e) => {
@@ -160,7 +161,7 @@ function buildHunkWidget(
     };
     node.append(more);
   }
-  addButton("接受", MOD_Y, "accept", () => onAccept(change));
+  addButton(tr("Accept"), MOD_Y, "accept", () => onAccept(change));
 
   return {
     getId: () => `ide-hunk-${change.modifiedStartLineNumber}-${change.originalStartLineNumber}`,
@@ -404,7 +405,7 @@ export default function EditorView(props: EditorTabProps) {
         if (cancelled) return;
         const connectErr = ConnectError.from(err);
         if (alreadyReady) {
-          toast("刷新文件失败", connectErr.rawMessage, { tone: "error" });
+          toast(tr("Couldn't refresh the file"), connectErr.rawMessage, { tone: "error" });
         } else {
           setLoad({ status: "error", key: tabKey, error: connectErr });
         }
@@ -457,7 +458,7 @@ export default function EditorView(props: EditorTabProps) {
       await modelPool.save(wsKey, path, force);
     } catch (err) {
       if (!isIdeSettingsPath(path)) {
-        toast("保存失败", ConnectError.from(err).rawMessage, { tone: "error" });
+        toast(tr("Save failed"), ConnectError.from(err).rawMessage, { tone: "error" });
       }
     }
   };
@@ -484,7 +485,7 @@ export default function EditorView(props: EditorTabProps) {
       entry.baseExists = true;
       entry.baseModel.setValue(nextBase);
     } catch (err) {
-      toast("接受改动失败", ConnectError.from(err).rawMessage, { tone: "error" });
+      toast(tr("Couldn't accept the change"), ConnectError.from(err).rawMessage, { tone: "error" });
     } finally {
       setBusyState(false);
     }
@@ -505,7 +506,7 @@ export default function EditorView(props: EditorTabProps) {
           onRejectWithReasonRef.current({ path, startLine: 1, endLine: lineCount, original: "", modified: rejectedText });
         }
       } catch (err) {
-        toast("拒绝文件失败", ConnectError.from(err).rawMessage, { tone: "error" });
+        toast(tr("Couldn't reject the file"), ConnectError.from(err).rawMessage, { tone: "error" });
       } finally {
         setBusyState(false);
       }
@@ -552,7 +553,7 @@ export default function EditorView(props: EditorTabProps) {
         });
       }
     } catch (err) {
-      toast("拒绝改动失败", ConnectError.from(err).rawMessage, { tone: "error" });
+      toast(tr("Couldn't reject the change"), ConnectError.from(err).rawMessage, { tone: "error" });
     } finally {
       setBusyState(false);
     }
@@ -583,7 +584,7 @@ export default function EditorView(props: EditorTabProps) {
         entry.baseExists = true;
       }
     } catch (err) {
-      toast("接受文件失败", ConnectError.from(err).rawMessage, { tone: "error" });
+      toast(tr("Couldn't accept the file"), ConnectError.from(err).rawMessage, { tone: "error" });
     } finally {
       setBusyState(false);
     }
@@ -600,7 +601,7 @@ export default function EditorView(props: EditorTabProps) {
       const nextSha = entry.baseExists ? entry.baseSha256 : "";
       modelPool.syncFromDisk(wsKey, path, nextText, nextSha);
     } catch (err) {
-      toast("拒绝文件失败", ConnectError.from(err).rawMessage, { tone: "error" });
+      toast(tr("Couldn't reject the file"), ConnectError.from(err).rawMessage, { tone: "error" });
     } finally {
       setBusyState(false);
     }
@@ -633,7 +634,7 @@ export default function EditorView(props: EditorTabProps) {
         const res = await nodeApi(nodeId).files.readFile({ workspace, path });
         modelPool.setConflict(wsKey, path, entry.conflict, { text: res.text, sha256: res.sha256 });
       } catch (err) {
-        toast("读取磁盘文件失败", ConnectError.from(err).rawMessage, { tone: "error" });
+        toast(tr("Couldn't read the file from disk"), ConnectError.from(err).rawMessage, { tone: "error" });
         return;
       } finally {
         setBusyState(false);
@@ -655,7 +656,7 @@ export default function EditorView(props: EditorTabProps) {
       }
       setViewingDiskDiff(false);
     } catch (err) {
-      toast("重新加载失败", ConnectError.from(err).rawMessage, { tone: "error" });
+      toast(tr("Reload failed"), ConnectError.from(err).rawMessage, { tone: "error" });
     } finally {
       setBusyState(false);
     }
@@ -1024,7 +1025,7 @@ export default function EditorView(props: EditorTabProps) {
   if (load.status === "error") {
     return (
       <PaneEmpty icon={FileQuestionIcon}>
-        {load.error.code === Code.NotFound ? "文件不存在或已被删除。" : load.error.rawMessage}
+        {load.error.code === Code.NotFound ? tr("The file doesn't exist or was deleted.") : load.error.rawMessage}
       </PaneEmpty>
     );
   }
@@ -1034,7 +1035,7 @@ export default function EditorView(props: EditorTabProps) {
       {saveError && (
         <div role="alert" className="flex shrink-0 items-center gap-2 border-destructive/40 border-b bg-destructive/10 px-3 py-1.5 text-destructive text-xs">
           <AlertCircleIcon className="size-3.5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">无法保存 settings.json：{saveError}</span>
+          <span className="min-w-0 flex-1 truncate">{trx("Couldn't save settings.json: {0}", saveError)}</span>
         </div>
       )}
       {conflict && (
@@ -1056,15 +1057,13 @@ export default function EditorView(props: EditorTabProps) {
             onClick={quoteSelection}
             className="absolute top-2 right-5 z-20 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border-line bg-popover/92 px-2 text-xs font-medium text-foreground shadow-panel-sm backdrop-blur-md transition-colors hover:bg-accent"
           >
-            <MessageSquareQuoteIcon className="size-3.5 text-subtle" />
-            添加到对话
-            <span className="text-[10px] text-muted-foreground">{MOD_L}</span>
+            <MessageSquareQuoteIcon className="size-3.5 text-subtle" />{tr("Add to chat")}<span className="text-[10px] text-muted-foreground">{MOD_L}</span>
           </button>
         )}
         {rejectMenu && (
           <div
             role="menu"
-            aria-label="拒绝选项"
+            aria-label={tr("Reject options")}
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.preventDefault()}
             style={{ top: rejectMenu.top, left: rejectMenu.left }}
@@ -1081,9 +1080,7 @@ export default function EditorView(props: EditorTabProps) {
               }}
               className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-left font-medium text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
             >
-              <MessageSquareQuoteIcon className="size-3.5 text-diff-deletion-foreground" />
-              拒绝并说明原因
-            </button>
+              <MessageSquareQuoteIcon className="size-3.5 text-diff-deletion-foreground" />{tr("Reject with a reason")}</button>
           </div>
         )}
         {isReviewMode && (

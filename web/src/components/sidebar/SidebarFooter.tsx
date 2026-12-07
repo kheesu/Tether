@@ -13,11 +13,12 @@ import { cn, isComposing } from "~/lib/utils";
 import { useAppStore } from "~/state/store";
 
 import { archiveUndo, useArchiveUndo } from "./archiveUndo";
+import { tr, trx } from "~/lib/i18n";
 
 const STREAM = {
-  live: { label: "已连接", dot: "bg-success" },
-  connecting: { label: "连接中…", dot: "bg-muted-foreground" },
-  reconnecting: { label: "重连中…", dot: "bg-warning" },
+  live: { label: tr("Connected"), dot: "bg-success" },
+  connecting: { label: tr("Connecting to hub…"), dot: "bg-muted-foreground" },
+  reconnecting: { label: tr("Reconnecting…"), dot: "bg-warning" },
 } as const;
 
 export function SidebarFooter() {
@@ -50,9 +51,9 @@ export function SidebarFooter() {
   const multiEntry = desktopState?.mode === "remote" && Boolean(activeRemote) && entries.length > 1;
   const remoteHint = multiEntry
     ? `${activeRemote!.title} · ${activeRemote!.currentOrigin}`
-    : "切换桌面模式或管理 Hub 连接";
+    : tr("Switch desktop mode or manage hub connections");
   const streamHint =
-    streamKey === "live" && multiEntry ? `已连接 · 经 ${activeRemote!.currentTitle}` : stream.label;
+    streamKey === "live" && multiEntry ? tr("Connected · via {0}", activeRemote!.currentTitle) : stream.label;
 
   return (
     <SidebarFooterSlot className="hairline-t flex-col gap-1 border-sidebar-border/80 border-t px-2 py-1.5">
@@ -67,27 +68,23 @@ export function SidebarFooter() {
               {desktopState.mode === "standalone" ? (
                 <>
                   <LaptopIcon className="size-3 shrink-0 text-primary" />
-                  <span className="truncate font-mono">
-                    本机端点 :{desktopState.standalone.port}
-                  </span>
+                  <span className="truncate font-mono">{trx("Local endpoint :{0}", desktopState.standalone.port)}</span>
                 </>
               ) : (
                 <>
                   <Link2Icon className="size-3 shrink-0 text-primary" />
-                  <span className="truncate">
-                    同步 · {multiEntry ? activeRemote!.currentTitle : (activeRemote?.title ?? "远端 Hub")}
-                  </span>
+                  <span className="truncate">{trx("Sync · {0}", multiEntry ? activeRemote!.currentTitle : (activeRemote?.title ?? tr("Remote hub")))}</span>
                 </>
               )}
             </button>
           </Hint>
           {desktopState.mode === "standalone" && desktopState.standalone.running && (
-            <Hint label={`在浏览器打开本地 Web 端 (${desktopState.standalone.webUrl})`}>
+            <Hint label={tr("Open the local web in a browser ({0})", desktopState.standalone.webUrl)}>
               <button
                 type="button"
                 onClick={() => void desktopOpenExternal(desktopState.standalone.webUrl)}
                 className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                aria-label="打开本地 Web 端"
+                aria-label={tr("Open local web")}
               >
                 <ExternalLinkIcon className="size-3" />
               </button>
@@ -100,8 +97,7 @@ export function SidebarFooter() {
         <UndoBar />
         <Hint
           label={
-            <span className="flex items-center gap-2">
-              打开设置 <Kbd keys="mod+," />
+            <span className="flex items-center gap-2">{tr("Open settings")}{" "}<Kbd keys="mod+," />
             </span>
           }
         >
@@ -111,7 +107,7 @@ export function SidebarFooter() {
             className="flex h-8 flex-1 cursor-pointer items-center gap-2 rounded-lg px-(--sidebar-row-content-inset) text-[13px] text-sidebar-foreground/85 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Settings2Icon className="size-4 shrink-0 text-sidebar-muted-foreground" />
-            <span>设置</span>
+            <span>{tr("Settings")}</span>
           </button>
         </Hint>
         <Hint label={streamHint}>
@@ -146,11 +142,10 @@ function UndoBar() {
       className="absolute inset-0 z-10 flex items-center gap-2 rounded-lg bg-sidebar-accent ps-(--sidebar-row-content-inset) pe-1 text-[13px] text-sidebar-foreground"
     >
       <ArchiveIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate">已归档“{pending.session.title}”</span>
+      <span className="min-w-0 flex-1 truncate">{trx("Archived “{0}”", pending.session.title)}</span>
       <Hint
         label={
-          <span className="flex items-center gap-2">
-            撤销归档 <Kbd keys="mod+z" />
+          <span className="flex items-center gap-2">{tr("Undo archive")}{" "}<Kbd keys="mod+z" />
           </span>
         }
       >
@@ -158,9 +153,7 @@ function UndoBar() {
           type="button"
           onClick={undoArchive}
           className="h-6 shrink-0 cursor-pointer rounded-md px-2 font-medium text-primary text-xs outline-none hover:bg-sidebar focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          撤销
-        </button>
+        >{tr("Undo")}</button>
       </Hint>
     </div>
   );

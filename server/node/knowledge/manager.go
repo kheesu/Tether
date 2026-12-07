@@ -21,6 +21,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/files"
 	"github.com/1molchuan/trizano/server/node/store"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Workspaces resolves workspace resource names to directories.
@@ -138,7 +140,7 @@ func (m *Manager) CreateNote(req *nodev1.CreateNoteRequest) (*nodev1.Note, error
 		return nil, err
 	}
 	if strings.TrimSpace(req.Body) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "笔记内容不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The note can't be empty"))
 	}
 	source := req.Source
 	if source == nodev1.NoteSource_NOTE_SOURCE_UNSPECIFIED {
@@ -179,11 +181,11 @@ func (m *Manager) UpdateNote(req *nodev1.UpdateNoteRequest) (*nodev1.Note, error
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.Errorf(connect.CodeNotFound, "找不到笔记 %s", req.Name)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Note %s not found"), req.Name)
 	}
 	if req.Body != nil {
 		if strings.TrimSpace(*req.Body) == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "笔记内容不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The note can't be empty"))
 		}
 		note.Body = *req.Body
 	}
@@ -218,7 +220,7 @@ func (m *Manager) DeleteNote(name string) error {
 		return err
 	}
 	if !deleted {
-		return connect.Errorf(connect.CodeNotFound, "找不到笔记 %s", name)
+		return connect.Errorf(connect.CodeNotFound, l10n.T("Note %s not found"), name)
 	}
 	m.emit(ws)
 	return nil
@@ -230,7 +232,7 @@ func (m *Manager) CreateTodo(req *nodev1.CreateTodoRequest) (*nodev1.ProjectTodo
 	}
 	text := strings.TrimSpace(req.Text)
 	if text == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "待办内容不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The to-do can't be empty"))
 	}
 	deps := dedupStrings(req.DependsOn)
 
@@ -282,13 +284,13 @@ func (m *Manager) UpdateTodo(req *nodev1.UpdateTodoRequest) (*nodev1.ProjectTodo
 	byName := indexTodos(todos)
 	prev, ok := byName[req.Name]
 	if !ok {
-		return nil, connect.Errorf(connect.CodeNotFound, "找不到待办 %s", req.Name)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("To-do %s not found"), req.Name)
 	}
 	todo := proto.Clone(prev).(*nodev1.ProjectTodo)
 	if req.Text != nil {
 		text := strings.TrimSpace(*req.Text)
 		if text == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "待办内容不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The to-do can't be empty"))
 		}
 		todo.Text = text
 	}
@@ -358,7 +360,7 @@ func (m *Manager) DeleteTodo(name string) error {
 		return err
 	}
 	if removed == 0 {
-		return connect.Errorf(connect.CodeNotFound, "找不到待办 %s", name)
+		return connect.Errorf(connect.CodeNotFound, l10n.T("To-do %s not found"), name)
 	}
 	m.emit(ws)
 	return nil
@@ -375,7 +377,7 @@ func (m *Manager) ReorderTodos(workspace string, names []string) error {
 		return err
 	}
 	if len(names) != len(todos) {
-		return connect.NewError(connect.CodeInvalidArgument, "排序列表必须包含该工作区的全部待办")
+		return connect.NewError(connect.CodeInvalidArgument, l10n.T("The order must include all of the workspace's to-dos"))
 	}
 	byName := indexTodos(todos)
 	seen := make(map[string]bool, len(names))
@@ -383,7 +385,7 @@ func (m *Manager) ReorderTodos(workspace string, names []string) error {
 	for _, name := range names {
 		ws, id, err := parseResource(name, "todos")
 		if err != nil || ws != workspace || byName[name] == nil || seen[name] {
-			return connect.NewError(connect.CodeInvalidArgument, "排序列表必须包含该工作区的全部待办")
+			return connect.NewError(connect.CodeInvalidArgument, l10n.T("The order must include all of the workspace's to-dos"))
 		}
 		seen[name] = true
 		idsList = append(idsList, id)
@@ -443,7 +445,7 @@ func (m *Manager) CreatePlan(req *nodev1.CreatePlanRequest) (*nodev1.Plan, error
 	}
 	title := strings.TrimSpace(req.Title)
 	if title == "" || strings.ContainsAny(title, "\r\n") {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "计划标题不能为空且不能换行")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The plan title can't be empty or contain line breaks"))
 	}
 	id := ids.New()
 	filename := planSlug(title) + "-" + id + ".md"
@@ -497,7 +499,7 @@ func (m *Manager) ReadPlan(name string) (*nodev1.ReadPlanResponse, error) {
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.Errorf(connect.CodeNotFound, "找不到计划 %s", name)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), name)
 	}
 	root, err := os.OpenRoot(wsDir)
 	if err != nil {
@@ -507,7 +509,7 @@ func (m *Manager) ReadPlan(name string) (*nodev1.ReadPlanResponse, error) {
 	rel := filepath.Join(".trizano", "plans", row.Filename)
 	data, err := root.ReadFile(rel)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, connect.Errorf(connect.CodeNotFound, "计划文件不存在：%s", filepath.ToSlash(filepath.Join(wsDir, rel)))
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan file not found: %s"), filepath.ToSlash(filepath.Join(wsDir, rel)))
 	}
 	if err != nil {
 		return nil, err
@@ -540,7 +542,7 @@ func (m *Manager) WritePlan(req *nodev1.WritePlanRequest) (*nodev1.WritePlanResp
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.Errorf(connect.CodeNotFound, "找不到计划 %s", req.Name)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), req.Name)
 	}
 	root, err := os.OpenRoot(wsDir)
 	if err != nil {
@@ -553,7 +555,7 @@ func (m *Manager) WritePlan(req *nodev1.WritePlanRequest) (*nodev1.WritePlanResp
 	cur, err := root.ReadFile(rel)
 	if err == nil {
 		if files.SHA256(cur) != req.ExpectedSha256 {
-			return nil, connect.Errorf(connect.CodeFailedPrecondition, "计划文件已被修改，请重新加载")
+			return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s", l10n.T("The plan file was changed; reload it"))
 		}
 		if info, serr := root.Stat(rel); serr == nil {
 			perm = info.Mode().Perm()
@@ -561,7 +563,7 @@ func (m *Manager) WritePlan(req *nodev1.WritePlanRequest) (*nodev1.WritePlanResp
 		existed = true
 	} else if errors.Is(err, fs.ErrNotExist) {
 		if req.ExpectedSha256 != "" {
-			return nil, connect.Errorf(connect.CodeFailedPrecondition, "计划文件已不存在")
+			return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s", l10n.T("The plan file no longer exists"))
 		}
 	} else {
 		return nil, err
@@ -598,7 +600,7 @@ func (m *Manager) DeletePlan(name string) error {
 		return err
 	}
 	if !ok {
-		return connect.Errorf(connect.CodeNotFound, "找不到计划 %s", name)
+		return connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), name)
 	}
 	notes, err := m.store.KnowledgeNotes(ws)
 	if err != nil {
@@ -649,7 +651,7 @@ func (m *Manager) SetPlanSession(name, sess string) (*nodev1.Plan, error) {
 	}
 	if sess != "" {
 		if _, ok := ids.ID("sessions", sess); !ok {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效的会话资源名：%q", sess)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid session resource name: %q"), sess)
 		}
 	}
 	m.mu.Lock()
@@ -659,7 +661,7 @@ func (m *Manager) SetPlanSession(name, sess string) (*nodev1.Plan, error) {
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.Errorf(connect.CodeNotFound, "找不到计划 %s", name)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), name)
 	}
 	row, _, err := m.store.KnowledgePlan(ws, id)
 	if err != nil {
@@ -670,7 +672,7 @@ func (m *Manager) SetPlanSession(name, sess string) (*nodev1.Plan, error) {
 		return nil, err
 	}
 	if !exists {
-		return nil, connect.Errorf(connect.CodeNotFound, "计划文件不存在")
+		return nil, connect.Errorf(connect.CodeNotFound, "%s", l10n.T("Plan file not found"))
 	}
 	m.emit(ws)
 	return plan, nil
@@ -698,7 +700,7 @@ func (m *Manager) ValidatePins(workspace string, names []string) error {
 			return err
 		}
 		if ws != workspace {
-			return connect.Errorf(connect.CodeInvalidArgument, "挂接项不属于当前工作区：%q", name)
+			return connect.Errorf(connect.CodeInvalidArgument, l10n.T("The attachment doesn't belong to this workspace: %q"), name)
 		}
 		var ok bool
 		if kind == "notes" {
@@ -710,7 +712,7 @@ func (m *Manager) ValidatePins(workspace string, names []string) error {
 			return err
 		}
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "找不到挂接项：%s", name)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Attached item not found: %s"), name)
 		}
 	}
 	return nil
@@ -796,14 +798,14 @@ func (m *Manager) checkPlanExistsLocked(workspace, planName string) error {
 		return err
 	}
 	if ws != workspace {
-		return connect.Errorf(connect.CodeInvalidArgument, "计划不属于当前工作区：%q", planName)
+		return connect.Errorf(connect.CodeInvalidArgument, l10n.T("The plan doesn't belong to this workspace: %q"), planName)
 	}
 	_, ok, err := m.store.KnowledgePlan(ws, id)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return connect.Errorf(connect.CodeNotFound, "找不到计划 %s", planName)
+		return connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), planName)
 	}
 	return nil
 }
@@ -889,15 +891,15 @@ func validateTodoDeps(self, plan string, deps []string, byName map[string]*nodev
 		return nil
 	}
 	if plan == "" {
-		return connect.NewError(connect.CodeInvalidArgument, "未关联计划的待办不能设置依赖")
+		return connect.NewError(connect.CodeInvalidArgument, l10n.T("To-dos without a plan can't have prerequisites"))
 	}
 	for _, dep := range deps {
 		if dep == self {
-			return connect.NewError(connect.CodeInvalidArgument, "待办不能依赖自己")
+			return connect.NewError(connect.CodeInvalidArgument, l10n.T("A to-do can't depend on itself"))
 		}
 		target, ok := byName[dep]
 		if !ok || target.Plan != plan {
-			return connect.NewError(connect.CodeInvalidArgument, "依赖必须是同一计划下的待办")
+			return connect.NewError(connect.CodeInvalidArgument, l10n.T("Prerequisites must be to-dos in the same plan"))
 		}
 	}
 	if self == "" {
@@ -926,7 +928,7 @@ func validateTodoDeps(self, plan string, deps []string, byName map[string]*nodev
 	}
 	for _, dep := range deps {
 		if reaches(dep) {
-			return connect.NewError(connect.CodeInvalidArgument, "待办依赖不能成环")
+			return connect.NewError(connect.CodeInvalidArgument, l10n.T("To-do prerequisites can't form a cycle"))
 		}
 	}
 	return nil

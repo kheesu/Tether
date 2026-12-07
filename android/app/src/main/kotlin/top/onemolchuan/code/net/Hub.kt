@@ -52,6 +52,7 @@ import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import top.onemolchuan.code.tr
 
 /**
  * An entry of the roster the phone signs in through: where it is, and the
@@ -363,7 +364,7 @@ fun authAt(origin: String) = AuthServiceClient(protocol(unsigned, origin))
 suspend fun hello(auth: AuthServiceClient, key: ByteString?): HelloResponse {
     val nonce = ByteArray(32).also { SecureRandom().nextBytes(it) }
     val res = auth.hello(helloRequest { this.nonce = ByteString.copyFrom(nonce) }).getOrThrow()
-    if (key != null && key != res.publicKey) throw EntryMismatch("这个地址上的入口不是手机记住的那一台")
+    if (key != null && key != res.publicKey) throw EntryMismatch(tr("The entry at this address isn't the one the phone remembers"))
     val signed = try {
         Signature.getInstance("SHA256withECDSA").run {
             initVerify(KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(res.publicKey.toByteArray())))
@@ -373,8 +374,8 @@ suspend fun hello(auth: AuthServiceClient, key: ByteString?): HelloResponse {
     } catch (e: GeneralSecurityException) {
         false
     }
-    if (!signed) throw EntryMismatch("入口的身份签名不对")
-    if (abs(System.currentTimeMillis() - res.timestamp) > CLOCK_SKEW_MS) throw EntryMismatch("入口的时钟与手机相差超过 5 分钟")
+    if (!signed) throw EntryMismatch(tr("The entry's identity signature is wrong"))
+    if (abs(System.currentTimeMillis() - res.timestamp) > CLOCK_SKEW_MS) throw EntryMismatch(tr("The entry's clock is more than 5 minutes off from the phone's"))
     return res
 }
 
@@ -400,7 +401,7 @@ class NodeApi(
 private fun parseUploadedAttachment(json: String): UploadedAttachment {
     val fields = parseFlatJsonObject(json)
     return UploadedAttachment(
-        id = fields["id"] ?: throw IOException("服务器返回的附件信息缺少 id"),
+        id = fields["id"] ?: throw IOException(tr("The server's attachment info has no id")),
         name = fields["name"] ?: "file",
         mimeType = fields["mimeType"] ?: "application/octet-stream",
         size = fields["size"]?.toLongOrNull() ?: 0L,
@@ -414,7 +415,7 @@ private fun parseFlatJsonObject(s: String): Map<String, String> {
         while (i < s.length && s[i].isWhitespace()) i++
     }
     fun readString(): String {
-        if (i >= s.length || s[i] != '"') throw IOException("无效的 JSON 字符串")
+        if (i >= s.length || s[i] != '"') throw IOException(tr("Invalid JSON string"))
         i++
         val sb = StringBuilder()
         while (i < s.length) {
@@ -424,7 +425,7 @@ private fun parseFlatJsonObject(s: String): Map<String, String> {
                 sb.append(c)
                 continue
             }
-            if (i >= s.length) throw IOException("未结束的 JSON 转义")
+            if (i >= s.length) throw IOException(tr("Unterminated JSON escape"))
             when (val esc = s[i++]) {
                 '"', '\\', '/' -> sb.append(esc)
                 'b' -> sb.append('\b')
@@ -433,25 +434,25 @@ private fun parseFlatJsonObject(s: String): Map<String, String> {
                 'r' -> sb.append('\r')
                 't' -> sb.append('\t')
                 'u' -> {
-                    if (i + 4 > s.length) throw IOException("无效的 Unicode 转义")
+                    if (i + 4 > s.length) throw IOException(tr("Invalid Unicode escape"))
                     sb.append(s.substring(i, i + 4).toInt(16).toChar())
                     i += 4
                 }
                 else -> sb.append(esc)
             }
         }
-        throw IOException("未结束的 JSON 字符串")
+        throw IOException(tr("Unterminated JSON string"))
     }
 
     val out = LinkedHashMap<String, String>()
     skipWs()
-    if (i >= s.length || s[i++] != '{') throw IOException("无效的 JSON 对象")
+    if (i >= s.length || s[i++] != '{') throw IOException(tr("Invalid JSON object"))
     while (i < s.length) {
         skipWs()
         if (i < s.length && s[i] == '}') break
         val key = readString()
         skipWs()
-        if (i >= s.length || s[i++] != ':') throw IOException("无效的 JSON 键值")
+        if (i >= s.length || s[i++] != ':') throw IOException(tr("Invalid JSON key"))
         skipWs()
         val value = if (i < s.length && s[i] == '"') {
             readString()

@@ -21,6 +21,7 @@ import {
 import { cn } from "~/lib/utils";
 import { useAppStore } from "~/state/store";
 import { refreshRateLimits } from "~/state/sync";
+import { tr } from "~/lib/i18n";
 
 function useRateLimitsState() {
   const nodes = useAppStore((s) => s.nodes);
@@ -131,7 +132,7 @@ export function RateLimitAccountCard({
       )}
 
       {limits.status === RateLimitStatus.USAGE_BILLED && (
-        <div className="text-[11px] text-muted-foreground">按量计费</div>
+        <div className="text-[11px] text-muted-foreground">{tr("Pay as you go")}</div>
       )}
 
       {limits.windows.length > 0 && (
@@ -159,9 +160,9 @@ export function RateLimitAccountCard({
 
       {showCredits && (
         <div className="flex items-center justify-between border-divider border-t pt-1.5 text-[11px]">
-          <span className="text-muted-foreground">额外额度</span>
+          <span className="text-muted-foreground">{tr("Extra usage")}</span>
           <span className="font-medium text-foreground tabular-nums">
-            {credits!.unlimited ? "不限量" : credits!.balance || "可用"}
+            {credits!.unlimited ? tr("Unlimited") : credits!.balance || tr("Available")}
           </span>
         </div>
       )}
@@ -192,8 +193,8 @@ function RateLimitsPopover({
       <PopoverPopup side="top" align={align} className="w-76 [&_[data-slot=popover-viewport]]:p-0">
         <div className="flex flex-col">
           <div className="flex items-center justify-between border-divider border-b px-3 py-2">
-            <span className="font-medium text-foreground text-xs">账号额度</span>
-            <Button variant="ghost" size="icon-xs" aria-label="刷新额度" disabled={refreshing} onClick={onRefresh}>
+            <span className="font-medium text-foreground text-xs">{tr("Account quota")}</span>
+            <Button variant="ghost" size="icon-xs" aria-label={tr("Refresh quota")} disabled={refreshing} onClick={onRefresh}>
               <RefreshCwIcon className={cn("size-3.5", refreshing && "animate-spin")} />
             </Button>
           </div>
@@ -223,7 +224,7 @@ export function SidebarRateLimits() {
       onRefresh={() => void refresh()}
       trigger={
         <PopoverTrigger
-          aria-label="查看账号额度"
+          aria-label={tr("View account quota")}
           className="flex h-7 w-full cursor-pointer items-center gap-3 rounded-lg px-(--sidebar-row-content-inset) outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent"
         >
           {barAccounts.map((acc) => {
@@ -259,7 +260,7 @@ export function StatusBarRateLimits() {
       onRefresh={() => void refresh()}
       trigger={
         <PopoverTrigger
-          aria-label="查看账号额度"
+          aria-label={tr("View account quota")}
           className="flex h-full cursor-pointer items-center gap-2.5 px-1.5 outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent data-popup-open:text-foreground"
         >
           {barAccounts.map((acc) => {
@@ -287,8 +288,8 @@ export function UsageRateLimitsSection() {
   return (
     <section className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between">
-        <h2 className="font-medium text-sm">账号额度</h2>
-        <Button variant="ghost" size="icon-xs" aria-label="刷新额度" disabled={refreshing} onClick={() => void refresh()}>
+        <h2 className="font-medium text-sm">{tr("Account quota")}</h2>
+        <Button variant="ghost" size="icon-xs" aria-label={tr("Refresh quota")} disabled={refreshing} onClick={() => void refresh()}>
           <RefreshCwIcon className={cn("size-3.5", refreshing && "animate-spin")} />
         </Button>
       </div>

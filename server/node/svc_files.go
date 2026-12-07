@@ -13,6 +13,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/files"
 	"github.com/1molchuan/trizano/server/node/git"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // The Connect handlers of FileService and the raw bytes beside it. They only
@@ -153,7 +155,7 @@ func (s fileService) SearchContent(ctx context.Context, req *nodev1.SearchConten
 // limit is a request's limit on how many it lists, def when 0.
 func limit(n int32, def int) (int, error) {
 	if n < 0 {
-		return 0, connect.Errorf(connect.CodeInvalidArgument, "limit 不能是负数：%d", n)
+		return 0, connect.Errorf(connect.CodeInvalidArgument, l10n.T("limit can't be negative: %d"), n)
 	}
 	return cmp.Or(int(n), def), nil
 }

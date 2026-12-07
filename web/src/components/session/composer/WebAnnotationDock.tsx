@@ -2,6 +2,7 @@ import { CrosshairIcon, ImageOffIcon, XIcon } from "lucide-react";
 
 import { attachmentUrl } from "~/lib/uploads";
 import type { WebAnnotation } from "~/lib/webAnnotations";
+import { tr } from "~/lib/i18n";
 
 /**
  * Pending web annotation cards docked above the composer. Each card can be
@@ -23,16 +24,16 @@ export function WebAnnotationDock({
   if (annotations.length === 0) return null;
 
   return (
-    <div aria-label="待发送的网页批注" className="mb-1.5 flex flex-wrap items-stretch gap-1.5">
+    <div aria-label={tr("Page annotations to send")} className="mb-1.5 flex flex-wrap items-stretch gap-1.5">
       {annotations.map((ann, idx) => {
         const title = ann.element
           ? `<${ann.element.tag}>${ann.element.text ? ` "${ann.element.text}"` : ""}`
-          : `框选区域 ${Math.round(ann.bounds.width)}×${Math.round(ann.bounds.height)}`;
+          : tr("Selected area {0}×{1}", Math.round(ann.bounds.width), Math.round(ann.bounds.height));
         const detail = ann.element
           ? ann.element.source || ann.element.selector
           : ann.ancestorSelector && ann.ancestorSelector !== "body" && ann.ancestorSelector !== "html"
             ? ann.ancestorSelector
-            : `${ann.items.length} 个元素`;
+            : tr("{0} elements", ann.items.length);
         const hasShot = ann.includeScreenshot && !!ann.attachment;
 
         return (
@@ -44,13 +45,13 @@ export function WebAnnotationDock({
               <div className="relative size-11 shrink-0 overflow-hidden rounded border border-border bg-accent/40">
                 <img
                   src={attachmentUrl(nodeId, ann.attachment!.id)}
-                  alt={`批注 #${idx + 1} 截图`}
+                  alt={tr("Annotation #{0} screenshot", idx + 1)}
                   className="size-full object-cover"
                 />
                 <button
                   type="button"
-                  title="移除此条截图"
-                  aria-label={`移除批注 #${idx + 1} 的截图`}
+                  title={tr("Remove this screenshot")}
+                  aria-label={tr("Remove annotation #{0}'s screenshot", idx + 1)}
                   onClick={() => onRemoveScreenshot(ann.id)}
                   className="absolute top-0.5 right-0.5 flex size-4 cursor-pointer items-center justify-center rounded-full bg-background/90 text-muted-foreground hover:text-foreground"
                 >
@@ -71,7 +72,7 @@ export function WebAnnotationDock({
             </div>
             <button
               type="button"
-              aria-label={`删除网页批注 #${idx + 1}`}
+              aria-label={tr("Delete page annotation #{0}", idx + 1)}
               onClick={() => onRemove(ann.id)}
               className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
             >
@@ -85,9 +86,7 @@ export function WebAnnotationDock({
           type="button"
           onClick={onClear}
           className="self-center cursor-pointer rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          清空批注
-        </button>
+        >{tr("Clear annotations")}</button>
       )}
     </div>
   );

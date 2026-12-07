@@ -15,6 +15,7 @@ import { fileIcon } from "~/lib/fileIcon";
 import { isIdeSettingsPath } from "~/lib/ideSettings";
 import { transferFiles } from "~/lib/uploads";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 type Row = { kind: "entry"; entry: FileInfo; depth: number } | { kind: "more"; dir: string; depth: number };
 
@@ -125,7 +126,7 @@ export function FileTree(props: {
           <div
             ref={tree}
             role="tree"
-            aria-label="文件树"
+            aria-label={tr("File tree")}
             tabIndex={0}
             aria-activedescendant={at === -1 ? undefined : `${id}-${at}`}
             onKeyDown={onKeyDown}
@@ -144,9 +145,7 @@ export function FileTree(props: {
                 key={`more:${row.dir}`}
                 className="mx-1 flex h-7 items-center text-muted-foreground text-xs"
                 style={{ paddingInlineStart: 8 + row.depth * 12 }}
-              >
-                还有更多条目没有列出
-              </div>
+              >{tr("More entries aren't listed")}</div>
             );
           }
           const { entry, depth } = row;

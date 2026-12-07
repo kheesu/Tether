@@ -12,6 +12,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/roster"
 	"github.com/1molchuan/trizano/server/node/session"
 	"github.com/1molchuan/trizano/server/node/store"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // rosterRootKey is the meta key the roster's root is stored under.
@@ -72,9 +74,9 @@ func (r *nodeRoster) sync(owner bool, req *nodev1.SyncRosterRequest) ([]*rosterv
 	adopt := r.root == nil
 	switch {
 	case adopt && !owner && !bytes.Equal(req.Root, r.pin):
-		return nil, connect.NewError(connect.CodePermissionDenied, "名册的根不是本节点钉住的 Hub 公钥")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The roster's root isn't the hub public key this node pinned"))
 	case !adopt && !bytes.Equal(req.Root, r.root):
-		return nil, connect.NewError(connect.CodePermissionDenied, "名册的根与本节点保存的不同")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The roster's root differs from the one this node saved"))
 	}
 	added, rejected, err := r.set.Merge(req.Statements)
 	if err != nil {

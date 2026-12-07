@@ -14,13 +14,15 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 var dryRunDefaultAgents = []string{"claude", "codex", "opencode", "copilot"}
 
 // dryRunTextValues gives text outputs a few distinct values so stance-based
 // convergence varies with the seed.
-var dryRunTextValues = []string{"观点A", "观点B", "观点C"}
+var dryRunTextValues = []string{l10n.T("View A"), l10n.T("View B"), l10n.T("View C")}
 
 // DryRunOptions configures an offline scripted mode dry-run.
 type DryRunOptions struct {
@@ -75,35 +77,35 @@ type DryRunResult struct {
 // Format renders the dry-run trajectory as plain text for humans and agents.
 func (r *DryRunResult) Format() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "模式：%s（%s）  种子：%d\n", r.ModeID, r.ModeTitle, r.Seed)
+	fmt.Fprintf(&b, l10n.T("Mode: %s (%s)  seed: %d\n"), r.ModeID, r.ModeTitle, r.Seed)
 
 	parts := make([]string, len(r.Participants))
 	for i, p := range r.Participants {
 		role := p.Role
 		if p.Id == r.ChairID {
-			role += ", 主席"
+			role += l10n.T(", chair")
 		}
 		parts[i] = fmt.Sprintf("%s=%s(%s)", p.Id, p.Agent, role)
 	}
-	fmt.Fprintf(&b, "参与者：%s\n", strings.Join(parts, ", "))
-	fmt.Fprintf(&b, "预算：max_rounds=%d, max_wall_seconds=%d, max_cost_usd=%.2f\n",
+	fmt.Fprintf(&b, l10n.T("Participants: %s\n"), strings.Join(parts, ", "))
+	fmt.Fprintf(&b, l10n.T("Budget: max_rounds=%d, max_wall_seconds=%d, max_cost_usd=%.2f\n"),
 		r.Budget.GetMaxRounds(), r.Budget.GetMaxWallSeconds(), r.Budget.GetMaxCostUsd())
 
 	for _, step := range r.Steps {
 		switch {
 		case step.Batch != nil:
 			batch := step.Batch
-			tag := fmt.Sprintf("第 %d 轮", batch.Round)
+			tag := fmt.Sprintf(l10n.T("Round %d"), batch.Round)
 			if batch.InFinale {
-				tag = "收尾"
+				tag = l10n.T("Wrap-up")
 			}
-			fmt.Fprintf(&b, "\n[阶段] %s（%s）\n", batch.Stage, tag)
+			fmt.Fprintf(&b, l10n.T("\n[stage] %s (%s)\n"), batch.Stage, tag)
 			for _, sp := range batch.Speakers {
-				seen := "(无)"
+				seen := l10n.T("(none)")
 				if len(sp.SeenIDs) > 0 {
 					seen = strings.Join(sp.SeenIDs, ", ")
 				}
-				fmt.Fprintf(&b, "  - %s (%s/%s) -> %s | 看到: %s",
+				fmt.Fprintf(&b, l10n.T("  - %s (%s/%s) -> %s | sees: %s"),
 					sp.ParticipantID, sp.Agent, sp.Role, sp.EntryID, seen)
 				if len(sp.Fields) > 0 {
 					keys := make([]string, 0, len(sp.Fields))
@@ -115,28 +117,28 @@ func (r *DryRunResult) Format() string {
 					for i, k := range keys {
 						kvs[i] = k + "=" + sp.Fields[k]
 					}
-					fmt.Fprintf(&b, " | 字段: %s", strings.Join(kvs, ", "))
+					fmt.Fprintf(&b, l10n.T(" | fields: %s"), strings.Join(kvs, ", "))
 				}
 				b.WriteByte('\n')
 			}
 		case step.Question != "":
 			if len(step.Options) > 0 {
-				fmt.Fprintf(&b, "\n[提问] %s | 选项: [%s] -> 自动选择: %s\n",
+				fmt.Fprintf(&b, l10n.T("\n[question] %s | options: [%s] -> chose: %s\n"),
 					step.Question, strings.Join(step.Options, ", "), step.Answer)
 			} else {
-				fmt.Fprintf(&b, "\n[提问] %s -> 自动回答: %s\n", step.Question, step.Answer)
+				fmt.Fprintf(&b, l10n.T("\n[question] %s -> answered: %s\n"), step.Question, step.Answer)
 			}
 		case step.Notice != "":
-			fmt.Fprintf(&b, "\n[提示] %s\n", step.Notice)
+			fmt.Fprintf(&b, l10n.T("\n[notice] %s\n"), step.Notice)
 		}
 	}
 
-	fmt.Fprintf(&b, "\n结束原因：%s\n", r.EndReason)
+	fmt.Fprintf(&b, l10n.T("\nEnd reason: %s\n"), r.EndReason)
 	if r.Err != nil {
 		fmt.Fprintf(&b, "%s\n", r.Err.Error())
 	}
 	if r.TreeASCII != "" {
-		b.WriteString("\n讨论树：\n")
+		b.WriteString(l10n.T("\nDiscussion tree:\n"))
 		b.WriteString(r.TreeASCII)
 	}
 	return b.String()
@@ -202,7 +204,7 @@ func DryRunConfig(cfg *nodev1.DiscussionConfig, seed int64, topic string) (*DryR
 
 	topic = strings.TrimSpace(topic)
 	if topic == "" {
-		topic = "dry-run 试跑议题"
+		topic = l10n.T("dry-run test topic")
 	}
 	if err := conn.Send(driver.Input{Text: topic}); err != nil {
 		return nil, err
@@ -254,7 +256,7 @@ func DryRunConfig(cfg *nodev1.DiscussionConfig, seed int64, topic string) (*DryR
 						options = append(options, ch.Label)
 					}
 				}
-				ans := "占位回答"
+				ans := l10n.T("placeholder answer")
 				if len(options) > 0 {
 					ans = options[0]
 				}
@@ -283,9 +285,9 @@ func DryRunConfig(cfg *nodev1.DiscussionConfig, seed int64, topic string) (*DryR
 				ferr = e.Err
 			}
 			if ferr != nil {
-				reason = "错误"
+				reason = l10n.T("error")
 			} else if reason == "" {
-				reason = "正常结束"
+				reason = l10n.T("finished normally")
 			}
 			var treeASCII string
 			var graph *nodev1.DiscussionGraph

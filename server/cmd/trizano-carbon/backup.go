@@ -9,6 +9,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/1molchuan/trizano/server/hub"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const backupPassphraseEnv = "TRIZANO_BACKUP_PASSPHRASE"
@@ -28,7 +30,7 @@ func runBackup(defaultData string, args []string) error {
 	if err := hub.Backup(*dataDir, *outFile, pass); err != nil {
 		return err
 	}
-	fmt.Printf("备份已写入 %s\n", *outFile)
+	fmt.Printf(l10n.T("Backup written to %s\n"), *outFile)
 	return nil
 }
 
@@ -48,7 +50,7 @@ func runRestore(defaultData string, args []string) error {
 	if err := hub.Restore(*dataDir, *inFile, pass, *force); err != nil {
 		return err
 	}
-	fmt.Printf("已恢复到 %s\n", *dataDir)
+	fmt.Printf(l10n.T("Restored to %s\n"), *dataDir)
 	return nil
 }
 
@@ -58,28 +60,28 @@ func readPassphrase(confirm bool) (string, error) {
 	}
 	fd := int(os.Stdin.Fd())
 	if !term.IsTerminal(fd) {
-		return "", fmt.Errorf("非交互环境下请通过环境变量 %s 提供备份口令", backupPassphraseEnv)
+		return "", fmt.Errorf(l10n.T("When not interactive, give the backup passphrase in the environment variable %s"), backupPassphraseEnv)
 	}
-	fmt.Fprint(os.Stderr, "输入备份口令: ")
+	fmt.Fprint(os.Stderr, l10n.T("Backup passphrase: "))
 	p1, err := term.ReadPassword(fd)
 	fmt.Fprintln(os.Stderr)
 	if err != nil {
 		return "", err
 	}
 	if len(p1) == 0 {
-		return "", errors.New("备份口令不能为空")
+		return "", errors.New(l10n.T("The backup passphrase can't be empty"))
 	}
 	if !confirm {
 		return string(p1), nil
 	}
-	fmt.Fprint(os.Stderr, "再次输入备份口令: ")
+	fmt.Fprint(os.Stderr, l10n.T("Backup passphrase again: "))
 	p2, err := term.ReadPassword(fd)
 	fmt.Fprintln(os.Stderr)
 	if err != nil {
 		return "", err
 	}
 	if string(p1) != string(p2) {
-		return "", errors.New("两次输入的口令不一致")
+		return "", errors.New(l10n.T("The passphrases don't match"))
 	}
 	return string(p1), nil
 }

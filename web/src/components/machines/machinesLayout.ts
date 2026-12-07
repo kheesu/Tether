@@ -3,6 +3,7 @@
 // this device -> hub (local node) -> directly connected machines -> nested remote WSL distros.
 
 import { NodeKind, NodeState, type Node } from "@trizano/proto/hub/v1/node";
+import { tr } from "~/lib/i18n";
 
 export const CLIENT = { w: 152, h: 64 };
 export const CARD = { w: 236, h: 108 };
@@ -106,15 +107,15 @@ export function linkState(state: NodeState): LinkState {
 /** How this device reaches the hub at url. */
 export function routeLabel(url: URL): string {
   const host = url.hostname;
-  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return "本机";
+  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return tr("This machine");
   if (host.endsWith(".ts.net")) return "Tailscale";
   return url.protocol === "https:" ? "HTTPS" : "HTTP";
 }
 
 /** Label on the wire connecting a machine to its parent in the topology tree. */
 export function nodeLinkLabel(node: Node, nestedUnderHost: boolean): string {
-  if (node.kind === NodeKind.LOCAL || node.entryHost) return "本机";
-  if (node.kind === NodeKind.REVERSE || node.transport === "reverse") return "← 主动接入";
+  if (node.kind === NodeKind.LOCAL || node.entryHost) return tr("This machine");
+  if (node.kind === NodeKind.REVERSE || node.transport === "reverse") return tr("← connected in");
   if (node.wslDistro) {
     if (!node.sshHost || nestedUnderHost) return "WSL";
     return "SSH · WSL";
@@ -251,11 +252,11 @@ export function layoutTopology(root: TopoNode, clientToHubLabel: string): TopoLa
   });
 
   const columns: { title: string; x: number }[] = [
-    { title: "此设备", x: 0 },
+    { title: tr("This device"), x: 0 },
     { title: "Hub", x: colX(0) },
   ];
-  if (maxDepth >= 1) columns.push({ title: "机器", x: colX(1) });
-  if (maxDepth >= 2) columns.push({ title: "子环境", x: colX(2) });
+  if (maxDepth >= 1) columns.push({ title: tr("Machine"), x: colX(1) });
+  if (maxDepth >= 2) columns.push({ title: tr("Sub-environment"), x: colX(2) });
 
   return {
     width: colX(maxDepth) + CARD.w,

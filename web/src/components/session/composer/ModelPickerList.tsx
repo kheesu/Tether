@@ -10,6 +10,7 @@ import { shortModelTitle } from "~/lib/agentOptions";
 import { cn } from "~/lib/utils";
 
 import { Hint } from "~/components/ui/hint";
+import { tr, trx } from "~/lib/i18n";
 
 export type Row =
   | { key: string; kind: "model"; agent: Agent; model: AgentModel }
@@ -81,8 +82,8 @@ export function ModelPickerList({
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="搜索模型…"
-          aria-label="搜索模型"
+          placeholder={tr("Search models…")}
+          aria-label={tr("Search models")}
           role="combobox"
           aria-expanded
           aria-controls="model-picker-list"
@@ -127,14 +128,14 @@ function ListRow({ row, highlighted, selected, onPick }: { row: Row; highlighted
     case "more":
       return (
         <button {...common} aria-expanded={row.open} className={cn(className, "text-muted-foreground hover:text-foreground")}>
-          {row.open ? "收起" : `显示更多（${row.count}）`}
+          {row.open ? tr("Collapse") : tr("Show more ({0})", row.count)}
         </button>
       );
     case "custom":
       return (
         <button {...common} role="option" aria-selected={selected} className={className}>
           <AgentIcon agent={row.agent.id} className="size-4" />
-          <span className="min-w-0 truncate">使用模型 id “{row.id}”</span>
+          <span className="min-w-0 truncate">{trx("Use model id \"{0}\"", row.id)}</span>
         </button>
       );
     case "model":
@@ -145,9 +146,7 @@ function ListRow({ row, highlighted, selected, onPick }: { row: Row; highlighted
             <span className="min-w-0 truncate">{shortModelTitle(row.model)}</span>
             {selected && <CheckIcon className="size-3.5 shrink-0" />}
             {row.model.upgrade && (
-              <span className="ms-auto shrink-0 rounded border border-info/35 bg-info/15 px-1 text-3xs text-info-foreground leading-4">
-                有新版
-              </span>
+              <span className="ms-auto shrink-0 rounded border border-info/35 bg-info/15 px-1 text-3xs text-info-foreground leading-4">{tr("Update available")}</span>
             )}
           </button>
         </Hint>

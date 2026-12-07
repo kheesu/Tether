@@ -47,6 +47,7 @@ import { isComposing } from "~/lib/utils";
 import { hub } from "~/rpc/client";
 import { signedInAt, useAuth } from "~/state/auth";
 import { attempt, toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 type Step =
   | { kind: "choose" }
@@ -113,13 +114,13 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
   const startStandalone = async () => {
     const parsedPort = Number.parseInt(portText.trim(), 10);
     if (!Number.isFinite(parsedPort) || parsedPort < 1024 || parsedPort > 65535) {
-      setLocalError("端口号需为 1024 - 65535 之间的整数");
+      setLocalError(tr("The port must be a whole number from 1024 to 65535"));
       return;
     }
     setBusy(true);
     setLocalError(undefined);
     setNotice(null);
-    setStatusMsg("正在启动本机独立端点并自动初始化…");
+    setStatusMsg(tr("Starting a standalone local endpoint and initializing it…"));
     try {
       const signIn = await bootAndConnectStandalone({
         port: parsedPort,
@@ -150,7 +151,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
     setStep({ kind: "choose" });
     const signIn = await connectDesktopHub(next);
     if (!signIn) {
-      setNotice("已连上这个 Hub，但当前设备还没有配对（或配对已被移除），请在下方配对。");
+      setNotice(tr("Connected to this hub, but this device isn't paired (or its pairing was removed). Pair it below."));
       return;
     }
     setState(signIn.state);
@@ -177,18 +178,18 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
   const connectRemoteUrl = () => {
     const targetUrl = urlInput.trim();
     if (!isHubUrl(targetUrl)) {
-      setLocalError("请输入要连接的 Hub / Web 地址，例如 https://code.example.com 或 http://127.0.0.1:47900");
+      setLocalError(tr("Enter the hub / web address to connect to, e.g. https://code.example.com or http://127.0.0.1:47900"));
       return;
     }
-    return run("正在连接目标 Hub…", async () =>
+    return run(tr("Connecting to the hub…"), async () =>
       enterHub(await saveDesktopHub({ title: hubTitleInput.trim() || targetUrl.replace(/^https?:\/\//, ""), url: targetUrl })),
     );
   };
 
-  const switchSavedHub = (id: string) => run("正在连接目标 Hub…", async () => enterHub(await selectDesktopHub(id)));
+  const switchSavedHub = (id: string) => run(tr("Connecting to the hub…"), async () => enterHub(await selectDesktopHub(id)));
 
   const deleteSavedHub = async (h: DesktopHub) => {
-    const yes = await confirm({ title: `删除已保存的「${h.title}」？`, description: h.url, action: "删除", destructive: true });
+    const yes = await confirm({ title: tr("Delete the saved \"{0}\"?", h.title), description: h.url, action: tr("Delete"), destructive: true });
     if (!yes) return;
     await run(null, async () => {
       const next = await removeDesktopHub(h.id);
@@ -209,7 +210,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
   const pairRemote = async () => {
     const cleanUrl = urlInput.trim();
     if (!isHubUrl(cleanUrl)) {
-      setLocalError("请先填写要连接的 Hub / Web 地址");
+      setLocalError(tr("Enter the hub / web address to connect to first"));
       return;
     }
     if (busy) return;
@@ -249,8 +250,8 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
           signedInAt(signIn.device!);
           return;
         }
-        if (res.state === PairingState.DENIED) return setStep({ kind: "ended", message: "这次配对被拒绝了。" });
-        if (res.state === PairingState.EXPIRED) return setStep({ kind: "ended", message: "配对已过期，请重新开始。" });
+        if (res.state === PairingState.DENIED) return setStep({ kind: "ended", message: tr("This pairing was denied.") });
+        if (res.state === PairingState.EXPIRED) return setStep({ kind: "ended", message: tr("The pairing expired. Start again.") });
       }
     } catch (err) {
       // A cancelled pairing was already reset by whoever cancelled it.
@@ -285,11 +286,11 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
               DESKTOP
             </span>
           </div>
-          <CardTitle>{step.kind === "pairing" ? "等待批准当前设备" : "选择桌面端工作模式"}</CardTitle>
+          <CardTitle>{step.kind === "pairing" ? tr("Waiting for this device to be approved") : tr("Choose how the desktop app works")}</CardTitle>
           <CardDescription>
             {step.kind === "pairing"
-              ? `正在将「${deviceTitle}」接入 ${activeHub?.url ?? urlInput}`
-              : "像 T3code 一样独立建立本机端点并衍生本地 Web，或直接同步你已有的远端 Web / Hub。"}
+              ? tr("Connecting \"{0}\" to {1}", deviceTitle, activeHub?.url ?? urlInput)
+              : tr("Set up a standalone local endpoint with its own local web, like T3code, or sync with your existing remote web / hub.")}
           </CardDescription>
         </CardHeader>
 
@@ -312,10 +313,8 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                 }`}
               >
                 <span className="flex items-center gap-1.5 font-medium text-xs">
-                  <LaptopIcon className="size-3.5 text-primary" />
-                  本机独立端点
-                </span>
-                <span className="text-[11px] opacity-75">新建本机服务 + 本地 Web</span>
+                  <LaptopIcon className="size-3.5 text-primary" />{tr("Standalone local endpoint")}</span>
+                <span className="text-[11px] opacity-75">{tr("New local service + local web")}</span>
               </button>
               <button
                 type="button"
@@ -332,10 +331,8 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                 }`}
               >
                 <span className="flex items-center gap-1.5 font-medium text-xs">
-                  <Link2Icon className="size-3.5 text-primary" />
-                  连接已有 Hub
-                </span>
-                <span className="text-[11px] opacity-75">与现有网站 / 服务器同步</span>
+                  <Link2Icon className="size-3.5 text-primary" />{tr("Connect to an existing hub")}</span>
+                <span className="text-[11px] opacity-75">{tr("Sync with an existing site / server")}</span>
               </button>
             </div>
           )}
@@ -343,17 +340,13 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
           {/* MODE 1: Standalone T3code-style desktop-first local endpoint */}
           {tab === "standalone" && step.kind !== "pairing" && (
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-3">
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                在本机启动独立的 Trizano 端点（完全隔离，不连接外部网站），自动完成当前设备认证，同时在{" "}
-                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+              <p className="text-muted-foreground text-xs leading-relaxed">{tr("Starts a standalone Trizano endpoint on this machine (fully isolated, no external sites), signs this device in automatically, and at ")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                   http://localhost:{portText || "47910"}
-                </code>{" "}
-                提供完整 Web 端。
-              </p>
+                </code>{" "}{tr(" serves the full web app.")}</p>
 
               <div className="flex items-center gap-2">
                 <label className="flex flex-1 flex-col gap-1 text-xs">
-                  <span className="text-muted-foreground">本地 Web / API 端口</span>
+                  <span className="text-muted-foreground">{tr("Local web / API port")}</span>
                   <Input
                     value={portText}
                     onChange={(e) => setPortText(e.target.value.replace(/[^0-9]/g, ""))}
@@ -363,8 +356,8 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                 </label>
                 <div className="flex flex-col items-end gap-1 pt-4">
                   <label className="flex items-center gap-2 text-xs">
-                    <span className="text-muted-foreground">局域网访问</span>
-                    <Switch checked={listenAll} onCheckedChange={setListenAll} aria-label="允许局域网设备访问本机端点" />
+                    <span className="text-muted-foreground">{tr("LAN access")}</span>
+                    <Switch checked={listenAll} onCheckedChange={setListenAll} aria-label={tr("Let devices on the LAN reach this endpoint")} />
                   </label>
                 </div>
               </div>
@@ -380,15 +373,13 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                     variant="ghost"
                     onClick={() => void desktopOpenExternal(state.standalone.webUrl)}
                   >
-                    <ExternalLinkIcon className="size-3" />
-                    打开 Web
-                  </Button>
+                    <ExternalLinkIcon className="size-3" />{tr("Open web")}</Button>
                 </div>
               )}
 
               {state && !state.standalone.bundledAvailable && (
                 <Alert variant="warning">
-                  <AlertDescription>未检测到内嵌的本机服务端二进制，请重新安装完整桌面包或切换到「连接已有 Hub」。</AlertDescription>
+                  <AlertDescription>{tr("The bundled local server binary wasn't found. Reinstall the full desktop package or switch to \"Connect to an existing hub\".")}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -401,13 +392,11 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
               <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/20 p-3">
                 <label className="flex flex-col gap-1 text-xs">
                   <span className="flex items-center gap-1.5 font-medium text-foreground">
-                    <GlobeIcon className="size-3.5 text-muted-foreground" />
-                    目标 Hub / 网站链接
-                  </span>
+                    <GlobeIcon className="size-3.5 text-muted-foreground" />{tr("Hub / site address")}</span>
                   <Input
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
-                    placeholder="https://code.example.com 或 http://127.0.0.1:47900"
+                    placeholder={tr("https://code.example.com or http://127.0.0.1:47900")}
                     className="h-8 font-mono text-xs"
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !isComposing(e.nativeEvent)) void connectRemoteUrl();
@@ -418,19 +407,17 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                   <Input
                     value={hubTitleInput}
                     onChange={(e) => setHubTitleInput(e.target.value)}
-                    placeholder="备注名称（可选，如 Mac mini）"
+                    placeholder={tr("Label (optional, e.g. Mac mini)")}
                     className="h-8 flex-1 text-xs"
                   />
                   <Button size="sm" variant="outline" disabled={busy || !isHubUrl(urlInput)} onClick={() => void connectRemoteUrl()}>
-                    <CheckIcon className="size-3.5" />
-                    连接
-                  </Button>
+                    <CheckIcon className="size-3.5" />{tr("Connect")}</Button>
                 </div>
 
                 {/* Saved Hub quick switcher */}
                 {state && state.hubs.length > 0 && (
                   <div className="mt-1 flex flex-col gap-1 border-border/70 border-t pt-2">
-                    <span className="text-[11px] text-muted-foreground">已保存端点</span>
+                    <span className="text-[11px] text-muted-foreground">{tr("Saved endpoints")}</span>
                     {state.hubs.map((h) => {
                       const selected = h.id === activeHub?.id && urlInput.trim().replace(/\/+$/, "") === h.url;
                       return (
@@ -450,14 +437,14 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                               <span className="block truncate font-mono text-[10px] opacity-75">{h.url}</span>
                             </span>
                             {h.deviceName && (
-                              <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary">已配对</span>
+                              <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary">{tr("Paired")}</span>
                             )}
                           </button>
                           {state.hubs.length > 1 && (
                             <Button
                               size="icon-xs"
                               variant="ghost"
-                              aria-label={`删除 ${h.title}`}
+                              aria-label={tr("Delete {0}", h.title)}
                               className="text-muted-foreground hover:text-destructive-foreground"
                               disabled={busy}
                               onClick={() => void deleteSavedHub(h)}
@@ -475,9 +462,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
               {/* Current Device Identity (shows real computer name, NEVER browser name) */}
               <label className="flex flex-col gap-1 text-xs">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <LaptopIcon className="size-3.5" />
-                  当前设备标识（审批时会显示此设备名）
-                </span>
+                  <LaptopIcon className="size-3.5" />{tr("This device's name (shown when approving)")}</span>
                 <Input
                   value={deviceTitle}
                   onChange={(e) => setDeviceTitle(e.target.value)}
@@ -512,9 +497,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
                     disabled={busy}
                     onClick={() => void connectRemoteUrl()}
                   >
-                    <RefreshCwIcon className="size-3" />
-                    重试连接
-                  </Button>
+                    <RefreshCwIcon className="size-3" />{tr("Retry connection")}</Button>
                 )}
               </AlertDescription>
             </Alert>
@@ -523,33 +506,27 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
 
         <CardFooter className="flex-col items-stretch gap-2">
           {step.kind === "pairing" ? (
-            <Button variant="ghost" onClick={cancelPairing}>
-              取消配对
-            </Button>
+            <Button variant="ghost" onClick={cancelPairing}>{tr("Cancel pairing")}</Button>
           ) : tab === "standalone" ? (
             <Button
               onClick={() => void startStandalone()}
               disabled={busy || (state !== null && !state.standalone.bundledAvailable)}
             >
               {busy ? <Spinner /> : <ServerIcon />}
-              {state?.standalone.running ? "进入本机端点" : "启动本机端点并进入"}
+              {state?.standalone.running ? tr("Enter local endpoint") : tr("Start local endpoint and enter")}
             </Button>
           ) : (
             <>
               {activeHub?.deviceName && activeHub.url === urlInput.trim().replace(/\/+$/, "") && (
                 <Button onClick={() => void loginRemote()} disabled={busy}>
-                  {busy ? <Spinner /> : <KeyRoundIcon />}
-                  使用当前设备密钥登录
-                </Button>
+                  {busy ? <Spinner /> : <KeyRoundIcon />}{tr("Sign in with this device's key")}</Button>
               )}
               <Button
                 variant={activeHub?.deviceName && activeHub.url === urlInput.trim().replace(/\/+$/, "") ? "outline" : "default"}
                 onClick={() => void pairRemote()}
                 disabled={busy || !isHubUrl(urlInput) || deviceTitle.trim() === ""}
               >
-                {busy ? <Spinner /> : <LaptopIcon />}
-                将当前设备配对到此 Hub
-              </Button>
+                {busy ? <Spinner /> : <LaptopIcon />}{tr("Pair this device with the hub")}</Button>
             </>
           )}
         </CardFooter>
@@ -570,7 +547,7 @@ function BrowserSignIn() {
 
   const login = async () => {
     setBusy(true);
-    await attempt("登录失败", async () => {
+    await attempt(tr("Sign-in failed"), async () => {
       const start = await hub.auth.startLogin({ credential: { case: "passkey", value: {} } });
       const assertion = await assertPasskey(start.proofRequest.value as string);
       const { signIn } = await hub.auth.finishLogin({ login: start.login, proof: { case: "passkeyAssertion", value: assertion } });
@@ -602,18 +579,18 @@ function BrowserSignIn() {
           return;
         }
         if (res.state === PairingState.DENIED) {
-          setStep({ kind: "ended", message: "这次配对被拒绝了。" });
+          setStep({ kind: "ended", message: tr("This pairing was denied.") });
           break;
         }
         if (res.state === PairingState.EXPIRED) {
-          setStep({ kind: "ended", message: "配对已过期，请重新开始。" });
+          setStep({ kind: "ended", message: tr("The pairing expired. Start again.") });
           break;
         }
       }
     } catch (err) {
       // A cancelled pairing was already reset by whoever cancelled it.
       if (signal.aborted) return;
-      toast("配对失败", ConnectError.from(err).rawMessage);
+      toast(tr("Pairing failed"), ConnectError.from(err).rawMessage);
       setStep({ kind: "naming" });
     }
     setBusy(false);
@@ -633,13 +610,13 @@ function BrowserSignIn() {
             <img src="/favicon.svg" alt="" className="size-6" />
             <span className="font-semibold text-sm tracking-tight">Trizano</span>
           </div>
-          <CardTitle>{step.kind === "pairing" ? "等待批准" : step.kind === "naming" ? "配对这台设备" : "登录"}</CardTitle>
+          <CardTitle>{step.kind === "pairing" ? tr("Waiting for approval") : step.kind === "naming" ? tr("Pair this device") : tr("Sign in")}</CardTitle>
           <CardDescription>
             {step.kind === "pairing"
-              ? "让已登录的设备或 hub 的主人核对下面的验证码。"
+              ? tr("Have a signed-in device or the hub's owner check the code below.")
               : step.kind === "naming"
-                ? "这台设备会创建一个只属于这个 hub 的 passkey，主人批准后就能登录。"
-                : "用这台设备上的 passkey 登录；第一次使用请先配对。"}
+                ? tr("This device creates a passkey just for this hub and can sign in once the owner approves it.")
+                : tr("Sign in with the passkey on this device; pair it first if this is your first time.")}
           </CardDescription>
         </CardHeader>
         <CardPanel className="flex flex-col gap-3">
@@ -650,12 +627,12 @@ function BrowserSignIn() {
           )}
           {bootstrapToken && step.kind !== "ended" && (
             <Alert variant="info">
-              <AlertDescription>首台设备：验证通过后自动批准</AlertDescription>
+              <AlertDescription>{tr("First device: approved automatically once verified")}</AlertDescription>
             </Alert>
           )}
           {step.kind === "naming" && (
             <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-muted-foreground text-xs">设备名称，主人审批时会看到</span>
+              <span className="text-muted-foreground text-xs">{tr("Device name, shown to the owner when approving")}</span>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
           )}
@@ -666,32 +643,22 @@ function BrowserSignIn() {
           {step.kind === "choose" && (
             <>
               <Button onClick={() => void login()} disabled={busy || !!blocker}>
-                {busy ? <Spinner /> : <KeyRoundIcon />}
-                用 passkey 登录
-              </Button>
+                {busy ? <Spinner /> : <KeyRoundIcon />}{tr("Sign in with passkey")}</Button>
               <Button variant="outline" onClick={() => setStep({ kind: "naming" })} disabled={!!blocker}>
-                <LaptopIcon />
-                配对这台设备
-              </Button>
+                <LaptopIcon />{tr("Pair this device")}</Button>
             </>
           )}
           {step.kind === "naming" && (
             <>
               <Button onClick={() => void pair()} disabled={busy || title.trim() === ""}>
-                <KeyRoundIcon />
-                创建 passkey 并请求批准
-              </Button>
-              <Button variant="ghost" onClick={cancel}>
-                返回
-              </Button>
+                <KeyRoundIcon />{tr("Create passkey and request approval")}</Button>
+              <Button variant="ghost" onClick={cancel}>{tr("Back")}</Button>
             </>
           )}
           {step.kind === "pairing" && (
-            <Button variant="ghost" onClick={cancel}>
-              取消
-            </Button>
+            <Button variant="ghost" onClick={cancel}>{tr("Cancel")}</Button>
           )}
-          {step.kind === "ended" && <Button onClick={() => setStep({ kind: "naming" })}>重新配对</Button>}
+          {step.kind === "ended" && <Button onClick={() => setStep({ kind: "naming" })}>{tr("Pair again")}</Button>}
         </CardFooter>
       </Card>
     </main>
@@ -702,22 +669,20 @@ function PairingCode({ code, proven, desktop, bootstrap = false }: { code: strin
   if (bootstrap && !proven) {
     return (
       <p className="flex items-center justify-center gap-2 py-2 text-muted-foreground text-xs">
-        <Spinner className="size-3" />
-        请在浏览器弹窗里创建 passkey，验证通过后将自动完成配对…
-      </p>
+        <Spinner className="size-3" />{tr("Create the passkey in the browser prompt; pairing finishes automatically once it's verified…")}</p>
     );
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-center font-mono font-semibold text-3xl tracking-[0.35em]" aria-label="验证码">
+      <p className="text-center font-mono font-semibold text-3xl tracking-[0.35em]" aria-label={tr("Code")}>
         {code}
       </p>
       <p className="flex items-center justify-center gap-2 text-muted-foreground text-xs">
         <Spinner className="size-3" />
-        {proven ? "等待主人批准…" : desktop ? "正在使用当前桌面设备密钥签名…" : "请在浏览器弹窗里创建 passkey…"}
+        {proven ? tr("Waiting for the owner to approve…") : desktop ? tr("Signing with this desktop device's key…") : tr("Create the passkey in the browser prompt…")}
       </p>
       <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs">
-        <p className="text-muted-foreground">在已登录的设备上点「批准」，或在 hub 所在的机器上运行：</p>
+        <p className="text-muted-foreground">{tr("Click \"Approve\" on a signed-in device, or run this on the hub's machine:")}</p>
         <code className="mt-1 block font-mono">trizano-carbon approve {code}</code>
       </div>
     </div>

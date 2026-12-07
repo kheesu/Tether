@@ -17,14 +17,15 @@ import { cn } from "~/lib/utils";
 import { hub } from "~/rpc/client";
 import { useAppStore } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 type RangeKey = "24h" | "7d" | "30d" | "all";
 
 const RANGES: { key: RangeKey; label: string; ms?: number }[] = [
-  { key: "24h", label: "24 小时", ms: 24 * 3600_000 },
-  { key: "7d", label: "7 天", ms: 7 * 24 * 3600_000 },
-  { key: "30d", label: "30 天", ms: 30 * 24 * 3600_000 },
-  { key: "all", label: "全部" },
+  { key: "24h", label: tr("24-hour"), ms: 24 * 3600_000 },
+  { key: "7d", label: tr("7 days"), ms: 7 * 24 * 3600_000 },
+  { key: "30d", label: tr("30 days"), ms: 30 * 24 * 3600_000 },
+  { key: "all", label: tr("All") },
 ];
 
 function formatTokens(n: bigint | number): string {
@@ -65,7 +66,7 @@ export function barPercent(value: number, max: number, floor: number): number {
 /** Exports aggregated usage buckets and daily trend rows to RFC-4180 CSV. */
 export function usageToCsv(summary: GetUsageSummaryResponse): string {
   const lines: string[] = [
-    ["维度", "标识", "名称", "轮次", "输入Token", "输出Token", "缓存读取Token", "缓存写入Token", "平均速度(tok/s)", "费用(USD)"].join(","),
+    [tr("Group by"), tr("ID"), tr("Name"), tr("Turns"), tr("Input tokens"), tr("Output tokens"), tr("Cache read tokens"), tr("Cache write tokens"), tr("Avg speed (tok/s)"), tr("Cost (USD)")].join(","),
   ];
   const pushBuckets = (dim: string, buckets: UsageBucket[]) => {
     for (const b of buckets) {
@@ -129,7 +130,7 @@ export function UsageView() {
     setLoading(true);
     const chosen = RANGES.find((r) => r.key === range);
     const since = chosen?.ms ? timestampFromMs(Date.now() - chosen.ms) : undefined;
-    const res = await attempt("无法加载用量统计", () =>
+    const res = await attempt(tr("Couldn't load usage"), () =>
       hub.usage.getUsageSummary({
         ...(since ? { since } : {}),
         nodeId: nodeFilter,
@@ -154,7 +155,7 @@ export function UsageView() {
     a.download = usageCsvName(range, new Date());
     a.click();
     URL.revokeObjectURL(url);
-    toast("已导出 CSV", a.download, { tone: "success", duration: 2500 });
+    toast(tr("CSV exported"), a.download, { tone: "success", duration: 2500 });
   };
 
   const totalTokens = (summary?.totalInputTokens ?? 0n) + (summary?.totalOutputTokens ?? 0n);
@@ -180,17 +181,17 @@ export function UsageView() {
       >
         {sidebarAway && <SidebarTrigger className="size-7 text-muted-foreground hover:text-foreground" />}
         <BarChart3Icon className="size-4 shrink-0 text-clay" />
-        <h1 className="font-medium text-sm">多智能体用量统计</h1>
+        <h1 className="font-medium text-sm">{tr("Multi-agent usage")}</h1>
         <div className="ms-auto flex items-center gap-1.5">
           <Button variant="outline" size="xs" onClick={() => setPricingOpen(true)}>
             <CoinsIcon className="size-3.5" />
-            <span className="hidden sm:inline">自定义价格</span>
+            <span className="hidden sm:inline">{tr("Custom prices")}</span>
           </Button>
           <Button variant="outline" size="xs" disabled={!summary || summary.totalTurns === 0n} onClick={exportCsv}>
             <DownloadIcon className="size-3.5" />
-            <span className="hidden sm:inline">导出 CSV</span>
+            <span className="hidden sm:inline">{tr("Export CSV")}</span>
           </Button>
-          <Button variant="ghost" size="icon-xs" aria-label="刷新" onClick={() => void load()}>
+          <Button variant="ghost" size="icon-xs" aria-label={tr("Refresh")} onClick={() => void load()}>
             <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />
           </Button>
           {!isMobile && <IdeButton />}
@@ -221,12 +222,12 @@ export function UsageView() {
               <label className="inline-flex items-center gap-1.5 text-xs">
                 <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
                 <select
-                  aria-label="按节点筛选"
+                  aria-label={tr("Filter by node")}
                   value={nodeFilter}
                   onChange={(e) => setNodeFilter(e.target.value)}
                   className="h-8 rounded-lg border border-border bg-card px-2.5 text-foreground text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <option value="">全部节点</option>
+                  <option value="">{tr("All nodes")}</option>
                   {nodeOrder.map((id) => (
                     <option key={id} value={id}>
                       {nodes[id]?.node.title ?? id}
@@ -235,12 +236,12 @@ export function UsageView() {
                 </select>
               </label>
               <select
-                aria-label="按智能体筛选"
+                aria-label={tr("Filter by agent")}
                 value={agentFilter}
                 onChange={(e) => setAgentFilter(e.target.value)}
                 className="h-8 rounded-lg border border-border bg-card px-2.5 text-foreground text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="">全部智能体</option>
+                <option value="">{tr("All agents")}</option>
                 {knownAgents.map(([id, title]) => (
                   <option key={id} value={id}>
                     {title}
@@ -251,9 +252,7 @@ export function UsageView() {
           </div>
 
           {summary && summary.unavailableNodes.length > 0 && (
-            <div className="rounded-xl border border-warning/40 bg-warning-surface px-3.5 py-2 text-warning-foreground text-xs">
-              离线节点暂未计入本次汇总：{summary.unavailableNodes.join("、")}
-            </div>
+            <div className="rounded-xl border border-warning/40 bg-warning-surface px-3.5 py-2 text-warning-foreground text-xs">{trx("Offline nodes not counted in this summary: {0}", summary.unavailableNodes.join(tr(",")))}</div>
           )}
 
           {loading && !summary ? (
@@ -265,24 +264,24 @@ export function UsageView() {
               {/* KPI cards */}
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <KpiCard
-                  label="总花费"
+                  label={tr("Total cost")}
                   value={formatUsd(summary?.totalCostUsd ?? 0)}
-                  sub={`共 ${Number(summary?.totalTurns ?? 0n)} 轮对话`}
+                  sub={tr("{0} turns in total", Number(summary?.totalTurns ?? 0n))}
                 />
                 <KpiCard
-                  label="总 Token"
+                  label={tr("Total tokens")}
                   value={formatTokens(totalTokens)}
-                  sub={`入 ${formatTokens(summary?.totalInputTokens ?? 0n)} · 出 ${formatTokens(summary?.totalOutputTokens ?? 0n)}`}
+                  sub={tr("In {0} · out {1}", formatTokens(summary?.totalInputTokens ?? 0n), formatTokens(summary?.totalOutputTokens ?? 0n))}
                 />
                 <KpiCard
-                  label="平均缓存命中"
+                  label={tr("Average cache hit rate")}
                   value={`${Math.round((summary?.cacheHitRate ?? 0) * 100)}%`}
-                  sub={`命中 ${formatTokens(summary?.totalCacheReadTokens ?? 0n)}`}
+                  sub={tr("Hits {0}", formatTokens(summary?.totalCacheReadTokens ?? 0n))}
                 />
                 <KpiCard
-                  label="平均生成速度"
+                  label={tr("Average generation speed")}
                   value={summary && summary.avgTokensPerSec > 0 ? `${summary.avgTokensPerSec.toFixed(1)} tok/s` : "—"}
-                  sub="纯输出阶段吞吐"
+                  sub={tr("Output-only throughput")}
                 />
               </div>
 
@@ -290,8 +289,8 @@ export function UsageView() {
               {summary && summary.byDay.length > 0 && (
                 <section className="rounded-card border border-border bg-card p-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="font-medium text-sm">每日趋势</h2>
-                    <span className="text-muted-foreground text-xs">悬停查看明细</span>
+                    <h2 className="font-medium text-sm">{tr("Daily trend")}</h2>
+                    <span className="text-muted-foreground text-xs">{tr("Hover for details")}</span>
                   </div>
                   <div className="flex h-36 items-end gap-1.5 overflow-x-auto pt-4 pb-1">
                     {summary.byDay.map((d) => {
@@ -302,7 +301,7 @@ export function UsageView() {
                       return (
                         <div
                           key={d.date}
-                          title={`${d.date}\n${d.turns} 轮 · ${formatTokens(d.inputTokens + d.outputTokens)} tokens · ${formatUsd(d.costUsd)}`}
+                          title={tr("{0}\n{1} turns · {2} tokens · {3}", d.date, d.turns, formatTokens(d.inputTokens + d.outputTokens), formatUsd(d.costUsd))}
                           className="group flex min-w-8 flex-1 flex-col items-center gap-1.5"
                         >
                           <div className="flex h-24 w-full items-end justify-center">
@@ -321,9 +320,9 @@ export function UsageView() {
 
               {/* Agent share */}
               <section className="rounded-card border border-border bg-card p-4">
-                <h2 className="mb-3 font-medium text-sm">各智能体占比</h2>
+                <h2 className="mb-3 font-medium text-sm">{tr("Share by agent")}</h2>
                 {!summary || summary.byAgent.length === 0 ? (
-                  <p className="py-6 text-center text-muted-foreground text-xs">所选时间范围内暂无用量记录</p>
+                  <p className="py-6 text-center text-muted-foreground text-xs">{tr("No usage in the selected time range")}</p>
                 ) : (
                   <div className="flex flex-col gap-3">
                     {summary.byAgent.map((b) => {
@@ -335,11 +334,11 @@ export function UsageView() {
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <AgentIcon agent={b.key} className="size-4" />
                             <span className="font-medium text-foreground">{b.label}</span>
-                            <span className="text-muted-foreground tabular-nums">{Number(b.turns)} 轮</span>
+                            <span className="text-muted-foreground tabular-nums">{trx("{0} turns", Number(b.turns))}</span>
                             <span className="text-muted-foreground tabular-nums">
                               {formatTokens(b.inputTokens + b.outputTokens)} tok
                             </span>
-                            {cachePct > 0 && <span className="text-muted-foreground tabular-nums">缓存 {cachePct}%</span>}
+                            {cachePct > 0 && <span className="text-muted-foreground tabular-nums">{trx("Cache {0}%", cachePct)}</span>}
                             {b.avgTokensPerSec > 0 && (
                               <span className="text-muted-foreground tabular-nums">{b.avgTokensPerSec.toFixed(1)} tok/s</span>
                             )}
@@ -357,8 +356,8 @@ export function UsageView() {
 
               {/* Model and Node tables */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <BucketTable title="按模型明细" buckets={summary?.byModel ?? []} />
-                <BucketTable title="按机器节点明细" buckets={summary?.byNode ?? []} />
+                <BucketTable title={tr("By model")} buckets={summary?.byModel ?? []} />
+                <BucketTable title={tr("By machine")} buckets={summary?.byNode ?? []} />
               </div>
             </>
           )}
@@ -389,16 +388,16 @@ function BucketTable({ title, buckets }: { title: string; buckets: UsageBucket[]
     <section className="surface-card rounded-card p-4">
       <h2 className="mb-3 font-medium text-sm">{title}</h2>
       {buckets.length === 0 ? (
-        <p className="py-4 text-center text-muted-foreground text-xs">暂无数据</p>
+        <p className="py-4 text-center text-muted-foreground text-xs">{tr("No data")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs tabular-nums">
             <thead className="border-divider border-b text-muted-foreground">
               <tr>
-                <th className="py-1.5 pe-2 font-medium">名称</th>
-                <th className="px-2 py-1.5 text-right font-medium">轮次</th>
+                <th className="py-1.5 pe-2 font-medium">{tr("Name")}</th>
+                <th className="px-2 py-1.5 text-right font-medium">{tr("Turns")}</th>
                 <th className="px-2 py-1.5 text-right font-medium">Token</th>
-                <th className="py-1.5 ps-2 text-right font-medium">费用</th>
+                <th className="py-1.5 ps-2 text-right font-medium">{tr("Cost")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider">
@@ -485,7 +484,7 @@ function PricingDialog({
 
   useEffect(() => {
     if (!open) return;
-    void attempt("无法加载价格表", () => hub.usage.getPricing({})).then((res) => {
+    void attempt(tr("Couldn't load the price table"), () => hub.usage.getPricing({})).then((res) => {
       if (!res) return;
       setAll(res.prices);
       setRows(
@@ -514,14 +513,14 @@ function PricingDialog({
   const save = async () => {
     const parsed = customPricesOf(rows);
     if ("invalid" in parsed) {
-      toast("无法保存自定义价格", `「${parsed.invalid}」的单价必须是不小于 0 的数字`, { tone: "error" });
+      toast(tr("Couldn't save custom prices"), tr("The price for \"{0}\" must be a number of at least 0", parsed.invalid), { tone: "error" });
       return;
     }
     setSaving(true);
-    const res = await attempt("无法保存自定义价格", () => hub.usage.setPricing({ customPrices: parsed.prices }));
+    const res = await attempt(tr("Couldn't save custom prices"), () => hub.usage.setPricing({ customPrices: parsed.prices }));
     setSaving(false);
     if (!res) return;
-    toast("已更新模型价格覆盖", undefined, { tone: "success", duration: 2500 });
+    toast(tr("Model price overrides updated"), undefined, { tone: "success", duration: 2500 });
     onOpenChange(false);
     onSaved();
   };
@@ -530,32 +529,26 @@ function PricingDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>模型单价配置（USD / 1M Tokens）</DialogTitle>
-          <DialogDescription>
-            系统内置常见主流模型离线价格快照；新增自定义规则后将按子串最长匹配优先覆盖对应模型费用计算。
-          </DialogDescription>
+          <DialogTitle>{tr("Model prices (USD / 1M tokens)")}</DialogTitle>
+          <DialogDescription>{tr("A built-in offline snapshot of prices for common models; custom rules override a model's cost, longest substring match first.")}</DialogDescription>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-xs">自定义覆盖规则</span>
+              <span className="font-medium text-xs">{tr("Custom override rules")}</span>
               <Button variant="outline" size="xs" onClick={addRow}>
-                <PlusIcon className="size-3.5" />
-                新增规则
-              </Button>
+                <PlusIcon className="size-3.5" />{tr("Add rule")}</Button>
             </div>
             {rows.length === 0 ? (
-              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-muted-foreground text-xs">
-                当前使用内置价格快照。点击「新增规则」可覆盖任意模型单价（如中转站折后价或私有部署价格）。
-              </p>
+              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-muted-foreground text-xs">{tr("Using the built-in price snapshot. Click \"Add rule\" to override any model's prices (e.g. a reseller's discounted price or a self-hosted price).")}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 <div className="hidden grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto] items-center gap-1.5 px-0.5 text-[11px] text-muted-foreground sm:grid">
-                  <span>模型前缀</span>
-                  <span>输入 ($/1M)</span>
-                  <span>输出 ($/1M)</span>
-                  <span>缓存读</span>
-                  <span>缓存写</span>
+                  <span>{tr("Model prefix")}</span>
+                  <span>{tr("Input ($/1M)")}</span>
+                  <span>{tr("Output ($/1M)")}</span>
+                  <span>{tr("Cache read")}</span>
+                  <span>{tr("Cache write")}</span>
                   <span className="w-7" />
                 </div>
                 {rows.map((r, i) => (
@@ -564,68 +557,68 @@ function PricingDialog({
                     className="grid grid-cols-2 items-center gap-1.5 rounded-lg border border-border/70 bg-muted/20 p-2 sm:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
                   >
                     <label className="col-span-2 flex flex-col gap-0.5 sm:col-span-1">
-                      <span className="text-[10px] text-muted-foreground sm:hidden">模型前缀</span>
+                      <span className="text-[10px] text-muted-foreground sm:hidden">{tr("Model prefix")}</span>
                       <input
                         value={r.modelPattern}
                         onChange={(e) => updateRow(i, "modelPattern", e.target.value)}
-                        placeholder="模型前缀，如 gpt-5"
+                        placeholder={tr("Model prefix, e.g. gpt-5")}
                         className="h-8 rounded-md border border-input bg-background px-2 font-mono text-xs outline-none focus:border-ring"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5">
-                      <span className="text-[10px] text-muted-foreground sm:hidden">输入 ($/1M)</span>
+                      <span className="text-[10px] text-muted-foreground sm:hidden">{tr("Input ($/1M)")}</span>
                       <input
                         type="number"
                         min={0}
                         step="0.01"
                         value={r.inputPerMillion}
                         onChange={(e) => updateRow(i, "inputPerMillion", e.target.value)}
-                        placeholder="输入"
-                        title="输入单价 ($/1M)"
+                        placeholder={tr("Input")}
+                        title={tr("Input price ($/1M)")}
                         className="h-8 rounded-md border border-input bg-background px-2 text-xs tabular-nums outline-none focus:border-ring"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5">
-                      <span className="text-[10px] text-muted-foreground sm:hidden">输出 ($/1M)</span>
+                      <span className="text-[10px] text-muted-foreground sm:hidden">{tr("Output ($/1M)")}</span>
                       <input
                         type="number"
                         min={0}
                         step="0.01"
                         value={r.outputPerMillion}
                         onChange={(e) => updateRow(i, "outputPerMillion", e.target.value)}
-                        placeholder="输出"
-                        title="输出单价 ($/1M)"
+                        placeholder={tr("Output")}
+                        title={tr("Output price ($/1M)")}
                         className="h-8 rounded-md border border-input bg-background px-2 text-xs tabular-nums outline-none focus:border-ring"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5">
-                      <span className="text-[10px] text-muted-foreground sm:hidden">缓存读 ($/1M)</span>
+                      <span className="text-[10px] text-muted-foreground sm:hidden">{tr("Cache read ($/1M)")}</span>
                       <input
                         type="number"
                         min={0}
                         step="0.01"
                         value={r.cacheReadPerMillion}
                         onChange={(e) => updateRow(i, "cacheReadPerMillion", e.target.value)}
-                        placeholder="缓存读"
-                        title="缓存读取单价 ($/1M)"
+                        placeholder={tr("Cache read")}
+                        title={tr("Cache read price ($/1M)")}
                         className="h-8 rounded-md border border-input bg-background px-2 text-xs tabular-nums outline-none focus:border-ring"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5">
-                      <span className="text-[10px] text-muted-foreground sm:hidden">缓存写 ($/1M)</span>
+                      <span className="text-[10px] text-muted-foreground sm:hidden">{tr("Cache write ($/1M)")}</span>
                       <input
                         type="number"
                         min={0}
                         step="0.01"
                         value={r.cacheWritePerMillion}
                         onChange={(e) => updateRow(i, "cacheWritePerMillion", e.target.value)}
-                        placeholder="缓存写"
-                        title="缓存写入单价 ($/1M)"
+                        placeholder={tr("Cache write")}
+                        title={tr("Cache write price ($/1M)")}
                         className="h-8 rounded-md border border-input bg-background px-2 text-xs tabular-nums outline-none focus:border-ring"
                       />
                     </label>
                     <div className="col-span-2 flex justify-end sm:col-span-1">
-                      <Button variant="ghost" size="icon-xs" aria-label="删除规则" onClick={() => setRows((p) => p.filter((_, idx) => idx !== i))}>
+                      <Button variant="ghost" size="icon-xs" aria-label={tr("Delete rule")} onClick={() => setRows((p) => p.filter((_, idx) => idx !== i))}>
                         <Trash2Icon className="size-3.5 text-muted-foreground" />
                       </Button>
                     </div>
@@ -636,16 +629,16 @@ function PricingDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="font-medium text-muted-foreground text-xs">内置价格快照参考</span>
+            <span className="font-medium text-muted-foreground text-xs">{tr("Built-in price snapshot")}</span>
             <div className="pane-scroll max-h-48 overflow-y-auto rounded-lg border border-border bg-card">
               <table className="w-full text-left text-[11px] tabular-nums">
                 <thead className="sticky top-0 border-divider border-b bg-card text-muted-foreground">
                   <tr>
-                    <th className="px-2.5 py-1.5 font-medium">模型</th>
-                    <th className="px-2 py-1.5 text-right font-medium">输入</th>
-                    <th className="px-2 py-1.5 text-right font-medium">输出</th>
-                    <th className="px-2 py-1.5 text-right font-medium">缓存读</th>
-                    <th className="px-2.5 py-1.5 text-right font-medium">缓存写</th>
+                    <th className="px-2.5 py-1.5 font-medium">{tr("Model")}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{tr("Input")}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{tr("Output")}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{tr("Cache read")}</th>
+                    <th className="px-2.5 py-1.5 text-right font-medium">{tr("Cache write")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-divider">
@@ -666,11 +659,9 @@ function PricingDialog({
           </div>
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("Cancel")}</Button>
           <Button disabled={saving} onClick={() => void save()}>
-            {saving ? "保存中…" : "保存覆盖"}
+            {saving ? tr("Saving…") : tr("Save overrides")}
           </Button>
         </DialogFooter>
       </DialogPopup>

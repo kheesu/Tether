@@ -10,6 +10,8 @@ import (
 	"github.com/1molchuan/trizano/server/hub/sshx"
 	"github.com/1molchuan/trizano/server/internal/buildid"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // dialWindows reaches a node running on the Windows machine at Host
@@ -44,15 +46,15 @@ func (d *RemoteDialer) dialWindows(ctx context.Context, phase func(string), win 
 		return nil, err
 	}
 	if !installed {
-		phase("安装节点程序 " + build)
+		phase(l10n.T("Installing node program ") + build)
 		uploadCtx, cancel := context.WithTimeout(ctx, installTimeout)
 		defer cancel()
 		if err := d.SSH.SFTP(uploadCtx, d.Host, uploadBatch(bin, program)); err != nil {
-			return nil, fmt.Errorf("经 SFTP 上传节点程序失败（%s 的 sshd 需启用 sftp 子系统）：%w", d.Host, err)
+			return nil, fmt.Errorf(l10n.T("Couldn't upload the node program over SFTP (%s's sshd needs the sftp subsystem): %w"), d.Host, err)
 		}
 	}
 
-	phase("启动节点")
+	phase(l10n.T("Starting node"))
 	cmd, err := d.SSH.Command(context.Background(), d.Host, program.cmd()+" attach --root "+root.join("node").cmd())
 	if err != nil {
 		return nil, err
@@ -115,14 +117,14 @@ func parseWindowsDir(s string) (windowsDir, error) {
 	case driveLetter.MatchString(rest):
 		d.drive, rest = strings.ToUpper(rest[:2]), rest[2:]
 	case strings.HasPrefix(rest, "/"):
-		return windowsDir{}, fmt.Errorf("Windows 机器上的 --remote-dir %q 要么相对家目录，要么是 C:/… 这样带盘符的绝对路径", s)
+		return windowsDir{}, fmt.Errorf(l10n.T("On Windows machines, --remote-dir %q must be relative to the home directory or an absolute path with a drive letter, like C:/…"), s)
 	}
 	for _, part := range strings.Split(rest, "/") {
 		if part == "" {
 			continue
 		}
 		if !windowsWord.MatchString(part) {
-			return windowsDir{}, fmt.Errorf("Windows 机器上的 --remote-dir %q 只能用字母、数字和 ._-", s)
+			return windowsDir{}, fmt.Errorf(l10n.T("On Windows machines, --remote-dir %q may only use letters, digits and ._-"), s)
 		}
 		d.parts = append(d.parts, part)
 	}

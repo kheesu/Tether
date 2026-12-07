@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.onemolchuan.code.net.Hub
 import java.net.URLDecoder
+import top.onemolchuan.code.tr
 
 private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "ico", "heic", "heif")
 
@@ -186,7 +187,7 @@ fun FullscreenImageDialog(
             ) {
                 RoundIconBtn(
                     icon = Icons.Filled.Close,
-                    contentDescription = "关闭预览",
+                    contentDescription = tr("Close preview"),
                     onClick = onDismiss,
                     size = 38.dp,
                     tint = Color.White,
@@ -194,14 +195,14 @@ fun FullscreenImageDialog(
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = title.ifBlank { "图片预览" },
+                        text = title.ifBlank { tr("Image preview") },
                         color = Color.White,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${bitmap.width}×${bitmap.height} · %.1fx（双击或双指缩放）".format(scale),
+                        text = tr("{0}×{1} · %.1fx (double-tap or pinch to zoom)", bitmap.width, bitmap.height).format(scale),
                         color = Color.White.copy(alpha = 0.72f),
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -209,7 +210,7 @@ fun FullscreenImageDialog(
                 if (scale > 1.05f) {
                     RoundIconBtn(
                         icon = Icons.Filled.Refresh,
-                        contentDescription = "重置缩放",
+                        contentDescription = tr("Reset zoom"),
                         onClick = {
                             scale = 1f
                             offset = Offset.Zero
@@ -255,9 +256,9 @@ fun MarkdownImageCard(
             val bytes = fetchImageBytesForSource(src, hub, nodeId, workspace)
             if (bytes != null && bytes.isNotEmpty()) {
                 val decoded = withContext(Dispatchers.Default) { decodeSampledBitmap(bytes, 2048) }
-                if (decoded != null) bitmap = decoded else errorText = "无法解码图片"
+                if (decoded != null) bitmap = decoded else errorText = tr("Couldn't decode the image")
             } else {
-                errorText = "无法加载图片"
+                errorText = tr("Couldn't load the image")
             }
         } catch (e: Exception) {
             errorText = reason(e)
@@ -286,7 +287,7 @@ fun MarkdownImageCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.6.dp)
-                        Muted("正在加载图片…")
+                        Muted(tr("Loading image…"))
                     }
                 }
             }
@@ -333,7 +334,7 @@ fun MarkdownImageCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "点击放大",
+                    tr("Tap to enlarge"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -363,7 +364,7 @@ fun RemoteImagePreviewDialog(
     workspace: String?,
     onDismiss: () -> Unit,
 ) {
-    val title = remember(src) { normalizeLocalImagePath(src).replace('\\', '/').substringAfterLast('/').ifBlank { "图片预览" } }
+    val title = remember(src) { normalizeLocalImagePath(src).replace('\\', '/').substringAfterLast('/').ifBlank { tr("Image preview") } }
     var bitmap by remember(src) { mutableStateOf<ImageBitmap?>(null) }
     var errorText by remember(src) { mutableStateOf<String?>(null) }
     var loading by remember(src) { mutableStateOf(true) }
@@ -376,9 +377,9 @@ fun RemoteImagePreviewDialog(
             val bytes = fetchImageBytesForSource(src, hub, nodeId, workspace)
             if (bytes != null && bytes.isNotEmpty()) {
                 val decoded = withContext(Dispatchers.Default) { decodeSampledBitmap(bytes, 2048) }
-                if (decoded != null) bitmap = decoded else errorText = "无法解码图片"
+                if (decoded != null) bitmap = decoded else errorText = tr("Couldn't decode the image")
             } else {
-                errorText = "无法加载图片"
+                errorText = tr("Couldn't load the image")
             }
         } catch (e: Exception) {
             errorText = reason(e)
@@ -406,7 +407,7 @@ fun RemoteImagePreviewDialog(
             if (loading) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
-                    Text("正在加载 $title…", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Loading {0}…", title), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 }
             } else {
                 Column(
@@ -414,7 +415,7 @@ fun RemoteImagePreviewDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("无法预览图片", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Can't preview the image"), color = Color.White, style = MaterialTheme.typography.titleMedium)
                     Text(
                         errorText ?: normalizeLocalImagePath(src),
                         color = Color.White.copy(alpha = 0.72f),

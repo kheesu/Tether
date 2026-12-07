@@ -19,6 +19,7 @@ import { cn, isComposing } from "~/lib/utils";
 
 import type { SessionSort } from "./model";
 import { sidebarView, useSidebarView } from "./view";
+import { tr } from "~/lib/i18n";
 
 /**
  * Compact "会话" section header with inline Search toggle and View dropdown.
@@ -70,14 +71,14 @@ export function SidebarSearch({
     <div ref={root} className="mx-2 mt-2 mb-1 flex shrink-0 flex-col gap-1.5">
       <div className="flex h-7 items-center gap-1 px-(--sidebar-row-content-inset)">
         <span className="font-medium text-xs text-sidebar-muted-foreground">
-          {activityOnly ? "活跃与待处理" : "会话"}
+          {activityOnly ? tr("Active and pending") : tr("Sessions")}
         </span>
         <div className="ms-auto flex items-center gap-0.5">
           {!activityOnly && completedCount > 0 && onMarkAllRead && (
-            <Hint label={`一键已读（${completedCount} 个已完成）`}>
+            <Hint label={tr("Mark all read ({0} finished)", completedCount)}>
               <button
                 type="button"
-                aria-label="一键已读"
+                aria-label={tr("Mark all read")}
                 onClick={onMarkAllRead}
                 className="flex size-6.5 cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -85,11 +86,11 @@ export function SidebarSearch({
               </button>
             </Hint>
           )}
-          <Hint label="搜索会话 (/)">
+          <Hint label={tr("Search sessions (/)")}>
             <button
               type="button"
               aria-pressed={showingInput}
-              aria-label="搜索会话"
+              aria-label={tr("Search sessions")}
               onClick={() => {
                 if (showingInput && value === "") setSearchOpen(false);
                 else openAndFocus();
@@ -105,9 +106,9 @@ export function SidebarSearch({
             </button>
           </Hint>
           <Menu>
-            <Hint label="视图">
+            <Hint label={tr("Views")}>
               <MenuTrigger
-                aria-label="视图"
+                aria-label={tr("Views")}
                 className={cn(
                   "relative flex size-6.5 cursor-pointer items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent",
                   activityOnly
@@ -129,17 +130,15 @@ export function SidebarSearch({
             </Hint>
             <MenuPopup align="end" className="w-48">
               <MenuGroup>
-                <MenuGroupLabel>筛选</MenuGroupLabel>
+                <MenuGroupLabel>{tr("Filter")}</MenuGroupLabel>
                 <MenuRadioGroup
                   value={activityOnly ? "activity" : "all"}
                   onValueChange={(v) => sidebarView.setActivityOnly(v === "activity")}
                 >
-                  <MenuRadioItem value="all" closeOnClick>
-                    全部会话
-                  </MenuRadioItem>
+                  <MenuRadioItem value="all" closeOnClick>{tr("All sessions")}</MenuRadioItem>
                   <MenuRadioItem value="activity" closeOnClick>
                     <span className="flex w-full items-center justify-between gap-2">
-                      <span>活跃与待处理</span>
+                      <span>{tr("Active and pending")}</span>
                       {activityCount > 0 && (
                         <span className="rounded-full bg-clay/15 px-1.5 font-medium text-[11px] text-clay tabular-nums">
                           {activityCount}
@@ -151,32 +150,24 @@ export function SidebarSearch({
               </MenuGroup>
               <MenuSeparator />
               <MenuGroup>
-                <MenuGroupLabel>排序</MenuGroupLabel>
+                <MenuGroupLabel>{tr("sort")}</MenuGroupLabel>
                 <MenuRadioGroup
                   value={sessionSort}
                   onValueChange={(v) => setSetting("sessionSort", v as SessionSort)}
                 >
-                  <MenuRadioItem value="activity" closeOnClick>
-                    最近活跃
-                  </MenuRadioItem>
-                  <MenuRadioItem value="created" closeOnClick>
-                    创建时间
-                  </MenuRadioItem>
+                  <MenuRadioItem value="activity" closeOnClick>{tr("Recently active")}</MenuRadioItem>
+                  <MenuRadioItem value="created" closeOnClick>{tr("Created")}</MenuRadioItem>
                 </MenuRadioGroup>
               </MenuGroup>
               <MenuSeparator />
               <MenuGroup>
-                <MenuGroupLabel>子会话</MenuGroupLabel>
+                <MenuGroupLabel>{tr("Child session")}</MenuGroupLabel>
                 <MenuRadioGroup
                   value={hideChildSessions ? "hide" : "show"}
                   onValueChange={(v) => setSetting("hideChildSessions", v === "hide")}
                 >
-                  <MenuRadioItem value="show" closeOnClick>
-                    显示子会话
-                  </MenuRadioItem>
-                  <MenuRadioItem value="hide" closeOnClick>
-                    隐藏子会话
-                  </MenuRadioItem>
+                  <MenuRadioItem value="show" closeOnClick>{tr("Show child sessions")}</MenuRadioItem>
+                  <MenuRadioItem value="hide" closeOnClick>{tr("Hide child sessions")}</MenuRadioItem>
                 </MenuRadioGroup>
               </MenuGroup>
             </MenuPopup>
@@ -199,13 +190,13 @@ export function SidebarSearch({
               setSearchOpen(false);
               e.currentTarget.blur();
             }}
-            placeholder="筛选会话标题…"
-            aria-label="搜索会话"
+            placeholder={tr("Filter session titles…")}
+            aria-label={tr("Search sessions")}
             className="min-w-0 flex-1 bg-transparent text-sidebar-foreground text-xs outline-none placeholder:text-sidebar-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
           <button
             type="button"
-            aria-label="关闭搜索"
+            aria-label={tr("Close search")}
             onClick={() => {
               onChange("");
               setSearchOpen(false);

@@ -83,6 +83,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 private const val GRAPH_PAD = 24f
 private const val GRAPH_MIN_SCALE = 0.25f
@@ -101,9 +102,9 @@ fun DiscussionGraphCard(
     nodeId: String? = null,
     onJumpToItem: ((String) -> Unit)? = null,
     onOpenSession: ((targetNodeId: String, targetSession: String) -> Unit)? = null,
-    title: String = "讨论树",
+    title: String = tr("Discussion tree"),
     note: String? = null,
-    buttonLabel: String = "查看讨论树",
+    buttonLabel: String = tr("View discussion tree"),
     dialogTitle: String = title,
     error: String? = null,
     loading: Boolean = false,
@@ -153,7 +154,7 @@ fun DiscussionGraphCard(
                 }
                 if (hasGraph) {
                     Text(
-                        "${graph!!.stagesCount} 个阶段 · ${graph.entryCount} 条发言",
+                        tr("{0} stages · {1} messages", graph!!.stagesCount, graph.entryCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -230,7 +231,7 @@ fun DiscussionGraphCard(
                 }
             }
         } else if (loading) {
-            Muted("正在生成流程预览…")
+            Muted(tr("Generating the flow preview…"))
         }
     }
 
@@ -263,7 +264,7 @@ private data class GraphNodeColors(
 fun DiscussionGraphDialog(
     graph: DiscussionGraph,
     onDismiss: () -> Unit,
-    title: String = "讨论树",
+    title: String = tr("Discussion tree"),
     nodeId: String? = null,
     onJumpToItem: ((String) -> Unit)? = null,
     onOpenSession: ((targetNodeId: String, targetSession: String) -> Unit)? = null,
@@ -383,13 +384,13 @@ fun DiscussionGraphDialog(
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "${graph.stagesCount} 个阶段 · ${graph.entryCount} 条发言",
+                        tr("{0} stages · {1} messages", graph.stagesCount, graph.entryCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { zoomAtCenter(1f / 1.25f) }, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Filled.Remove, contentDescription = "缩小", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Remove, contentDescription = tr("Zoom out"), modifier = Modifier.size(18.dp))
                 }
                 PillChip(
                     label = "${(scale * 100f).roundToInt()}%",
@@ -399,10 +400,10 @@ fun DiscussionGraphDialog(
                     borderColor = extra.ring,
                 )
                 IconButton(onClick = { zoomAtCenter(1.25f) }, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Filled.Add, contentDescription = "放大", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Add, contentDescription = tr("Zoom in"), modifier = Modifier.size(18.dp))
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "关闭", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, contentDescription = tr("Close"), modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -750,7 +751,7 @@ fun DiscussionGraphDialog(
                             }
                         }
                         IconButton(onClick = { selectedNodeId = null }, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Filled.Close, contentDescription = "取消选中", modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Close, contentDescription = tr("Deselect"), modifier = Modifier.size(16.dp))
                         }
                     }
                     val canJump = selectedNode.itemId.isNotBlank() && onJumpToItem != null
@@ -769,7 +770,7 @@ fun DiscussionGraphDialog(
                                     modifier = Modifier.weight(1f),
                                     shape = CircleShape,
                                 ) {
-                                    Text("跳到发言")
+                                    Text(tr("Go to message"))
                                 }
                             }
                             if (canOpenSession) {
@@ -781,7 +782,7 @@ fun DiscussionGraphDialog(
                                     modifier = Modifier.weight(1f),
                                     shape = CircleShape,
                                 ) {
-                                    Text("打开子会话")
+                                    Text(tr("Open child session"))
                                 }
                             }
                         }
@@ -800,10 +801,10 @@ fun DiscussionGraphDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                LegendItem(ClaudeClay, "进行中/高亮")
-                LegendItem(extra.success, "胜出")
-                LegendItem(cs.error, "失败")
-                LegendItem(cs.onSurfaceVariant.copy(alpha = 0.48f), "淘汰")
+                LegendItem(ClaudeClay, tr("In progress/highlighted"))
+                LegendItem(extra.success, tr("Winner"))
+                LegendItem(cs.error, tr("Failed"))
+                LegendItem(cs.onSurfaceVariant.copy(alpha = 0.48f), tr("Eliminated"))
             }
         }
     }
@@ -871,7 +872,7 @@ private fun resolveNodeColors(
             stroke = cs.error
             strokeWidth = 1.8f
             dashed = false
-            badgeText = "失败"
+            badgeText = tr("Failed")
             badgeFill = cs.error.copy(alpha = 0.16f)
             badgeStroke = cs.error.copy(alpha = 0.45f)
             badgeTextColor = cs.error
@@ -881,7 +882,7 @@ private fun resolveNodeColors(
             stroke = extra.success
             strokeWidth = 2.2f
             dashed = false
-            badgeText = "胜出"
+            badgeText = tr("Winner")
             badgeFill = extra.success.copy(alpha = 0.16f)
             badgeStroke = extra.success.copy(alpha = 0.45f)
             badgeTextColor = extra.success

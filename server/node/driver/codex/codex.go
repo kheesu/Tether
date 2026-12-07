@@ -20,6 +20,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/driver/proc"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type Driver struct {
@@ -281,7 +283,7 @@ func (c *conn) Interrupt() error {
 	c.mu.Unlock()
 	c.goEmit(func() {
 		if _, err := c.peer.Call("turn/interrupt", turnInterruptParams{ThreadID: c.threadID, TurnID: turnID}); err != nil {
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_ERROR, "中断失败："+err.Error()))
+			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_ERROR, l10n.T("Interrupt failed:")+err.Error()))
 		}
 	})
 	return nil
@@ -579,7 +581,7 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 			c.failure = n.Error.Message
 			return nil
 		}
-		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, n.Error.Message+"（重试中）"))
+		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, n.Error.Message+l10n.T(" (retrying)")))
 	case "skills/changed":
 		c.goEmit(c.loadSkills)
 	case "account/rateLimits/updated":
@@ -773,7 +775,7 @@ func settingsSelection(n *threadSettingsNotification) driver.Selection {
 
 func warningText(n *warningNotification) string {
 	if n.ToModel != "" {
-		return fmt.Sprintf("Codex 把模型从 %s 换成了 %s", n.FromModel, n.ToModel)
+		return fmt.Sprintf(l10n.T("Codex switched the model from %s to %s"), n.FromModel, n.ToModel)
 	}
 	return cmp.Or(n.Message, joinParagraphs(n.Summary, n.Details))
 }

@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	"connectrpc.com/connect/v2"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // emptyTree is git's tree without files, which HEAD stands for before the
@@ -57,7 +59,7 @@ type capped struct {
 	full bool
 }
 
-var errFull = errors.New("git 的输出过长")
+var errFull = errors.New(l10n.T("git's output is too long"))
 
 func (c *capped) Write(b []byte) (int, error) {
 	if room := c.n - c.Len(); len(b) > room {
@@ -100,7 +102,7 @@ func (t workTree) base() string {
 func Root(ctx context.Context, dir string) (string, error) {
 	t, ok, err := find(ctx, dir)
 	if err == nil && !ok {
-		err = connect.Errorf(connect.CodeFailedPrecondition, "%s 不在 git 工作树内", dir)
+		err = connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't in a git work tree"), dir)
 	}
 	return t.root, err
 }

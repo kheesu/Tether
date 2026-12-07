@@ -8,6 +8,8 @@ import (
 	"golang.org/x/sys/windows"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // rootsPath stands above the drives' roots, which it lists.
@@ -40,7 +42,7 @@ func browseRoots(path string) (*nodev1.BrowseDirectoryResponse, bool, error) {
 // not be at the path given back.
 func checkDirName(name string) error {
 	if strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") {
-		return connect.Errorf(connect.CodeInvalidArgument, "Windows 上的文件夹名不能以点或空格结尾：%q", name)
+		return connect.Errorf(connect.CodeInvalidArgument, l10n.T("Folder names on Windows can't end with a dot or a space: %q"), name)
 	}
 	return nil
 }

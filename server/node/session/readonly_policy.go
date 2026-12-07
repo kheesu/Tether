@@ -5,12 +5,14 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/shellro"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
-const (
-	denyReasonPlan  = "当前为只读分析模式，无需执行计划，请直接输出分析结论。"
-	denyReasonShell = "当前为只读模式，不允许执行写操作或未授权命令，请改用只读命令完成分析。"
-	denyReasonEdit  = "当前为只读模式，不允许修改、创建或删除文件，请改用只读方式完成分析。"
+var (
+	denyReasonPlan  = l10n.T("This is read-only analysis mode; no plan needs carrying out. Give your analysis and conclusions directly.")
+	denyReasonShell = l10n.T("This is read-only mode: writes and unapproved commands aren't allowed. Use read-only commands for the analysis.")
+	denyReasonEdit  = l10n.T("This is read-only mode: modifying, creating or deleting files isn't allowed. Do the analysis read-only.")
 )
 
 type readOnlyAction int

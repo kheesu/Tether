@@ -27,6 +27,8 @@ import (
 	"github.com/1molchuan/trizano/server/hub/store"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/roster"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // rosterRootKey is the meta key of the roster's root, SPKI DER.
@@ -189,7 +191,7 @@ func (r *entryRoster) Remove(role rosterv1.Role, id string) error {
 	return r.change(func(cur *roster.Roster) ([]*rosterv1.Signed, error) {
 		m := cur.FindID(role, id)
 		if m == nil {
-			return nil, connect.Errorf(connect.CodeNotFound, "名册里没有 %s", id)
+			return nil, connect.Errorf(connect.CodeNotFound, l10n.T("%s isn't in the roster"), id)
 		}
 		return cur.Remove(r.key, time.Now(), m)
 	})
@@ -384,11 +386,12 @@ var memberRoles = map[string]rosterv1.Role{
 // it evaluates to. Only the root starts epochs, so the entry's key must be
 // the roster's root. The hub must not run on dataDir; it pushes the epoch to
 // the nodes when it starts next. Like a remove, dropping a node deletes this
-// entry's transport settings for it.
-func ResetRoster(dataDir string, drop []string) (*roster.Roster, error) {
+// entry's transport settings for it. A non-empty origin becomes this entry's
+// address in the new epoch, for a hub that moved to another URL.
+func ResetRoster(dataDir string, drop []string, origin string) (*roster.Roster, error) {
 	if conn, err := net.Dial("unix", AdminSocket(dataDir)); err == nil {
 		conn.Close()
-		return nil, fmt.Errorf("hub 正在运行（%s 可连接），请先停止 hub 再开新纪元", AdminSocket(dataDir))
+		return nil, fmt.Errorf(l10n.T("The hub is running (%s answers); stop the hub before starting a new epoch"), AdminSocket(dataDir))
 	}
 	key, spki, err := nodeauth.LoadKey(filepath.Join(dataDir, "identity.pem"))
 	if err != nil {
@@ -404,7 +407,7 @@ func ResetRoster(dataDir string, drop []string) (*roster.Roster, error) {
 		return nil, err
 	}
 	if !bytes.Equal(root, spki) {
-		return nil, errors.New("本入口不是名册的根：只有第一个入口，或用备份恢复了它的 identity.pem 的机器，才能开新纪元")
+		return nil, errors.New(l10n.T("This entry isn't the roster's root: only the first entry, or a machine restored with its identity.pem from a backup, can start a new epoch"))
 	}
 	set, err := storedSet(st)
 	if err != nil {
@@ -416,7 +419,7 @@ func ResetRoster(dataDir string, drop []string) (*roster.Roster, error) {
 		role, id, _ := strings.Cut(name, "/")
 		m := cur.FindID(memberRoles[role], id)
 		if m == nil {
-			return nil, fmt.Errorf("名册里没有 %s；成员写成 devices/ID、nodes/ID 或 entries/ID", name)
+			return nil, fmt.Errorf(l10n.T("%s isn't in the roster; write members as devices/ID, nodes/ID or entries/ID"), name)
 		}
 		dropped[m] = true
 	}
@@ -430,6 +433,9 @@ func ResetRoster(dataDir string, drop []string) (*roster.Roster, error) {
 			// (S7.3), so the epoch renames no one.
 			p := proto.CloneOf(m.Proto)
 			p.Id = m.ID
+			if origin != "" && role == rosterv1.Role_ROLE_ENTRY && bytes.Equal(p.PublicKey, spki) {
+				p.Origin = origin
+			}
 			members = append(members, p)
 		}
 	}

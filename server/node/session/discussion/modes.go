@@ -20,6 +20,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -153,14 +155,14 @@ func ResolveMode(infos []*nodev1.DiscussionModeInfo, id string) (*nodev1.Discuss
 		}
 	}
 	if match == nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "未知的讨论模式 %q", id)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Unknown discussion mode %q"), id)
 	}
 	if match.Error != "" {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "讨论模式 %q 无效：%s", key, match.Error)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Discussion mode %q is invalid: %s"), key, match.Error)
 	}
 	src, err := readModeScript(match.Source, match.Path, match.Mode.Script)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "读取讨论模式 %q 脚本失败：%v", key, err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Couldn't read discussion mode %q's script: %v"), key, err)
 	}
 	snap := proto.Clone(match.Mode).(*nodev1.DiscussionMode)
 	snap.ScriptSource = string(src)
@@ -233,25 +235,25 @@ func parseManifest(raw []byte, source, displayPath string, readScript func(rel s
 
 	std, err := hujson.Standardize(raw)
 	if err != nil {
-		return failFile(fmt.Sprintf("JSONC 语法错误：%v", err))
+		return failFile(fmt.Sprintf(l10n.T("JSONC syntax error: %v"), err))
 	}
 
 	var top map[string]json.RawMessage
 	if err := json.Unmarshal(std, &top); err != nil {
-		return failFile(fmt.Sprintf("清单顶层必须是 JSON 对象：%v", err))
+		return failFile(fmt.Sprintf(l10n.T("The manifest's top level must be a JSON object: %v"), err))
 	}
 	for k := range top {
 		if k != "$schema" && k != "modes" {
-			return failFile(fmt.Sprintf("未知的顶层字段 %q（仅允许 $schema、modes）", k))
+			return failFile(fmt.Sprintf(l10n.T("Unknown top-level field %q (only $schema and modes are allowed)"), k))
 		}
 	}
 	modesRaw, ok := top["modes"]
 	if !ok {
-		return failFile("缺少 modes 字段")
+		return failFile(l10n.T("The modes field is missing"))
 	}
 	var entries []json.RawMessage
 	if err := json.Unmarshal(modesRaw, &entries); err != nil {
-		return failFile(fmt.Sprintf("modes 必须是数组：%v", err))
+		return failFile(fmt.Sprintf(l10n.T("modes must be an array: %v"), err))
 	}
 
 	seenIDs := make(map[string]bool, len(entries))
@@ -262,7 +264,7 @@ func parseManifest(raw []byte, source, displayPath string, readScript func(rel s
 		info := parseModeEntry(entryRaw, source, displayPath, unmarshal, readScript)
 		if id := info.GetMode().GetId(); id != "" {
 			if seenIDs[id] && info.Error == "" {
-				info.Error = fmt.Sprintf("同文件内存在重复的模式 id %q", id)
+				info.Error = fmt.Sprintf(l10n.T("Duplicate mode id %q in the same file"), id)
 			}
 			seenIDs[id] = true
 		}
@@ -289,17 +291,17 @@ func parseModeEntry(entryRaw []byte, source, displayPath string, unmarshal proto
 
 	mode := &nodev1.DiscussionMode{}
 	if err := unmarshal.Unmarshal(entryRaw, mode); err != nil {
-		return fail(fmt.Sprintf("清单字段无效：%v", err))
+		return fail(fmt.Sprintf(l10n.T("Invalid manifest field: %v"), err))
 	}
 	if mode.ScriptSource != "" {
-		return fail("清单中不允许设置 scriptSource")
+		return fail(l10n.T("scriptSource can't be set in a manifest"))
 	}
 	if err := validateModeFields(mode); err != nil {
 		return fail(err.Error())
 	}
 	src, err := readScript(mode.Script)
 	if err != nil {
-		return fail(fmt.Sprintf("读取脚本 %q 失败：%v", mode.Script, err))
+		return fail(fmt.Sprintf(l10n.T("Couldn't read script %q: %v"), mode.Script, err))
 	}
 	if err := validateScript(mode.Script, src); err != nil {
 		return fail(err.Error())
@@ -313,41 +315,41 @@ func parseModeEntry(entryRaw []byte, source, displayPath string, unmarshal proto
 
 func validateModeFields(mode *nodev1.DiscussionMode) error {
 	if !modeIDRe.MatchString(mode.Id) {
-		return fmt.Errorf("模式 id %q 不合法（需匹配 ^[a-z0-9][a-z0-9_-]{0,63}$）", mode.Id)
+		return fmt.Errorf(l10n.T("Invalid mode id %q (must match ^[a-z0-9][a-z0-9_-]{0,63}$)"), mode.Id)
 	}
 	if strings.TrimSpace(mode.Title) == "" {
-		return errors.New("title 不能为空")
+		return errors.New(l10n.T("title can't be empty"))
 	}
 	if strings.TrimSpace(mode.Script) == "" {
-		return errors.New("script 不能为空")
+		return errors.New(l10n.T("script can't be empty"))
 	}
 	if len(mode.Roles) == 0 {
-		return errors.New("roles 不能为空")
+		return errors.New(l10n.T("roles can't be empty"))
 	}
 	seenRoles := make(map[string]bool, len(mode.Roles))
 	for i, r := range mode.Roles {
 		if strings.TrimSpace(r.Id) == "" {
-			return fmt.Errorf("roles[%d].id 不能为空", i)
+			return fmt.Errorf(l10n.T("roles[%d].id can't be empty"), i)
 		}
 		if seenRoles[r.Id] {
-			return fmt.Errorf("角色 id %q 重复", r.Id)
+			return fmt.Errorf(l10n.T("Duplicate role id %q"), r.Id)
 		}
 		seenRoles[r.Id] = true
 		if r.MinCount < 0 {
-			return fmt.Errorf("角色 %q 的 minCount 不能为负数", r.Id)
+			return fmt.Errorf(l10n.T("Role %q's minCount can't be negative"), r.Id)
 		}
 		if r.MaxCount < 0 {
-			return fmt.Errorf("角色 %q 的 maxCount 不能为负数", r.Id)
+			return fmt.Errorf(l10n.T("Role %q's maxCount can't be negative"), r.Id)
 		}
 		if r.MaxCount > 0 && r.MinCount > r.MaxCount {
-			return fmt.Errorf("角色 %q 的 minCount(%d) 大于 maxCount(%d)", r.Id, r.MinCount, r.MaxCount)
+			return fmt.Errorf(l10n.T("Role %q's minCount (%d) is greater than its maxCount (%d)"), r.Id, r.MinCount, r.MaxCount)
 		}
 	}
 	if mode.Defaults == nil || mode.Defaults.MaxRounds < 1 {
-		return errors.New("defaults.maxRounds 必须 ≥ 1")
+		return errors.New(l10n.T("defaults.maxRounds must be ≥ 1"))
 	}
 	if mode.Defaults.MaxWallSeconds < 0 || mode.Defaults.MaxCostUsd < 0 {
-		return errors.New("defaults 中的预算字段不能为负数")
+		return errors.New(l10n.T("Budget fields in defaults can't be negative"))
 	}
 	return nil
 }
@@ -360,12 +362,12 @@ func validateScript(filename string, src []byte) error {
 			lines := strings.Split(string(src), "\n")
 			prevLine := synErr.Pos.Line - 1
 			col := len([]rune(strings.TrimSuffix(lines[prevLine-1], "\r"))) + 1
-			return fmt.Errorf("脚本语法错误：%s:%d:%d: %s", synErr.Pos.Filename(), prevLine, col, synErr.Msg)
+			return fmt.Errorf(l10n.T("Script syntax error: %s:%d:%d: %s"), synErr.Pos.Filename(), prevLine, col, synErr.Msg)
 		}
-		return fmt.Errorf("脚本语法错误：%v", err)
+		return fmt.Errorf(l10n.T("Script syntax error: %v"), err)
 	}
 	if err := resolve.File(file, func(string) bool { return false }, starlark.Universe.Has); err != nil {
-		return fmt.Errorf("脚本静态检查失败：%v", err)
+		return fmt.Errorf(l10n.T("Script static check failed: %v"), err)
 	}
 
 	var hasRun, hasFinale bool
@@ -376,11 +378,11 @@ func validateScript(filename string, src []byte) error {
 		case *syntax.LoadStmt:
 			mod, ok := s.Module.Value.(string)
 			if !ok || mod != HelperModule {
-				return fmt.Errorf("%s: load 仅允许加载 %q（收到 %q）", s.Load.String(), HelperModule, s.Module.Raw)
+				return fmt.Errorf(l10n.T("%s: load may only load %q (got %q)"), s.Load.String(), HelperModule, s.Module.Raw)
 			}
 			for _, sym := range s.From {
 				if !helperExports[sym.Name] {
-					return fmt.Errorf("%s: %s 未导出符号 %q", sym.NamePos.String(), HelperModule, sym.Name)
+					return fmt.Errorf(l10n.T("%s: %s doesn't export the symbol %q"), sym.NamePos.String(), HelperModule, sym.Name)
 				}
 			}
 		case *syntax.DefStmt:
@@ -396,13 +398,13 @@ func validateScript(filename string, src []byte) error {
 	}
 
 	if !hasRun {
-		return fmt.Errorf("%s: 缺少顶层函数 def run(room)", filename)
+		return fmt.Errorf(l10n.T("%s: missing top-level function def run(room)"), filename)
 	}
 	if !isSingleParamDef(runDef) {
-		return fmt.Errorf("%s: def run 必须接收 1 个参数", runDef.Def.String())
+		return fmt.Errorf(l10n.T("%s: def run must take 1 parameter"), runDef.Def.String())
 	}
 	if hasFinale && !isSingleParamDef(finaleDef) {
-		return fmt.Errorf("%s: def finale 必须接收 1 个参数", finaleDef.Def.String())
+		return fmt.Errorf(l10n.T("%s: def finale must take 1 parameter"), finaleDef.Def.String())
 	}
 	return nil
 }
@@ -429,7 +431,7 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 
 	if req.Override {
 		if from == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "覆盖模式时必须指定模板 id（from）")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Overriding a mode needs a template id (from)"))
 		}
 		var match *nodev1.DiscussionModeInfo
 		for _, info := range infos {
@@ -439,10 +441,10 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 			}
 		}
 		if match == nil {
-			return nil, connect.Errorf(connect.CodeNotFound, "模板模式 %q 不存在", req.From)
+			return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Template mode %q doesn't exist"), req.From)
 		}
 		if match.Source == "workspace" {
-			return nil, connect.Errorf(connect.CodeAlreadyExists, "当前仓库已存在模式 %q", from)
+			return nil, connect.Errorf(connect.CodeAlreadyExists, l10n.T("Mode %q already exists in this repo"), from)
 		}
 		mode, err := ResolveMode(infos, from)
 		if err != nil {
@@ -454,15 +456,15 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 	} else {
 		id = strings.TrimSpace(req.Id)
 		if !modeIDRe.MatchString(id) {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "模式 id %q 不合法（需匹配 ^[a-z0-9][a-z0-9_-]{0,63}$）", id)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid mode id %q (must match ^[a-z0-9][a-z0-9_-]{0,63}$)"), id)
 		}
 		title := strings.TrimSpace(req.Title)
 		if title == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "模式名称不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The mode name can't be empty"))
 		}
 		for _, info := range infos {
 			if info.GetMode().GetId() == id {
-				return nil, connect.Errorf(connect.CodeAlreadyExists, "模式 id %q 已存在", id)
+				return nil, connect.Errorf(connect.CodeAlreadyExists, l10n.T("Mode id %q already exists"), id)
 			}
 		}
 		if from == "" {
@@ -473,12 +475,12 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 			entry = &nodev1.DiscussionMode{
 				Id:          id,
 				Title:       title,
-				Description: "自定义讨论模式。",
+				Description: l10n.T("Custom discussion mode."),
 				Roles: []*nodev1.DiscussionRole{
 					{
 						Id:       "member",
-						Label:    "成员",
-						Prompt:   "你是讨论成员。请独立思考并基于事实或代码依据发表观点。",
+						Label:    l10n.T("Member"),
+						Prompt:   l10n.T("You're a member of this discussion. Think independently and base your views on facts or the code."),
 						MinCount: 2,
 						MaxCount: 6,
 					},
@@ -506,14 +508,14 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 	cfgDir := filepath.Join(workspaceDir, ".trizano")
 	scriptDisk := filepath.Join(cfgDir, filepath.FromSlash(scriptRel))
 	if _, err := os.Stat(scriptDisk); err == nil {
-		return nil, connect.Errorf(connect.CodeAlreadyExists, "脚本文件 %q 已存在", wsScriptPath)
+		return nil, connect.Errorf(connect.CodeAlreadyExists, l10n.T("Script file %q already exists"), wsScriptPath)
 	}
 
 	entry.Script = scriptRel
 	entry.ScriptSource = ""
 	rawEntry, err := protojson.Marshal(entry)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "序列化模式配置失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't serialize the mode config: %v"), err)
 	}
 
 	manifestDisk := filepath.Join(cfgDir, ManifestFilename)
@@ -523,13 +525,13 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 	}
 
 	if err := os.MkdirAll(filepath.Dir(scriptDisk), 0o755); err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "创建目录失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't create the directory: %v"), err)
 	}
 	if err := os.WriteFile(scriptDisk, scriptBytes, 0o644); err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "写入脚本文件失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't write the script file: %v"), err)
 	}
 	if err := os.WriteFile(manifestDisk, outManifest, 0o644); err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "写入清单文件失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't write the manifest file: %v"), err)
 	}
 
 	return &nodev1.CreateDiscussionModeResponse{
@@ -547,7 +549,7 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 func DeleteMode(workspaceDir, id string) ([]string, error) {
 	key := strings.ToLower(strings.TrimSpace(id))
 	if key == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "模式 id 不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The mode id can't be empty"))
 	}
 
 	cfgDir := filepath.Join(workspaceDir, ".trizano")
@@ -555,14 +557,14 @@ func DeleteMode(workspaceDir, id string) ([]string, error) {
 	raw, err := os.ReadFile(manifestDisk)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, connect.Errorf(connect.CodeNotFound, "当前仓库不存在模式 %q", id)
+			return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Mode %q doesn't exist in this repo"), id)
 		}
-		return nil, connect.Errorf(connect.CodeInternal, "读取清单文件失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't read the manifest file: %v"), err)
 	}
 
 	doc, err := hujson.Parse(raw)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "清单 JSONC 语法错误：%v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Manifest JSONC syntax error: %v"), err)
 	}
 	std := doc.Clone()
 	std.Standardize()
@@ -574,7 +576,7 @@ func DeleteMode(workspaceDir, id string) ([]string, error) {
 		} `json:"modes"`
 	}
 	if err := json.Unmarshal(std.Pack(), &parsed); err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "清单格式无效：%v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid manifest format: %v"), err)
 	}
 
 	targetIdx := -1
@@ -587,21 +589,21 @@ func DeleteMode(workspaceDir, id string) ([]string, error) {
 		}
 	}
 	if targetIdx < 0 {
-		return nil, connect.Errorf(connect.CodeNotFound, "当前仓库不存在模式 %q", id)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Mode %q doesn't exist in this repo"), id)
 	}
 
 	paths := []string{".trizano/" + ManifestFilename}
 	if len(parsed.Modes) == 1 {
 		if err := os.Remove(manifestDisk); err != nil {
-			return nil, connect.Errorf(connect.CodeInternal, "删除清单文件失败：%v", err)
+			return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't delete the manifest file: %v"), err)
 		}
 	} else {
 		patch := fmt.Sprintf(`[{"op":"remove","path":"/modes/%d"}]`, targetIdx)
 		if err := doc.Patch([]byte(patch)); err != nil {
-			return nil, connect.Errorf(connect.CodeInternal, "更新清单失败：%v", err)
+			return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't update the manifest: %v"), err)
 		}
 		if err := os.WriteFile(manifestDisk, doc.Pack(), 0o644); err != nil {
-			return nil, connect.Errorf(connect.CodeInternal, "写入清单文件失败：%v", err)
+			return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't write the manifest file: %v"), err)
 		}
 	}
 
@@ -624,7 +626,7 @@ func DeleteMode(workspaceDir, id string) ([]string, error) {
 				if err := os.Remove(targetDisk); err == nil {
 					paths = append(paths, ".trizano/"+filepath.ToSlash(rel))
 				} else if !errors.Is(err, os.ErrNotExist) {
-					return nil, connect.Errorf(connect.CodeInternal, "删除脚本文件失败：%v", err)
+					return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't delete the script file: %v"), err)
 				}
 			}
 		}
@@ -643,25 +645,25 @@ func appendManifestMode(manifestDisk string, rawEntry []byte) ([]byte, error) {
 		}{Modes: []json.RawMessage{rawEntry}}
 		out, merr := json.MarshalIndent(doc, "", "  ")
 		if merr != nil {
-			return nil, connect.Errorf(connect.CodeInternal, "序列化清单失败：%v", merr)
+			return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't serialize the manifest: %v"), merr)
 		}
 		return append(out, '\n'), nil
 	}
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "读取清单文件失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't read the manifest file: %v"), err)
 	}
 
 	doc, err := hujson.Parse(raw)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "清单 JSONC 语法错误：%v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Manifest JSONC syntax error: %v"), err)
 	}
 	prettyEntry, err := json.MarshalIndent(json.RawMessage(rawEntry), "    ", "  ")
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "序列化模式配置失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't serialize the mode config: %v"), err)
 	}
 	patch := fmt.Sprintf(`[{"op":"add","path":"/modes/-","value":%s}]`, prettyEntry)
 	if err := doc.Patch([]byte(patch)); err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "追加模式到清单失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Couldn't append the mode to the manifest: %v"), err)
 	}
 	if arr, ok := doc.Find("/modes").Value.(*hujson.Array); ok && len(arr.Elements) > 0 {
 		arr.Elements[len(arr.Elements)-1].BeforeExtra = hujson.Extra("\n    ")

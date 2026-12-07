@@ -22,6 +22,7 @@ import { renderTokens, useHighlightedTokens, type HighlightToken } from "~/lib/h
 import { useSetting } from "~/lib/settings";
 import { cn, isComposing } from "~/lib/utils";
 import { hunkWordDiffs, overlayRanges, renderDiffSpans } from "~/lib/wordDiff";
+import { tr, trx } from "~/lib/i18n";
 
 /** Past this many changed lines a file is shown plain, and only once asked for. */
 const HIGHLIGHT_MAX = 2000;
@@ -31,11 +32,11 @@ const NOTE_PX = 32;
 
 /** A file's change as a letter, its color and its name; the file tree marks its rows the same way. */
 export const BADGE = {
-  modified: ["M", "text-warning-foreground", "已修改"],
-  added: ["A", "text-success-foreground", "新增"],
-  deleted: ["D", "text-destructive-foreground", "已删除"],
-  renamed: ["R", "text-info-foreground", "已重命名"],
-  untracked: ["U", "text-muted-foreground", "未跟踪"],
+  modified: ["M", "text-warning-foreground", tr("Modified")],
+  added: ["A", "text-success-foreground", tr("Added")],
+  deleted: ["D", "text-destructive-foreground", tr("Deleted")],
+  renamed: ["R", "text-info-foreground", tr("Renamed")],
+  untracked: ["U", "text-muted-foreground", tr("Untracked")],
 } as const;
 
 const NUMBER = "min-w-10 select-none pe-2 text-end text-muted-foreground/70 tabular-nums";
@@ -102,7 +103,7 @@ export function DiffFileView(p: DiffFileProps) {
           <button
             type="button"
             aria-expanded={!p.collapsed}
-            aria-label={p.collapsed ? `展开 ${p.shown}` : `折叠 ${p.shown}`}
+            aria-label={p.collapsed ? tr("Expand {0}", p.shown) : tr("Collapse {0}", p.shown)}
             onClick={p.onToggle}
             className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -111,7 +112,7 @@ export function DiffFileView(p: DiffFileProps) {
           <button
             type="button"
             onClick={p.onOpenFile ?? p.onToggle}
-            title={file.fromPath ? `${file.fromPath} → ${file.path}` : p.onOpenFile ? `在编辑区打开 ${file.path}` : file.path}
+            title={file.fromPath ? `${file.fromPath} → ${file.path}` : p.onOpenFile ? tr("Open {0} in the editor", file.path) : file.path}
             className={cn(
               "flex min-w-0 cursor-pointer items-center gap-2 rounded-md text-start outline-none focus-visible:ring-2 focus-visible:ring-ring",
               p.onOpenFile && "hover:underline",
@@ -128,17 +129,17 @@ export function DiffFileView(p: DiffFileProps) {
           </span>
           <button
             type="button"
-            aria-label={p.collapsed ? `展开 ${p.shown}` : `折叠 ${p.shown}`}
+            aria-label={p.collapsed ? tr("Expand {0}", p.shown) : tr("Collapse {0}", p.shown)}
             onClick={p.onToggle}
             className="flex h-full min-w-2 flex-1 cursor-pointer items-center justify-end outline-none"
           >
             {!file.binary && <DiffStat adds={file.adds} dels={file.dels} className="shrink-0 ps-2" />}
           </button>
-          {p.onStageFile && <PaneButton icon={PlusIcon} label="暂存此文件" disabled={p.busy} onClick={p.onStageFile} />}
-          {p.onUnstageFile && <PaneButton icon={MinusIcon} label="取消暂存此文件" disabled={p.busy} onClick={p.onUnstageFile} />}
-          {p.onDiscardFile && <PaneButton icon={RotateCcwIcon} label="放弃此文件改动" disabled={p.busy} onClick={p.onDiscardFile} />}
-          {p.onOpenFile && <PaneButton icon={FileTextIcon} label="在文件窗格中打开" onClick={p.onOpenFile} />}
-          {p.onOpenEditor && <PaneButton icon={SquareArrowOutUpRightIcon} label={`在 ${p.editorTitle} 中打开`} onClick={p.onOpenEditor} />}
+          {p.onStageFile && <PaneButton icon={PlusIcon} label={tr("Stage this file")} disabled={p.busy} onClick={p.onStageFile} />}
+          {p.onUnstageFile && <PaneButton icon={MinusIcon} label={tr("Unstage this file")} disabled={p.busy} onClick={p.onUnstageFile} />}
+          {p.onDiscardFile && <PaneButton icon={RotateCcwIcon} label={tr("Discard changes to this file")} disabled={p.busy} onClick={p.onDiscardFile} />}
+          {p.onOpenFile && <PaneButton icon={FileTextIcon} label={tr("Open in the Files pane")} onClick={p.onOpenFile} />}
+          {p.onOpenEditor && <PaneButton icon={SquareArrowOutUpRightIcon} label={tr("Open in {0}", p.editorTitle)} onClick={p.onOpenEditor} />}
         </header>
         {!p.collapsed &&
           (large ? (
@@ -146,9 +147,7 @@ export function DiffFileView(p: DiffFileProps) {
               type="button"
               onClick={() => setAsked(true)}
               className="w-full cursor-pointer px-3 py-2 text-start text-muted-foreground text-xs hover:text-foreground"
-            >
-              {changed} 行改动，点击显示
-            </button>
+            >{trx("{0} changed lines, click to show", changed)}</button>
           ) : (
             <FileBody
               file={file}
@@ -206,9 +205,9 @@ interface HunksProps extends Commenting {
 }
 
 function FileBody({ split, ...p }: HunksProps & { split: boolean }) {
-  if (p.file.binary) return <Note>二进制文件，无法显示差异</Note>;
-  if (p.file.truncated) return <Note>文件过大，无法显示差异</Note>;
-  if (p.file.hunks.length === 0) return <Note>{p.file.change === "renamed" ? "只是重命名，内容没有变化" : "内容没有变化"}</Note>;
+  if (p.file.binary) return <Note>{tr("Binary file; can't show a diff")}</Note>;
+  if (p.file.truncated) return <Note>{tr("File too large to show a diff")}</Note>;
+  if (p.file.hunks.length === 0) return <Note>{p.file.change === "renamed" ? tr("Renamed only; content unchanged") : tr("Content unchanged")}</Note>;
   return split ? <SplitHunks {...p} /> : <UnifiedHunks {...p} />;
 }
 
@@ -274,9 +273,7 @@ function HunkHeader({
               disabled={busy}
               onClick={() => onStageHunk(hunk)}
               className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] text-foreground/80 hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-            >
-              + 暂存此块
-            </button>
+            >{tr("+ Stage hunk")}</button>
           )}
           {onUnstageHunk && (
             <button
@@ -284,9 +281,7 @@ function HunkHeader({
               disabled={busy}
               onClick={() => onUnstageHunk(hunk)}
               className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] text-foreground/80 hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-            >
-              − 取消暂存
-            </button>
+            >{tr("− Unstage")}</button>
           )}
         </span>
       )}
@@ -341,15 +336,11 @@ function InlineCommentRow({
             onCancel();
           }
         }}
-        placeholder="输入代码审阅意见，回车加入会话批注栏…"
+        placeholder={tr("Write a review comment; Enter adds it to the session's annotations…")}
         className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs outline-none focus:border-ring"
       />
-      <Button size="xs" disabled={!note.trim()} onClick={submit}>
-        加入批注
-      </Button>
-      <Button size="xs" variant="ghost" onClick={onCancel}>
-        取消
-      </Button>
+      <Button size="xs" disabled={!note.trim()} onClick={submit}>{tr("Add comment")}</Button>
+      <Button size="xs" variant="ghost" onClick={onCancel}>{tr("Cancel")}</Button>
     </div>
   );
 }
@@ -374,8 +365,8 @@ function UnifiedHunks({ file, busy, onStageHunk, onUnstageHunk, onAnnotateLine, 
                       {onAnnotateLine && lineNo > 0 && (
                         <button
                           type="button"
-                          aria-label={`批注第 ${lineNo} 行`}
-                          title="添加审阅批注到输入框"
+                          aria-label={tr("Annotate line {0}", lineNo)}
+                          title={tr("Add review comment to the input")}
                           onClick={() => setComment(comment?.key === key ? null : { key, lineNo, text: l.text, note: "" })}
                           className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded bg-clay/15 text-clay opacity-0 transition-opacity hover:bg-clay hover:text-white group-hover/dline:opacity-100 focus-visible:opacity-100"
                         >
@@ -470,8 +461,8 @@ function Side({
         {onComment && (
           <button
             type="button"
-            aria-label={`批注第 ${number} 行`}
-            title="添加审阅批注到输入框"
+            aria-label={tr("Annotate line {0}", number)}
+            title={tr("Add review comment to the input")}
             onClick={onComment}
             className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded bg-clay/15 text-clay opacity-0 transition-opacity hover:bg-clay hover:text-white group-hover/dline:opacity-100 focus-visible:opacity-100"
           >

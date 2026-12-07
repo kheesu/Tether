@@ -5,6 +5,7 @@ import { SlashCommandSchema, type SlashCommand } from "@trizano/proto/node/v1/ag
 import type { Skill } from "@trizano/proto/node/v1/session";
 
 import { nodeApi } from "~/rpc/client";
+import { tr } from "~/lib/i18n";
 
 const skillCache = new Map<string, Skill[]>();
 
@@ -52,7 +53,7 @@ export function mergeSkillCommands(commands: SlashCommand[], skills: Skill[]): S
     const k = sk.name.toLowerCase();
     if (seen.has(k)) continue;
     seen.add(k);
-    const tag = sk.source === "workspace" ? "[工作区 Skill]" : "[全局 Skill]";
+    const tag = sk.source === "workspace" ? tr("[Workspace skill]") : tr("[Global skill]");
     extra.push(
       create(SlashCommandSchema, {
         name: sk.name,

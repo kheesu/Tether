@@ -15,6 +15,7 @@ import { cn, isComposing } from "~/lib/utils";
 import type { PromptDraft } from "~/state/drafts";
 import { isTopOverlay, useOverlay } from "~/state/overlay";
 import { paneFocused } from "~/state/split";
+import { tr } from "~/lib/i18n";
 
 /** Answers a prompt; resolves to whether the node took the answer. */
 export type AnswerFn = (item: Item, option: string, answers?: string[][], text?: string) => Promise<boolean>;
@@ -239,7 +240,7 @@ function CollapsedPromptBar({
   const status = prompt.kind === PromptKind.PLAN ? "plan" : prompt.kind === PromptKind.QUESTION ? "question" : "approval";
   const summary =
     prompt.kind === PromptKind.PLAN
-      ? `${agentTitle} 提出了计划`
+      ? tr("{0} proposed a plan", agentTitle)
       : prompt.kind === PromptKind.QUESTION
         ? prompt.questions[0]?.question || prompt.title
         : prompt.title;
@@ -261,9 +262,7 @@ function CollapsedPromptBar({
           {nav.index + 1} / {nav.count}
         </span>
       )}
-      <Button variant="secondary" size="xs" className="h-6 shrink-0 px-2 text-[11px]" onClick={onBackToBottom}>
-        回到底部并展开
-      </Button>
+      <Button variant="secondary" size="xs" className="h-6 shrink-0 px-2 text-[11px]" onClick={onBackToBottom}>{tr("Back to the bottom and expand")}</Button>
     </div>
   );
 }
@@ -272,13 +271,13 @@ function CollapsedPromptBar({
 function PendingSwitcher({ nav }: { nav: PendingNav }) {
   return (
     <span className="flex shrink-0 items-center gap-0.5 text-muted-foreground text-xs tabular-nums">
-      <Button variant="ghost" size="icon-xs" aria-label="上一项待处理" onClick={() => nav.go(-1)}>
+      <Button variant="ghost" size="icon-xs" aria-label={tr("Previous pending item")} onClick={() => nav.go(-1)}>
         <ChevronLeftIcon className="size-3.5" />
       </Button>
       <span aria-live="polite">
         {nav.index + 1} / {nav.count}
       </span>
-      <Button variant="ghost" size="icon-xs" aria-label="下一项待处理" onClick={() => nav.go(1)}>
+      <Button variant="ghost" size="icon-xs" aria-label={tr("Next pending item")} onClick={() => nav.go(1)}>
         <ChevronRightIcon className="size-3.5" />
       </Button>
     </span>
@@ -336,18 +335,14 @@ function freeAnswerSlots({ item, prompt, text, busy, onAnswer, md }: SlotArgs): 
     if (answer) void onAnswer(item, submit, [], answer);
   };
   return {
-    placeholder: "写下你的回答",
+    placeholder: tr("Write your answer"),
     onSubmit: send,
     primary: (
       <div className="flex shrink-0 items-center gap-1">
         {decline && (
-          <Button variant="ghost" size="xs" className="text-muted-foreground" disabled={busy} onClick={() => void onAnswer(item, decline.id)}>
-            跳过
-          </Button>
+          <Button variant="ghost" size="xs" className="text-muted-foreground" disabled={busy} onClick={() => void onAnswer(item, decline.id)}>{tr("Skip")}</Button>
         )}
-        <button type="button" disabled={busy || !answer} onClick={send} className={SUBMIT_BUTTON}>
-          提交
-        </button>
+        <button type="button" disabled={busy || !answer} onClick={send} className={SUBMIT_BUTTON}>{tr("Commit")}</button>
       </div>
     ),
     attached: (
@@ -401,22 +396,18 @@ function questionSlots(args: SlotArgs): Slots {
 
   return {
     choose,
-    placeholder: question.choices.length > 0 ? "选一个，或者直接写你的回答" : question.optional ? "选填，留空可直接继续" : "写下你的回答",
+    placeholder: question.choices.length > 0 ? tr("Pick one, or write your own answer") : question.optional ? tr("Optional; leave empty to continue") : tr("Write your answer"),
     onSubmit: advance,
     primary: (
       <div className="flex shrink-0 items-center gap-1">
         {decline && (
-          <Button variant="ghost" size="xs" className="text-muted-foreground" disabled={busy} onClick={() => void onAnswer(item, decline.id)}>
-            跳过
-          </Button>
+          <Button variant="ghost" size="xs" className="text-muted-foreground" disabled={busy} onClick={() => void onAnswer(item, decline.id)}>{tr("Skip")}</Button>
         )}
         {index > 0 && (
-          <Button variant="ghost" size="xs" disabled={busy} onClick={() => go(index - 1)}>
-            上一题
-          </Button>
+          <Button variant="ghost" size="xs" disabled={busy} onClick={() => go(index - 1)}>{tr("Previous question")}</Button>
         )}
         <button type="button" disabled={busy || !canAdvance} onClick={advance} className={SUBMIT_BUTTON}>
-          {last ? "提交" : "下一题"}
+          {last ? tr("Commit") : tr("Next question")}
         </button>
       </div>
     ),
@@ -438,7 +429,7 @@ function questionSlots(args: SlotArgs): Slots {
         {!draft.collapsed && (
           <div className="max-h-[40dvh] overflow-y-auto ps-4 pe-3 pb-1">
             <Markdown text={question.question} className="text-foreground/85" {...md} />
-            {question.multiSelect && <p className="mt-0.5 text-muted-foreground text-xs">可多选</p>}
+            {question.multiSelect && <p className="mt-0.5 text-muted-foreground text-xs">{tr("Multiple choice")}</p>}
             {question.choices.length > 0 && (
               <div className="-ms-2 mt-1.5">
                 {question.choices.map((c, i) => (
@@ -506,25 +497,25 @@ function planSlots({ item, prompt, agentTitle, text, busy, onAnswer, md }: SlotA
   const feedback = text.trim();
   const sendBack = keep && (() => void onAnswer(item, keep.id, undefined, feedback));
   return {
-    ...(keep ? { placeholder: "写下修改意见，或直接执行计划" } : {}),
+    ...(keep ? { placeholder: tr("Write what to change, or carry out the plan") } : {}),
     ...(feedback && sendBack ? { onSubmit: sendBack } : {}),
     attached: (
-      <PlanPanel key={item.id} title={`${agentTitle} 提出了计划`} body={prompt.body} md={md}>
+      <PlanPanel key={item.id} title={tr("{0} proposed a plan", agentTitle)} body={prompt.body} md={md}>
         {keep && sendBack && (
           <Button variant="secondary" size="sm" disabled={busy} onClick={sendBack}>
-            {feedback ? "按意见修改" : keep.label}
+            {feedback ? tr("Revise as noted") : keep.label}
           </Button>
         )}
         <div className="flex">
           {/* With no execute option the node takes its default one. */}
           <Button size="sm" disabled={busy} className={cn(always && "rounded-e-none")} onClick={() => void onAnswer(item, execute?.id ?? "")}>
-            {execute?.label ?? "执行计划"}
+            {execute?.label ?? tr("Carry out plan")}
           </Button>
           {always && (
             <Menu>
               <MenuTrigger
                 disabled={busy}
-                render={<Button size="sm" aria-label="更多执行方式" className="rounded-s-none border-s-primary-foreground/20 px-1.5" />}
+                render={<Button size="sm" aria-label={tr("More ways to carry out")} className="rounded-s-none border-s-primary-foreground/20 px-1.5" />}
               >
                 <ChevronDownIcon />
               </MenuTrigger>
@@ -574,8 +565,7 @@ function approvalSlots({ item, prompt, draft, update, busy, nav, onAnswer, md }:
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5 text-xs">
             <ShieldQuestionIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
-            <span className="truncate font-medium text-foreground">
-              需要批准：<span className="select-text font-normal">{prompt.title}</span>
+            <span className="truncate font-medium text-foreground">{tr("Needs approval:")}<span className="select-text font-normal">{prompt.title}</span>
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -583,7 +573,7 @@ function approvalSlots({ item, prompt, draft, update, busy, nav, onAnswer, md }:
             {hasBody && (
               <button
                 type="button"
-                aria-label={draft.collapsed ? "展开详情" : "收起详情"}
+                aria-label={draft.collapsed ? tr("Show details") : tr("Hide details")}
                 onClick={toggleCollapse}
                 className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
@@ -598,7 +588,7 @@ function approvalSlots({ item, prompt, draft, update, busy, nav, onAnswer, md }:
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-amber-600 text-xs dark:text-amber-300/90">等待你的批准</span>
+          <span className="text-amber-600 text-xs dark:text-amber-300/90">{tr("Waiting for your approval")}</span>
           {(allowOnce || deny) && (
             <span className="hidden text-2xs text-muted-foreground pointer-fine:inline">
               {allowOnce && (
@@ -632,9 +622,7 @@ function approvalSlots({ item, prompt, draft, update, busy, nav, onAnswer, md }:
             )}
             {more.length > 0 && (
               <Menu>
-                <MenuTrigger disabled={busy} render={<Button variant="ghost" size="xs" />}>
-                  更多
-                  <ChevronDownIcon />
+                <MenuTrigger disabled={busy} render={<Button variant="ghost" size="xs" />}>{tr("More")}<ChevronDownIcon />
                 </MenuTrigger>
                 <MenuPopup side="top" align="end">
                   {more.map((o) => (
@@ -702,7 +690,7 @@ function PlanPanel({ title, body, md, children }: { title: string; body: string;
       <div className="flex items-center gap-2">
         {long && (
           <Button variant="link" size="xs" className="px-0 text-muted-foreground" onClick={() => setExpanded(!expanded)}>
-            {expanded ? "收起计划" : "查看完整计划"}
+            {expanded ? tr("Collapse plan") : tr("View full plan")}
           </Button>
         )}
         <div className="ms-auto flex items-center gap-2">{children}</div>

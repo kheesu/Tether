@@ -18,13 +18,14 @@ import { nodeApi } from "~/rpc/client";
 import { panes, wsKey } from "~/state/panes";
 import { loadWorkspaceScripts, reloadWorkspaceScripts } from "~/state/scripts";
 import { toast } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 const REPO_SCRIPTS_PATH = ".trizano/scripts.json";
 const REPO_SCRIPTS_TEMPLATE = `${JSON.stringify(
   {
     scripts: [
-      { id: "run-python", name: "运行 Python", command: "python3 ${file}", extensions: [".py"], icon: "play" },
-      { id: "go-test", name: "测试当前包", command: "cd ${fileDirname} && go test ./...", extensions: [".go"], icon: "test" },
+      { id: "run-python", name: tr("Run Python"), command: "python3 ${file}", extensions: [".py"], icon: "play" },
+      { id: "go-test", name: tr("Test current package"), command: "cd ${fileDirname} && go test ./...", extensions: [".go"], icon: "test" },
     ],
   },
   null,
@@ -97,7 +98,7 @@ export function ExtensionsView({
     } catch (err) {
       const e = ConnectError.from(err);
       if (e.code !== Code.FailedPrecondition) {
-        toast("无法打开脚本配置", e.rawMessage, { tone: "error" });
+        toast(tr("Couldn't open the script config"), e.rawMessage, { tone: "error" });
         return;
       }
     }
@@ -114,30 +115,28 @@ export function ExtensionsView({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ViewHeader title="扩展">
-        <ViewButton label="刷新" onClick={() => void loadWorkspaceScripts(nodeId, workspace.name)}>
+      <ViewHeader title={tr("Extensions")}>
+        <ViewButton label={tr("Refresh")} onClick={() => void loadWorkspaceScripts(nodeId, workspace.name)}>
           <RefreshCwIcon />
         </ViewButton>
       </ViewHeader>
       <div className="pane-scroll min-h-0 flex-1 overflow-y-auto">
         {error && (
           <div className="mx-3 mb-2 rounded-md border border-destructive/30 bg-destructive/8 px-2.5 py-2 text-destructive text-xs">
-            <p className="break-all">脚本清单读取失败：{error}</p>
+            <p className="break-all">{trx("Couldn't read the script list: {0}", error)}</p>
             <button
               type="button"
               onClick={() => void openRepoScripts()}
               className="mt-1.5 cursor-pointer font-medium underline underline-offset-2 hover:opacity-80"
-            >
-              打开 {REPO_SCRIPTS_PATH}
-            </button>
+            >{trx("Open {0}", REPO_SCRIPTS_PATH)}</button>
           </div>
         )}
         <ExtensionSection
-          title="工作区脚本"
+          title={tr("Workspace scripts")}
           count={repoScripts.length}
           actions={
             <ViewButton
-              label={repoScripts.length > 0 ? `打开 ${REPO_SCRIPTS_PATH}` : `创建 ${REPO_SCRIPTS_PATH}`}
+              label={repoScripts.length > 0 ? tr("Open {0}", REPO_SCRIPTS_PATH) : tr("Create {0}", REPO_SCRIPTS_PATH)}
               onClick={() => void openRepoScripts()}
             >
               {repoScripts.length > 0 ? <FileCode2Icon /> : <FilePlusIcon />}
@@ -148,27 +147,21 @@ export function ExtensionsView({
             <ScriptList scripts={repoScripts} onRun={run} />
           ) : (
             <div className="flex flex-col items-start gap-2 px-2 py-1.5 text-muted-foreground text-xs">
-              <p>
-                尚未在 <code className="font-mono text-[11px]">{REPO_SCRIPTS_PATH}</code> 中定义工作区脚本。
-              </p>
+              <p>{tr("No workspace scripts are defined in")}{" "}<code className="font-mono text-[11px]">{REPO_SCRIPTS_PATH}</code>{" "}{tr(" yet.")}</p>
               <button
                 type="button"
                 onClick={() => void openRepoScripts()}
                 className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 text-foreground text-xs transition-colors hover:bg-accent"
               >
-                <FilePlusIcon className="size-3.5" />
-                创建 {REPO_SCRIPTS_PATH}
-              </button>
+                <FilePlusIcon className="size-3.5" />{trx("Create {0}", REPO_SCRIPTS_PATH)}</button>
             </div>
           )}
         </ExtensionSection>
-        <ExtensionSection title="本机脚本" count={nodeScripts.length}>
+        <ExtensionSection title={tr("Machine scripts")} count={nodeScripts.length}>
           {nodeScripts.length > 0 ? (
             <ScriptList scripts={nodeScripts} onRun={run} />
           ) : (
-            <p className="px-2 py-1.5 text-muted-foreground text-xs">
-              在节点根目录的 <code className="font-mono text-[11px]">scripts.json</code> 中定义，对该节点的所有工作区生效。
-            </p>
+            <p className="px-2 py-1.5 text-muted-foreground text-xs">{tr("Defined in the node root's")}{" "}<code className="font-mono text-[11px]">scripts.json</code>{" "}{tr(", and apply to every workspace on this node.")}</p>
           )}
         </ExtensionSection>
       </div>

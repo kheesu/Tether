@@ -5,6 +5,7 @@ import com.connectrpc.ConnectException
 import com.connectrpc.getOrThrow
 import trizano.node.v1.*
 import top.onemolchuan.code.net.Hub
+import top.onemolchuan.code.tr
 
 /** Cached knowledge snapshot for one workspace; previous lists stay visible when a reload fails. */
 data class WorkspaceKnowledge(
@@ -272,7 +273,7 @@ fun resolveLivePins(pinNames: List<String>, knowledge: WorkspaceKnowledge?): Lis
     for (name in pinNames) {
         if (!seen.add(name)) continue
         notesByName[name]?.let { note ->
-            out += ResolvedPin(name = note.name, title = noteTitle(note.body).ifBlank { "无标题笔记" }, isPlan = false)
+            out += ResolvedPin(name = note.name, title = noteTitle(note.body).ifBlank { tr("Untitled note") }, isPlan = false)
             continue
         }
         plansByName[name]?.let { plan ->

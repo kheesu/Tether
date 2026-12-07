@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.onemolchuan.code.R
+import top.onemolchuan.code.tr
 
 /** Brand terracotta clay used for Claude starburst and Clawd crab. */
 val ClaudeClay = Color(0xFFD97757)
@@ -84,7 +85,7 @@ fun agentProductName(agentId: String, fallbackTitle: String = ""): String = when
     "gemini" -> "Gemini"
     "opencode" -> "OpenCode"
     "copilot" -> "Copilot"
-    "discussion" -> "讨论室"
+    "discussion" -> tr("Discussion room")
     else -> fallbackTitle.trim().ifBlank {
         agentId.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
     }
@@ -98,7 +99,7 @@ fun agentShortName(agentId: String, fallbackTitle: String = ""): String = when (
     "gemini" -> "Gemini"
     "opencode" -> "OpenCode"
     "copilot" -> "Copilot"
-    "discussion" -> "讨论室"
+    "discussion" -> tr("Discussion room")
     else -> agentProductName(agentId, fallbackTitle)
 }
 
@@ -224,7 +225,7 @@ fun AgentBrandIcon(agent: String, size: Dp = 18.dp, modifier: Modifier = Modifie
         "copilot" -> CopilotIcon(size = size, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
         "discussion" -> Icon(
             imageVector = Icons.Outlined.Forum,
-            contentDescription = "讨论室",
+            contentDescription = tr("Discussion room"),
             tint = ClaudeClay,
             modifier = modifier.size(size),
         )

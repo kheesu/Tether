@@ -27,6 +27,7 @@ import { cn } from "~/lib/utils";
 import { nodeApi } from "~/rpc/client";
 import { panes, useDiffScope, wsKey } from "~/state/panes";
 import { onAppStoreReset, sessionIdOf, useAppStore } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 const PAGE_SIZE = 100;
 const ROW_HEIGHT = 32;
@@ -273,10 +274,10 @@ export function CommitGraphView({ scope, nodeId, workspace, worktree }: PaneProp
 
   let body;
   if (repository === false) {
-    body = <PaneEmpty icon={GitBranchIcon}>当前目录不在 Git 仓库中</PaneEmpty>;
+    body = <PaneEmpty icon={GitBranchIcon}>{tr("This directory isn't in a Git repository")}</PaneEmpty>;
   } else if (gitError && !status) {
     body = (
-      <PaneEmpty icon={GitBranchIcon} action={{ label: "重试", run: refresh }}>
+      <PaneEmpty icon={GitBranchIcon} action={{ label: tr("Retry"), run: refresh }}>
         {gitError}
       </PaneEmpty>
     );
@@ -288,16 +289,16 @@ export function CommitGraphView({ scope, nodeId, workspace, worktree }: PaneProp
     );
   } else if (entry.error && entry.commits.length === 0) {
     body = (
-      <PaneEmpty icon={GitBranchIcon} action={{ label: "重试", run: refresh }}>
+      <PaneEmpty icon={GitBranchIcon} action={{ label: tr("Retry"), run: refresh }}>
         {entry.error}
       </PaneEmpty>
     );
   } else if (entry.commits.length === 0) {
-    body = <PaneEmpty icon={GitBranchIcon}>暂无提交记录</PaneEmpty>;
+    body = <PaneEmpty icon={GitBranchIcon}>{tr("No commits yet")}</PaneEmpty>;
   } else {
     body = (
       <div ref={attachScroller} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{ paddingBottom: "var(--composer-float, 0px)" }}>
-        <div role="list" aria-label="提交图">
+        <div role="list" aria-label={tr("Commit graph")}>
           {entry.commits.map((commit, i) => {
             const row = entry.rows[i]!;
             const isHead = viewedHead
@@ -322,9 +323,7 @@ export function CommitGraphView({ scope, nodeId, workspace, worktree }: PaneProp
         </div>
         {entry.loading && (
           <div className="flex h-9 items-center justify-center gap-2 text-muted-foreground text-xs">
-            <Spinner className="size-3.5" />
-            正在加载更多提交…
-          </div>
+            <Spinner className="size-3.5" />{tr("Loading more commits…")}</div>
         )}
         {!entry.loading && entry.error && (
           <div className="flex h-9 items-center justify-center gap-2 text-destructive-foreground text-xs">
@@ -333,9 +332,7 @@ export function CommitGraphView({ scope, nodeId, workspace, worktree }: PaneProp
               type="button"
               onClick={() => void fetchNextPage(key, nodeId, workspace.name, worktree)}
               className="cursor-pointer underline hover:text-foreground"
-            >
-              重试
-            </button>
+            >{tr("Retry")}</button>
           </div>
         )}
         {!entry.loading && !entry.error && entry.hasMore && (
@@ -344,9 +341,7 @@ export function CommitGraphView({ scope, nodeId, workspace, worktree }: PaneProp
               type="button"
               onClick={() => void fetchNextPage(key, nodeId, workspace.name, worktree)}
               className="cursor-pointer rounded-md px-2.5 py-1 text-muted-foreground text-xs hover:bg-accent hover:text-foreground"
-            >
-              加载更多
-            </button>
+            >{tr("Load more")}</button>
           </div>
         )}
       </div>
@@ -359,7 +354,7 @@ export function CommitGraphView({ scope, nodeId, workspace, worktree }: PaneProp
       kind="diff"
       title="Git"
       tabs={<GitTabs scope={scope} tab="graph" />}
-      actions={<PaneButton icon={RefreshCwIcon} label="刷新提交图" onClick={refresh} />}
+      actions={<PaneButton icon={RefreshCwIcon} label={tr("Refresh commit graph")} onClick={refresh} />}
     >
       {body}
     </PaneFrame>
@@ -413,9 +408,9 @@ const CommitRow = memo(function CommitRow(p: {
           className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-strong bg-card px-1.5 py-0.5 text-[11px] leading-none text-foreground"
         >
           <GitForkIcon className="size-2.5 shrink-0 text-muted-foreground" />
-          <span className="max-w-28 truncate">{wt.branch || "游离 HEAD"}</span>
+          <span className="max-w-28 truncate">{wt.branch || tr("Detached HEAD")}</span>
           {wt.changedFiles > 0 && (
-            <span className="size-1.5 shrink-0 rounded-full bg-warning" title={`${wt.changedFiles} 个未提交文件`} />
+            <span className="size-1.5 shrink-0 rounded-full bg-warning" title={tr("{0} uncommitted files", wt.changedFiles)} />
           )}
           {sessions.map((s) => (
             <SessionChip key={s.name} nodeId={nodeId} session={s} onOpen={onOpenSession} />

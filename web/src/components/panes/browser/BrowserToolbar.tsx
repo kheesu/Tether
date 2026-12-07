@@ -15,6 +15,7 @@ import { Button } from "~/components/ui/button";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
 import { cn } from "~/lib/utils";
 import type { ForwardViewportPreset } from "~/state/forwardTabs";
+import { tr } from "~/lib/i18n";
 
 export interface ViewportPreset {
   id: ForwardViewportPreset;
@@ -26,10 +27,10 @@ export interface ViewportPreset {
 }
 
 export const VIEWPORT_PRESETS: ViewportPreset[] = [
-  { id: "auto", label: "自动" },
-  { id: "mobile", label: "手机 390×844", width: 390, height: 844, dpr: 2, mobile: true },
-  { id: "tablet", label: "平板 820×1180", width: 820, height: 1180, dpr: 2, mobile: true },
-  { id: "desktop", label: "桌面 1280×800", width: 1280, height: 800, dpr: 1, mobile: false },
+  { id: "auto", label: tr("Auto") },
+  { id: "mobile", label: tr("Phone 390×844"), width: 390, height: 844, dpr: 2, mobile: true },
+  { id: "tablet", label: tr("Tablet 820×1180"), width: 820, height: 1180, dpr: 2, mobile: true },
+  { id: "desktop", label: tr("Desktop 1280×800"), width: 1280, height: 800, dpr: 1, mobile: false },
 ];
 
 export interface BrowserToolbarProps {
@@ -75,11 +76,11 @@ export function BrowserToolbar(p: BrowserToolbarProps) {
   return (
     <div className="hairline-b flex shrink-0 flex-col border-divider border-b">
       <div className="flex h-10 items-center gap-1 px-2">
-        <PaneButton icon={ArrowLeftIcon} label="后退" disabled={!p.canGoBack} onClick={p.onBack} />
-        <PaneButton icon={ArrowRightIcon} label="前进" disabled={!p.canGoForward} onClick={p.onForward} />
+        <PaneButton icon={ArrowLeftIcon} label={tr("Go back")} disabled={!p.canGoBack} onClick={p.onBack} />
+        <PaneButton icon={ArrowRightIcon} label={tr("Forward")} disabled={!p.canGoForward} onClick={p.onForward} />
         <PaneButton
           icon={RotateCwIcon}
-          label="刷新"
+          label={tr("Refresh")}
           disabled={!p.hasActiveTab}
           className={cn(p.loading && "[&_svg]:animate-spin")}
           onClick={p.onReload}
@@ -93,18 +94,18 @@ export function BrowserToolbar(p: BrowserToolbarProps) {
               e.currentTarget.select();
             }}
             onBlur={() => setFocused(false)}
-            placeholder="输入 URL，如 http://127.0.0.1:5173"
-            aria-label="浏览器地址栏"
+            placeholder={tr("Enter a URL, e.g. http://127.0.0.1:5173")}
+            aria-label={tr("Browser address bar")}
             className="h-7 w-full rounded-lg border border-border bg-card px-2.5 font-mono text-xs text-foreground outline-none transition-colors focus:border-border-strong focus:ring-2 focus:ring-ring/25"
           />
         </form>
         {p.showOpenExternal && (
-          <PaneButton icon={ExternalLinkIcon} label="在系统浏览器打开" onClick={p.onOpenExternal} />
+          <PaneButton icon={ExternalLinkIcon} label={tr("Open in system browser")} onClick={p.onOpenExternal} />
         )}
         <Menu>
           <MenuTrigger
             disabled={!p.hasActiveTab}
-            aria-label="切换视口尺寸"
+            aria-label={tr("Change viewport size")}
             className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2 text-xs text-foreground/85 outline-none hover:bg-accent disabled:opacity-50"
           >
             <PresetIcon className="size-3.5" />
@@ -133,23 +134,21 @@ export function BrowserToolbar(p: BrowserToolbarProps) {
           className="h-7 shrink-0 gap-1"
         >
           <CrosshairIcon className="size-3.5" />
-          <span>批注</span>
+          <span>{tr("Annotate")}</span>
         </Button>
       </div>
       {p.annotating && (
         <div className="flex items-center justify-between gap-2 bg-primary/10 px-3 py-1.5 text-primary text-xs">
           <span>
             {p.spaceHeld
-              ? "已按住空格键：当前输入将直接操作网页，松开恢复批注"
-              : "点击任意位置即可添加批注，也可拖动选取区域。按住空格键时可暂时操作网页"}
+              ? tr("Space is held: input goes to the page; release to resume annotating")
+              : tr("Click anywhere to add an annotation, or drag to select an area. Hold Space to use the page")}
           </span>
           <button
             type="button"
             onClick={p.onExitAnnotating}
             className="shrink-0 cursor-pointer rounded px-1.5 py-0.5 font-medium hover:bg-primary/15"
-          >
-            退出
-          </button>
+          >{tr("Exit")}</button>
         </div>
       )}
     </div>

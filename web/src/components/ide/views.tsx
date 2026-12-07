@@ -34,6 +34,7 @@ import { nodeApi } from "~/rpc/client";
 import { panes, wsKey } from "~/state/panes";
 import type { ReviewEntry } from "~/state/review";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 const SEARCH_DEBOUNCE_MS = 180;
 const SEARCH_MAX_MATCHES = 500;
@@ -88,7 +89,7 @@ export function ExplorerView({ nodeId, workspace, active }: { nodeId: string; wo
   const create = async (path: string) => {
     setCreating(null);
     if (path === "") return;
-    const made = await attempt("无法新建文件", () => nodeApi(nodeId).files.writeFile({ workspace: workspace.name, path, text: "", expectedSha256: "" }));
+    const made = await attempt(tr("Couldn't create the file"), () => nodeApi(nodeId).files.writeFile({ workspace: workspace.name, path, text: "", expectedSha256: "" }));
     if (!made) return;
     filesView.refresh(key);
     panes.showFile(key, path);
@@ -96,14 +97,14 @@ export function ExplorerView({ nodeId, workspace, active }: { nodeId: string; wo
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ViewHeader title="资源管理器">
-        <ViewButton label="新建文件" onClick={() => setCreating(pickedFolder())}>
+      <ViewHeader title={tr("Explorer")}>
+        <ViewButton label={tr("New file")} onClick={() => setCreating(pickedFolder())}>
           <FilePlusIcon />
         </ViewButton>
-        <ViewButton label="刷新" onClick={() => filesView.refresh(key)}>
+        <ViewButton label={tr("Refresh")} onClick={() => filesView.refresh(key)}>
           <RefreshCwIcon />
         </ViewButton>
-        <ViewButton label="全部折叠" onClick={() => filesView.collapseAll(key)}>
+        <ViewButton label={tr("Collapse all")} onClick={() => filesView.collapseAll(key)}>
           <ChevronsDownUpIcon />
         </ViewButton>
       </ViewHeader>
@@ -113,9 +114,9 @@ export function ExplorerView({ nodeId, workspace, active }: { nodeId: string; wo
       {creating !== null && (
         <input
           autoFocus
-          aria-label="新文件的路径"
+          aria-label={tr("Path of the new file")}
           defaultValue={creating === "" ? "" : `${creating}/`}
-          placeholder="新文件的路径，如 src/main.ts"
+          placeholder={tr("Path of the new file, e.g. src/main.ts")}
           onBlur={() => setCreating(null)}
           onKeyDown={(e) => {
             if (isComposing(e.nativeEvent)) return;
@@ -322,19 +323,19 @@ export function SearchView({ nodeId, workspace }: { nodeId: string; workspace: W
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ViewHeader title="搜索">
+      <ViewHeader title={tr("Search")}>
         {query !== "" && (
-          <ViewButton label="刷新" onClick={triggerNow}>
+          <ViewButton label={tr("Refresh")} onClick={triggerNow}>
             <RefreshCwIcon />
           </ViewButton>
         )}
         {result && result.files.length > 0 && (
-          <ViewButton label={allCollapsed ? "全部展开" : "全部折叠"} onClick={toggleAll}>
+          <ViewButton label={allCollapsed ? tr("Expand all") : tr("Collapse all")} onClick={toggleAll}>
             {allCollapsed ? <ChevronsUpDownIcon /> : <ChevronsDownUpIcon />}
           </ViewButton>
         )}
         {(query !== "" || hasFilters) && (
-          <ViewButton label="清除搜索结果" onClick={clearAll}>
+          <ViewButton label={tr("Clear search results")} onClick={clearAll}>
             <XIcon />
           </ViewButton>
         )}
@@ -349,29 +350,29 @@ export function SearchView({ nodeId, workspace }: { nodeId: string; workspace: W
           >
             <input
               autoFocus
-              aria-label="搜索内容"
+              aria-label={tr("Search text")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (!isComposing(e.nativeEvent) && e.key === "Enter") triggerNow();
               }}
-              placeholder="搜索"
+              placeholder={tr("Search")}
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
             />
-            <SearchToggle label="区分大小写" active={caseSensitive} onToggle={() => setCaseSensitive((v) => !v)}>
+            <SearchToggle label={tr("Match case")} active={caseSensitive} onToggle={() => setCaseSensitive((v) => !v)}>
               <CaseSensitiveIcon />
             </SearchToggle>
-            <SearchToggle label="全字匹配" active={wholeWord} onToggle={() => setWholeWord((v) => !v)}>
+            <SearchToggle label={tr("Match whole word")} active={wholeWord} onToggle={() => setWholeWord((v) => !v)}>
               <WholeWordIcon />
             </SearchToggle>
-            <SearchToggle label="使用正则表达式" active={regex} onToggle={() => setRegex((v) => !v)}>
+            <SearchToggle label={tr("Use regular expression")} active={regex} onToggle={() => setRegex((v) => !v)}>
               <RegexIcon />
             </SearchToggle>
           </div>
-          <Hint label="包含和排除的文件" side="bottom">
+          <Hint label={tr("Files to include and exclude")} side="bottom">
             <button
               type="button"
-              aria-label="包含和排除的文件"
+              aria-label={tr("Files to include and exclude")}
               aria-expanded={showFilters}
               onClick={() => setShowFilters((v) => !v)}
               className={cn(
@@ -387,28 +388,28 @@ export function SearchView({ nodeId, workspace }: { nodeId: string; workspace: W
         {showFilters && (
           <div className="flex flex-col gap-1.5">
             <label className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-muted-foreground">包含的文件</span>
+              <span className="text-[11px] text-muted-foreground">{tr("Files to include")}</span>
               <input
-                aria-label="包含的文件"
+                aria-label={tr("Files to include")}
                 value={includeGlob}
                 onChange={(e) => setIncludeGlob(e.target.value)}
                 onKeyDown={(e) => {
                   if (!isComposing(e.nativeEvent) && e.key === "Enter") triggerNow();
                 }}
-                placeholder="例如 *.go, web/src/**"
+                placeholder={tr("e.g. *.go, web/src/**")}
                 className="h-6.5 rounded border border-input bg-background px-2 text-[12px] outline-none placeholder:text-muted-foreground/70 focus:border-ring"
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-muted-foreground">排除的文件</span>
+              <span className="text-[11px] text-muted-foreground">{tr("Files to exclude")}</span>
               <input
-                aria-label="排除的文件"
+                aria-label={tr("Files to exclude")}
                 value={excludeGlob}
                 onChange={(e) => setExcludeGlob(e.target.value)}
                 onKeyDown={(e) => {
                   if (!isComposing(e.nativeEvent) && e.key === "Enter") triggerNow();
                 }}
-                placeholder="例如 *_test.go, gen/**"
+                placeholder={tr("e.g. *_test.go, gen/**")}
                 className="h-6.5 rounded border border-input bg-background px-2 text-[12px] outline-none placeholder:text-muted-foreground/70 focus:border-ring"
               />
             </label>
@@ -421,21 +422,19 @@ export function SearchView({ nodeId, workspace }: { nodeId: string; workspace: W
         </p>
       )}
       {query === "" && !error && (
-        <p className="px-3.5 text-[12px] text-muted-foreground">输入内容在工作区搜索，按文件名查找请用 ⌘P。</p>
+        <p className="px-3.5 text-[12px] text-muted-foreground">{tr("Type to search the workspace; use ⌘P to find files by name.")}</p>
       )}
       {query !== "" && !error && (searching || result) && (
         <div className="flex shrink-0 items-center gap-1.5 px-3 pb-1 text-[11px] text-muted-foreground tabular-nums">
           {searching && <Spinner className="size-3" />}
           {result ? (
             result.files.length === 0 ? (
-              <span>没有找到匹配结果</span>
+              <span>{tr("No results found")}</span>
             ) : (
-              <span>
-                {result.files.length} 个文件中找到 {totalHits} 个结果{result.truncated ? "（已截断）" : ""}
-              </span>
+              <span>{trx("{1} results in {0} files{2}", result.files.length, totalHits, result.truncated ? tr(" (truncated)") : "")}</span>
             )
           ) : (
-            <span>正在搜索…</span>
+            <span>{tr("Searching…")}</span>
           )}
         </div>
       )}
@@ -502,13 +501,13 @@ export function ReviewView({ nodeId, workspace, review }: { nodeId: string; work
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ViewHeader title="待审阅">
+      <ViewHeader title={tr("To review")}>
         {files && files.length > 0 && (
           <>
-            <ViewButton label="全部拒绝" className="hover:text-diff-deletion-foreground" onClick={() => !busy && void run(() => rejectAllReview(nodeId, workspace.name, files.length))}>
+            <ViewButton label={tr("Reject all")} className="hover:text-diff-deletion-foreground" onClick={() => !busy && void run(() => rejectAllReview(nodeId, workspace.name, files.length))}>
               <XIcon />
             </ViewButton>
-            <ViewButton label="全部接受" className="hover:text-diff-addition-foreground" onClick={() => !busy && void run(() => acceptAllReview(nodeId, workspace.name))}>
+            <ViewButton label={tr("Accept all")} className="hover:text-diff-addition-foreground" onClick={() => !busy && void run(() => acceptAllReview(nodeId, workspace.name))}>
               <CheckIcon />
             </ViewButton>
           </>
@@ -519,14 +518,12 @@ export function ReviewView({ nodeId, workspace, review }: { nodeId: string; work
           <Spinner />
         </div>
       ) : review.review.availability === ReviewAvailability.TOO_LARGE ? (
-        <p className="px-4 text-muted-foreground text-xs">这个目录太大，无法审阅；编辑器照常可用。</p>
+        <p className="px-4 text-muted-foreground text-xs">{tr("This directory is too large to review; the editor still works.")}</p>
       ) : files!.length === 0 ? (
-        <p className="px-4 text-muted-foreground text-xs">没有待审阅的改动。智能体改了文件后会列在这里。</p>
+        <p className="px-4 text-muted-foreground text-xs">{tr("No changes to review. Files the agent changes will be listed here.")}</p>
       ) : (
         <>
-          <p className="flex shrink-0 items-center gap-2 px-4 pb-1 text-[12px] text-muted-foreground tabular-nums">
-            {files!.length} 个文件
-            <span className="font-mono text-[11px] text-diff-addition-foreground">+{review.added}</span>
+          <p className="flex shrink-0 items-center gap-2 px-4 pb-1 text-[12px] text-muted-foreground tabular-nums">{trx("{0} files", files!.length)}<span className="font-mono text-[11px] text-diff-addition-foreground">+{review.added}</span>
             <span className="font-mono text-[11px] text-diff-deletion-foreground">−{review.removed}</span>
           </p>
           <ReviewFileList files={files!} onOpen={(path) => panes.showFile(key, path)} className="pane-scroll min-h-0 flex-1 px-2 text-[13px]" />

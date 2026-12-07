@@ -1,44 +1,45 @@
 import { SettingSegmented, SettingSwitch } from "./controls";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 export function DiffSettings() {
   return (
-    <SettingsSection title="差异">
+    <SettingsSection title={tr("Diff")}>
       <SettingsRow
         id="diff-layout"
-        title="布局"
-        description="Git 窗格的显示方式；窗格窄于 768px 时总是统一。"
+        title={tr("Layout")}
+        description={tr("How the Git pane shows diffs; always unified when the pane is narrower than 768px.")}
         setting="diffLayout"
         control={
           <SettingSegmented
             setting="diffLayout"
             options={[
-              { value: "unified", label: "统一" },
-              { value: "split", label: "并排" },
+              { value: "unified", label: tr("Unified") },
+              { value: "split", label: tr("Side by side") },
             ]}
           />
         }
       />
       <SettingsRow
         id="diff-word-diff"
-        title="词级差异"
-        description="在改动行内高亮具体增删的词元。"
+        title={tr("Word diff")}
+        description={tr("Highlight the exact words added and removed within changed lines.")}
         setting="diffWordDiff"
-        control={<SettingSwitch setting="diffWordDiff" aria-label="词级差异" />}
+        control={<SettingSwitch setting="diffWordDiff" aria-label={tr("Word diff")} />}
       />
       <SettingsRow
         id="diff-ignore-whitespace"
-        title="忽略空白改动"
-        description="只改了空格、缩进或换行的行不算改动。"
+        title={tr("Ignore whitespace changes")}
+        description={tr("Lines that only changed spaces, indentation or line breaks don't count as changes.")}
         setting="diffIgnoreWhitespace"
-        control={<SettingSwitch setting="diffIgnoreWhitespace" aria-label="忽略空白改动" />}
+        control={<SettingSwitch setting="diffIgnoreWhitespace" aria-label={tr("Ignore whitespace changes")} />}
       />
       <SettingsRow
         id="diff-collapsed"
-        title="文件默认折叠"
-        description="Git 窗格里每个文件一开始折叠，只显示文件名和增删行数。"
+        title={tr("Collapse files by default")}
+        description={tr("Each file in the Git pane starts collapsed, showing only its name and line counts.")}
         setting="diffCollapsed"
-        control={<SettingSwitch setting="diffCollapsed" aria-label="文件默认折叠" />}
+        control={<SettingSwitch setting="diffCollapsed" aria-label={tr("Collapse files by default")} />}
       />
     </SettingsSection>
   );

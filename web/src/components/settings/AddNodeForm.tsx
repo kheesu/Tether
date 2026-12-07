@@ -18,6 +18,7 @@ import { cn } from "~/lib/utils";
 import { hub } from "~/rpc/client";
 import { nodeIdOf, useAppStore } from "~/state/store";
 import { toast } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 const SETUP_SH_URL = "https://github.com/1molchuan/Trizano/releases/latest/download/setup.sh";
 const SETUP_PS1_URL = "https://github.com/1molchuan/Trizano/releases/latest/download/setup.ps1";
@@ -113,14 +114,14 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
     hub.nodes.listSshHosts({}, { signal: abort.signal }).then(
       (res) => setHosts(res.hosts),
       (err) => {
-        if (!abort.signal.aborted) toast("无法读取 ssh 配置", ConnectError.from(err).rawMessage, { tone: "error" });
+        if (!abort.signal.aborted) toast(tr("Couldn't read the ssh config"), ConnectError.from(err).rawMessage, { tone: "error" });
       },
     );
     return () => abort.abort();
   }, [mode]);
 
   const add = async () => {
-    const res = await run("无法添加机器", (signal) =>
+    const res = await run(tr("Couldn't add the machine"), (signal) =>
       hub.nodes.addNode({ sshHost: target, wslDistro: wsl, title: title.trim() }, { signal }),
     );
     if (res) onDone();
@@ -134,12 +135,12 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
       setWaiting(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast("复制失败", "请手动复制下方命令", { tone: "error" });
+      toast(tr("Copy failed"), tr("Copy the command below by hand"), { tone: "error" });
     }
   };
 
   const decideEnrollment = async (e: NodeEnrollment, approve: boolean) => {
-    const res = await run(approve ? "无法批准节点" : "无法拒绝节点", (signal) =>
+    const res = await run(approve ? tr("Couldn't approve the node") : tr("Couldn't deny the node"), (signal) =>
       hub.nodes.decideNodeEnrollment({ enrollment: e.enrollment, approve, code: approve ? code : "" }, { signal }),
     );
     if (approve && res?.node) {
@@ -158,15 +159,15 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>添加机器</DialogTitle>
+        <DialogTitle>{tr("Add machine")}</DialogTitle>
         <DialogDescription>
           {mode === "reverse"
             ? approved
               ? isOnline
-                ? "目标机器已完成注册与常驻服务启动，可以立即在其上新建会话。"
-                : "节点已获得批准，正在等待目标机器建立反向连接。"
-              : "在目标机器上运行一键命令主动连接 Hub，无需在目标机器开启 SSH 或公网端口。"
-            : "hub 用自己机器上的 ssh 连过去，第一次连接时自动安装节点程序。需要能免密登录（密钥或 ssh-agent）。Windows 机器上，节点直接运行在 Windows 上，或运行在它的某个 WSL 分发里；直接运行时上传要用 sshd 的 SFTP。"}
+                ? tr("The machine is registered and its background service started; you can create sessions on it now.")
+                : tr("The node is approved; waiting for the machine to connect back.")
+              : tr("Run a one-line command on the machine to connect it to the hub. The machine needs no SSH or public ports.")
+            : tr("The hub connects with the ssh on its own machine and installs the node program on first connect. It needs passwordless login (a key or ssh-agent). On Windows machines the node runs directly on Windows or in one of its WSL distributions; running directly needs sshd's SFTP for uploads.")}
         </DialogDescription>
       </DialogHeader>
       <DialogPanel className="flex flex-col gap-3">
@@ -179,9 +180,7 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
                 mode === "reverse" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
               )}
               onClick={() => setMode("reverse")}
-            >
-              节点主动接入
-            </button>
+            >{tr("Node connects in")}</button>
             <button
               type="button"
               className={cn(
@@ -189,9 +188,7 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
                 mode === "ssh" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
               )}
               onClick={() => setMode("ssh")}
-            >
-              通过 SSH 连接
-            </button>
+            >{tr("Connect over SSH")}</button>
           </div>
         )}
 
@@ -199,21 +196,19 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
           approved ? (
             <div className="flex flex-col gap-3 text-sm">
               <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                <span className="font-medium text-success-foreground">1. 运行命令 ✓</span>
+                <span className="font-medium text-success-foreground">{tr("1. Run command ✓")}</span>
                 <span className="opacity-45">›</span>
-                <span className="font-medium text-success-foreground">2. 核对并批准 ✓</span>
+                <span className="font-medium text-success-foreground">{tr("2. Check and approve ✓")}</span>
                 <span className="opacity-45">›</span>
                 <span className={cn("font-medium", isOnline ? "text-success-foreground" : "text-warning-foreground")}>
-                  {isOnline ? "3. 节点连回 ✓" : timedOut ? "3. 等待连回（30s+）" : "3. 等待连回…"}
+                  {isOnline ? tr("3. Node connected back ✓") : timedOut ? tr("3. Waiting to connect back (30s+)") : tr("3. Waiting to connect back…")}
                 </span>
               </div>
 
               {isOnline ? (
                 <div className="flex flex-col gap-2 rounded-xl border border-success/50 bg-success/10 p-3.5">
-                  <div className="font-semibold text-sm text-success-foreground">已上线 ✓</div>
-                  <p className="text-muted-foreground text-xs">
-                    「{liveNode?.title || approved.title}」已注册常驻服务并连回 Hub，以后开机自动保持在线。
-                  </p>
+                  <div className="font-semibold text-sm text-success-foreground">{tr("Online ✓")}</div>
+                  <p className="text-muted-foreground text-xs">{trx("\"{0}\" registered its background service and connected back to the hub; it stays online after reboots.", liveNode?.title || approved.title)}</p>
                   <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2 text-xs">
                     <span className="size-2 shrink-0 rounded-full bg-success" />
                     <span className="font-medium">{liveNode?.title || approved.title}</span>
@@ -222,46 +217,32 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
                         {liveNode.info.os}/{liveNode.info.arch} · {liveNode.info.version}
                       </span>
                     )}
-                    <span className="ms-auto text-success-foreground">在线</span>
+                    <span className="ms-auto text-success-foreground">{tr("Online")}</span>
                   </div>
                 </div>
               ) : timedOut ? (
                 <>
                   <div className="flex flex-col gap-2 rounded-xl border border-warning/50 bg-warning/10 p-3.5">
-                    <div className="font-semibold text-xs text-warning-foreground">
-                      已批准「{approved.title}」，但 30 秒内尚未上线
-                    </div>
+                    <div className="font-semibold text-xs text-warning-foreground">{trx("Approved \"{0}\", but it hasn't come online within 30 seconds", approved.title)}</div>
                     <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground text-xs leading-relaxed">
-                      <li>
-                        检查目标机器上的节点服务是否运行：Linux 执行{" "}
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+                      <li>{tr("Check that the node service is running on the machine. On Linux run")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                           systemctl --user status trizano-h3
-                        </code>
-                        ，Windows 查看计划任务{" "}
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">\Trizano\trizano-h3</code>。
-                      </li>
-                      <li>
-                        确认目标机器能直连{" "}
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+                        </code>{tr("; on Windows check the scheduled task")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">\Trizano\trizano-h3</code>{tr(".")}</li>
+                      <li>{tr("Make sure the machine can reach")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                           {hubUrl.trim().replace(/\/+$/, "")}
-                        </code>
-                        ，没有被代理拦截或 TLS 证书错误。
-                      </li>
-                      <li>
-                        查看目标机器最近日志定位原因：{" "}
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">trizano-h3 logs</code>。
-                      </li>
+                        </code>{tr(" directly, without a proxy blocking it or TLS certificate errors.")}</li>
+                      <li>{tr("Check the machine's recent logs for the cause:")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">trizano-h3 logs</code>{tr(".")}</li>
                     </ol>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground text-xs">
                     <Spinner className="size-3" />
-                    <span>仍在后台等待「{approved.title}」上线，连回后会自动出现在侧栏机器列表</span>
+                    <span>{trx("Still waiting for \"{0}\" in the background; it appears in the sidebar's machine list once it connects back", approved.title)}</span>
                   </div>
                 </>
               ) : (
                 <div className="flex items-center gap-2 rounded-lg bg-info/10 px-3 py-2.5 text-info-foreground text-xs">
                   <Spinner className="size-3.5" />
-                  <span>已批准「{approved.title}」，正在等待目标机器连回 Hub…</span>
+                  <span>{trx("Approved \"{0}\"; waiting for the machine to connect back to the hub…", approved.title)}</span>
                 </div>
               )}
             </div>
@@ -269,7 +250,7 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
             <div className="flex flex-col gap-3 text-sm">
               {!activeEnrollment && (
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-muted-foreground text-xs">入口对外地址（目标机器可访问的 HTTPS 地址）</span>
+                  <span className="text-muted-foreground text-xs">{tr("Entry's public address (an HTTPS address the machine can reach)")}</span>
                   <Input
                     value={hubUrl}
                     onChange={(e) => setHubUrl(e.target.value)}
@@ -280,7 +261,7 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
               )}
 
               <div className="flex flex-col gap-1.5">
-                {!activeEnrollment && <span className="text-muted-foreground text-xs">1. 在目标机器终端运行以下命令：</span>}
+                {!activeEnrollment && <span className="text-muted-foreground text-xs">{tr("1. Run this command in a terminal on the machine:")}</span>}
                 <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
                   <div className="flex items-center justify-between gap-2 border-border border-b bg-muted/60 px-2 py-1.5">
                     <div className="inline-flex gap-1">
@@ -311,7 +292,7 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
                     </div>
                     <Button size="xs" variant="ghost" onClick={() => void copyCommand()}>
                       {copied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
-                      {copied ? "已复制" : "复制命令"}
+                      {copied ? tr("Copied") : tr("Copy command")}
                     </Button>
                   </div>
                   <code className="block break-all px-3 py-2 font-mono text-xs leading-relaxed">{setupCommand}</code>
@@ -329,15 +310,13 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
               ) : waiting ? (
                 <div className="flex items-center gap-2 rounded-lg bg-info/10 px-3 py-2 text-info-foreground text-xs">
                   <Spinner className="size-3" />
-                  <span>等待目标机器连接…</span>
-                  <span className="ms-auto text-[11px] opacity-80">收到请求将在此处直接展开审批</span>
+                  <span>{tr("Waiting for the machine to connect…")}</span>
+                  <span className="ms-auto text-[11px] opacity-80">{tr("Requests will open here for approval")}</span>
                 </div>
               ) : null}
 
               {!activeEnrollment && (
-                <span className="text-[11px] text-muted-foreground/80">
-                  安全提示：批准一个节点，就等于信任它能通过跨节点委派编排其他节点。
-                </span>
+                <span className="text-[11px] text-muted-foreground/80">{tr("Security note: approving a node means trusting it to orchestrate other nodes through cross-node delegation.")}</span>
               )}
             </div>
           )
@@ -370,23 +349,23 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="text-muted-foreground text-xs">
                 {hubOnWindows
-                  ? "ssh 目标（配置里的别名，或 user@host；添加 hub 这台机器的 WSL 分发时留空）"
-                  : "ssh 目标（配置里的别名，或 user@host）"}
+                  ? tr("ssh target (an alias from your config, or user@host; leave empty to add a WSL distribution on the hub's machine)")
+                  : tr("ssh target (an alias from your config, or user@host)")}
               </span>
               <Input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="vps-hk" className="font-mono" />
             </label>
             <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-muted-foreground text-xs">WSL 分发（可选）</span>
+              <span className="text-muted-foreground text-xs">{tr("WSL distribution (optional)")}</span>
               <Input value={distro} onChange={(e) => setDistro(e.target.value)} placeholder="Ubuntu-24.04" className="font-mono" />
               <span className="text-muted-foreground text-xs">
                 {hubOnWindows
-                  ? "只填分发、不填 ssh 目标：添加 hub 这台 Windows 上的分发。两者都填：添加那台 Windows 机器上的分发。"
-                  : "ssh 目标是 Windows 机器时：留空则节点直接运行在 Windows 上；填写则运行在它的这个 WSL 分发里，可用的分发名用 wsl -l 查看。"}
+                  ? tr("Distribution only, no ssh target: adds a distribution on the hub's Windows machine. Both: adds the distribution on that Windows machine.")
+                  : tr("When the ssh target is a Windows machine: leave empty to run the node directly on Windows; fill in to run it in that WSL distribution (list them with wsl -l).")}
               </span>
             </label>
             <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-muted-foreground text-xs">显示名称（可选）</span>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={defaultTitle(target, wsl) || "香港 VPS"} />
+              <span className="text-muted-foreground text-xs">{tr("Display name (optional)")}</span>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={defaultTitle(target, wsl) || tr("Hong Kong VPS")} />
             </label>
           </>
         )}
@@ -395,23 +374,17 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
         {mode === "reverse" ? (
           approved && isOnline ? (
             <>
-              <Button variant="ghost" onClick={resetReverse}>
-                继续添加
-              </Button>
-              <Button onClick={onDone}>完成</Button>
+              <Button variant="ghost" onClick={resetReverse}>{tr("Add another")}</Button>
+              <Button onClick={onDone}>{tr("Finish")}</Button>
             </>
           ) : (
-            <Button onClick={onDone}>关闭</Button>
+            <Button onClick={onDone}>{tr("Close")}</Button>
           )
         ) : (
           <>
-            <Button variant="ghost" onClick={onDone}>
-              取消
-            </Button>
+            <Button variant="ghost" onClick={onDone}>{tr("Cancel")}</Button>
             <Button onClick={() => void add()} disabled={busy || (target === "" && !(hubOnWindows && wsl !== ""))}>
-              {busy && <Spinner />}
-              添加
-            </Button>
+              {busy && <Spinner />}{tr("Add")}</Button>
           </>
         )}
       </DialogFooter>
@@ -444,15 +417,12 @@ function InlineEnrollmentCard({
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-card p-3">
       <div className="flex items-center gap-1.5">
-        <Badge variant="secondary">节点</Badge>
-        <span className="truncate font-medium text-sm">「{e.title}」请求接入</span>
-        <span className="ms-auto text-warning-foreground text-xs">{e.proven ? "待批准" : "等待验证…"}</span>
+        <Badge variant="secondary">{tr("Node")}</Badge>
+        <span className="truncate font-medium text-sm">{trx("\"{0}\" wants to connect", e.title)}</span>
+        <span className="ms-auto text-warning-foreground text-xs">{e.proven ? tr("Awaiting approval") : tr("Waiting for verification…")}</span>
       </div>
       {hostLine && <p className="font-mono text-muted-foreground text-xs">{hostLine}</p>}
-      <p className="break-words text-muted-foreground text-xs">
-        来自 {e.remoteAddr || "未知地址"}
-        {e.keyFingerprint ? ` · ${e.keyFingerprint}` : ""}
-      </p>
+      <p className="break-words text-muted-foreground text-xs">{trx("From {0}{1}", e.remoteAddr || tr("unknown address"), e.keyFingerprint ? ` · ${e.keyFingerprint}` : "")}</p>
       <Input
         value={code}
         onChange={(ev) => onCodeChange(ev.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -462,18 +432,16 @@ function InlineEnrollmentCard({
         inputMode="numeric"
         autoComplete="one-time-code"
         maxLength={6}
-        placeholder="输入节点终端 6 位验证码"
-        aria-label="节点 6 位验证码"
+        placeholder={tr("Enter the 6-digit code from the node's terminal")}
+        aria-label={tr("Node's 6-digit code")}
         className="h-9 font-mono font-semibold tracking-[0.25em] placeholder:font-normal placeholder:tracking-normal"
         disabled={busy || !e.proven}
       />
-      <p className="text-[11px] text-muted-foreground/80">批准后，该节点可经跨节点委派编排其他节点。</p>
+      <p className="text-[11px] text-muted-foreground/80">{tr("Once approved, this node can orchestrate other nodes through cross-node delegation.")}</p>
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={() => onDecide(false)} disabled={busy}>
-          拒绝
-        </Button>
+        <Button variant="ghost" size="sm" onClick={() => onDecide(false)} disabled={busy}>{tr("Deny")}</Button>
         <Button size="sm" onClick={() => onDecide(true)} disabled={busy || !canApprove}>
-          {e.proven ? "允许接入" : "等待节点验证…"}
+          {e.proven ? tr("Allow") : tr("Waiting for the node to verify…")}
         </Button>
       </div>
     </div>

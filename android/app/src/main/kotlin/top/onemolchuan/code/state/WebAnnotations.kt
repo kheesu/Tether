@@ -3,6 +3,7 @@ package top.onemolchuan.code.state
 import androidx.compose.ui.graphics.ImageBitmap
 import top.onemolchuan.code.net.UploadedAttachment
 import kotlin.math.roundToLong
+import top.onemolchuan.code.tr
 
 data class WebAnnotationRect(
     val x: Double,
@@ -84,7 +85,7 @@ fun formatWebAnnotationsForPrompt(
     }
 
     annotations.forEachIndexed { idx, ann ->
-        val header = "[网页批注] ${ann.url} (${ann.viewportWidth}×${ann.viewportHeight}@${formatDpr(ann.dpr)})"
+        val header = tr("[Page annotation] {0} ({1}×{2}@{3})", ann.url, ann.viewportWidth, ann.viewportHeight, formatDpr(ann.dpr))
         if (header != lastHeader) {
             flushSection()
             lastHeader = header
@@ -92,7 +93,7 @@ fun formatWebAnnotationsForPrompt(
 
         val imgSuffix = if (ann.includeScreenshot && ann.attachment != null) {
             attachments += ann.attachment
-            "（见附图 #${attachments.size}）"
+            tr(" (see attached image #{0})", attachments.size)
         } else {
             ""
         }
@@ -104,31 +105,31 @@ fun formatWebAnnotationsForPrompt(
             lines += "#${idx + 1} <${el.tag}>$textPart$imgSuffix"
             if (el.source.isNotEmpty()) {
                 val compPart = if (el.component.isNotEmpty()) " (${el.component})" else ""
-                lines += "- 源码：${el.source}$compPart"
+                lines += tr("- Source: {0}{1}", el.source, compPart)
             } else if (el.component.isNotEmpty()) {
-                lines += "- 组件：${el.component}"
+                lines += tr("- Component: {0}", el.component)
             }
             if (el.selector.isNotEmpty()) {
-                lines += "- 选择器：${el.selector}"
+                lines += tr("- Selector: {0}", el.selector)
             }
         } else {
             val w = ann.bounds.width.roundToLong()
             val h = ann.bounds.height.roundToLong()
-            lines += "#${idx + 1} [框选区域 ${w}×${h}]$imgSuffix"
-            val itemSummary = ann.items.joinToString("、") { item ->
+            lines += tr("#{0} [selected area {1}×{2}]{3}", idx + 1, w, h, imgSuffix)
+            val itemSummary = ann.items.joinToString(tr(",")) { item ->
                 if (item.text.isNotEmpty()) "${item.tag} \"${item.text}\"" else item.tag
             }
             val ancestor = meaningfulAncestor(ann.ancestorSelector)
             when {
-                ancestor.isNotEmpty() && itemSummary.isNotEmpty() -> lines += "- 命中：$ancestor（$itemSummary）"
-                ancestor.isNotEmpty() -> lines += "- 命中：$ancestor"
-                itemSummary.isNotEmpty() -> lines += "- 命中：$itemSummary"
+                ancestor.isNotEmpty() && itemSummary.isNotEmpty() -> lines += tr("- Matches: {0} ({1})", ancestor, itemSummary)
+                ancestor.isNotEmpty() -> lines += tr("- Matches: {0}", ancestor)
+                itemSummary.isNotEmpty() -> lines += tr("- Matches: {0}", itemSummary)
             }
         }
 
         val comment = ann.comment.trim()
         if (comment.isNotEmpty()) {
-            lines += "- 意见：$comment"
+            lines += tr("- Comment: {0}", comment)
         }
         currentEntries += lines.joinToString("\n")
     }

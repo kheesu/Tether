@@ -10,6 +10,7 @@ import { choiceTitle, isBoolean, shortModelTitle, valueOf, type OptionLayout, ty
 import { cn } from "~/lib/utils";
 
 import { Hint } from "~/components/ui/hint";
+import { tr } from "~/lib/i18n";
 
 const ROW =
   "flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-foreground text-sm outline-none hover:bg-foreground/[0.09] focus-visible:bg-foreground/[0.09]";
@@ -51,7 +52,7 @@ export function EffortColumn({
     <>
       <div className="shrink-0 px-3">
         <div className="flex h-8.25 items-center gap-2 border-border border-b text-sm">
-          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{reasoning?.title ?? (menus.length > 0 ? "选项" : "思考力度")}</span>
+          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{reasoning?.title ?? (menus.length > 0 ? tr("Options") : tr("Effort"))}</span>
           <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">{model && shortModelTitle(model)}</span>
         </div>
       </div>
@@ -62,7 +63,7 @@ export function EffortColumn({
         {reasoning ? (
           <Levels option={reasoning} value={valueOf(reasoning, values)} onPick={(v) => onChange(reasoning.id, v)} />
         ) : (
-          menus.length === 0 && <p className="flex h-8 items-center px-2 text-muted-foreground text-sm">这个模型没有力度档位</p>
+          menus.length === 0 && <p className="flex h-8 items-center px-2 text-muted-foreground text-sm">{tr("This model has no effort levels")}</p>
         )}
         {menus.length > 0 && (
           <div className={cn("flex flex-col gap-0.5", reasoning && "mt-1 border-border border-t pt-1")}>
@@ -79,8 +80,8 @@ export function EffortColumn({
 function Levels({ option, value, onPick }: { option: AgentOption; value: string; onPick: (v: string) => void }) {
   const choices = isBoolean(option)
     ? [
-        { id: "true", title: "开启", description: "" },
-        { id: "false", title: "关闭", description: "" },
+        { id: "true", title: tr("On"), description: "" },
+        { id: "false", title: tr("Close"), description: "" },
       ]
     : option.choices;
   return (
@@ -97,7 +98,7 @@ function Levels({ option, value, onPick }: { option: AgentOption; value: string;
             onClick={() => onPick(c.id)}
           >
             <span className="min-w-0 flex-1 truncate">{c.title}</span>
-            {c.id === option.defaultValue && c.id !== value && <span className="text-muted-foreground/70 text-xs">默认</span>}
+            {c.id === option.defaultValue && c.id !== value && <span className="text-muted-foreground/70 text-xs">{tr("Default")}</span>}
             {c.id === value && <CheckIcon className="size-3.5 shrink-0" />}
           </button>
         </Hint>
@@ -142,7 +143,7 @@ function OptionMenuRow({ option, value, onPick }: { option: AgentOption; value: 
                   <span className="truncate">{c.title}</span>
                   {c.description && <span className="line-clamp-2 text-muted-foreground text-xs">{c.description}</span>}
                 </span>
-                {c.id === option.defaultValue && <span className="text-muted-foreground/70 text-xs">默认</span>}
+                {c.id === option.defaultValue && <span className="text-muted-foreground/70 text-xs">{tr("Default")}</span>}
               </span>
             </MenuRadioItem>
           ))}

@@ -1,3 +1,4 @@
+import { tr } from "~/lib/i18n";
 /** An IP address as the URL gives its host: dotted IPv4, or IPv6 in brackets. */
 function ipLiteral(hostname: string): boolean {
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.startsWith("[");
@@ -11,18 +12,18 @@ function ipLiteral(hostname: string): boolean {
 export function passkeyBlocker(): string | undefined {
   const { hostname, port, protocol } = window.location;
   if (hostname === "127.0.0.1" || hostname === "[::1]") {
-    return `passkey 不能绑定在 IP 地址上，请改用 ${protocol}//localhost${port ? `:${port}` : ""} 打开。`;
+    return tr("A passkey can't be bound to an IP address; open {0}//localhost{1} instead.", protocol, port ? `:${port}` : "");
   }
-  if (ipLiteral(hostname)) return "passkey 不能绑定在 IP 地址上，请通过域名打开（如 Tailscale 的 MagicDNS 名称）。";
-  if (!window.isSecureContext) return "passkey 需要 https 连接（本机可用 http://localhost）。";
-  if (!("PublicKeyCredential" in window)) return "这个浏览器不支持 passkey。";
+  if (ipLiteral(hostname)) return tr("A passkey can't be bound to an IP address; open it through a domain name (such as a Tailscale MagicDNS name).");
+  if (!window.isSecureContext) return tr("Passkeys need an https connection (http://localhost works on this machine).");
+  if (!("PublicKeyCredential" in window)) return tr("This browser doesn't support passkeys.");
   // The JSON helpers came with Safari 18.4 and Chrome 132.
   if (
     typeof PublicKeyCredential.parseCreationOptionsFromJSON !== "function" ||
     typeof PublicKeyCredential.parseRequestOptionsFromJSON !== "function" ||
     typeof PublicKeyCredential.prototype.toJSON !== "function"
   ) {
-    return "这个浏览器版本过旧，不支持 passkey，请升级到 Safari 18.4、Chrome 132 或更新的版本。";
+    return tr("This browser version is too old for passkeys. Update to Safari 18.4, Chrome 132 or newer.");
   }
   return undefined;
 }
@@ -31,7 +32,7 @@ export function passkeyBlocker(): string | undefined {
 export async function createPasskey(optionsJSON: string): Promise<string> {
   const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJSON));
   const credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
-  if (!credential) throw new Error("没有创建 passkey");
+  if (!credential) throw new Error(tr("No passkey was created"));
   return JSON.stringify(credential.toJSON());
 }
 
@@ -39,7 +40,7 @@ export async function createPasskey(optionsJSON: string): Promise<string> {
 export async function assertPasskey(optionsJSON: string): Promise<string> {
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(optionsJSON));
   const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
-  if (!credential) throw new Error("没有选择 passkey");
+  if (!credential) throw new Error(tr("No passkey was chosen"));
   return JSON.stringify(credential.toJSON());
 }
 
@@ -54,7 +55,7 @@ export function guessDeviceTitle(): string {
         ? "Firefox"
         : /Safari\//.test(ua)
           ? "Safari"
-          : "浏览器";
+          : tr("Browser");
   const os = /iPhone|iPad/.test(ua)
     ? "iOS"
     : /Android/.test(ua)

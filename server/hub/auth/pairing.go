@@ -25,6 +25,8 @@ import (
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/internal/roster"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -93,7 +95,7 @@ func (a *Auth) CreateBootstrap(origin string) (*hubv1.CreateBootstrapResponse, e
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if len(a.roster.Current().Members(rosterv1.Role_ROLE_DEVICE)) > 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "已有配对设备，不能生成首台设备配对链接")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Devices are already paired, so a first-device pairing link can't be made"))
 	}
 	token := b64(randomBytes(32))
 	expires := time.Now().Add(bootstrapTTL)
@@ -123,7 +125,7 @@ func (a *Auth) StartPairing(req *hubv1.StartPairingRequest, info requestInfo) (*
 	a.pruneLocked(now)
 	a.starts = slices.DeleteFunc(a.starts, func(t time.Time) bool { return now.Sub(t) > startWindow })
 	if len(a.starts) >= maxStarts || len(a.pendingLocked()) >= maxPending {
-		return nil, connect.NewError(connect.CodeResourceExhausted, "配对请求太多，请稍后再试")
+		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Too many pairing requests; try again later"))
 	}
 	a.starts = append(a.starts, now)
 
@@ -198,14 +200,14 @@ func (a *Auth) FinishPairing(req *hubv1.FinishPairingRequest, info requestInfo) 
 		}
 		msg := fmt.Sprintf("trizano-pair-v1\n%s\n%s", p.id, b64(p.challenge))
 		if !verify(p.publicKey, msg, proof.Signature) {
-			return connect.NewError(connect.CodePermissionDenied, "签名不对")
+			return connect.NewError(connect.CodePermissionDenied, l10n.T("Wrong signature"))
 		}
 	case *hubv1.FinishPairingRequest_PasskeyCredential:
 		if p.kind != hubv1.DeviceKind_DEVICE_KIND_PASSKEY {
 			return connect.NewError(connect.CodeInvalidArgument, "this pairing expects a device key")
 		}
 		if info.origin != p.origin {
-			return connect.NewError(connect.CodePermissionDenied, "passkey 来自另一个网址")
+			return connect.NewError(connect.CodePermissionDenied, l10n.T("The passkey comes from another address"))
 		}
 		parsed, err := protocol.ParseCredentialCreationResponseBytes([]byte(proof.PasskeyCredential))
 		if err != nil {
@@ -254,7 +256,7 @@ func (a *Auth) DecidePairing(ref string, approve bool) error {
 		}
 	}
 	if p == nil {
-		return connect.NewError(connect.CodeNotFound, "没有这个配对请求，可能已经过期")
+		return connect.NewError(connect.CodeNotFound, l10n.T("No such pairing request; it may have expired"))
 	}
 	if !approve {
 		p.state = hubv1.PairingState_PAIRING_STATE_DENIED
@@ -263,7 +265,7 @@ func (a *Auth) DecidePairing(ref string, approve bool) error {
 		return nil
 	}
 	if !p.proven {
-		return connect.NewError(connect.CodeFailedPrecondition, "这台设备还没有完成验证，不能批准")
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This device hasn't finished verifying, so it can't be approved"))
 	}
 	if err := a.approveLocked(p, now); err != nil {
 		return err
@@ -375,7 +377,7 @@ func (a *Auth) pendingPairingLocked(id string) (*pairing, error) {
 	a.pruneLocked(time.Now())
 	p, ok := a.pairings[id]
 	if !ok || p.state != hubv1.PairingState_PAIRING_STATE_PENDING {
-		return nil, connect.NewError(connect.CodeNotFound, "配对已过期，请重新开始")
+		return nil, connect.NewError(connect.CodeNotFound, l10n.T("The pairing expired; start again"))
 	}
 	return p, nil
 }
@@ -437,7 +439,7 @@ func (a *Auth) StartLogin(req *hubv1.StartLoginRequest, info requestInfo) (*hubv
 		}
 		device := a.roster.Current().FindID(rosterv1.Role_ROLE_DEVICE, id)
 		if device == nil || device.Proto.Passkey != "" {
-			return nil, connect.NewError(connect.CodeNotFound, "这台设备没有配对，或已被移除")
+			return nil, connect.NewError(connect.CodeNotFound, l10n.T("This device isn't paired, or was removed"))
 		}
 		l.device, l.challenge = device, randomBytes(32)
 		res.ProofRequest = &hubv1.StartLoginResponse_Challenge{Challenge: l.challenge}
@@ -473,7 +475,7 @@ func (a *Auth) FinishLogin(req *hubv1.FinishLoginRequest, info requestInfo) (*hu
 	delete(a.logins, req.Login)
 	a.mu.Unlock()
 	if !ok {
-		return nil, connect.NewError(connect.CodeNotFound, "登录已过期，请重试")
+		return nil, connect.NewError(connect.CodeNotFound, l10n.T("The sign-in expired; try again"))
 	}
 	switch proof := req.Proof.(type) {
 	case *hubv1.FinishLoginRequest_Signature:
@@ -485,7 +487,7 @@ func (a *Auth) FinishLogin(req *hubv1.FinishLoginRequest, info requestInfo) (*hu
 			return nil, err
 		}
 		if !verify(pub, fmt.Sprintf("trizano-login-v1\n%s\n%s", req.Login, b64(l.challenge)), proof.Signature) {
-			return nil, connect.NewError(connect.CodePermissionDenied, "签名不对")
+			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Wrong signature"))
 		}
 		return a.issue(l.device)
 	case *hubv1.FinishLoginRequest_PasskeyAssertion:
@@ -493,7 +495,7 @@ func (a *Auth) FinishLogin(req *hubv1.FinishLoginRequest, info requestInfo) (*hu
 			return nil, connect.NewError(connect.CodeInvalidArgument, "this login expects a device key")
 		}
 		if info.origin != l.origin {
-			return nil, connect.NewError(connect.CodePermissionDenied, "passkey 来自另一个网址")
+			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The passkey comes from another address"))
 		}
 		return a.finishPasskeyLogin(l, proof.PasskeyAssertion)
 	default:
@@ -523,10 +525,10 @@ func (a *Auth) finishPasskeyLogin(l *login, assertion string) (*hubv1.SignIn, er
 		return passkeyUserOf(device)
 	}, *l.session, parsed)
 	if unknown {
-		return nil, connect.NewError(connect.CodeNotFound, "这个 passkey 不能登录：设备已被移除或没有配对，请重新配对")
+		return nil, connect.NewError(connect.CodeNotFound, l10n.T("This passkey can't sign in: the device was removed or isn't paired. Pair again"))
 	}
 	if err != nil {
-		return nil, connect.Errorf(connect.CodePermissionDenied, "passkey 验证失败：%v", err)
+		return nil, connect.Errorf(connect.CodePermissionDenied, l10n.T("Passkey verification failed: %v"), err)
 	}
 	return a.issue(device)
 }
@@ -536,7 +538,7 @@ func (a *Auth) party(origin string) (*webauthn.WebAuthn, error) {
 	party, ok := a.parties[origin]
 	if !ok {
 		return nil, connect.Errorf(connect.CodeFailedPrecondition,
-			"passkey 只能在配置过的网址上使用，%q 不在 hub 的 --origin 里", origin)
+			l10n.T("Passkeys only work at the configured addresses; %q isn't in the hub's --origin"), origin)
 	}
 	return party, nil
 }

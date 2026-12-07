@@ -32,6 +32,7 @@ import { useFocusedContent } from "~/state/split";
 import { sessionIdOf, useAppStore, useNode } from "~/state/store";
 
 import { MAX_TREE_DEPTH, type ChildStats } from "./model";
+import { tr, trx } from "~/lib/i18n";
 
 /**
  * A session in the sidebar: right click for its actions (renaming among
@@ -132,9 +133,7 @@ export function SessionRow({
           : "font-normal text-sidebar-foreground/90";
   const meta = !nodeOnline ? (
     <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
-      <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
-      已离线
-    </span>
+      <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />{tr("Went offline")}</span>
   ) : status === "working" ? (
     <StatusPill status="working" label={elapsed} className="tabular-nums" />
   ) : status ? (
@@ -184,7 +183,7 @@ export function SessionRow({
                 hasChildren && onToggleChildren ? (
                   <button
                     type="button"
-                    aria-label={childrenOpen ? "折叠子会话" : "展开子会话"}
+                    aria-label={childrenOpen ? tr("Collapse child sessions") : tr("Expand child sessions")}
                     aria-expanded={childrenOpen}
                     onClick={(e) => {
                       e.preventDefault();
@@ -229,9 +228,9 @@ export function SessionRow({
             onClick={onToggleChildren}
             className="flex h-5 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded px-1.5 text-[11px] text-sidebar-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
-            <span>{childStats!.total} 个子会话</span>
-            {childStats!.waiting > 0 && <span className="text-warning-foreground">· {childStats!.waiting} 待处理</span>}
-            {childStats!.running > 0 && <span className="text-primary">· {childStats!.running} 运行中</span>}
+            <span>{trx("{0} child sessions", childStats!.total)}</span>
+            {childStats!.waiting > 0 && <span className="text-warning-foreground">{trx("· {0} pending", childStats!.waiting)}</span>}
+            {childStats!.running > 0 && <span className="text-primary">{trx("· {0} running", childStats!.running)}</span>}
           </button>
         </li>
       )}
@@ -299,14 +298,14 @@ export function AgentRoleBadge({
     const parentNodeId = session.parent.nodeId || nodeId;
     return s.nodes[parentNodeId]?.sessions[session.parent.session]?.title;
   });
-  const label = subagent ? "子代理" : "主代理";
+  const label = subagent ? tr("Subagent") : tr("Main agent");
   const tip = subagent
     ? parentTitle
-      ? `子代理 · 主代理：${parentTitle}`
-      : "子代理"
+      ? tr("Subagent · main agent: {0}", parentTitle)
+      : tr("Subagent")
     : childCount > 0
-      ? `主代理 · ${childCount} 个子代理`
-      : "主代理";
+      ? tr("Main agent · {0} subagents", childCount)
+      : tr("Main agent");
   return (
     <span
       title={tip}
@@ -410,7 +409,7 @@ function Row({
         <span className="min-w-0 flex-1" onDoubleClick={onTitleDoubleClick}>
           <span
             className={cn("flex items-center gap-1 truncate", titleClass, titleGenerating && "animate-pulse opacity-80")}
-            title={titleGenerating ? `${title}（正在自动生成标题…）` : title}
+            title={titleGenerating ? tr("{0} (generating a title…)", title) : title}
           >
             {titleGenerating && <SparklesIcon className="size-3 shrink-0 text-primary" aria-hidden />}
             <span className="truncate">{title}</span>
@@ -443,18 +442,16 @@ function ArchiveButton({ onArchive }: { onArchive: () => void }) {
 
   if (confirming) {
     return (
-      <Button data-confirming variant="ghost" size="xs" className="bg-sidebar text-destructive-foreground hover:bg-sidebar-accent" onClick={onArchive}>
-        确认归档
-      </Button>
+      <Button data-confirming variant="ghost" size="xs" className="bg-sidebar text-destructive-foreground hover:bg-sidebar-accent" onClick={onArchive}>{tr("Confirm archive")}</Button>
     );
   }
   return (
-    <Hint label="归档">
+    <Hint label={tr("Archive")}>
       <Button
         variant="ghost"
         size="icon-xs"
         className="text-sidebar-muted-foreground hover:text-sidebar-foreground"
-        aria-label="归档"
+        aria-label={tr("Archive")}
         onClick={() => (confirmFirst ? setConfirming(true) : onArchive())}
       >
         <ArchiveIcon className="size-3.5" />
@@ -467,7 +464,7 @@ function RenameInput({ title, onDone }: { title: string; onDone: (title: string)
   return (
     <input
       autoFocus
-      aria-label="会话标题"
+      aria-label={tr("Session title")}
       defaultValue={title}
       onFocus={(e) => e.currentTarget.select()}
       onBlur={(e) => onDone(e.currentTarget.value.trim())}
@@ -493,11 +490,11 @@ export function Ago({ time }: { time: Timestamp | undefined }) {
 
 function ago(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes}分`;
+  if (minutes < 1) return tr("just now");
+  if (minutes < 60) return tr("{0}m", minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}时`;
-  return `${Math.floor(hours / 24)}天`;
+  if (hours < 24) return tr("{0}h", hours);
+  return tr("{0}d", Math.floor(hours / 24));
 }
 
 // One clock for every row, ticking each minute while any row shows a time.

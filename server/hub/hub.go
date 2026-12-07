@@ -37,13 +37,15 @@ import (
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/sysproc"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
 	// The entry's own events kept for clients that reconnect: an hour's, as
 	// nodes keep theirs. Nodes' events stay on the nodes.
-	eventMaxBytes     = 4 << 20
-	eventMaxAge       = time.Hour
+	eventMaxBytes = 4 << 20
+	eventMaxAge   = time.Hour
 	// Clients take 25 seconds without an event for a dead stream, which
 	// leaves room for one heartbeat arriving late.
 	heartbeatInterval = 10 * time.Second
@@ -383,13 +385,13 @@ var hubOS = runtime.GOOS
 func (s nodeService) AddNode(ctx context.Context, req *hubv1.AddNodeRequest) (*hubv1.AddNodeResponse, error) {
 	switch {
 	case req.SshHost == "" && req.WslDistro == "":
-		return nil, connect.NewError(connect.CodeInvalidArgument, "需要 ssh 目标或 WSL 分发")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Needs an ssh target or a WSL distribution"))
 	case req.SshHost != "" && !sshHost.MatchString(req.SshHost):
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q 不是 ssh 目标", req.SshHost)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("%q isn't an ssh target"), req.SshHost)
 	case req.WslDistro != "" && !wslDistro.MatchString(req.WslDistro):
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q 不是 WSL 分发名，分发名只含字母、数字和 ._-", req.WslDistro)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("%q isn't a WSL distribution name; names contain only letters, digits and ._-"), req.WslDistro)
 	case req.SshHost == "" && hubOS != "windows":
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "hub 不在 Windows 上，本机没有 WSL；要用另一台 Windows 机器的 WSL 分发，请填它的 ssh 目标")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The hub isn't on Windows, so this machine has no WSL; to use a WSL distribution on another Windows machine, give its ssh target"))
 	}
 	id, err := s.h.freeID(req.SshHost, req.WslDistro)
 	if err != nil {
@@ -425,7 +427,7 @@ func (s nodeService) RemoveNode(ctx context.Context, req *hubv1.RemoveNodeReques
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q is not a node name", req.Name)
 	}
 	if id == s.h.localNode {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "本机节点不能移除")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The local node can't be removed"))
 	}
 	// An ssh node that never reported its key is not on the roster.
 	if s.h.roster.Current().FindID(rosterv1.Role_ROLE_NODE, id) == nil {

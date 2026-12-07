@@ -13,6 +13,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Member is one effective member of a roster.
@@ -274,7 +276,7 @@ func (r *Roster) Remove(key *ecdsa.PrivateKey, now time.Time, targets ...*Member
 		return nil, err
 	}
 	if len(out) > 1 && string(spki) != string(r.root) && !after.IsEntry(spki) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "移除之后本入口也不再有效，它批准的成员会随之失效；请在其他入口或根入口上移除")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Once removed, this entry stops being valid too, and the members it approved lose validity with it; remove it from another entry or the root entry"))
 	}
 	return out, nil
 }

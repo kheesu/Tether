@@ -18,6 +18,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const defaultSynthesisGrace = 5 * time.Minute
@@ -353,7 +355,7 @@ func NewConn(opts Options) (*Conn, error) {
 	c.emit(driver.Commands{List: []*nodev1.SlashCommand{
 		{
 			Name:        "summarize",
-			Description: "立即结束当前讨论并由主席输出总结",
+			Description: l10n.T("End the discussion now and have the chair write the summary"),
 		},
 	}})
 
@@ -368,7 +370,7 @@ func (c *Conn) Send(in driver.Input) error {
 	case c.cmds <- connCmd{kind: cmdSend, in: in}:
 		return nil
 	case <-c.ctx.Done():
-		return errors.New("讨论室已关闭")
+		return errors.New(l10n.T("The discussion room is closed"))
 	}
 }
 
@@ -398,7 +400,7 @@ func (c *Conn) Interrupt() error {
 
 func (c *Conn) Apply(_ driver.Settings) <-chan error {
 	ch := make(chan error, 1)
-	ch <- connect.NewError(connect.CodeInvalidArgument, "讨论室不支持修改模型或模式")
+	ch <- connect.NewError(connect.CodeInvalidArgument, l10n.T("Discussion rooms can't change model or mode"))
 	return ch
 }
 
@@ -444,7 +446,7 @@ func (c *Conn) Answer(prompt *nodev1.Item, option string, text string) error {
 	if ref.readOnlyPlan {
 		kind, known := ref.allowedOptions[option]
 		if !known || kind == nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE || kind == nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS {
-			return connect.NewError(connect.CodeFailedPrecondition, "只读讨论室禁止执行计划并退出只读模式，请选择拒绝或反馈意见")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("A read-only discussion room can't carry out a plan and leave read-only mode; deny it or give feedback"))
 		}
 	}
 
@@ -656,23 +658,23 @@ func (c *Conn) startRun(in driver.Input) {
 
 	if isSummarizeCommand(in.Text) {
 		if len(c.transcript) == 0 {
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, "当前讨论室还没有可总结的发言记录")
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("This discussion room has no messages to summarize yet"))
 			c.emit(driver.TurnEnded{})
 			return
 		}
 		if !c.hasFinale {
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, "当前讨论模式未定义总结阶段（finale）")
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("This discussion mode defines no summary stage (finale)"))
 			c.emit(driver.TurnEnded{})
 			return
 		}
 		c.run = run
 		run.summarizeOnly = true
-		run.stopReason = "用户请求立即总结"
+		run.stopReason = l10n.T("The user asked for an immediate summary")
 		if !c.prepareParticipants([]*nodev1.DiscussionParticipant{c.chairParticipant()}) {
-			c.finishRun(errors.New("主席参与者初始化失败"))
+			c.finishRun(errors.New(l10n.T("Couldn't start the chair participant")))
 			return
 		}
-		run.tree = newRunTree(run.id, "立即总结")
+		run.tree = newRunTree(run.id, l10n.T("Summarize now"))
 		c.emitGraph()
 		c.startScriptPhase(phaseFinale)
 		return
@@ -687,13 +689,13 @@ func (c *Conn) startRun(in driver.Input) {
 			run.singleDirect = true
 			c.run = run
 			if !c.prepareParticipants(c.runParticipants(run)) {
-				c.finishRun(errors.New("定向参与者不可用"))
+				c.finishRun(errors.New(l10n.T("The addressed participant is unavailable")))
 				return
 			}
-			run.stageName = "定向回复"
+			run.stageName = l10n.T("Direct reply")
 			c.dispatchAsk(askRequest{
 				speakerIDs: mentioned,
-				prompt:     "用户直接向你提问，请结合已有讨论背景直接给出清晰、有依据的回答。",
+				prompt:     l10n.T("The user is asking you directly. Using the discussion so far, give a clear, well-founded answer."),
 				see:        seeNew,
 				parallel:   false,
 			})
@@ -703,7 +705,7 @@ func (c *Conn) startRun(in driver.Input) {
 
 	c.run = run
 	if !c.prepareParticipants(c.runParticipants(run)) {
-		c.finishRun(errors.New("所有参与者子会话均初始化失败"))
+		c.finishRun(errors.New(l10n.T("Every participant's child session failed to start")))
 		return
 	}
 	run.tree = newRunTree(run.id, run.userText)
@@ -716,7 +718,7 @@ func (c *Conn) startScriptPhase(phase scriptPhase) {
 	if phase == phaseFinale {
 		chair := c.chairParticipant()
 		if run.failedInit[chair.Id] || chair.Session == "" {
-			c.finishRun(fmt.Errorf("主席 %s 初始化失败，无法输出总结", chair.Name))
+			c.finishRun(fmt.Errorf(l10n.T("Chair %s failed to start, so no summary can be written"), chair.Name))
 			return
 		}
 		run.inFinale = true
@@ -829,7 +831,7 @@ func (c *Conn) handleScriptDone(done scriptDone) {
 		}
 		if c.hasFinale {
 			if run.stopReason == "" {
-				run.stopReason = "讨论流程已完成"
+				run.stopReason = l10n.T("The discussion flow is complete")
 			}
 			c.startScriptPhase(phaseFinale)
 			return
@@ -839,7 +841,7 @@ func (c *Conn) handleScriptDone(done scriptDone) {
 	}
 
 	if run.finaleTimeout {
-		c.finishRun(errors.New("主席总结超过宽限时间上限"))
+		c.finishRun(errors.New(l10n.T("The chair's summary went past the grace period limit")))
 		return
 	}
 	c.finishRun(done.err)
@@ -943,7 +945,7 @@ func (c *Conn) prepareParticipants(list []*nodev1.DiscussionParticipant) bool {
 		})
 		if err != nil {
 			c.run.failedInit[p.Id] = true
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("参与者 %s 初始化失败：%v", p.Name, err))
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Participant %s failed to start: %v"), p.Name, err))
 			continue
 		}
 		p.NodeId = ps.NodeID
@@ -1057,7 +1059,7 @@ func (c *Conn) dispatchSpeakerBatch(req askRequest, batch []*nodev1.DiscussionPa
 			if run.tree != nil {
 				run.tree.addEntry(run.currentGroup, p, roleLabel, "failed")
 			}
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("读取 %s 用量基线失败：%v", p.Name, uerr))
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Couldn't read %s's usage baseline: %v"), p.Name, uerr))
 			continue
 		}
 
@@ -1080,7 +1082,7 @@ func (c *Conn) dispatchSpeakerBatch(req askRequest, batch []*nodev1.DiscussionPa
 			if run.tree != nil {
 				run.tree.addEntry(run.currentGroup, p, roleLabel, "failed")
 			}
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("向 %s 派发失败：%v", p.Name, err))
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Couldn't dispatch to %s: %v"), p.Name, err))
 			continue
 		}
 		watchID, werr := c.backend.Watch(c.ctx, p.NodeId, p.Session, c.roomSession, turnSeq, fmt.Sprintf("discussion:%s:%s", p.Id, run.stageName))
@@ -1092,7 +1094,7 @@ func (c *Conn) dispatchSpeakerBatch(req askRequest, batch []*nodev1.DiscussionPa
 			if run.tree != nil {
 				run.tree.addEntry(run.currentGroup, p, roleLabel, "failed")
 			}
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("订阅 %s 失败：%v", p.Name, werr))
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Couldn't subscribe to %s: %v"), p.Name, werr))
 			continue
 		}
 
@@ -1223,7 +1225,7 @@ func (c *Conn) advanceAfterBatch() {
 
 	if run.singleDirect {
 		if len(run.roundEntries) == 0 {
-			c.finishRun(errors.New("本轮所有参与者均执行失败，讨论已中止"))
+			c.finishRun(errors.New(l10n.T("Every participant failed this round; the discussion stopped")))
 			return
 		}
 		c.finishRun(nil)
@@ -1231,9 +1233,9 @@ func (c *Conn) advanceAfterBatch() {
 	}
 
 	if len(run.roundEntries) == 0 {
-		err := errors.New("本轮所有参与者均执行失败，讨论已中止")
+		err := errors.New(l10n.T("Every participant failed this round; the discussion stopped"))
 		if run.inFinale {
-			err = errors.New("主席总结派发失败")
+			err = errors.New(l10n.T("Couldn't dispatch the chair's summary"))
 		}
 		reply := run.pendingReply
 		run.pendingReply = nil
@@ -1245,17 +1247,17 @@ func (c *Conn) advanceAfterBatch() {
 	if !run.inFinale {
 		elapsed := c.clock().Sub(run.startedAt) - run.pausedWall
 		if run.maxWall > 0 && elapsed >= run.maxWall {
-			run.stopReason = "已达到耗时上限"
+			run.stopReason = l10n.T("Hit the time limit")
 			c.stopRunForFinale()
 			return
 		}
 		if run.maxCostUSD > 0 && run.usage.CostUSD >= run.maxCostUSD {
-			run.stopReason = fmt.Sprintf("已达到费用上限（$%.4f）", run.maxCostUSD)
+			run.stopReason = fmt.Sprintf(l10n.T("Hit the cost limit ($%.4f)"), run.maxCostUSD)
 			c.stopRunForFinale()
 			return
 		}
 		if run.effectiveMaxRounds > 0 && run.totalRounds >= run.effectiveMaxRounds {
-			run.stopReason = fmt.Sprintf("已达到轮数上限（%d 轮）", run.effectiveMaxRounds)
+			run.stopReason = fmt.Sprintf(l10n.T("Hit the round limit (%d rounds)"), run.effectiveMaxRounds)
 			c.stopRunForFinale()
 			return
 		}
@@ -1296,15 +1298,15 @@ func (c *Conn) dispatchAskUser(req askUserRequest) {
 		Body: &nodev1.Item_Prompt{Prompt: &nodev1.Prompt{
 			Kind:  nodev1.PromptKind_PROMPT_KIND_QUESTION,
 			State: nodev1.PromptState_PROMPT_STATE_PENDING,
-			Title: "主持人提问",
+			Title: l10n.T("Moderator's question"),
 			Body:  req.question,
 			Questions: []*nodev1.PromptQuestion{{
 				Question: req.question,
 				Choices:  choices,
 			}},
 			Options: []*nodev1.PromptOption{
-				{Id: "allow", Label: "提交回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
-				{Id: "deny", Label: "跳过", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+				{Id: "allow", Label: l10n.T("Submit answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+				{Id: "deny", Label: l10n.T("Skip"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
 			},
 		}},
 	}
@@ -1395,9 +1397,9 @@ func (c *Conn) handleWatchCallback(cb *nodev1.WatchCallback) {
 		c.emitProgress()
 		detail := strings.TrimSpace(cb.Detail)
 		if detail == "" {
-			detail = "超过 15 分钟无新进展"
+			detail = l10n.T("No progress for over 15 minutes")
 		}
-		c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("参与者 %s 可能卡住：%s", p.Name, detail))
+		c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Participant %s may be stuck: %s"), p.Name, detail))
 
 	case nodev1.WatchOutcome_WATCH_OUTCOME_COMPLETED,
 		nodev1.WatchOutcome_WATCH_OUTCOME_FAILED,
@@ -1409,7 +1411,7 @@ func (c *Conn) handleWatchCallback(cb *nodev1.WatchCallback) {
 		if err == nil {
 			c.accumulateUsage(sp, res.Context)
 			if res.AutoDenied > 0 {
-				c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_INFO, fmt.Sprintf("已拦截 %s 的 %d 项写/受限操作，详情见子会话", p.Name, res.AutoDenied))
+				c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_INFO, fmt.Sprintf(l10n.T("Blocked write/restricted actions from %s (%d of them); see the child session for details"), p.Name, res.AutoDenied))
 			}
 		}
 
@@ -1429,9 +1431,9 @@ func (c *Conn) handleWatchCallback(cb *nodev1.WatchCallback) {
 			} else if res.SessionError != "" {
 				reason = res.SessionError
 			} else if cb.Outcome == nodev1.WatchOutcome_WATCH_OUTCOME_COMPLETED {
-				reason = "返回内容为空"
+				reason = l10n.T("Empty reply")
 			}
-			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("参与者 %s 本轮未完成（%s）", p.Name, reason))
+			c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Participant %s didn't finish this round (%s)"), p.Name, reason))
 		}
 		c.emitProgress()
 		c.emitGraph()
@@ -1529,21 +1531,21 @@ func (c *Conn) handleSteer(in driver.Input) error {
 	}
 	if isSummarizeCommand(in.Text) {
 		if c.run.inFinale || !c.hasFinale || c.run.singleDirect || c.state == stateStopping {
-			return connect.NewError(connect.CodeFailedPrecondition, "当前讨论已在总结阶段或不支持总结")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The discussion is already summarizing or doesn't support summaries"))
 		}
-		c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_INFO, "已收到立即总结指令，正在由主席汇总当前讨论结果…")
+		c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_INFO, l10n.T("Got the summarize-now instruction; the chair is summarizing the discussion so far…"))
 		if err := c.cancelActiveSpeakers(true, true); err != nil {
-			c.abortRun(fmt.Errorf("中断当前轮次准备总结失败：%w", err))
+			c.abortRun(fmt.Errorf(l10n.T("Couldn't interrupt the current round to summarize: %w"), err))
 			return nil
 		}
 		c.cancelUserPrompt()
-		c.run.stopReason = "用户请求立即总结"
+		c.run.stopReason = l10n.T("The user asked for an immediate summary")
 		c.stopRunForFinale()
 		return nil
 	}
 	s := strings.TrimSpace(in.Text)
 	if s == "" {
-		return connect.NewError(connect.CodeInvalidArgument, "插话内容不能为空")
+		return connect.NewError(connect.CodeInvalidArgument, l10n.T("The interjection can't be empty"))
 	}
 	if c.run.inFinale || c.run.singleDirect || c.state == stateStopping {
 		return driver.ErrSteerQueue
@@ -1563,7 +1565,7 @@ func (c *Conn) handleInterrupt() {
 	c.run.pendingReply = nil
 	c.state = stateStopping
 	if err := c.cancelActiveSpeakers(true, true); err != nil {
-		c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("中断部分参与者时出错：%v", err))
+		c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Error interrupting some participants: %v"), err))
 	}
 	c.cancelUserPrompt()
 	if c.run.scriptRunning {
@@ -1587,16 +1589,16 @@ func (c *Conn) handleWallTimeout() {
 		c.cancelScript("finale_timeout")
 		return
 	}
-	msg := "讨论已达到耗时上限，停止本轮并转入主席总结"
+	msg := l10n.T("The discussion hit its time limit; stopping this round and moving to the chair's summary")
 	if c.run.singleDirect || !c.hasFinale {
-		msg = "讨论已达到耗时上限，已停止本轮"
+		msg = l10n.T("The discussion hit its time limit; this round was stopped")
 	}
 	c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, msg)
 	if err := c.cancelActiveSpeakers(true, true); err != nil {
-		c.abortRun(fmt.Errorf("讨论超时中断参与者失败：%w", err))
+		c.abortRun(fmt.Errorf(l10n.T("Couldn't interrupt participants after the discussion timed out: %w"), err))
 		return
 	}
-	c.run.stopReason = "已达到耗时上限"
+	c.run.stopReason = l10n.T("Hit the time limit")
 	c.stopRunForFinale()
 }
 
@@ -1608,11 +1610,11 @@ func (c *Conn) cancelActiveSpeakers(markProgress bool, waitIdle bool) error {
 	var errs []error
 	for sessName, sp := range c.run.active {
 		if err := c.backend.Unwatch(cancelCtx, sp.participant.NodeId, sessName, c.roomSession, sp.watchID); err != nil && connect.CodeOf(err) != connect.CodeNotFound {
-			errs = append(errs, fmt.Errorf("取消订阅 %s：%w", sp.participant.Name, err))
+			errs = append(errs, fmt.Errorf(l10n.T("Unsubscribing %s: %w"), sp.participant.Name, err))
 		}
 		if err := c.backend.Interrupt(cancelCtx, sp.participant.NodeId, sessName); err != nil &&
 			connect.CodeOf(err) != connect.CodeFailedPrecondition && connect.CodeOf(err) != connect.CodeNotFound {
-			errs = append(errs, fmt.Errorf("中断 %s：%w", sp.participant.Name, err))
+			errs = append(errs, fmt.Errorf(l10n.T("Interrupting %s: %w"), sp.participant.Name, err))
 		}
 		c.cancelProxiesForSession(sessName)
 		if markProgress {
@@ -1633,7 +1635,7 @@ func (c *Conn) cancelActiveSpeakers(markProgress bool, waitIdle bool) error {
 	if waitIdle {
 		for _, sp := range canceled {
 			if err := c.backend.WaitIdle(cancelCtx, sp.participant.NodeId, sp.participant.Session, 5*time.Second); err != nil {
-				errs = append(errs, fmt.Errorf("等待 %s 停止：%w", sp.participant.Name, err))
+				errs = append(errs, fmt.Errorf(l10n.T("Waiting for %s to stop: %w"), sp.participant.Name, err))
 				continue
 			}
 			if after, err := c.backend.ReadUsage(cancelCtx, sp.participant.NodeId, sp.participant.Session); err == nil {
@@ -1677,7 +1679,7 @@ func (c *Conn) syncPendingPrompts(sp *activeSpeaker, prompts []*nodev1.WatchProm
 		var err error
 		prompts, err = c.backend.ReadPendingPrompts(c.ctx, p.NodeId, p.Session)
 		if err != nil {
-			c.failActiveSpeaker(sp, fmt.Sprintf("读取待审批请求失败：%v", err))
+			c.failActiveSpeaker(sp, fmt.Sprintf(l10n.T("Couldn't read pending approval requests: %v"), err))
 			return
 		}
 	}
@@ -1724,10 +1726,10 @@ func (c *Conn) syncPendingPrompts(sp *activeSpeaker, prompts []*nodev1.WatchProm
 		readOnlyPlan := kind == nodev1.PromptKind_PROMPT_KIND_PLAN && !roleSpec.GetCanEdit()
 		title := strings.TrimSpace(pq.Title)
 		if title == "" {
-			title = "等待确认"
+			title = l10n.T("Awaiting confirmation")
 		}
 		if readOnlyPlan {
-			title += "（只读讨论室：禁止执行计划）"
+			title += l10n.T(" (read-only discussion room: can't carry out plans)")
 		}
 
 		allowedOpts := make(map[string]nodev1.PromptOptionKind, len(pq.Options))
@@ -1743,7 +1745,7 @@ func (c *Conn) syncPendingPrompts(sp *activeSpeaker, prompts []*nodev1.WatchProm
 		if readOnlyPlan && len(opts) == 0 {
 			deny := &nodev1.PromptOption{
 				Id:    "deny",
-				Label: "拒绝（保持只读）",
+				Label: l10n.T("Deny (stay read-only)"),
 				Kind:  nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY,
 			}
 			opts = append(opts, deny)
@@ -1799,7 +1801,7 @@ func (c *Conn) failActiveSpeaker(sp *activeSpeaker, reason string) {
 	if c.run.tree != nil {
 		c.run.tree.failNode(sp.graphNodeID)
 	}
-	c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf("参与者 %s 本轮未完成（%s）", p.Name, reason))
+	c.emitNotice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, fmt.Sprintf(l10n.T("Participant %s didn't finish this round (%s)"), p.Name, reason))
 	c.emitProgress()
 	c.emitGraph()
 	if len(c.run.active) == 0 {
@@ -1944,34 +1946,34 @@ func (c *Conn) buildPrompt(req askRequest, p *nodev1.DiscussionParticipant, visi
 	var b strings.Builder
 	fmt.Fprintf(&b, "<discussion_context preset=%q round=%q phase=%q role=%q participant=%q>\n",
 		c.mode.Id, fmt.Sprintf("%d", roundNum), run.stageName, roleLabel, p.Name)
-	b.WriteString("规则：\n")
+	b.WriteString(l10n.T("Rules:\n"))
 	ruleIdx := 1
 	if !roleSpec.GetCanEdit() {
-		fmt.Fprintf(&b, "%d. 本讨论为只读分析，请勿修改、创建或删除工作区文件。\n", ruleIdx)
+		fmt.Fprintf(&b, l10n.T("%d. This discussion is read-only analysis: don't modify, create or delete workspace files.\n"), ruleIdx)
 		ruleIdx++
 	}
 	if roleSpec.GetPrompt() != "" {
-		fmt.Fprintf(&b, "%d. 角色定位：%s\n", ruleIdx, roleSpec.GetPrompt())
+		fmt.Fprintf(&b, l10n.T("%d. Your role: %s\n"), ruleIdx, roleSpec.GetPrompt())
 		ruleIdx++
 	}
 	if p.CustomInstruction != "" {
-		fmt.Fprintf(&b, "%d. 补充指示：%s\n", ruleIdx, p.CustomInstruction)
+		fmt.Fprintf(&b, l10n.T("%d. Additional instructions: %s\n"), ruleIdx, p.CustomInstruction)
 	}
 	if run.inFinale && run.stopReason != "" {
-		fmt.Fprintf(&b, "收尾触发原因：%s\n", run.stopReason)
+		fmt.Fprintf(&b, l10n.T("Reason for wrapping up: %s\n"), run.stopReason)
 	}
 	formatOutputsPrompt(&b, req.outputs)
 	b.WriteString("</discussion_context>\n\n")
 
 	if run.userText != "" && !isSummarizeCommand(run.userText) {
-		fmt.Fprintf(&b, "议题：\n%s\n", run.userText)
+		fmt.Fprintf(&b, l10n.T("Topic:\n%s\n"), run.userText)
 	}
 
 	if len(visible) > 0 {
 		if req.see == seeAll {
-			b.WriteString("\n讨论全过程记录：\n")
+			b.WriteString(l10n.T("\nFull discussion record:\n"))
 		} else {
-			b.WriteString("\n其他参与者的最新发言：\n")
+			b.WriteString(l10n.T("\nOther participants' latest messages:\n"))
 		}
 		for _, rec := range visible {
 			writeTranscriptEntry(&b, rec.entry)
@@ -1979,26 +1981,26 @@ func (c *Conn) buildPrompt(req askRequest, p *nodev1.DiscussionParticipant, visi
 	}
 
 	if len(steers) > 0 {
-		b.WriteString("\n主持人补充的用户插话：\n")
+		b.WriteString(l10n.T("\nUser interjections added by the moderator:\n"))
 		for _, s := range steers {
 			fmt.Fprintf(&b, "- %s\n", s)
 		}
 	}
 
 	if strings.TrimSpace(req.prompt) != "" {
-		fmt.Fprintf(&b, "\n阶段要求：\n%s\n", strings.TrimSpace(req.prompt))
+		fmt.Fprintf(&b, l10n.T("\nStage requirements:\n%s\n"), strings.TrimSpace(req.prompt))
 	}
 
 	return strings.TrimSpace(b.String())
 }
 
 func writeTranscriptEntry(b *strings.Builder, e *nodev1.DiscussionEntry) {
-	fmt.Fprintf(b, "\n--- [%s | 第%d轮", e.ParticipantName, e.Round)
+	fmt.Fprintf(b, l10n.T("\n--- [%s | round %d"), e.ParticipantName, e.Round)
 	if e.Stance != "" {
-		fmt.Fprintf(b, " | 立场：%s", e.Stance)
+		fmt.Fprintf(b, l10n.T(" | position: %s"), e.Stance)
 	}
 	if e.Confidence != "" {
-		fmt.Fprintf(b, " | 置信度：%s", e.Confidence)
+		fmt.Fprintf(b, l10n.T(" | confidence: %s"), e.Confidence)
 	}
 	b.WriteString("] ---\n")
 	b.WriteString(strings.TrimSpace(e.Text))

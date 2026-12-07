@@ -15,15 +15,15 @@ import (
 )
 
 type steerFakeConn struct {
-	mu           sync.Mutex
-	events       chan driver.Event
-	sent         []string
-	steered      []string
-	interrupted  int
-	rolledBack   int
-	forkID       string
-	nativeSteer  bool
-	closeOnce    sync.Once
+	mu          sync.Mutex
+	events      chan driver.Event
+	sent        []string
+	steered     []string
+	interrupted int
+	rolledBack  int
+	forkID      string
+	nativeSteer bool
+	closeOnce   sync.Once
 }
 
 func newSteerFakeConn(nativeSteer bool) *steerFakeConn {

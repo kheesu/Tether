@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/button";
 import { Hint } from "~/components/ui/hint";
 import { cn } from "~/lib/utils";
 import { panes, type PaneKind } from "~/state/panes";
+import { tr } from "~/lib/i18n";
 
 /**
  * Where PaneArea shows a pane: as a tab of a column beside the chat or of
@@ -87,7 +88,7 @@ export function PaneFrame(p: {
   return (
     <section aria-label={title} data-pane={p.kind} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       <header className="hairline-b flex h-(--pane-header-height) shrink-0 items-center gap-1 border-divider border-b ps-3 pe-2">
-        <PaneButton icon={ChevronLeftIcon} label="返回" className="-ms-1.5" onClick={placement.onBack} />
+        <PaneButton icon={ChevronLeftIcon} label={tr("Back")} className="-ms-1.5" onClick={placement.onBack} />
         {/* Whatever a pane puts here gives way before its actions do. */}
         {p.tabs ? (
           <div className="flex min-w-0 flex-1 items-center overflow-hidden">{p.tabs}</div>
@@ -96,7 +97,7 @@ export function PaneFrame(p: {
         )}
         <div className="ms-auto flex min-w-0 items-center gap-1">
           {p.actions && <div className="flex min-w-0 items-center justify-end gap-1 overflow-x-clip">{p.actions}</div>}
-          <PaneButton icon={XIcon} label="关闭窗格" onClick={close} />
+          <PaneButton icon={XIcon} label={tr("Close pane")} onClick={close} />
         </div>
       </header>
       {body}

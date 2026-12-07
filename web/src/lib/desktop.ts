@@ -3,6 +3,7 @@
 // Web UI. Zero extra npm dependencies and zero remote-URL ACL fragility.
 
 import type { MouseEvent } from "react";
+import { tr } from "~/lib/i18n";
 
 export type DesktopPlatform = "macos" | "windows" | "linux";
 export type DesktopMode = "unset" | "standalone" | "remote";
@@ -79,8 +80,8 @@ export function desktopVersion(): string | null {
 export function desktopDeviceTitle(): string {
   const info = typeof window !== "undefined" ? window.__TRIZANO_DESKTOP_INFO__ : undefined;
   if (info?.deviceTitle) return info.deviceTitle;
-  if (info?.hostname) return `${info.hostname} · 桌面端`;
-  return "当前桌面设备";
+  if (info?.hostname) return tr("{0} · desktop", info.hostname);
+  return tr("This desktop device");
 }
 
 function secretHeader(): Record<string, string> {
@@ -89,7 +90,7 @@ function secretHeader(): Record<string, string> {
 }
 
 async function desktopRequest<T>(path: string, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T> {
-  if (!isDesktop()) throw new Error("当前不在桌面客户端环境中");
+  if (!isDesktop()) throw new Error(tr("Not running in the desktop client"));
   const method = init?.method ?? (init?.body !== undefined ? "POST" : "GET");
   const res = await fetch(path, {
     method,
@@ -112,7 +113,7 @@ async function desktopRequest<T>(path: string, init?: { method?: "GET" | "POST";
     const msg =
       parsed && typeof parsed === "object" && "error" in parsed && typeof (parsed as { error?: unknown }).error === "string"
         ? (parsed as { error: string }).error
-        : text.trim() || `桌面端请求失败（${res.status}）`;
+        : text.trim() || tr("Desktop request failed ({0})", res.status);
     throw new Error(msg);
   }
   return parsed as T;

@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"connectrpc.com/connect/v2"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Workspaces finds the directory of a workspace by its name.
@@ -54,7 +56,7 @@ func Raw(ws Workspaces) http.Handler {
 			return
 		}
 		if info.IsDir() {
-			http.Error(w, rel+" 是目录", http.StatusBadRequest)
+			http.Error(w, rel+l10n.T(" is a directory"), http.StatusBadRequest)
 			return
 		}
 		serveFile(w, r, f, info, filepath.Base(rel), q.Get("download") == "1", "private, no-cache")
@@ -71,20 +73,20 @@ func Media() http.Handler {
 		q := r.URL.Query()
 		rawPath := strings.TrimSpace(q.Get("path"))
 		if rawPath == "" {
-			http.Error(w, "缺少 path 参数", http.StatusBadRequest)
+			http.Error(w, l10n.T("The path parameter is missing"), http.StatusBadRequest)
 			return
 		}
 		if strings.HasPrefix(rawPath, "~/") || rawPath == "~" {
 			home, err := os.UserHomeDir()
 			if err != nil {
-				http.Error(w, "无法解析用户目录", http.StatusBadRequest)
+				http.Error(w, l10n.T("Can't resolve the home directory"), http.StatusBadRequest)
 				return
 			}
 			rawPath = filepath.Join(home, strings.TrimPrefix(rawPath, "~"))
 		}
 		cleaned := filepath.Clean(filepath.FromSlash(rawPath))
 		if !filepath.IsAbs(cleaned) {
-			http.Error(w, "path 必须是绝对路径", http.StatusBadRequest)
+			http.Error(w, l10n.T("path must be absolute"), http.StatusBadRequest)
 			return
 		}
 		info, err := os.Stat(cleaned)
@@ -93,7 +95,7 @@ func Media() http.Handler {
 			return
 		}
 		if !info.Mode().IsRegular() {
-			http.Error(w, "只能预览普通文件", http.StatusBadRequest)
+			http.Error(w, l10n.T("Only regular files can be previewed"), http.StatusBadRequest)
 			return
 		}
 		f, err := os.Open(cleaned)
@@ -108,7 +110,7 @@ func Media() http.Handler {
 		n, _ := f.ReadAt(head, 0)
 		ctype := mimeType(name, head[:n])
 		if !slices.ContainsFunc(mediaAllowed, func(prefix string) bool { return strings.HasPrefix(ctype, prefix) }) {
-			http.Error(w, "仅支持预览图片或媒体文件", http.StatusForbidden)
+			http.Error(w, l10n.T("Only images or media files can be previewed"), http.StatusForbidden)
 			return
 		}
 		serveFile(w, r, f, info, name, q.Get("download") == "1", "private, no-cache")

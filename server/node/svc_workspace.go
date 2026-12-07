@@ -8,6 +8,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	wstarget "github.com/1molchuan/trizano/server/node/target"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // The Connect handlers of WorkspaceService. They only translate requests;
@@ -37,10 +39,10 @@ func (s workspaceService) UpdateWorkspace(ctx context.Context, req *nodev1.Updat
 
 func (s workspaceService) DeleteWorkspace(ctx context.Context, req *nodev1.DeleteWorkspaceRequest) (*nodev1.DeleteWorkspaceResponse, error) {
 	if s.n.sessions.InWorkspace(req.Name) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "工作区里还有会话")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The workspace still has sessions"))
 	}
 	if s.n.terminals.InWorkspace(req.Name) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "工作区里还有终端")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The workspace still has terminals"))
 	}
 	return &nodev1.DeleteWorkspaceResponse{}, s.n.workspaces.delete(req.Name)
 }

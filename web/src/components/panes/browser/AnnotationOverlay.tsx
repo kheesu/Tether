@@ -8,6 +8,7 @@ import type { UploadedAttachment } from "~/lib/uploads";
 import { cn, isComposing } from "~/lib/utils";
 import type { WebAnnotationElement, WebAnnotationRect } from "~/lib/webAnnotations";
 import { useScopeWebAnnotations, webAnnotationsStore } from "~/state/webAnnotations";
+import { tr } from "~/lib/i18n";
 
 export interface HoverHit {
   rect: WebAnnotationRect;
@@ -169,7 +170,7 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
         return (
           <div
             key={ann.id}
-            title={ann.comment || (ann.element ? `<${ann.element.tag}>` : "框选批注")}
+            title={ann.comment || (ann.element ? `<${ann.element.tag}>` : tr("Box annotation"))}
             style={{ left: Math.max(4, left), top: Math.max(4, top) }}
             className="pointer-events-none absolute z-10 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary font-semibold text-[11px] text-primary-foreground shadow ring-2 ring-background tabular-nums"
           >
@@ -181,7 +182,7 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
       {/* Annotation capture overlay */}
       {p.annotating && (
         <div
-          aria-label="网页批注覆盖层"
+          aria-label={tr("Page annotation overlay")}
           className={cn("absolute inset-0 z-20", p.spaceHeld ? "pointer-events-none" : "cursor-crosshair")}
           onPointerMove={(e) => {
             if (p.spaceHeld) return;
@@ -272,7 +273,7 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
       {pendingCapture && (
         <div
           role="dialog"
-          aria-label="添加网页批注"
+          aria-label={tr("Add page annotation")}
           onPointerDown={(e) => e.stopPropagation()}
           className="absolute right-3 bottom-3 left-3 z-30 mx-auto max-w-sm rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-panel"
         >
@@ -281,7 +282,7 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
               <div className="truncate font-medium text-xs">
                 {pendingCapture.element
                   ? `<${pendingCapture.element.tag}>${pendingCapture.element.text ? ` "${pendingCapture.element.text}"` : ""}`
-                  : `框选区域 ${Math.round(pendingCapture.bounds.width)}×${Math.round(pendingCapture.bounds.height)}`}
+                  : tr("Selected area {0}×{1}", Math.round(pendingCapture.bounds.width), Math.round(pendingCapture.bounds.height))}
               </div>
               <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
                 {pendingCapture.element
@@ -290,12 +291,12 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
                       pendingCapture.ancestorSelector !== "body" &&
                       pendingCapture.ancestorSelector !== "html"
                     ? pendingCapture.ancestorSelector
-                    : `${pendingCapture.items.length} 个命中元素`}
+                    : tr("{0} matching elements", pendingCapture.items.length)}
               </div>
             </div>
             <button
               type="button"
-              aria-label="取消批注"
+              aria-label={tr("Cancel annotation")}
               onClick={() => setPendingCapture(null)}
               className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
             >
@@ -319,16 +320,12 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
                 submitAnnotation();
               }
             }}
-            placeholder={`写下修改意见…（${isMac ? "⌘" : "Ctrl"}+Enter 提交）`}
+            placeholder={tr("Write what to change… ({0}+Enter to submit)", isMac ? "⌘" : "Ctrl")}
             className="w-full resize-none rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-border-strong focus:ring-2 focus:ring-ring/25"
           />
           <div className="mt-2 flex items-center justify-end gap-1.5">
-            <Button type="button" variant="ghost" size="xs" onClick={() => setPendingCapture(null)}>
-              取消
-            </Button>
-            <Button type="button" size="xs" onClick={submitAnnotation}>
-              添加批注
-            </Button>
+            <Button type="button" variant="ghost" size="xs" onClick={() => setPendingCapture(null)}>{tr("Cancel")}</Button>
+            <Button type="button" size="xs" onClick={submitAnnotation}>{tr("Add annotation")}</Button>
           </div>
         </div>
       )}
@@ -338,7 +335,7 @@ export function AnnotationOverlay(p: AnnotationOverlayProps) {
         <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-popover/95 px-2.5 py-1 text-popover-foreground text-xs shadow-sm backdrop-blur-xs">
             <Spinner className="size-3" />
-            <span>正在截取批注…</span>
+            <span>{tr("Capturing the annotation…")}</span>
           </div>
         </div>
       )}

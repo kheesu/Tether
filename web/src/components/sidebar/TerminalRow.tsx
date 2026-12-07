@@ -19,6 +19,7 @@ import { getSetting } from "~/lib/settings";
 import { cn, isComposing } from "~/lib/utils";
 import { nodeApi } from "~/rpc/client";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 /** A live shell or agent CLI terminal under a workspace in the sidebar. */
 export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Terminal }) {
@@ -32,20 +33,20 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
   const rename = (title: string) => {
     setRenaming(false);
     if (!title || title === terminal.title) return;
-    void attempt("无法重命名终端", () => nodeApi(nodeId).terminals.updateTerminal({ name: terminal.name, title }));
+    void attempt(tr("Couldn't rename the terminal"), () => nodeApi(nodeId).terminals.updateTerminal({ name: terminal.name, title }));
   };
 
   const close = async () => {
     if (getSetting("confirmTerminalClose") && terminal.state === TerminalState.RUNNING) {
       const ok = await confirm({
-        title: `关闭终端「${terminal.title}」？`,
-        description: "其中运行的进程会被结束。",
-        action: "关闭",
+        title: tr("Close terminal \"{0}\"?", terminal.title),
+        description: tr("Processes running in it will be ended."),
+        action: tr("Close"),
         destructive: true,
       });
       if (!ok) return;
     }
-    const done = await attempt("无法关闭终端", () => nodeApi(nodeId).terminals.killTerminal({ name: terminal.name }));
+    const done = await attempt(tr("Couldn't close the terminal"), () => nodeApi(nodeId).terminals.killTerminal({ name: terminal.name }));
     if (done && active) void navigate({ to: "/" });
   };
 
@@ -61,7 +62,7 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
         {icon}
         <input
           autoFocus
-          aria-label="终端名称"
+          aria-label={tr("Terminal name")}
           defaultValue={terminal.title}
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => rename(e.currentTarget.value.trim())}
@@ -103,33 +104,33 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
           </span>
           <span className="flex shrink-0 items-center gap-1.5 group-focus-within/row:invisible group-hover/row:invisible">
             {exited ? (
-              <span className="text-2xs text-sidebar-muted-foreground">已退出</span>
+              <span className="text-2xs text-sidebar-muted-foreground">{tr("Exited")}</span>
             ) : terminal.attention ? (
               <span
-                title={terminal.attentionReason || "终端需要关注"}
+                title={terminal.attentionReason || tr("The terminal needs attention")}
                 className="size-2 shrink-0 rounded-full bg-warning status-pulse"
-                aria-label="终端需要关注"
+                aria-label={tr("The terminal needs attention")}
               />
             ) : terminal.busy ? (
-              <span title="命令执行中" className="size-1.5 shrink-0 rounded-full bg-clay status-pulse" aria-label="命令执行中" />
+              <span title={tr("Command running")} className="size-1.5 shrink-0 rounded-full bg-clay status-pulse" aria-label={tr("Command running")} />
             ) : null}
             {terminal.agent && (
-              <span title={terminal.persistent ? "持久化 tmux 原版 CLI" : "原版 CLI"}>
+              <span title={terminal.persistent ? tr("Persistent tmux original CLI") : tr("Original CLI")}>
                 <SquareTerminalIcon
                   className={cn("size-3.5 shrink-0", terminal.persistent ? "text-clay/80" : "text-muted-foreground")}
-                  aria-label="原版 CLI"
+                  aria-label={tr("Original CLI")}
                 />
               </span>
             )}
           </span>
         </Link>
         <span className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100">
-          <Hint label="关闭终端">
+          <Hint label={tr("Close terminal")}>
             <Button
               variant="ghost"
               size="icon-xs"
               className="text-sidebar-muted-foreground hover:text-sidebar-foreground"
-              aria-label={`关闭终端 ${terminal.title}`}
+              aria-label={tr("Close terminal {0}", terminal.title)}
               onClick={() => void close()}
             >
               <XIcon className="size-3.5" />
@@ -139,18 +140,12 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
       </ContextMenuTrigger>
       <ContextMenuPopup className="w-48">
         <ContextMenuItem onClick={() => setRenaming(true)}>
-          <PencilIcon />
-          重命名
-        </ContextMenuItem>
+          <PencilIcon />{tr("Rename")}</ContextMenuItem>
         <ContextMenuItem onClick={() => window.open(`/t/${nodeId}/${id}`, "_blank", "popup,width=960,height=640")}>
-          <PictureInPicture2Icon />
-          在新窗口打开
-        </ContextMenuItem>
+          <PictureInPicture2Icon />{tr("Open in new window")}</ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onClick={() => void close()}>
-          <XIcon />
-          关闭终端
-        </ContextMenuItem>
+          <XIcon />{tr("Close terminal")}</ContextMenuItem>
       </ContextMenuPopup>
     </ContextMenu>
   );

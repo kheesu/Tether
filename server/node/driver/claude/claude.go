@@ -23,6 +23,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/driver/elicitation"
 	"github.com/1molchuan/trizano/server/node/driver/proc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type Driver struct {
@@ -455,7 +457,7 @@ func (c *conn) Answer(prompt *nodev1.Item, option, text string) error {
 			ToolUseID:          perm.toolUseID,
 		}
 	case optionDeny:
-		decision = permissionDeny{Behavior: "deny", Message: firstNonEmpty(text, "用户拒绝了这次操作"), ToolUseID: perm.toolUseID}
+		decision = permissionDeny{Behavior: "deny", Message: firstNonEmpty(text, l10n.T("The user denied this action")), ToolUseID: perm.toolUseID}
 	default:
 		c.mu.Lock()
 		c.pending[requestID] = perm
@@ -524,7 +526,7 @@ func (c *conn) call(request any, then func(json.RawMessage)) error {
 	case err := <-done:
 		return err
 	case <-c.exited:
-		return errors.New("claude 已退出")
+		return errors.New(l10n.T("claude exited"))
 	}
 }
 
@@ -620,7 +622,7 @@ func (c *conn) system(m *message, line []byte) {
 		}
 		c.checkFast(m.FastModeState, m.FastModeDisabledReason)
 	case "compact_boundary":
-		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_INFO, "上下文已压缩"))
+		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_INFO, l10n.T("Context compacted")))
 		c.askContext()
 	case "local_command_output":
 		var out localCommandOutput
@@ -642,7 +644,7 @@ func (c *conn) system(m *message, line []byte) {
 		var r apiRetry
 		json.Unmarshal(line, &r)
 		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING,
-			fmt.Sprintf("API 请求失败（%s），正在重试 %d/%d", r.Error, r.Attempt, r.MaxRetries)))
+			fmt.Sprintf(l10n.T("API request failed (%s); retrying %d/%d"), r.Error, r.Attempt, r.MaxRetries)))
 	case "informational":
 		var info informational
 		json.Unmarshal(line, &info)
@@ -686,7 +688,7 @@ func (c *conn) permissionModeIs(mode, resolvedModel string) {
 func (c *conn) checkFast(state, reason string) {
 	warning := ""
 	if c.current().Options[optFast] == "true" && state != "" && state != "on" {
-		warning = "Fast 未生效：" + firstNonEmpty(reason, state)
+		warning = l10n.T("Fast mode didn't apply:") + firstNonEmpty(reason, state)
 	}
 	if warning != "" && warning != c.fastWarning {
 		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, warning))
@@ -927,7 +929,7 @@ func (c *conn) controlRequest(id string, raw json.RawMessage) error {
 		c.emitItem(it)
 		return nil
 	case "elicitation":
-		form, err := elicitation.Parse(raw, "Claude 想问你")
+		form, err := elicitation.Parse(raw, l10n.T("Claude has a question"))
 		if err != nil {
 			return c.respond(id, elicitation.Cancel())
 		}

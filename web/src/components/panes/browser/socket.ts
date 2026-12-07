@@ -13,6 +13,7 @@ import {
   type BrowserHitResult,
   type BrowserTab,
 } from "@trizano/proto/node/v1/browser";
+import { tr } from "~/lib/i18n";
 
 const MIN_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 8_000;
@@ -107,7 +108,7 @@ export function attachBrowserTab(nodeId: string, tabName: string, sink: BrowserS
       if (closed) return;
       if (closedForGood(e.code)) {
         closed = true;
-        sink.status({ kind: "closed", reason: e.reason || "浏览器标签连接已结束" });
+        sink.status({ kind: "closed", reason: e.reason || tr("The browser tab connection ended") });
         return;
       }
       sink.status({ kind: "reconnecting" });

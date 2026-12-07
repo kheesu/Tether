@@ -20,12 +20,13 @@ import { ForwardSurface, type ForwardSurfaceHandle } from "./ForwardSurface";
 import { openBrowserUrl } from "./open";
 import { StreamSurface, type StreamSurfaceHandle } from "./StreamSurface";
 import { normalizeBrowserUrl, parseLoopbackPort } from "./url";
+import { tr } from "~/lib/i18n";
 
 const EMPTY_TABS: Record<string, BrowserTab> = {};
 
 function formatTabLabel(title: string, url: string): string {
   if (title) return title;
-  if (!url || url === "about:blank") return "新标签页";
+  if (!url || url === "about:blank") return tr("New tab");
   try {
     const u = new URL(url);
     return u.host + (u.pathname !== "/" ? u.pathname : "");
@@ -98,7 +99,7 @@ export function BrowserPane({ scope, nodeId, workspace }: PaneProps) {
     setCreating(true);
     try {
       const url = rawUrl ? normalizeBrowserUrl(rawUrl) : "about:blank";
-      const res = await attempt("无法打开浏览器标签", () =>
+      const res = await attempt(tr("Couldn't open the browser tab"), () =>
         nodeApi(nodeId).browser.createTab({
           workspace: workspace.name,
           url,
@@ -133,10 +134,10 @@ export function BrowserPane({ scope, nodeId, workspace }: PaneProps) {
   const closeTab = async (id: string) => {
     const fwd = forwardTabs.find((t) => t.id === id);
     if (fwd) {
-      await attempt("无法停止端口转发", () => desktopStopForward(fwd.port));
+      await attempt(tr("Couldn't stop port forwarding"), () => desktopStopForward(fwd.port));
       forwardTabsStore.remove(nodeId, fwd.id);
     } else {
-      await attempt("无法关闭浏览器标签", () => nodeApi(nodeId).browser.closeTab({ name: id }));
+      await attempt(tr("Couldn't close the browser tab"), () => nodeApi(nodeId).browser.closeTab({ name: id }));
     }
     if (activeTabId === id) {
       const rest = tabItems.filter((t) => t.id !== id);
@@ -190,13 +191,13 @@ export function BrowserPane({ scope, nodeId, workspace }: PaneProps) {
             <PaneTabs
               tabs={tabItems}
               active={activeTabId}
-              label="浏览器标签"
+              label={tr("Browser tabs")}
               onSelect={(id) => panes.setBrowserTab(nodeId, id)}
               onClose={(id) => void closeTab(id)}
             />
             <PaneButton
               icon={PlusIcon}
-              label="新建标签页"
+              label={tr("Open new tab")}
               disabled={creating || !stageMeasured}
               onClick={() => void createStreamTab()}
             />
@@ -230,7 +231,7 @@ export function BrowserPane({ scope, nodeId, workspace }: PaneProps) {
           onExitAnnotating={() => setAnnotating(false)}
           onOpenExternal={() => {
             if (!activeForward) return;
-            void attempt("无法在系统浏览器中打开", () => desktopOpenExternal(activeForward.url));
+            void attempt(tr("Couldn't open in the system browser"), () => desktopOpenExternal(activeForward.url));
           }}
         />
       }
@@ -244,12 +245,10 @@ export function BrowserPane({ scope, nodeId, workspace }: PaneProps) {
             icon={GlobeIcon}
             action={
               stageMeasured
-                ? { label: creating ? "正在新建…" : "新建标签页", run: () => void createStreamTab() }
+                ? { label: creating ? tr("Creating tab…") : tr("Open new tab"), run: () => void createStreamTab() }
                 : undefined
             }
-          >
-            在上方地址栏输入 URL，或从「服务」窗格打开开发服务器
-          </PaneEmpty>
+          >{tr("Enter a URL in the address bar above, or open a dev server from the Services pane")}</PaneEmpty>
         ) : activeForward ? (
           <ForwardSurface
             ref={forwardRef}

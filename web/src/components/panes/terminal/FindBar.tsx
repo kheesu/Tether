@@ -6,6 +6,7 @@ import type { XtermApi } from "~/components/panes/terminal/XtermView";
 import { searchDecorations } from "~/components/panes/terminal/xtermTheme";
 import { Input } from "~/components/ui/input";
 import { isComposing } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 /** Find in a terminal's output, under the header of its pane or page. */
 export function FindBar({ api, onClose }: { api: XtermApi; onClose: () => void }) {
@@ -37,8 +38,8 @@ export function FindBar({ api, onClose }: { api: XtermApi; onClose: () => void }
         ref={input}
         size="sm"
         value={query}
-        placeholder="在终端中查找"
-        aria-label="在终端中查找"
+        placeholder={tr("Find in terminal")}
+        aria-label={tr("Find in terminal")}
         className="h-7 flex-1"
         onChange={(e) => {
           setQuery(e.target.value);
@@ -56,12 +57,12 @@ export function FindBar({ api, onClose }: { api: XtermApi; onClose: () => void }
       />
       {query && (
         <span className="px-1 text-muted-foreground text-xs tabular-nums">
-          {results.resultCount === 0 ? "无结果" : results.resultIndex < 0 ? results.resultCount : `${results.resultIndex + 1}/${results.resultCount}`}
+          {results.resultCount === 0 ? tr("No results") : results.resultIndex < 0 ? results.resultCount : `${results.resultIndex + 1}/${results.resultCount}`}
         </span>
       )}
-      <PaneButton icon={ChevronUpIcon} label="上一个" disabled={!query} onClick={() => find(true)} />
-      <PaneButton icon={ChevronDownIcon} label="下一个" disabled={!query} onClick={() => find(false)} />
-      <PaneButton icon={XIcon} label="关闭查找" onClick={close} />
+      <PaneButton icon={ChevronUpIcon} label={tr("Previous")} disabled={!query} onClick={() => find(true)} />
+      <PaneButton icon={ChevronDownIcon} label={tr("Next")} disabled={!query} onClick={() => find(false)} />
+      <PaneButton icon={XIcon} label={tr("Close find")} onClick={close} />
     </div>
   );
 }

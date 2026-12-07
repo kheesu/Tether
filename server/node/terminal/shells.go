@@ -4,6 +4,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // shellSpec describes a probed interactive shell on the node.
@@ -41,12 +43,12 @@ func resolveShell(shells []shellSpec, id string) (shellSpec, error) {
 				return s, nil
 			}
 		}
-		return shellSpec{}, connect.NewError(connect.CodeFailedPrecondition, "未找到可用的 shell")
+		return shellSpec{}, connect.NewError(connect.CodeFailedPrecondition, l10n.T("No usable shell found"))
 	}
 	for _, s := range shells {
 		if s.ID == id {
 			return s, nil
 		}
 	}
-	return shellSpec{}, connect.Errorf(connect.CodeInvalidArgument, "未知的 shell %q", id)
+	return shellSpec{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Unknown shell %q"), id)
 }

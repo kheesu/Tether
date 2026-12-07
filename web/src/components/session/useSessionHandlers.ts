@@ -15,6 +15,7 @@ import { panes, wsKey, type TerminalCommandMode } from "~/state/panes";
 import { useNode, useSession } from "~/state/store";
 import { loadTimeline } from "~/state/sync";
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export function useSessionHandlers(nodeId: string, sessionName: string, paneScope: string) {
   const node = useNode(nodeId);
@@ -38,10 +39,10 @@ export function useSessionHandlers(nodeId: string, sessionName: string, paneScop
         const ce = ConnectError.from(err);
         if (ce.code === Code.FailedPrecondition || ce.code === Code.NotFound) {
           void loadTimeline(nodeId, sessionName);
-          toast("该请求已处理", ce.rawMessage, { tone: "info", duration: 2500 });
+          toast(tr("This request was already handled"), ce.rawMessage, { tone: "info", duration: 2500 });
           return true;
         }
-        toast("无法回应", ce.rawMessage, { tone: "error" });
+        toast(tr("Couldn't respond"), ce.rawMessage, { tone: "error" });
         return false;
       }
     },

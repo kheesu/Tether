@@ -12,6 +12,7 @@ import { putSession } from "~/state/sync";
 import { attempt, toast } from "~/state/toast";
 
 import { makeWorktreeBranch } from "./logic";
+import { tr } from "~/lib/i18n";
 
 function readNodePrefs(nodeId: string) {
   const raw = readText(`trizano:new-session:${nodeId}`);
@@ -21,11 +22,11 @@ function readNodePrefs(nodeId: string) {
 /** Sends text to an existing session (queued while running, normal while idle). */
 export async function sendToCurrentSession(nodeId: string, session: Session, text: string): Promise<boolean> {
   const mode = session.state === SessionState.RUNNING ? SendMode.QUEUE : SendMode.UNSPECIFIED;
-  const res = await attempt("发送失败", () =>
+  const res = await attempt(tr("Couldn't send"), () =>
     nodeApi(nodeId).sessions.sendMessage({ session: session.name, text, mode }),
   );
   if (!res) return false;
-  toast(mode === SendMode.QUEUE ? "已加入当前会话排队" : "已发送到当前会话", undefined, { tone: "success", duration: 2200 });
+  toast(mode === SendMode.QUEUE ? tr("Queued in the current session") : tr("Sent to the current session"), undefined, { tone: "success", duration: 2200 });
   return true;
 }
 
@@ -39,13 +40,13 @@ export async function createKnowledgeSession(
   const agents = useAppStore.getState().nodes[nodeId]?.agents ?? [];
   const choice = resolvePrefs(readNodePrefs(nodeId), agents);
   if (!choice) {
-    toast("无法创建会话", "这台机器上没有可用的智能体", { tone: "error" });
+    toast(tr("Couldn't create the session"), tr("No agents available on this machine"), { tone: "error" });
     return undefined;
   }
   const worktreeBranch = opts.worktreePrefix
     ? makeWorktreeBranch(opts.worktreePrefix, opts.worktreeTitle ?? text)
     : undefined;
-  const res = await attempt(worktreeBranch ? "无法创建 worktree 会话" : "无法创建会话", () =>
+  const res = await attempt(worktreeBranch ? tr("Couldn't create the worktree session") : tr("Couldn't create the session"), () =>
     nodeApi(nodeId).sessions.createSession({
       workspace,
       ...choice,
@@ -59,9 +60,9 @@ export async function createKnowledgeSession(
 }
 
 export function implementPlanPrompt(plan: Plan): string {
-  return `请按照计划文件 \`${plan.path}\`（${plan.title}）进行实施。每完成一步，请在文件的 \`## Steps\` 小节中勾选对应的复选框。`;
+  return tr("Carry out the plan in `{0}` ({1}). After each step, tick its checkbox in the file's `## Steps` section.", plan.path, plan.title);
 }
 
 export function improvePlanPrompt(plan: Plan): string {
-  return `请审阅并完善计划文件 \`${plan.path}\`（${plan.title}），补充缺失的步骤或边界情况，并直接更新该计划文件。`;
+  return tr("Review and improve the plan in `{0}` ({1}): add missing steps or edge cases, and update the plan file directly.", plan.path, plan.title);
 }

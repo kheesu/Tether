@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
+import { tr } from "~/lib/i18n";
 
 export interface ConfirmOption {
   label: string;
@@ -92,7 +93,7 @@ export function ConfirmHost() {
             )}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="ghost" />}>取消</AlertDialogClose>
+            <AlertDialogClose render={<Button variant="ghost" />}>{tr("Cancel")}</AlertDialogClose>
             <Button variant={pending.destructive ? "destructive" : "default"} onClick={() => answer(true, checked)}>
               {pending.action}
             </Button>

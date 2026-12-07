@@ -16,6 +16,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // ownerKey marks request contexts arriving over the daemon's owner unix socket.
@@ -76,7 +78,7 @@ const shutdownDelay = 200 * time.Millisecond
 
 func (s systemService) Shutdown(ctx context.Context, _ *nodev1.ShutdownRequest) (*nodev1.ShutdownResponse, error) {
 	if !isOwner(ctx) {
-		return nil, connect.NewError(connect.CodePermissionDenied, "只能经本机 socket 关闭节点")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The node can only be shut down through the local socket"))
 	}
 	s.n.sessions.Close()
 	s.n.bridge.Shutdown()
@@ -121,7 +123,7 @@ func (s systemService) InstallBuild(ctx context.Context, stream nodev1connect.Sy
 	sum := h.Sum(nil)
 	build := hex.EncodeToString(sum)[:12]
 	if size != start.Size || !bytes.Equal(sum, start.Sha256) || build != start.Build {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "收到的程序与声明的不符（%d 字节，构建 %s）", size, build)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("The received program doesn't match what was declared (%d bytes, build %s)"), size, build)
 	}
 	if err := tmp.Chmod(0o755); err != nil {
 		return nil, err

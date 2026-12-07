@@ -1,6 +1,7 @@
 import { FileCodeIcon, QuoteIcon, XIcon } from "lucide-react";
 
 import { annotationExcerpt, formatAnnotationLocation, type TextAnnotation } from "~/lib/annotations";
+import { tr } from "~/lib/i18n";
 
 /**
  * Numbered quote & annotation chips docked above the composer.
@@ -22,11 +23,11 @@ export function AnnotationDock({
   if (annotations.length === 0) return null;
 
   return (
-    <div aria-label="已添加的引用与批注" className="mb-1.5 flex flex-wrap items-center gap-1.5">
+    <div aria-label={tr("Added references and annotations")} className="mb-1.5 flex flex-wrap items-center gap-1.5">
       {annotations.map((ann, idx) => {
         const loc = ann.location ? formatAnnotationLocation(ann.location) : undefined;
         const label = loc ?? annotationExcerpt(ann.quote, 36);
-        const tooltip = loc ? `${loc}\n${ann.quote}` : ann.note ? `引用：${ann.quote}\n批注：${ann.note}` : ann.quote;
+        const tooltip = loc ? `${loc}\n${ann.quote}` : ann.note ? tr("References: {0}\nAnnotations: {1}", ann.quote, ann.note) : ann.quote;
         return (
           <div
             key={ann.id}
@@ -59,7 +60,7 @@ export function AnnotationDock({
             </button>
             <button
               type="button"
-              aria-label={`移除引用 #${idx + 1}`}
+              aria-label={tr("Remove reference #{0}", idx + 1)}
               onClick={() => onRemove(ann.id)}
               className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
             >
@@ -73,9 +74,7 @@ export function AnnotationDock({
           type="button"
           onClick={onClear}
           className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          清空引用
-        </button>
+        >{tr("Clear references")}</button>
       )}
     </div>
   );

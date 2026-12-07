@@ -16,6 +16,8 @@ import (
 	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -38,14 +40,14 @@ func entrySyncMessage(receiverSPKI []byte, ts int64) string {
 
 func (s entryService) SyncRoster(ctx context.Context, req *hubv1.SyncRosterRequest) (*hubv1.SyncRosterResponse, error) {
 	if time.Since(time.UnixMilli(req.Timestamp)).Abs() > entrySyncMaxSkew {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "请求时间戳与本机相差过大")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("The request timestamp is too far from this machine's clock"))
 	}
 	pub, err := nodeauth.ParseP256PublicKey(req.EntryKey)
 	if err != nil || !nodeauth.Verify(pub, entrySyncMessage(s.h.auth.PublicKeySPKI(), req.Timestamp), req.Signature) {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "入口签名无效")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("Invalid entry signature"))
 	}
 	if !s.h.roster.Current().IsEntry(req.EntryKey) {
-		return nil, connect.NewError(connect.CodePermissionDenied, "调用方不是名册里的有效入口")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The caller isn't a valid entry in the roster"))
 	}
 	if err := s.h.roster.merge(req.Statements); err != nil {
 		return nil, err

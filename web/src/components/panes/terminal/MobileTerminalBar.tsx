@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { XtermApi } from "~/components/panes/terminal/XtermView";
 import { cn, isComposing } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 const KEYS: { label: string; seq: string; aria: string }[] = [
   { label: "Esc", seq: "\x1b", aria: "Escape" },
@@ -10,10 +11,10 @@ const KEYS: { label: string; seq: string; aria: string }[] = [
   { label: "^C", seq: "\x03", aria: "Ctrl+C" },
   { label: "^D", seq: "\x04", aria: "Ctrl+D" },
   { label: "^L", seq: "\x0c", aria: "Ctrl+L" },
-  { label: "↑", seq: "\x1b[A", aria: "上" },
-  { label: "↓", seq: "\x1b[B", aria: "下" },
-  { label: "←", seq: "\x1b[D", aria: "左" },
-  { label: "→", seq: "\x1b[C", aria: "右" },
+  { label: "↑", seq: "\x1b[A", aria: tr("Up") },
+  { label: "↓", seq: "\x1b[B", aria: tr("Down") },
+  { label: "←", seq: "\x1b[D", aria: tr("Left") },
+  { label: "→", seq: "\x1b[C", aria: tr("Right") },
 ];
 
 /** The keys keep the keyboard where it is: a tap on one would otherwise take the focus and drop the soft keyboard. */
@@ -90,12 +91,12 @@ export function MobileTerminalBar({ api }: { api: XtermApi | undefined }) {
             }
           }}
           rows={1}
-          placeholder={ctrl ? "输入单字母发送 Ctrl+键…" : "输入终端命令…"}
+          placeholder={ctrl ? tr("Type one letter to send Ctrl+key…") : tr("Type a terminal command…")}
           className="field-sizing-content max-h-24 min-h-10 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 font-mono text-foreground text-sm outline-none focus:border-ring"
         />
         <button
           type="button"
-          title={appendEnter ? "发送时自动附带回车" : "仅发送文本（不附带回车）"}
+          title={appendEnter ? tr("Press Enter after sending") : tr("Send text only (no Enter)")}
           aria-pressed={appendEnter}
           onPointerDown={keepFocus}
           onClick={() => setAppendEnter((v) => !v)}
@@ -108,7 +109,7 @@ export function MobileTerminalBar({ api }: { api: XtermApi | undefined }) {
         </button>
         <button
           type="button"
-          aria-label="发送到终端"
+          aria-label={tr("Send to terminal")}
           onPointerDown={keepFocus}
           onClick={submit}
           className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-message-action text-message-action-foreground active:opacity-90"

@@ -10,6 +10,7 @@ import { changesOf } from "~/lib/workLog";
 
 import { useTimelineCtx } from "./context";
 import { DiffView } from "./DiffView";
+import { tr } from "~/lib/i18n";
 
 const blockClass =
   "overflow-auto whitespace-pre-wrap break-all rounded-lg bg-code px-3 py-2 font-mono text-code-foreground text-xs leading-5";
@@ -44,21 +45,21 @@ export function ToolDetail({ call }: { call: ToolCall }) {
     <div className="flex max-h-96 flex-col gap-1.5 overflow-auto py-1 select-text">
       {file && (
         <div className="flex min-w-0 items-baseline gap-2 text-xs">
-          <span className="shrink-0 text-muted-foreground">文件</span>
+          <span className="shrink-0 text-muted-foreground">{tr("Files")}</span>
           <FileLink path={file.path} line={file.line} className="font-mono text-subtle" />
         </div>
       )}
       {call.input && Object.keys(call.input).length > 0 && (
         <>
-          <span className="text-muted-foreground text-xs">输入</span>
+          <span className="text-muted-foreground text-xs">{tr("Input")}</span>
           <pre className={blockClass}>{JSON.stringify(call.input, null, 2)}</pre>
         </>
       )}
-      <span className="text-muted-foreground text-xs">输出</span>
+      <span className="text-muted-foreground text-xs">{tr("Output")}</span>
       {call.output ? (
         <pre className={cn(blockClass, "max-h-80 text-subtle")}>{call.output}</pre>
       ) : (
-        <span className="text-muted-foreground text-xs">无输出</span>
+        <span className="text-muted-foreground text-xs">{tr("No output")}</span>
       )}
     </div>
   );
@@ -79,27 +80,21 @@ function ShellDetailBlock({ command, output, exitCode }: { command: string; outp
         </div>
         <Menu>
           <MenuTrigger
-            aria-label="命令操作"
+            aria-label={tr("Command actions")}
             className="absolute top-1.5 right-1.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <MoreHorizontalIcon className="size-3.5" />
           </MenuTrigger>
           <MenuPopup align="end">
             <MenuItem onClick={() => copyToClipboard(command)}>
-              <CopyIcon />
-              复制命令
-            </MenuItem>
+              <CopyIcon />{tr("Copy command")}</MenuItem>
             {output && (
               <MenuItem onClick={() => copyToClipboard(output)}>
-                <CopyIcon />
-                复制输出
-              </MenuItem>
+                <CopyIcon />{tr("Copy output")}</MenuItem>
             )}
             {onRunCommand && (
               <MenuItem onClick={() => onRunCommand(command)}>
-                <TerminalIcon />
-                在终端运行
-              </MenuItem>
+                <TerminalIcon />{tr("Run in terminal")}</MenuItem>
             )}
           </MenuPopup>
         </Menu>

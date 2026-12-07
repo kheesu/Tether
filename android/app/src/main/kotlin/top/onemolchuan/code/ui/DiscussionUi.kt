@@ -63,16 +63,17 @@ import trizano.node.v1.discussionConfig
 import trizano.node.v1.discussionParticipant
 import top.onemolchuan.code.net.Hub
 import top.onemolchuan.code.state.NodeData
+import top.onemolchuan.code.tr
 
 const val DISCUSSION_AGENT_ID = "discussion"
 
-const val AUTHOR_MODE_PROMPT =
-    "先运行 `\"\$TRIZANO_CLI\" discuss modes --guide` 了解写法，再在 `.trizano/` 下新增一个讨论模式：（在这里描述你想要的玩法）。写完运行 `\"\$TRIZANO_CLI\" discuss modes --check` 和 `\"\$TRIZANO_CLI\" discuss modes --dry-run <id>`，直到都通过。"
+val AUTHOR_MODE_PROMPT =
+    tr("First run `\"\$TRIZANO_CLI\" discuss modes --guide` to learn the format, then add a discussion mode under `.trizano/`: (describe the format you want here). When done, run `\"\$TRIZANO_CLI\" discuss modes --check` and `\"\$TRIZANO_CLI\" discuss modes --dry-run <id>` until both pass.")
 
 fun editDiscussionModePrompt(modeId: String, isBuiltin: Boolean): String = if (isBuiltin) {
-    "先运行 `\"\$TRIZANO_CLI\" discuss modes --guide` 了解写法，先在 `.trizano/` 下为内置模式 $modeId 创建同 id 的覆盖版，再修改 `.trizano/` 下 id 为 $modeId 的讨论模式：（在这里描述要改什么）。改完运行 `\"\$TRIZANO_CLI\" discuss modes --check` 和 `\"\$TRIZANO_CLI\" discuss modes --dry-run $modeId`，直到都通过。"
+    tr("First run `\"\$TRIZANO_CLI\" discuss modes --guide` to learn the format. Create an override with the same id for the built-in mode {0} under `.trizano/`, then change the discussion mode with id {1} under `.trizano/`: (describe what to change here). When done, run `\"\$TRIZANO_CLI\" discuss modes --check` and `\"\$TRIZANO_CLI\" discuss modes --dry-run {2}` until both pass.", modeId, modeId, modeId)
 } else {
-    "先运行 `\"\$TRIZANO_CLI\" discuss modes --guide` 了解写法，再修改 `.trizano/` 下 id 为 $modeId 的讨论模式：（在这里描述要改什么）。改完运行 `\"\$TRIZANO_CLI\" discuss modes --check` 和 `\"\$TRIZANO_CLI\" discuss modes --dry-run $modeId`，直到都通过。"
+    tr("First run `\"\$TRIZANO_CLI\" discuss modes --guide` to learn the format, then change the discussion mode with id {0} under `.trizano/`: (describe what to change here). When done, run `\"\$TRIZANO_CLI\" discuss modes --check` and `\"\$TRIZANO_CLI\" discuss modes --dry-run {1}` until both pass.", modeId, modeId)
 }
 
 private val BUILTIN_FIELD_KEYS = setOf("STANCE", "CONFIDENCE", "STATUS")
@@ -80,10 +81,10 @@ private val BUILTIN_FIELD_KEYS = setOf("STANCE", "CONFIDENCE", "STATUS")
 fun isDiscussionSession(session: Session?): Boolean = session?.agent == DISCUSSION_AGENT_ID
 
 fun discussionModeSourceLabel(source: String, overridesBuiltin: Boolean = false): String = when {
-    source == "workspace" && overridesBuiltin -> "已自定义"
-    source == "builtin" -> "内置"
-    source == "user" -> "用户"
-    source == "workspace" -> "仓库"
+    source == "workspace" && overridesBuiltin -> tr("Customized")
+    source == "builtin" -> tr("Built-in")
+    source == "user" -> tr("User")
+    source == "workspace" -> tr("Repo")
     else -> source
 }
 
@@ -93,11 +94,11 @@ fun discussionRoleLabel(mode: DiscussionMode, roleId: String): String =
     mode.rolesList.firstOrNull { it.id == roleId }?.label?.ifBlank { roleId } ?: roleId
 
 fun discussionEntryKindLabel(kind: DiscussionEntryKind): String = when (kind) {
-    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_BLIND -> "独立盲答"
-    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_CROSS_EXAMINE -> "交叉质询"
-    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_VOTE -> "投票表态"
-    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_SYNTHESIS -> "主席总结"
-    else -> "发言"
+    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_BLIND -> tr("Independent blind answers")
+    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_CROSS_EXAMINE -> tr("Cross-examination")
+    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_VOTE -> tr("Vote")
+    DiscussionEntryKind.DISCUSSION_ENTRY_KIND_SYNTHESIS -> tr("Chair's summary")
+    else -> tr("Speak")
 }
 
 fun discussionEntryStageLabel(entry: DiscussionEntry): String =
@@ -111,26 +112,26 @@ fun discussionExtraFields(entry: DiscussionEntry): List<Pair<String, String>> =
         .map { it.key to it.value }
 
 fun discussionConfidenceLabel(confidence: String): String = when (confidence.lowercase()) {
-    "high" -> "高置信"
-    "medium" -> "中置信"
-    "low" -> "低置信"
+    "high" -> tr("High confidence")
+    "medium" -> tr("Medium confidence")
+    "low" -> tr("Low confidence")
     else -> ""
 }
 
 fun discussionVoteStatusLabel(status: DiscussionVoteStatus): String = when (status) {
     DiscussionVoteStatus.DISCUSSION_VOTE_STATUS_PASS -> "PASS"
-    DiscussionVoteStatus.DISCUSSION_VOTE_STATUS_BLOCKED -> "阻塞"
+    DiscussionVoteStatus.DISCUSSION_VOTE_STATUS_BLOCKED -> tr("Blocked")
     else -> ""
 }
 
 fun discussionParticipantStateLabel(state: String): String = when (state) {
-    "running" -> "分析中"
-    "needs_input" -> "待批准"
-    "stalled" -> "可能卡住"
-    "done" -> "已完成"
-    "failed" -> "失败"
-    "skipped" -> "已跳过"
-    else -> state.ifBlank { "空闲" }
+    "running" -> tr("Analyzing")
+    "needs_input" -> tr("Awaiting approval")
+    "stalled" -> tr("May be stuck")
+    "done" -> tr("Done")
+    "failed" -> tr("Failed")
+    "skipped" -> tr("Skipped")
+    else -> state.ifBlank { tr("idle") }
 }
 
 data class DraftDiscussionParticipant(
@@ -187,15 +188,15 @@ fun validateDiscussionParticipants(
     mode: DiscussionMode,
     participants: List<DraftDiscussionParticipant>,
 ): String? {
-    if (participants.size < 2) return "请先配置至少 2 位可用参与者"
-    if (participants.any { it.agent.isBlank() }) return "请为每位参与者选择可用智能体"
+    if (participants.size < 2) return tr("Set up at least 2 available participants first")
+    if (participants.any { it.agent.isBlank() }) return tr("Choose an available agent for each participant")
     val counts = HashMap<String, Int>()
     for (p in participants) counts[p.role] = (counts[p.role] ?: 0) + 1
     for (r in mode.rolesList) {
         val cnt = counts[r.id] ?: 0
         val label = r.label.ifBlank { r.id }
-        if (cnt < r.minCount) return "「$label」至少需要 ${r.minCount} 位（当前 $cnt 位）"
-        if (r.maxCount > 0 && cnt > r.maxCount) return "「$label」最多允许 ${r.maxCount} 位（当前 $cnt 位）"
+        if (cnt < r.minCount) return tr("\"{0}\" needs at least {1} participants (currently {2})", label, r.minCount, cnt)
+        if (r.maxCount > 0 && cnt > r.maxCount) return tr("\"{0}\" allows at most {1} participants (currently {2})", label, r.maxCount, cnt)
     }
     return null
 }
@@ -218,7 +219,7 @@ fun defaultDiscussionParticipants(mode: DiscussionMode, agents: List<Agent>): Li
     val seen = HashMap<String, Int>()
     return roles.mapIndexed { idx, role ->
         val a = enabled.getOrNull(idx % enabled.size.coerceAtLeast(1))
-        val base = a?.let { agentShortName(it.id, it.title) } ?: "参与者 ${idx + 1}"
+        val base = a?.let { agentShortName(it.id, it.title) } ?: tr("Participant {0}", idx + 1)
         val n = (seen[base] ?: 0) + 1
         seen[base] = n
         DraftDiscussionParticipant(
@@ -289,10 +290,10 @@ fun DiscussionSetupSection(
     val enabled = agents.filter { it.unavailableReason.isEmpty() }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeading("讨论模式", Modifier.fillMaxWidth().padding(start = 0.dp))
+        SectionHeading(tr("Discussion mode"), Modifier.fillMaxWidth().padding(start = 0.dp))
 
         if (modesLoading && modes.isEmpty()) {
-            Muted("正在加载讨论模式…")
+            Muted(tr("Loading discussion modes…"))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (info in modes) {
@@ -301,7 +302,7 @@ fun DiscussionSetupSection(
                     val selected = !broken && selectedMode != null && mode.id == selectedMode.id
                     val canEdit = !broken && discussionModeCanEdit(mode)
                     val customized = info.source == "workspace" && info.overridesBuiltin
-                    val modeTitle = mode.title.ifBlank { mode.id.ifBlank { info.path.ifBlank { "清单解析失败" } } }
+                    val modeTitle = mode.title.ifBlank { mode.id.ifBlank { info.path.ifBlank { tr("Couldn't parse the manifest") } } }
                     var menuOpen by remember(info.source, mode.id, info.path) { mutableStateOf(false) }
                     Column(
                         Modifier
@@ -360,7 +361,7 @@ fun DiscussionSetupSection(
                                 )
                                 if (canEdit) {
                                     Text(
-                                        text = "可写",
+                                        text = tr("Can write"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = extra.warning,
                                         modifier = Modifier
@@ -379,7 +380,7 @@ fun DiscussionSetupSection(
                                     ) {
                                         Icon(
                                             Icons.Filled.MoreVert,
-                                            contentDescription = "更多操作",
+                                            contentDescription = tr("More actions"),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp),
                                         )
@@ -389,7 +390,7 @@ fun DiscussionSetupSection(
                                         onDismissRequest = { menuOpen = false },
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text("让智能体修改此模式") },
+                                            text = { Text(tr("Have an agent change this mode")) },
                                             onClick = {
                                                 menuOpen = false
                                                 onEditMode(info)
@@ -447,14 +448,14 @@ fun DiscussionSetupSection(
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(15.dp), tint = ClaudeClay)
                         Text(
-                            text = "新建自定义模式",
+                            text = tr("New custom mode"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Text(
-                        text = if (hasWorkspace) "让智能体编写自定义讨论模式" else "请先选择工作区",
+                        text = if (hasWorkspace) tr("Have an agent write a custom discussion mode") else tr("Choose a workspace first"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -479,7 +480,7 @@ fun DiscussionSetupSection(
                     value = title,
                     onValueChange = onTitleChange,
                     singleLine = true,
-                    placeholder = { Text("讨论标题（可选）", style = MaterialTheme.typography.bodySmall) },
+                    placeholder = { Text(tr("Discussion title (optional)"), style = MaterialTheme.typography.bodySmall) },
                     modifier = Modifier.weight(1f),
                     textStyle = MaterialTheme.typography.bodySmall,
                 )
@@ -492,7 +493,7 @@ fun DiscussionSetupSection(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text("轮数", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Rounds"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     IconButton(
                         onClick = { onMaxRoundsChange((maxRounds - 1).coerceAtLeast(1)) },
                         modifier = Modifier.size(26.dp),
@@ -511,12 +512,12 @@ fun DiscussionSetupSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SectionHeading(
-                    "参与者（${if (editable) "可写" else "全员只读"} · ${participants.size} 人）",
+                    tr("Participants ({0} · {1})", if (editable) tr("Can write") else tr("All read-only"), participants.size),
                     Modifier.weight(1f).padding(start = 0.dp),
                 )
                 if ((maxParticipants == null || participants.size < maxParticipants) && enabled.isNotEmpty()) {
                     PillChip(
-                        label = "添加参与者",
+                        label = tr("Add participant"),
                         onClick = {
                             val idx = participants.size
                             val a = enabled[idx % enabled.size]
@@ -574,7 +575,7 @@ fun DiscussionSetupSection(
                         ) {
                             Icon(
                                 if (isChair) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = if (isChair) "当前主席" else "设为主席",
+                                contentDescription = if (isChair) tr("Current chair") else tr("Make chair"),
                                 tint = if (isChair) ClaudeClay else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -586,7 +587,7 @@ fun DiscussionSetupSection(
                                 onParticipantsChange(participants.mapIndexed { i, it -> if (i == idx) it.copy(name = nextName) else it })
                             },
                             singleLine = true,
-                            placeholder = { Text("显示名（用于 @）", style = MaterialTheme.typography.bodySmall) },
+                            placeholder = { Text(tr("Display name (for @)"), style = MaterialTheme.typography.bodySmall) },
                             modifier = Modifier.weight(1f),
                             textStyle = MaterialTheme.typography.bodySmall,
                         )
@@ -599,7 +600,7 @@ fun DiscussionSetupSection(
                                 },
                                 modifier = Modifier.size(28.dp),
                             ) {
-                                Icon(Icons.Filled.Close, contentDescription = "移除参与者", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Filled.Close, contentDescription = tr("Remove participant"), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -645,7 +646,7 @@ fun DiscussionSetupSection(
                                     val sel = r.id == p.role
                                     val roleText = r.label.ifBlank { r.id }
                                     PillChip(
-                                        label = if (r.canEdit) "$roleText（可写）" else roleText,
+                                        label = if (r.canEdit) tr("{0} (can write)", roleText) else roleText,
                                         onClick = {
                                             onParticipantsChange(
                                                 participants.mapIndexed { i, it -> if (i == idx) it.copy(role = r.id) else it },
@@ -659,7 +660,7 @@ fun DiscussionSetupSection(
                             }
                         } else {
                             Text(
-                                "角色：${discussionRoleLabel(selectedMode, p.role)}",
+                                tr("Role: {0}", discussionRoleLabel(selectedMode, p.role)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
@@ -668,7 +669,7 @@ fun DiscussionSetupSection(
 
                         val visibleModels = ag?.modelsList.orEmpty().filter { !it.hidden }
                         if (visibleModels.isNotEmpty()) {
-                            val curModelTitle = visibleModels.firstOrNull { it.id == p.model }?.title?.ifBlank { p.model } ?: "默认模型"
+                            val curModelTitle = visibleModels.firstOrNull { it.id == p.model }?.title?.ifBlank { p.model } ?: tr("Default model")
                             PillChip(
                                 label = curModelTitle,
                                 onClick = {
@@ -690,10 +691,10 @@ fun DiscussionSetupSection(
 
             DiscussionGraphCard(
                 graph = previewGraph,
-                title = "流程预览",
-                note = "示意，实际以讨论为准",
-                buttonLabel = "查看流程图",
-                dialogTitle = "流程预览（示意）",
+                title = tr("Flow preview"),
+                note = tr("Illustrative; the actual discussion decides"),
+                buttonLabel = tr("View flow chart"),
+                dialogTitle = tr("Flow preview (illustrative)"),
                 error = previewError,
                 loading = previewLoading,
             )
@@ -786,7 +787,7 @@ fun DiscussionEntryCard(
                 }
                 val metaLine = buildString {
                     if (!isSynthesis) {
-                        if (entry.round > 0) append("第 ${entry.round} 轮 · $stageText")
+                        if (entry.round > 0) append(tr("Turn {0} · {1}", entry.round, stageText))
                         else append(stageText)
                     } else if (roleText.isNotBlank()) {
                         append(roleText)
@@ -820,7 +821,7 @@ fun DiscussionEntryCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("子会话", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Child session"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
@@ -839,7 +840,7 @@ fun DiscussionEntryCard(
             ) {
                 if (entry.stance.isNotBlank()) {
                     Text(
-                        "立场：${entry.stance}",
+                        tr("Position: {0}", entry.stance),
                         style = MaterialTheme.typography.labelSmall,
                         color = ClaudeClay,
                         fontWeight = FontWeight.Medium,
@@ -938,15 +939,15 @@ fun DiscussionProgressCard(
             Dot(if (anyActive) ClaudeClay else extra.success, 7.dp)
             Text(
                 buildString {
-                    if (progress.round > 0) append("第 ${progress.round} 轮 · ")
-                    append(progress.phaseName.ifBlank { "讨论进度" })
+                    if (progress.round > 0) append(tr("Turn {0} · ", progress.round))
+                    append(progress.phaseName.ifBlank { tr("Discussion progress") })
                 },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "$doneCount/$totalCount 完成",
+                tr("{0}/{1} complete", doneCount, totalCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1025,12 +1026,12 @@ fun DiscussionParticipantsPanelSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "讨论参与者 · ${mode.title}",
+                tr("Discussion participant · {0}", mode.title),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "${cfg.participantsCount} 人",
+                tr("{0} people", cfg.participantsCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1084,7 +1085,7 @@ fun DiscussionParticipantsPanelSection(
                             )
                             if (isChair) {
                                 Text(
-                                    "主席",
+                                    tr("Chair"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = ClaudeClay,
                                     modifier = Modifier
@@ -1110,7 +1111,7 @@ fun DiscussionParticipantsPanelSection(
                     if (p.session.isNotBlank()) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "打开子会话",
+                            contentDescription = tr("Open child session"),
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

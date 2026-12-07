@@ -21,6 +21,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/store"
 	wstarget "github.com/1molchuan/trizano/server/node/target"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // workspaces are the directories sessions run in.
@@ -216,7 +218,7 @@ func (w *workspaces) createRemote(dir, title, targetID string) (*nodev1.Workspac
 func (w *workspaces) update(name string, title *string, scripts *nodev1.ProjectScripts) (*nodev1.Workspace, error) {
 	for _, sc := range scripts.GetScripts() {
 		if sc.Name == "" || sc.Command == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "脚本的名称和命令都不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The script's name and command can't be empty"))
 		}
 	}
 	w.mu.Lock()
@@ -363,10 +365,10 @@ func browse(path string) (*nodev1.BrowseDirectoryResponse, error) {
 // directory parent and gives its entry.
 func createDirectory(parent, name string) (*nodev1.DirectoryEntry, error) {
 	if !filepath.IsAbs(parent) {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q 不是绝对路径", parent)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("%q isn't an absolute path"), parent)
 	}
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q 不能用作文件夹名", name)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("%q can't be used as a folder name"), name)
 	}
 	if err := checkDirName(name); err != nil {
 		return nil, err
@@ -374,7 +376,7 @@ func createDirectory(parent, name string) (*nodev1.DirectoryEntry, error) {
 	dir := filepath.Join(parent, name)
 	// The umask decides the mode, as it does for mkdir.
 	if err := os.Mkdir(dir, 0o777); errors.Is(err, fs.ErrExist) {
-		return nil, connect.Errorf(connect.CodeAlreadyExists, "已有名为 %q 的文件或文件夹", name)
+		return nil, connect.Errorf(connect.CodeAlreadyExists, l10n.T("A file or folder named %q already exists"), name)
 	} else if err != nil {
 		code := connect.CodeInvalidArgument
 		switch {

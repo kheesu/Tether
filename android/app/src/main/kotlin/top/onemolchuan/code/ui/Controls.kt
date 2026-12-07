@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 val CardShape = RoundedCornerShape(18.dp)
 val ControlShape = RoundedCornerShape(12.dp)
@@ -270,7 +271,7 @@ fun GroupRow(
 fun TickMark(selected: Boolean, tint: Color = MaterialTheme.colorScheme.primary) {
     Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
         if (selected) {
-            Icon(Icons.Filled.Check, contentDescription = "已选中", modifier = Modifier.size(18.dp), tint = tint)
+            Icon(Icons.Filled.Check, contentDescription = tr("Selected"), modifier = Modifier.size(18.dp), tint = tint)
         }
     }
 }
@@ -520,7 +521,7 @@ fun FloatingSheet(
                     ) {
                         RoundIconBtn(
                             icon = Icons.Filled.Close,
-                            contentDescription = "关闭",
+                            contentDescription = tr("Close"),
                             onClick = onDismiss,
                             size = 38.dp,
                             iconSize = 18.dp,

@@ -12,6 +12,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 var viewerSeq atomic.Uint64
@@ -324,10 +326,10 @@ func (v *Viewer) session(ctx context.Context, claimInput bool) (*cdpClient, stri
 	err := v.mgr.do(ctx, func() error {
 		t, ok := v.mgr.tabs[v.tabName]
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", v.tabName)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), v.tabName)
 		}
 		if v.mgr.cdp == nil || t.sessionID == "" {
-			return connect.NewError(connect.CodeUnavailable, "浏览器会话未连接")
+			return connect.NewError(connect.CodeUnavailable, l10n.T("The browser session isn't connected"))
 		}
 		if claimInput && !t.viewportLocked {
 			t.activeViewerID = v.id
@@ -356,10 +358,10 @@ func (v *Viewer) setViewport(ctx context.Context, vp *nodev1.BrowserViewport) er
 	if err := v.mgr.do(ctx, func() error {
 		t, ok := v.mgr.tabs[v.tabName]
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", v.tabName)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), v.tabName)
 		}
 		if v.mgr.cdp == nil || t.sessionID == "" {
-			return connect.NewError(connect.CodeUnavailable, "浏览器会话未连接")
+			return connect.NewError(connect.CodeUnavailable, l10n.T("The browser session isn't connected"))
 		}
 		if t.viewportLocked && !vp.Locked {
 			t.viewportLocked = false

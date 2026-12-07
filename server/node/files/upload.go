@@ -10,11 +10,13 @@ import (
 	"strings"
 
 	"github.com/1molchuan/trizano/server/internal/ids"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const maxUploadBytes = 100 << 20
 
-var errTooLarge = errors.New("文件太大")
+var errTooLarge = errors.New(l10n.T("File too large"))
 
 type uploadResult struct {
 	Path     string `json:"path"`
@@ -50,7 +52,7 @@ func Upload(ws Workspaces, onUpload func(wsDir string)) http.Handler {
 			return
 		}
 		if !info.IsDir() {
-			http.Error(w, slash(relDir)+" 不是目录", http.StatusBadRequest)
+			http.Error(w, slash(relDir)+l10n.T(" isn't a directory"), http.StatusBadRequest)
 			return
 		}
 
@@ -75,7 +77,7 @@ func Upload(ws Workspaces, onUpload func(wsDir string)) http.Handler {
 func validFilename(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00") {
-		return "", errors.New("无效的文件名")
+		return "", errors.New(l10n.T("Invalid file name"))
 	}
 	return name, nil
 }

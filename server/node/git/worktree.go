@@ -13,6 +13,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Worktree describes an isolated git worktree created for a delegated session.
@@ -37,13 +39,13 @@ type WorktreeInfo struct {
 // Removable reports why the worktree cannot be removed, or nil if it may be.
 func (w WorktreeInfo) Removable() error {
 	if w.Main {
-		return connect.NewError(connect.CodeFailedPrecondition, "不能移除主 worktree")
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The main worktree can't be removed"))
 	}
 	if w.Locked {
 		if w.LockReason != "" {
-			return connect.Errorf(connect.CodeFailedPrecondition, "worktree 已锁定（%s），不能移除", w.LockReason)
+			return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The worktree is locked (%s) and can't be removed"), w.LockReason)
 		}
-		return connect.NewError(connect.CodeFailedPrecondition, "worktree 已锁定，不能移除")
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The worktree is locked and can't be removed"))
 	}
 	return nil
 }
@@ -55,10 +57,10 @@ func (w WorktreeInfo) Removable() error {
 func CreateWorktree(ctx context.Context, repoDir, branch, baseRef string) (Worktree, error) {
 	branch = strings.TrimSpace(branch)
 	if branch == "" || strings.HasPrefix(branch, "-") {
-		return Worktree{}, connect.Errorf(connect.CodeInvalidArgument, "无效的 worktree 分支名：%q", branch)
+		return Worktree{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid worktree branch name: %q"), branch)
 	}
 	if _, err := run(ctx, repoDir, "check-ref-format", "--branch", branch); err != nil {
-		return Worktree{}, connect.Errorf(connect.CodeInvalidArgument, "无效的 git 分支名 %q：%v", branch, err)
+		return Worktree{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid git branch name %q: %v"), branch, err)
 	}
 
 	mainRoot, err := mainWorktreeRoot(ctx, repoDir)
@@ -72,22 +74,22 @@ func CreateWorktree(ctx context.Context, repoDir, branch, baseRef string) (Workt
 	baseRef = cmp.Or(strings.TrimSpace(baseRef), "HEAD")
 	baseOut, err := run(ctx, repoDir, "rev-parse", "--verify", "--end-of-options", baseRef+"^{commit}")
 	if err != nil {
-		return Worktree{}, connect.Errorf(connect.CodeInvalidArgument, "找不到基线提交 %q：%v", baseRef, err)
+		return Worktree{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Base commit %q not found: %v"), baseRef, err)
 	}
 	baseSHA := strings.TrimSpace(string(baseOut))
 
 	// Reject if the local branch already exists.
 	if _, err := run(ctx, repoDir, "show-ref", "--verify", "--quiet", "refs/heads/"+branch); err == nil {
-		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, "分支 %q 已存在，请换一个分支名", branch)
+		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, l10n.T("Branch %q already exists; choose another name"), branch)
 	}
 
 	worktreesDir := filepath.Join(filepath.Dir(mainRoot), filepath.Base(mainRoot)+".worktrees")
 	target := filepath.Join(worktreesDir, sanitizeBranchDir(branch))
 	if _, err := os.Lstat(target); err == nil {
-		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, "worktree 目录已存在：%s", target)
+		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, l10n.T("The worktree directory already exists: %s"), target)
 	}
 	if err := os.MkdirAll(worktreesDir, 0o755); err != nil {
-		return Worktree{}, connect.Errorf(connect.CodeInternal, "无法创建 worktree 父目录：%v", err)
+		return Worktree{}, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't create the worktree's parent directory: %v"), err)
 	}
 
 	if _, err := run(ctx, repoDir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
@@ -113,10 +115,10 @@ func CheckWorktreeClean(ctx context.Context, worktreePath string) error {
 	}
 	out, err := run(ctx, worktreePath, "-c", "core.fsmonitor=false", "status", "--porcelain")
 	if err != nil {
-		return connect.Errorf(connect.CodeFailedPrecondition, "无法检查 Worktree 状态，已保留目录 %s：%v", worktreePath, err)
+		return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("Couldn't check the worktree's state; kept the directory %s: %v"), worktreePath, err)
 	}
 	if len(bytes.TrimSpace(out)) > 0 {
-		return connect.Errorf(connect.CodeFailedPrecondition, "Worktree 存在未提交改动，已保留目录 %s", worktreePath)
+		return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The worktree has uncommitted changes; kept the directory %s"), worktreePath)
 	}
 	return nil
 }
@@ -146,7 +148,7 @@ func RemoveWorktree(ctx context.Context, repoDir, worktreePath string, force, de
 			args = append(args, "--force")
 		}
 		if _, err = run(ctx, repoDir, append(args, "--", worktreePath)...); err != nil {
-			err = connect.Errorf(connect.CodeFailedPrecondition, "Worktree 存在未提交改动或无法清理，已保留目录 %s：%s", worktreePath, err.(*connect.Error).Message())
+			err = connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The worktree has uncommitted changes or couldn't be cleaned up; kept the directory %s: %s"), worktreePath, err.(*connect.Error).Message())
 		}
 	}
 	if err != nil {
@@ -154,7 +156,7 @@ func RemoveWorktree(ctx context.Context, repoDir, worktreePath string, force, de
 	}
 	if deleteBranch && wt.Branch != "" {
 		if _, err := run(ctx, repoDir, "-c", "core.fsmonitor=false", "branch", "-d", "--", wt.Branch); err != nil {
-			return connect.Errorf(connect.CodeFailedPrecondition, "Worktree 已移除，但没有删除分支 %s：%s", wt.Branch, err.(*connect.Error).Message())
+			return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The worktree was removed, but the branch %s wasn't deleted: %s"), wt.Branch, err.(*connect.Error).Message())
 		}
 	}
 	return nil
@@ -164,11 +166,11 @@ func RemoveWorktree(ctx context.Context, repoDir, worktreePath string, force, de
 // non-bare entries of the repository at repoDir, including prunable ones.
 func LookupWorktree(ctx context.Context, repoDir, worktree string) (WorktreeInfo, error) {
 	if worktree == "" {
-		return WorktreeInfo{}, connect.NewError(connect.CodeInvalidArgument, "worktree 路径不能为空")
+		return WorktreeInfo{}, connect.NewError(connect.CodeInvalidArgument, l10n.T("The worktree path can't be empty"))
 	}
 	entries, err := parseWorktrees(ctx, repoDir)
 	if exitCode(err) == 128 {
-		return WorktreeInfo{}, connect.Errorf(connect.CodeInvalidArgument, "worktree %q 不属于当前工作区仓库", worktree)
+		return WorktreeInfo{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Worktree %q doesn't belong to this workspace's repo"), worktree)
 	}
 	if err != nil {
 		return WorktreeInfo{}, err
@@ -179,7 +181,7 @@ func LookupWorktree(ctx context.Context, repoDir, worktree string) (WorktreeInfo
 			return e, nil
 		}
 	}
-	return WorktreeInfo{}, connect.Errorf(connect.CodeInvalidArgument, "worktree %q 不属于当前工作区仓库", worktree)
+	return WorktreeInfo{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Worktree %q doesn't belong to this workspace's repo"), worktree)
 }
 
 // ResolveWorktree resolves worktree to an existing (non-prunable, non-bare)
@@ -190,7 +192,7 @@ func ResolveWorktree(ctx context.Context, repoDir, worktree string) (WorktreeInf
 		return WorktreeInfo{}, err
 	}
 	if wt.Prunable {
-		return WorktreeInfo{}, connect.Errorf(connect.CodeInvalidArgument, "worktree %q 目录不存在", worktree)
+		return WorktreeInfo{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Worktree %q's directory doesn't exist"), worktree)
 	}
 	return wt, nil
 }
@@ -383,7 +385,7 @@ func parseWorktrees(ctx context.Context, dir string) ([]WorktreeInfo, error) {
 func mainWorktreeRoot(ctx context.Context, dir string) (string, error) {
 	entries, err := parseWorktrees(ctx, dir)
 	if err != nil {
-		return "", connect.Errorf(connect.CodeFailedPrecondition, "%s 不是有效的 git 仓库：%v", dir, err)
+		return "", connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a valid git repo: %v"), dir, err)
 	}
 	return filepath.FromSlash(entries[0].Path), nil
 }
@@ -399,7 +401,7 @@ func checkCleanGitState(ctx context.Context, dir string) error {
 	}
 	for _, marker := range []string{"MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"} {
 		if _, err := os.Stat(filepath.Join(gitDir, marker)); err == nil {
-			return connect.Errorf(connect.CodeFailedPrecondition, "仓库正在进行 merge/rebase/cherry-pick（检测到 %s），请先完成再创建 worktree", marker)
+			return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The repo is in the middle of a merge/rebase/cherry-pick (found %s); finish it before creating a worktree"), marker)
 		}
 	}
 	unmerged, err := run(ctx, dir, "ls-files", "--unmerged")
@@ -407,7 +409,7 @@ func checkCleanGitState(ctx context.Context, dir string) error {
 		return err
 	}
 	if len(bytes.TrimSpace(unmerged)) > 0 {
-		return connect.NewError(connect.CodeFailedPrecondition, "仓库存在未解决的冲突文件，请先解决再创建 worktree")
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The repo has unresolved conflicts; resolve them before creating a worktree"))
 	}
 	return nil
 }

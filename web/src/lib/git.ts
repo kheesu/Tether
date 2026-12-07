@@ -17,6 +17,7 @@ import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";
 import { useAppStore, type AppState } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 interface Entry {
   status?: GitStatus;
@@ -209,7 +210,7 @@ export async function removeWorktree(
   worktree: string,
   opts?: { force?: boolean; deleteBranch?: boolean },
 ): Promise<boolean> {
-  const res = await attempt("移除 worktree 时出错", () =>
+  const res = await attempt(tr("Error while removing the worktree"), () =>
     nodeApi(nodeId).git.removeWorktree({
       workspace,
       worktree,
@@ -230,7 +231,7 @@ export async function switchBranch(
   branch: string,
   create?: boolean,
 ): Promise<GitStatus | undefined> {
-  const res = await attempt(create ? "无法创建分支" : "无法切换分支", () =>
+  const res = await attempt(create ? tr("Couldn't create the branch") : tr("Couldn't switch branches"), () =>
     nodeApi(nodeId).git.switchBranch({ workspace, worktree, branch, create }),
   );
   if (!res) return undefined;
@@ -244,7 +245,7 @@ export async function stageFiles(
   worktree: string,
   opts: { paths?: string[]; all?: boolean; patch?: string },
 ): Promise<GitStatus | undefined> {
-  const res = await attempt("暂存失败", () =>
+  const res = await attempt(tr("Couldn't stage"), () =>
     nodeApi(nodeId).git.stageFiles({
       workspace,
       worktree,
@@ -264,7 +265,7 @@ export async function unstageFiles(
   worktree: string,
   opts: { paths?: string[]; all?: boolean; patch?: string },
 ): Promise<GitStatus | undefined> {
-  const res = await attempt("取消暂存失败", () =>
+  const res = await attempt(tr("Couldn't unstage"), () =>
     nodeApi(nodeId).git.unstageFiles({
       workspace,
       worktree,
@@ -284,7 +285,7 @@ export async function discardFiles(
   worktree: string,
   opts: { paths: string[] },
 ): Promise<GitStatus | undefined> {
-  const res = await attempt("放弃改动失败", () =>
+  const res = await attempt(tr("Couldn't discard changes"), () =>
     nodeApi(nodeId).git.discardFiles({
       workspace,
       worktree,
@@ -303,7 +304,7 @@ export async function commitChanges(
   message: string,
   amend = false,
 ): Promise<{ sha?: string; status?: GitStatus } | undefined> {
-  const res = await attempt("提交失败", () =>
+  const res = await attempt(tr("Commit failed"), () =>
     nodeApi(nodeId).git.commitChanges({ workspace, worktree, message, amend }),
   );
   if (!res) return undefined;
@@ -317,7 +318,7 @@ export async function pushBranch(
   worktree: string,
   setUpstream = false,
 ): Promise<{ output: string; status?: GitStatus } | undefined> {
-  const res = await attempt("推送失败", () =>
+  const res = await attempt(tr("Push failed"), () =>
     nodeApi(nodeId).git.pushBranch({ workspace, worktree, setUpstream }),
   );
   if (!res) return undefined;

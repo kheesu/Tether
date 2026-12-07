@@ -23,12 +23,13 @@ import { toast } from "~/state/toast";
 
 import { displayMemoryPath, isMemoryFileInWorkspace } from "./logic";
 import { ConflictBanner, HighlightText } from "./shared";
+import { tr } from "~/lib/i18n";
 
 const KIND_LABEL: Record<AgentMemoryKind, string> = {
-  [AgentMemoryKind.UNSPECIFIED]: "文件",
-  [AgentMemoryKind.INSTRUCTIONS]: "指令",
-  [AgentMemoryKind.RULE]: "规则",
-  [AgentMemoryKind.MEMORY]: "自动记忆",
+  [AgentMemoryKind.UNSPECIFIED]: tr("Files"),
+  [AgentMemoryKind.INSTRUCTIONS]: tr("Instructions"),
+  [AgentMemoryKind.RULE]: tr("Rules"),
+  [AgentMemoryKind.MEMORY]: tr("Auto memory"),
 };
 
 function baseNameOf(path: string): string {
@@ -112,17 +113,15 @@ export function MemoryTab({
         <div className="mb-2.5 flex items-center gap-2 rounded-[10px] bg-error-surface px-2.5 py-2 text-[11.5px] text-destructive-foreground">
           <span className="min-w-0 flex-1">
             {memory.loaded
-              ? `刷新记忆与规则失败（${memory.error}），已保留上次内容`
-              : `加载记忆与规则失败：${memory.error}`}
+              ? tr("Couldn't refresh memory and rules ({0}); kept the last content", memory.error)
+              : tr("Couldn't load memory and rules: {0}", memory.error)}
           </span>
-          <Button type="button" variant="outline" size="xs" onClick={() => void refreshAgentMemory(nodeId, workspaceName)}>
-            重试
-          </Button>
+          <Button type="button" variant="outline" size="xs" onClick={() => void refreshAgentMemory(nodeId, workspaceName)}>{tr("Retry")}</Button>
         </div>
       )}
 
       <div className="mb-2.5 flex items-center gap-2">
-        <div className="inline-flex items-center gap-0.5 rounded-lg bg-accent p-0.5" role="tablist" aria-label="记忆与规则范围">
+        <div className="inline-flex items-center gap-0.5 rounded-lg bg-accent p-0.5" role="tablist" aria-label={tr("Memory and rules scope")}>
           <button
             type="button"
             role="tab"
@@ -135,7 +134,7 @@ export function MemoryTab({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <span>当前项目</span>
+            <span>{tr("Current project")}</span>
             <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{projectFiles.length}</span>
           </button>
           <button
@@ -150,7 +149,7 @@ export function MemoryTab({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <span>全局</span>
+            <span>{tr("Global")}</span>
             <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{globalFiles.length}</span>
           </button>
         </div>
@@ -159,8 +158,8 @@ export function MemoryTab({
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label="刷新记忆与规则"
-          title="刷新"
+          aria-label={tr("Refresh memory and rules")}
+          title={tr("Refresh")}
           onClick={() => void refreshAgentMemory(nodeId, workspaceName)}
         >
           <RefreshCwIcon className={cn("size-3.5", memory.loading && "animate-spin")} />
@@ -173,7 +172,7 @@ export function MemoryTab({
         </div>
       ) : groups.length === 0 ? (
         <p className="py-8 text-center text-muted-foreground text-xs">
-          {query.trim() ? "没有匹配的记忆或规则文件" : "当前范围内没有已探测到的智能体规则或记忆文件"}
+          {query.trim() ? tr("No matching memory or rule files") : tr("No agent rule or memory files detected in this scope")}
         </p>
       ) : (
         <div className="flex flex-col gap-3">
@@ -210,13 +209,11 @@ export function MemoryTab({
                           </Badge>
                         )}
                         {!f.exists && (
-                          <Badge variant="outline" size="sm">
-                            未创建
-                          </Badge>
+                          <Badge variant="outline" size="sm">{tr("Not created")}</Badge>
                         )}
                         <span className="flex-1" />
                         <span className="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">
-                          {f.exists ? mtime : "点击创建"}
+                          {f.exists ? mtime : tr("Click to create")}
                         </span>
                       </div>
                       <div className="mt-0.5 truncate font-mono text-[10.5px] text-muted-foreground">
@@ -249,9 +246,7 @@ export function MemoryTab({
         />
       ) : (
         wide && (
-          <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground text-xs">
-            选择一个规则或记忆文件查看编辑
-          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground text-xs">{tr("Choose a rule or memory file to view and edit")}</div>
         )
       )}
     </div>
@@ -372,13 +367,13 @@ function MemoryEditor({
       setExistsOnDisk(true);
       setConflict(false);
       void refreshAgentMemory(nodeId, workspaceName);
-      toast("文件已保存", undefined, { tone: "success", duration: 1800 });
+      toast(tr("File saved"), undefined, { tone: "success", duration: 1800 });
     } catch (err) {
       const ce = ConnectError.from(err);
       if (ce.code === Code.FailedPrecondition) {
         setConflict(true);
       } else {
-        toast("保存文件失败", ce.rawMessage, { tone: "error" });
+        toast(tr("Couldn't save the file"), ce.rawMessage, { tone: "error" });
       }
     } finally {
       setSaving(false);
@@ -389,23 +384,19 @@ function MemoryEditor({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-1.5 border-divider border-b px-3 py-2">
         {!wide && (
-          <Button type="button" variant="ghost" size="icon-xs" aria-label="返回记忆列表" onClick={onBack}>
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={tr("Back to memory list")} onClick={onBack}>
             <ArrowLeftIcon className="size-3.5" />
           </Button>
         )}
         <span className="truncate font-semibold text-[13px] text-foreground">{baseNameOf(file.path)}</span>
         <Badge variant="outline" size="sm">
-          {file.scope === AgentMemoryScope.GLOBAL ? "全局" : "当前项目"}
+          {file.scope === AgentMemoryScope.GLOBAL ? tr("Global") : tr("Current project")}
         </Badge>
         {dirty && (
-          <Badge variant="warning" size="sm">
-            有改动
-          </Badge>
+          <Badge variant="warning" size="sm">{tr("Changed")}</Badge>
         )}
         {!existsOnDisk && !dirty && (
-          <Badge variant="outline" size="sm">
-            新建
-          </Badge>
+          <Badge variant="outline" size="sm">{tr("New")}</Badge>
         )}
         <span className="flex-1" />
         {!readOnly && (
@@ -415,7 +406,7 @@ function MemoryEditor({
             disabled={saving || (!dirty && existsOnDisk)}
             onClick={() => void saveFile(false)}
           >
-            {saving ? "保存中…" : existsOnDisk ? "保存" : "创建并保存"}
+            {saving ? tr("Saving…") : existsOnDisk ? tr("Save") : tr("Create and save")}
           </Button>
         )}
         {existsOnDisk && (
@@ -423,8 +414,8 @@ function MemoryEditor({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label="重新载入文件"
-            title="重新载入"
+            aria-label={tr("Reload file")}
+            title={tr("Reload from disk")}
             onClick={() => void readFile()}
           >
             <RefreshCwIcon className="size-3.5" />
@@ -456,9 +447,7 @@ function MemoryEditor({
       ) : loadError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-xs">
           <p className="text-destructive-foreground">{loadError}</p>
-          <Button type="button" variant="outline" size="xs" onClick={() => void readFile()}>
-            重试
-          </Button>
+          <Button type="button" variant="outline" size="xs" onClick={() => void readFile()}>{tr("Retry")}</Button>
         </div>
       ) : (
         <textarea
@@ -471,9 +460,9 @@ function MemoryEditor({
               void saveFile(false);
             }
           }}
-          placeholder={existsOnDisk ? "" : "输入内容后点击「创建并保存」以新建此文件…"}
+          placeholder={existsOnDisk ? "" : tr("Type the content, then click \"Create and save\" to create this file…")}
           spellCheck={false}
-          aria-label={`编辑 ${baseNameOf(file.path)}`}
+          aria-label={tr("Edit {0}", baseNameOf(file.path))}
           className="pane-scroll min-h-0 flex-1 resize-none bg-transparent px-3.5 py-3 font-mono text-xs text-foreground leading-relaxed outline-none placeholder:text-muted-foreground"
         />
       )}

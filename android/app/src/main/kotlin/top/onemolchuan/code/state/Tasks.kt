@@ -15,6 +15,7 @@ import trizano.node.v1.ToolStatus
 import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.max
+import top.onemolchuan.code.tr
 
 /** Converts a protobuf [Timestamp] to epoch milliseconds on the producer's clock. */
 fun timestampMs(ts: Timestamp): Long = ts.seconds * 1_000L + ts.nanos / 1_000_000L
@@ -112,19 +113,19 @@ private fun basenameOf(path: String): String =
 private fun toolActivityLabel(call: ToolCall): String {
     val active = call.status == ToolStatus.TOOL_STATUS_RUNNING
     val verb = when (call.kind) {
-        ToolKind.TOOL_KIND_SHELL -> if (active) "正在运行" else "运行了"
-        ToolKind.TOOL_KIND_READ -> if (active) "正在读取" else "读取了"
-        ToolKind.TOOL_KIND_EDIT -> if (active) "正在修改" else "修改了"
-        ToolKind.TOOL_KIND_SEARCH -> if (active) "正在搜索" else "搜索了"
-        ToolKind.TOOL_KIND_FETCH -> if (active) "正在访问" else "访问了"
-        ToolKind.TOOL_KIND_TASK -> if (active) "子智能体：" else "子智能体完成："
-        else -> if (active) "正在使用" else "使用了"
+        ToolKind.TOOL_KIND_SHELL -> if (active) tr("In progress") else tr("Ran")
+        ToolKind.TOOL_KIND_READ -> if (active) tr("Reading") else tr("Read")
+        ToolKind.TOOL_KIND_EDIT -> if (active) tr("Editing") else tr("Edited")
+        ToolKind.TOOL_KIND_SEARCH -> if (active) tr("Searching") else tr("Searched")
+        ToolKind.TOOL_KIND_FETCH -> if (active) tr("Fetching") else tr("Fetched")
+        ToolKind.TOOL_KIND_TASK -> if (active) tr("Subagent:") else tr("Subagent finished:")
+        else -> if (active) tr("Using") else tr("Used")
     }
     val target = when (call.kind) {
         ToolKind.TOOL_KIND_SHELL -> if (call.hasShell() && call.shell.command.isNotBlank()) call.shell.command else call.title
         ToolKind.TOOL_KIND_READ, ToolKind.TOOL_KIND_EDIT -> {
             val changes = if (call.hasFileChanges()) call.fileChanges.changesList else emptyList()
-            if (changes.size > 1) "${changes.size} 个文件"
+            if (changes.size > 1) tr("{0} files", changes.size)
             else basenameOf(changes.firstOrNull()?.path ?: call.title)
         }
         ToolKind.TOOL_KIND_OTHER, ToolKind.TOOL_KIND_UNSPECIFIED -> call.name
@@ -150,7 +151,7 @@ fun liveSubagentActivity(
                 val preview = thoughtPreview(it.reasoning.text)
                 return SubagentActivity(
                     kind = SubagentActivityKind.THINKING,
-                    text = if (preview != null) "思考中：$preview" else "思考中…",
+                    text = if (preview != null) tr("Thinking: {0}", preview) else tr("Thinking it over…"),
                     live = true,
                 )
             }
@@ -188,7 +189,7 @@ fun liveSubagentActivity(
                 if (preview != null) {
                     return SubagentActivity(
                         kind = SubagentActivityKind.THINKING,
-                        text = "思考：$preview",
+                        text = tr("Thought: {0}", preview),
                         live = false,
                     )
                 }
@@ -271,11 +272,19 @@ fun stripAnsi(text: String): String =
         .split('\n')
         .joinToString("\n") { line -> line.substringAfterLast('\r') }
 
-/** 8948 -> "8,948"; from 10,000 on in 万 with one decimal and no trailing ".0": "22.5万", "80万". */
+/**
+ * 8948 -> "8,948"; from 10,000 on with one decimal and no trailing ".0":
+ * "22.5K", "1.2M" (Chinese: in 万, "22.5万", "80万").
+ */
 fun formatTokens(n: Long): String {
     if (n < 10_000L) return String.format(Locale.US, "%,d", n)
-    val tenths = Math.round((n / 1_000.0))
-    return if (tenths % 10L == 0L) "${tenths / 10L}万" else "${tenths / 10L}.${tenths % 10L}万"
+    if (top.onemolchuan.code.L10n.language == "zh") {
+        val tenths = Math.round((n / 1_000.0))
+        return if (tenths % 10L == 0L) "${tenths / 10L}万" else "${tenths / 10L}.${tenths % 10L}万" // i18n-ignore
+    }
+    val (div, unit) = if (n < 1_000_000L) 1_000.0 to "K" else 1_000_000.0 to "M"
+    val tenths = Math.round(n / div * 10)
+    return if (tenths % 10L == 0L) "${tenths / 10L}$unit" else "${tenths / 10L}.${tenths % 10L}$unit"
 }
 
 /** A share in 0..1 formatted as "28.1%". */
@@ -288,16 +297,16 @@ fun formatElapsed(totalSeconds: Double): String {
     val m = s / 60L
     val h = m / 60L
     return when {
-        h > 0L -> String.format(Locale.US, "%d 小时 %02d 分", h, m % 60L)
-        m > 0L -> String.format(Locale.US, "%d 分 %02d 秒", m, s % 60L)
-        else -> "$s 秒"
+        h > 0L -> String.format(Locale.US, tr("%d h %02d min"), h, m % 60L)
+        m > 0L -> String.format(Locale.US, tr("%d min %02d s"), m, s % 60L)
+        else -> tr("{0} s", s)
     }
 }
 
 /** Elapsed label for a task row or detail view; under 1 second shows "不到 1 秒". */
 fun formatTaskElapsed(startMs: Long, endMs: Long): String {
     val sec = max(0.0, (endMs - startMs) / 1000.0)
-    return if (sec < 1.0) "不到 1 秒" else formatElapsed(sec)
+    return if (sec < 1.0) tr("under 1 second") else formatElapsed(sec)
 }
 
 /** Formats `/home/me/src` as `~/src` when inside [homeDir] (matching web's `tildify`). */
@@ -324,17 +333,17 @@ enum class ContextColorRole { MESSAGES, MCP, TOOLS, SYSTEM, OTHER, BUFFER, TRACK
 private data class CategoryLook(val title: String, val colorRole: ContextColorRole, val hint: String? = null)
 
 private val CONTEXT_LOOKS: Map<String, CategoryLook> = mapOf(
-    "messages" to CategoryLook("消息", ContextColorRole.MESSAGES, "对话里的消息、工具调用与结果"),
-    "mcp_tools" to CategoryLook("MCP工具", ContextColorRole.MCP, "已加载的 MCP 工具定义"),
-    "system_tools" to CategoryLook("系统工具", ContextColorRole.TOOLS, "智能体内置工具的定义"),
-    "system_prompt" to CategoryLook("系统提示", ContextColorRole.SYSTEM, "智能体的系统提示"),
-    "skills" to CategoryLook("技能", ContextColorRole.OTHER, "已加载的技能说明"),
-    "mcp_instructions" to CategoryLook("MCP 服务器说明", ContextColorRole.OTHER, "MCP 服务器附带的使用说明"),
-    "memory_files" to CategoryLook("记忆文件", ContextColorRole.OTHER, "CLAUDE.md 等记忆文件"),
-    "custom_agents" to CategoryLook("自定义智能体", ContextColorRole.OTHER),
-    "autocompact_buffer" to CategoryLook("自动压缩缓冲区", ContextColorRole.BUFFER, "为自动压缩预留的空间"),
-    "compact_buffer" to CategoryLook("自动压缩缓冲区", ContextColorRole.BUFFER, "为自动压缩预留的空间"),
-    "free_space" to CategoryLook("可用空间", ContextColorRole.TRACK),
+    "messages" to CategoryLook(tr("Messages"), ContextColorRole.MESSAGES, tr("Messages, tool calls and results in the conversation")),
+    "mcp_tools" to CategoryLook(tr("MCP tools"), ContextColorRole.MCP, tr("Loaded MCP tool definitions")),
+    "system_tools" to CategoryLook(tr("System tools"), ContextColorRole.TOOLS, tr("Definitions of the agent's built-in tools")),
+    "system_prompt" to CategoryLook(tr("System prompt"), ContextColorRole.SYSTEM, tr("The agent's system prompt")),
+    "skills" to CategoryLook(tr("Skills"), ContextColorRole.OTHER, tr("Loaded skill descriptions")),
+    "mcp_instructions" to CategoryLook(tr("MCP server instructions"), ContextColorRole.OTHER, tr("Usage instructions that come with MCP servers")),
+    "memory_files" to CategoryLook(tr("Memory files"), ContextColorRole.OTHER, tr("CLAUDE.md and other memory files")),
+    "custom_agents" to CategoryLook(tr("Custom agents"), ContextColorRole.OTHER),
+    "autocompact_buffer" to CategoryLook(tr("Autocompact buffer"), ContextColorRole.BUFFER, tr("Space reserved for autocompaction")),
+    "compact_buffer" to CategoryLook(tr("Autocompact buffer"), ContextColorRole.BUFFER, tr("Space reserved for autocompaction")),
+    "free_space" to CategoryLook(tr("Free space"), ContextColorRole.TRACK),
 )
 
 data class ContextCategoryRow(

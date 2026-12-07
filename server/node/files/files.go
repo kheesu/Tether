@@ -23,6 +23,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -61,7 +63,7 @@ func resolve(root, p string) (string, error) {
 	}
 	p = filepath.Clean(filepath.FromSlash(cmp.Or(p, ".")))
 	if !filepath.IsLocal(p) {
-		return "", connect.Errorf(connect.CodeInvalidArgument, "%s 不在工作区内", p)
+		return "", connect.Errorf(connect.CodeInvalidArgument, l10n.T("%s isn't in the workspace"), p)
 	}
 	return p, nil
 }
@@ -87,7 +89,7 @@ func open(root *os.Root, rel string) (*os.File, error) {
 		return nil, fileError(err)
 	}
 	if !info.Mode().IsRegular() && !info.IsDir() {
-		return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 不是文件或目录", slash(rel))
+		return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a file or directory"), slash(rel))
 	}
 	f, err := root.Open(rel)
 	if err != nil {
@@ -146,7 +148,7 @@ func List(dir, path string) (*nodev1.ListDirectoryResponse, error) {
 	}
 	res := &nodev1.ListDirectoryResponse{Directory: describe(root, rel, l)}
 	if !res.Directory.Directory {
-		return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 不是目录", res.Directory.Path)
+		return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a directory"), res.Directory.Path)
 	}
 	entries, err := f.ReadDir(-1)
 	if err != nil {
@@ -222,7 +224,7 @@ func Read(dir, path string) (*nodev1.ReadFileResponse, error) {
 	}
 	res := &nodev1.ReadFileResponse{File: describe(root, rel, l)}
 	if res.File.Directory {
-		return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 是目录", res.File.Path)
+		return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s is a directory"), res.File.Path)
 	}
 	head, err := io.ReadAll(io.LimitReader(f, maxText))
 	if err != nil {
@@ -250,7 +252,7 @@ func Write(dir, path, text, expectedSHA string, force bool) (*nodev1.WriteFileRe
 	}
 	defer root.Close()
 	if rel == "." {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "文件路径不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The file path can't be empty"))
 	}
 
 	perm := fs.FileMode(0o644)
@@ -258,28 +260,28 @@ func Write(dir, path, text, expectedSHA string, force bool) (*nodev1.WriteFileRe
 	info, err := root.Stat(rel)
 	if err == nil {
 		if info.IsDir() {
-			return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 是目录", slash(rel))
+			return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s is a directory"), slash(rel))
 		}
 		if !info.Mode().IsRegular() {
-			return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 不是普通文件", slash(rel))
+			return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a regular file"), slash(rel))
 		}
 		existed = true
 		perm = info.Mode().Perm()
 		if !force {
 			if expectedSHA == "" {
-				return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 已存在", slash(rel))
+				return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s already exists"), slash(rel))
 			}
 			cur, err := root.ReadFile(rel)
 			if err != nil {
 				return nil, fileError(err)
 			}
 			if SHA256(cur) != expectedSHA {
-				return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 已被修改，请重新加载", slash(rel))
+				return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s was changed; reload it"), slash(rel))
 			}
 		}
 	} else if errors.Is(err, fs.ErrNotExist) {
 		if !force && expectedSHA != "" {
-			return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 已不存在", slash(rel))
+			return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s no longer exists"), slash(rel))
 		}
 	} else {
 		return nil, fileError(err)

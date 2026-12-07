@@ -3,6 +3,7 @@
 
 import { isRecord, readJSON, removeItem, writeJSON } from "./safeStorage";
 import { DEFAULT_SETTINGS, getSettings, updateSettings, type DeviceSettings } from "./settings";
+import { tr } from "~/lib/i18n";
 
 export const IDE_SETTINGS_URI = "trizano-settings://settings.json";
 const EXTRA_STORAGE_KEY = "trizano:ide-settings-extra:v1";
@@ -50,7 +51,7 @@ function enumEntry<K extends IdeSettingKey>(
     fromJson: (raw) =>
       values.includes(raw as DeviceSettings[K])
         ? { ok: true, value: raw as DeviceSettings[K] }
-        : { ok: false, error: `${jsonKey} 必须为 ${values.map((v) => JSON.stringify(v)).join(" / ")}` },
+        : { ok: false, error: tr("{0} must be {1}", jsonKey, values.map((v) => JSON.stringify(v)).join(" / ")) },
   };
 }
 
@@ -60,45 +61,45 @@ function boolEntry<K extends IdeSettingKey>(jsonKey: string, settingKey: K, desc
     settingKey,
     schema: { type: "boolean", default: DEFAULT_SETTINGS[settingKey], description },
     toJson: (s) => s[settingKey],
-    fromJson: (raw) => (typeof raw === "boolean" ? { ok: true, value: raw } : { ok: false, error: `${jsonKey} 必须为布尔值` }),
+    fromJson: (raw) => (typeof raw === "boolean" ? { ok: true, value: raw } : { ok: false, error: tr("{0} must be a boolean", jsonKey) }),
   };
 }
 
 const ENTRIES: readonly EntrySpec[] = [
-  enumEntry("workbench.activityBar.location", "ideActivityBarLocation", ["top", "default", "hidden"], "活动栏位置：顶部横排（top）、左侧竖栏（default）或隐藏（hidden）。"),
-  enumEntry("workbench.sideBar.location", "ideSideBarLocation", ["left", "right"], "主侧栏位置：左侧（left）或右侧（right）。"),
-  boolEntry("workbench.statusBar.visible", "ideStatusBarVisible", "是否显示窗口底部的状态栏。"),
-  enumEntry("window.menuBarVisibility", "ideMenuBarVisibility", ["classic", "compact", "hidden"], "菜单栏显示方式：常规（classic）、紧凑（compact）或隐藏（hidden）。"),
-  boolEntry("ide.auxDefaultVisible", "ideAuxDefaultVisible", "打开 IDE 窗口时是否默认显示智能体对话栏。"),
-  boolEntry("ide.panelDefaultVisible", "idePanelDefaultVisible", "打开 IDE 窗口时是否默认显示底部终端面板。"),
-  enumEntry("editor.tabSize", "editorTabSize", [2, 4, 8], "每个制表位对应的空格数（2、4 或 8）。"),
-  boolEntry("editor.insertSpaces", "editorInsertSpaces", "按 Tab 键时是否插入空格。"),
-  boolEntry("editor.minimap.enabled", "editorMinimap", "是否显示编辑器右侧小地图。"),
-  boolEntry("editor.stickyScroll.enabled", "editorStickyScroll", "滚动时是否在顶部固定当前作用域标题。"),
+  enumEntry("workbench.activityBar.location", "ideActivityBarLocation", ["top", "default", "hidden"], tr("Activity bar position: top (top), left (default) or hidden (hidden).")),
+  enumEntry("workbench.sideBar.location", "ideSideBarLocation", ["left", "right"], tr("Primary sidebar position: left (left) or right (right).")),
+  boolEntry("workbench.statusBar.visible", "ideStatusBarVisible", tr("Whether to show the status bar at the bottom of the window.")),
+  enumEntry("window.menuBarVisibility", "ideMenuBarVisibility", ["classic", "compact", "hidden"], tr("How the menu bar shows: classic (classic), compact (compact) or hidden (hidden).")),
+  boolEntry("ide.auxDefaultVisible", "ideAuxDefaultVisible", tr("Whether the agent chat shows by default when the IDE window opens.")),
+  boolEntry("ide.panelDefaultVisible", "idePanelDefaultVisible", tr("Whether the bottom terminal panel shows by default when the IDE window opens.")),
+  enumEntry("editor.tabSize", "editorTabSize", [2, 4, 8], tr("Spaces per tab stop (2, 4 or 8).")),
+  boolEntry("editor.insertSpaces", "editorInsertSpaces", tr("Whether Tab inserts spaces.")),
+  boolEntry("editor.minimap.enabled", "editorMinimap", tr("Whether to show the minimap on the right of the editor.")),
+  boolEntry("editor.stickyScroll.enabled", "editorStickyScroll", tr("Whether to pin the current scope's heading at the top while scrolling.")),
   {
     jsonKey: "editor.fontSize",
     settingKey: "codeFontSize",
-    schema: { type: "integer", minimum: 11, maximum: 16, default: DEFAULT_SETTINGS.codeFontSize, description: "编辑器代码字号（11–16）。" },
+    schema: { type: "integer", minimum: 11, maximum: 16, default: DEFAULT_SETTINGS.codeFontSize, description: tr("Editor code font size (11–16).") },
     toJson: (s) => s.codeFontSize,
     fromJson: (raw) =>
       typeof raw === "number" && Number.isInteger(raw) && raw >= 11 && raw <= 16
         ? { ok: true, value: raw }
-        : { ok: false, error: "editor.fontSize 必须为 11 到 16 之间的整数" },
+        : { ok: false, error: tr("editor.fontSize must be a whole number from 11 to 16") },
   },
   {
     jsonKey: "editor.fontFamily",
     settingKey: "codeFontFamily",
-    schema: { type: "string", default: DEFAULT_SETTINGS.codeFontFamily, description: "编辑器等宽字体族，留空使用默认字体。" },
+    schema: { type: "string", default: DEFAULT_SETTINGS.codeFontFamily, description: tr("Editor monospace font family; leave empty for the default.") },
     toJson: (s) => s.codeFontFamily,
-    fromJson: (raw) => (typeof raw === "string" ? { ok: true, value: raw } : { ok: false, error: "editor.fontFamily 必须为字符串" }),
+    fromJson: (raw) => (typeof raw === "string" ? { ok: true, value: raw } : { ok: false, error: tr("editor.fontFamily must be a string") }),
   },
   {
     jsonKey: "editor.wordWrap",
     settingKey: "codeWrap",
-    schema: { enum: ["off", "on"], default: DEFAULT_SETTINGS.codeWrap ? "on" : "off", description: "编辑器长行自动换行：关闭（off）或开启（on）。" },
+    schema: { enum: ["off", "on"], default: DEFAULT_SETTINGS.codeWrap ? "on" : "off", description: tr("Wrap long lines in the editor: off (off) or on (on).") },
     toJson: (s) => (s.codeWrap ? "on" : "off"),
     fromJson: (raw) =>
-      raw === "on" || raw === "off" ? { ok: true, value: raw === "on" } : { ok: false, error: 'editor.wordWrap 必须为 "off" / "on"' },
+      raw === "on" || raw === "off" ? { ok: true, value: raw === "on" } : { ok: false, error: tr("editor.wordWrap must be \"off\" / \"on\"") },
   },
 ];
 
@@ -158,10 +159,10 @@ export function parseIdeSettingsJson(text: string): ParseIdeSettingsResult {
   try {
     raw = JSON.parse(text);
   } catch (err) {
-    return { ok: false, error: `JSON 语法错误：${err instanceof Error ? err.message : String(err)}` };
+    return { ok: false, error: tr("JSON syntax error: {0}", err instanceof Error ? err.message : String(err)) };
   }
   if (!isRecord(raw)) {
-    return { ok: false, error: "settings.json 根节点必须是一个 JSON 对象" };
+    return { ok: false, error: tr("The root of settings.json must be a JSON object") };
   }
   const next = Object.fromEntries(ENTRIES.map((e) => [e.settingKey, DEFAULT_SETTINGS[e.settingKey]])) as Record<string, unknown>;
   const extra: Record<string, unknown> = {};

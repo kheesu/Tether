@@ -189,6 +189,7 @@ import top.onemolchuan.code.state.workspaceKey
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 /** One slash command or discovered cross-agent SKILL.md entry for the Composer `/` menu. */
 data class SlashMenuItem(
@@ -220,7 +221,7 @@ internal fun mergeSlashMenuItems(
     agentCommands.forEach(::addCmd)
     for (sk in skills) {
         if (seen.add(sk.name.lowercase())) {
-            val tag = if (sk.source == "workspace") "[工作区 Skill]" else "[全局 Skill]"
+            val tag = if (sk.source == "workspace") tr("[Workspace skill]") else tr("[Global skill]")
             val desc = if (sk.description.isNotBlank()) "$tag ${sk.description}" else tag
             out += SlashMenuItem(sk.name, desc, sk.argumentHint)
         }
@@ -239,7 +240,7 @@ private fun currentModelTitle(agent: Agent?, session: Session): String {
     val active = session.model.ifBlank { agent?.defaultModel.orEmpty() }
     val matched = agent?.modelsList?.firstOrNull { it.id == active }?.title
     return matched?.takeIf { it.isNotBlank() }
-        ?: compactModelLabel(session.resolvedModel.ifBlank { active }).ifBlank { "默认模型" }
+        ?: compactModelLabel(session.resolvedModel.ifBlank { active }).ifBlank { tr("Default model") }
 }
 
 private fun currentModeObj(agent: Agent?, session: Session): AgentMode? {
@@ -272,13 +273,13 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
     // Loads the timeline while it is missing: on opening, once the stream is live, and after each
     // hello of the node, which may come back from being away with the timeline still unloaded.
     LaunchedEffect(live, nodeId, sessionName, node != null, node?.hellos) {
-        if (live && node != null && timeline == null) attempt("无法打开会话") { store.loadTimeline(nodeId, sessionName) }
+        if (live && node != null && timeline == null) attempt(tr("Couldn't open the session")) { store.loadTimeline(nodeId, sessionName) }
     }
     DisposableEffect(nodeId, sessionName) { onDispose { store.closeTimeline(nodeId, sessionName) } }
 
     if (node == null || session == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-            if (live) Muted("找不到这个会话") else CircularProgressIndicator(Modifier.size(24.dp))
+            if (live) Muted(tr("Session not found")) else CircularProgressIndicator(Modifier.size(24.dp))
         }
         return
     }
@@ -395,7 +396,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        snackbar.showSnackbar("发送失败：${reason(e)}")
+        snackbar.showSnackbar(tr("Send failed: {0}", reason(e)))
         false
     }
 
@@ -430,7 +431,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
 
     val headerSub = buildList {
         if (isDiscussion && session.hasDiscussion()) {
-            add("${session.discussion.modeSnapshot.title} · ${session.discussion.participantsCount}人")
+            add(tr("{0} · {1} people", session.discussion.modeSnapshot.title, session.discussion.participantsCount))
         } else {
             add(agentShortName(session.agent, agent?.title.orEmpty()))
         }
@@ -463,7 +464,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
     val timelineListState = rememberLazyListState()
     val timelineEntries = remember(timeline?.items) { timeline?.items?.let(::groupTimelineEntries) }
     val answerPromptAction: (Item, trizano.node.v1.PromptOption, List<List<String>>, String) -> Unit = { prompt, option, answers, feedback ->
-        attempt("无法回应") {
+        attempt(tr("Couldn't respond")) {
             api.answerPrompt(answerPromptRequest {
                 this.session = session.name
                 this.item = prompt.id
@@ -516,7 +517,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (isClaude) Clawd("walk", ClawdSize.Inline)
                                 else AgentBrandIcon(session.agent, 28.dp)
-                                Muted("正在载入会话…")
+                                Muted(tr("Loading the session…"))
                             }
                         }
                     } else {
@@ -558,13 +559,13 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                         borderColor = extra.ring,
                                     )
                                     PillChip(
-                                        label = "文件",
+                                        label = tr("Files"),
                                         onClick = { openWorkspaceTools(WorkspaceToolTab.FILES, null) },
                                         containerColor = extra.raised,
                                         borderColor = extra.ring,
                                     )
                                     PillChip(
-                                        label = "预览",
+                                        label = tr("Preview"),
                                         onClick = { showPreviewPicker = true },
                                         containerColor = extra.raised,
                                         borderColor = extra.ring,
@@ -583,10 +584,10 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                 item(key = "earlier-turns") {
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         PillChip(
-                                            label = "显示更早的 $earlier 轮对话",
+                                            label = tr("Show {0} earlier turns", earlier),
                                             onClick = {
                                                 firstShown = entries.firstOrNull()?.key
-                                                attempt("无法加载更早的对话") { store.loadTimeline(nodeId, sessionName, all = true) }
+                                                attempt(tr("Couldn't load earlier chats")) { store.loadTimeline(nodeId, sessionName, all = true) }
                                             },
                                             containerColor = extra.raised,
                                             borderColor = extra.ring,
@@ -630,7 +631,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Text("回到底部", style = MaterialTheme.typography.labelMedium)
+                                Text(tr("Back to the bottom"), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -663,7 +664,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                     ) {
                         RoundIconBtn(
                             icon = Icons.Filled.Menu,
-                            contentDescription = "打开会话列表",
+                            contentDescription = tr("Open session list"),
                             onClick = {
                                 if (!isWide) panelOpen = false
                                 drawerOpen = true
@@ -695,7 +696,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                         )
                                     }
                                     Text(
-                                        text = session.title.ifBlank { "未命名会话" },
+                                        text = session.title.ifBlank { tr("Untitled session") },
                                         modifier = Modifier.weight(1f, fill = false),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -706,7 +707,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                     )
                                 }
                                 Text(
-                                    text = if (session.titleGenerating) "正在自动生成标题…" else headerSub,
+                                    text = if (session.titleGenerating) tr("Auto-generating a title…") else headerSub,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.labelSmall,
@@ -728,7 +729,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                         Box {
                             RoundIconBtn(
                                 icon = Icons.AutoMirrored.Outlined.List,
-                                contentDescription = "环境与任务侧栏",
+                                contentDescription = tr("Environment and tasks panel"),
                                 onClick = {
                                     drawerOpen = false
                                     if (panelOpen && panelPage is SidePanelPage.Overview) {
@@ -761,7 +762,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                         }
                         RoundIconBtn(
                             icon = Icons.Filled.MoreVert,
-                            contentDescription = "会话菜单",
+                            contentDescription = tr("Session menu"),
                             onClick = { sheetPage = "menu" },
                             size = 42.dp,
                             iconSize = 20.dp,
@@ -782,7 +783,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                 QueuedMessagesStrip(
                     queued = session.queuedMessagesList,
                     onSteer = { q ->
-                        attempt("立即插话失败") {
+                        attempt(tr("Couldn't interject")) {
                             val res = api.updateQueuedMessage(updateQueuedMessageRequest {
                                 this.session = session.name
                                 this.id = q.id
@@ -792,7 +793,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                         }
                     },
                     onDelete = { q ->
-                        attempt("移除排队消息失败") {
+                        attempt(tr("Couldn't remove the queued message")) {
                             val res = api.deleteQueuedMessage(deleteQueuedMessageRequest {
                                 this.session = session.name
                                 this.id = q.id
@@ -841,7 +842,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                     onOpen = { pin -> openKnowledge(if (pin.isPlan) KnowledgeTab.PLANS else KnowledgeTab.NOTES, pin.name) },
                     onUnpin = { target ->
                         val next = livePins.map { it.name }.filterNot { it == target.name }
-                        attempt("无法取消钉选") {
+                        attempt(tr("Couldn't unpin")) {
                             api.updateSession(updateSessionRequest {
                                 name = session.name
                                 knowledgePins = knowledgePins { names += next }
@@ -853,10 +854,10 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
 
             Composer(
                 placeholder = when {
-                    isDiscussion && running -> "插话将影响下一轮 · 长按立即注入 · @ 参与者"
-                    isDiscussion -> "向讨论室发言（@ 参与者 · /summarize 立即总结）"
-                    running -> "发送将排队 · 长按发送立即插话"
-                    else -> "输入 / 调用命令或 Skill…"
+                    isDiscussion && running -> tr("Interjections apply to the next round · long-press to inject now · @ participants")
+                    isDiscussion -> tr("Speak to the room (@ participants · /summarize to summarize now)")
+                    running -> tr("Sending queues · long-press send to interject now")
+                    else -> tr("Type / for commands or Skills…")
                 },
                 running = running,
                 accentColor = if ((isClaude || isDiscussion) && !hasCustomAccent) extra.clayEmphasized else MaterialTheme.colorScheme.primary,
@@ -893,11 +894,11 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                 onSteer = { text, attachments ->
                     sendWithMode(text, attachments, SendMode.SEND_MODE_STEER, includeAnnotations = true)
                 },
-                onStop = { attempt("无法中断") { api.interrupt(interruptRequest { this.session = session.name }).getOrThrow() } },
+                onStop = { attempt(tr("Couldn't interrupt")) { api.interrupt(interruptRequest { this.session = session.name }).getOrThrow() } },
             ) {
                 if (isDiscussion && session.hasDiscussion()) {
                     PillChip(
-                        label = "${session.discussion.modeSnapshot.title} · ${session.discussion.participantsCount}人",
+                        label = tr("{0} · {1} people", session.discussion.modeSnapshot.title, session.discussion.participantsCount),
                         onClick = {
                             drawerOpen = false
                             panelPage = SidePanelPage.Overview
@@ -908,7 +909,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                     )
                     if (running || hasDiscussionEntries) {
                         PillChip(
-                            label = "立即总结",
+                            label = tr("Summarize now"),
                             onClick = {
                                 scope.launch {
                                     sendWithMode(
@@ -934,7 +935,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                     if (agent.modesCount > 0) {
                         val modeObj = currentModeObj(agent, session)
                         PillChip(
-                            label = modeObj?.title ?: session.mode.ifBlank { "默认模式" },
+                            label = modeObj?.title ?: session.mode.ifBlank { tr("Default mode") },
                             onClick = { sheetPage = "mode" },
                             textColor = modeLevelColor(modeObj?.level),
                         )
@@ -1053,18 +1054,18 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
             onNavigate = { sheetPage = it },
             onDismiss = { sheetPage = null },
             onSelectModel = { modelId ->
-                attempt("无法切换模型") {
+                attempt(tr("Couldn't switch the model")) {
                     api.updateSession(updateSessionRequest { name = session.name; this.model = modelId }).getOrThrow()
                 }
             },
             onSelectMode = { modeId ->
                 sheetPage = null
-                attempt("无法切换模式") {
+                attempt(tr("Couldn't switch the mode")) {
                     api.updateSession(updateSessionRequest { name = session.name; this.mode = modeId }).getOrThrow()
                 }
             },
             onSetOption = { optId, optVal ->
-                attempt("无法更新参数") {
+                attempt(tr("Couldn't update the options")) {
                     api.updateSession(updateSessionRequest {
                         name = session.name
                         options.put(optId, optVal)
@@ -1072,27 +1073,27 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                 }
             },
             onTogglePlan = { enabled ->
-                attempt("无法切换计划模式") {
+                attempt(tr("Couldn't switch plan mode")) {
                     api.updateSession(updateSessionRequest { name = session.name; plan = enabled }).getOrThrow()
                 }
             },
             onTogglePinned = { pinned ->
-                attempt("无法更新置顶状态") {
+                attempt(tr("Couldn't update the pin")) {
                     api.updateSession(updateSessionRequest { name = session.name; this.pinned = pinned }).getOrThrow()
                 }
             },
             onRename = { newTitle ->
                 sheetPage = null
-                attempt("重命名失败") {
+                attempt(tr("Rename failed")) {
                     api.updateSession(updateSessionRequest { name = session.name; title = newTitle }).getOrThrow()
                 }
             },
             onRegenerateTitle = {
                 sheetPage = null
-                attempt("自动生成标题失败") {
+                attempt(tr("Couldn't generate a title")) {
                     val res = api.regenerateSessionTitle(regenerateSessionTitleRequest { name = session.name }).getOrThrow()
-                    val nextTitle = res.session.title.ifBlank { "已更新" }
-                    snackbar.showSnackbar("标题已更新：$nextTitle")
+                    val nextTitle = res.session.title.ifBlank { tr("Updated") }
+                    snackbar.showSnackbar(tr("Title updated: {0}", nextTitle))
                 }
             },
             onSendSlash = { cmd ->
@@ -1112,7 +1113,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
             },
             onFork = {
                 sheetPage = null
-                attempt("分叉会话失败") {
+                attempt(tr("Couldn't fork the session")) {
                     val res = api.forkSession(forkSessionRequest {
                         this.session = session.name
                         cutoffTurn = 0
@@ -1123,7 +1124,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
             },
             onArchive = {
                 sheetPage = null
-                attempt("归档会话失败") {
+                attempt(tr("Couldn't archive the session")) {
                     api.updateSession(updateSessionRequest { name = session.name; archived = true }).getOrThrow()
                     nav.back()
                 }
@@ -1135,8 +1136,8 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
             knowledgeSummary = wsKnowledge?.takeIf { it.loaded }?.let { k ->
                 val activeTodos = k.todos.count { !it.done }
                 buildList {
-                    if (k.notes.isNotEmpty()) add("${k.notes.size} 笔记")
-                    if (activeTodos > 0) add("$activeTodos 项目待办")
+                    if (k.notes.isNotEmpty()) add(tr("{0} notes", k.notes.size))
+                    if (activeTodos > 0) add(tr("{0} project to-dos", activeTodos))
                 }.joinToString(" · ").takeIf { it.isNotEmpty() }
             },
             onOpenKnowledge = {
@@ -1203,14 +1204,14 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
         var removeWorktree by remember(session.name) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(if (isDiscussion) "删除讨论室？" else "删除会话？") },
+            title = { Text(if (isDiscussion) tr("Delete the discussion room?") else tr("Delete the session?")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         if (isDiscussion) {
-                            "「${session.title}」的讨论室记录会从节点上删除，参与者子会话将保留并自动归档。"
+                            tr("The record of the discussion room \"{0}\" will be deleted from the node; participants' child sessions are kept and archived automatically.", session.title)
                         } else {
-                            "「${session.title}」的记录会从节点上删除。"
+                            tr("The record of \"{0}\" will be deleted from the node.", session.title)
                         },
                     )
                     if (session.worktreePath.isNotBlank()) {
@@ -1220,8 +1221,8 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                         ) {
                             Checkbox(checked = removeWorktree, onCheckedChange = { removeWorktree = it })
                             Column {
-                                Text("同时清理 Git Worktree 目录", style = MaterialTheme.typography.bodySmall)
-                                Muted("仅在无未提交改动时安全移除：${session.worktreeBranch.ifBlank { session.worktreePath }}")
+                                Text(tr("Also clean up the Git worktree directory"), style = MaterialTheme.typography.bodySmall)
+                                Muted(tr("Only removes it safely when there are no uncommitted changes: {0}", session.worktreeBranch.ifBlank { session.worktreePath }))
                             }
                         }
                     }
@@ -1230,16 +1231,16 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    attempt("无法删除会话") {
+                    attempt(tr("Couldn't delete the session")) {
                         api.deleteSession(deleteSessionRequest {
                             name = session.name
                             this.removeWorktree = removeWorktree
                         }).getOrThrow()
                         nav.back()
                     }
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -1275,14 +1276,14 @@ private fun AgentActivityStrip(
     if (!isClaude && !running && !session.attention && telemetry.isBlank()) return
 
     val statusText = when {
-        !online -> "已离线 · 重连中"
-        session.attention -> "等待你的决定"
-        isDiscussion && running -> latestProgress?.phaseName?.takeIf { it.isNotBlank() }?.let { "讨论室 · $it" } ?: "讨论室正在推进…"
-        running && runningTool != null -> "正在执行 ${runningTool.title.ifBlank { runningTool.name }}"
-        running && streamingReasoning -> "$product 正在深度思考…"
-        running -> "$product 正在编写…"
-        isClaude && warming -> "热身准备中…"
-        isClaude && idleMs >= CLAWD_NAP_AFTER_MS -> "打个盹…"
+        !online -> tr("Offline · reconnecting")
+        session.attention -> tr("Awaiting your decision")
+        isDiscussion && running -> latestProgress?.phaseName?.takeIf { it.isNotBlank() }?.let { tr("Discussion room · {0}", it) } ?: tr("The discussion room is progressing…")
+        running && runningTool != null -> tr("Running {0}", runningTool.title.ifBlank { runningTool.name })
+        running && streamingReasoning -> tr("{0} is thinking deeply…", product)
+        running -> tr("{0} is writing…", product)
+        isClaude && warming -> tr("Warming up…")
+        isClaude && idleMs >= CLAWD_NAP_AFTER_MS -> tr("Taking a nap…")
         else -> product
     }
 
@@ -1373,7 +1374,7 @@ private fun AgentActivityStrip(
 
 private fun formatTelemetryShort(ctx: ContextUsage): String = buildList {
     if (ctx.windowTokens > 0 && ctx.usedTokens > 0) {
-        add("上下文 ${((ctx.usedTokens * 100) / ctx.windowTokens).coerceIn(0, 100)}%")
+        add(tr("Context {0}%", ((ctx.usedTokens * 100) / ctx.windowTokens).coerceIn(0, 100)))
     }
     if (ctx.lastTokensPerSec > 0) {
         add("%.0f t/s".format(ctx.lastTokensPerSec))
@@ -1425,14 +1426,14 @@ private fun SessionMenuSheet(
     val sheetAccent = if (isClaude) extra.clay else MaterialTheme.colorScheme.primary
 
     val title = when (activePage) {
-        "model" -> "模型与参数"
-        "mode" -> "权限模式"
-        "rename" -> "重命名会话"
+        "model" -> tr("Model and options")
+        "mode" -> tr("Permission mode")
+        "rename" -> tr("Rename session")
         else -> session.title.ifBlank { product }
     }
     val subtitle = when (activePage) {
         "model" -> product
-        "mode" -> "控制 $product 在本会话中的自动执行权限"
+        "mode" -> tr("Controls what {0} may do on its own in this session", product)
         "rename" -> null
         else -> listOf(product, nodeTitle, workspaceTitle).filter { it.isNotBlank() }.joinToString(" · ")
     }
@@ -1473,7 +1474,7 @@ private fun SessionMenuSheet(
                         if (hiddenModels.isNotEmpty()) {
                             GroupDivider()
                             GroupRow(
-                                title = if (showHidden) "收起更多模型" else "更多 / 旧版模型 (${hiddenModels.size})",
+                                title = if (showHidden) tr("Hide more models") else tr("More / older models ({0})", hiddenModels.size),
                                 chevron = !showHidden,
                                 onClick = { showHidden = !showHidden },
                             )
@@ -1491,7 +1492,7 @@ private fun SessionMenuSheet(
                         }
                     }
                 } else {
-                    Muted("当前智能体未公布可选模型列表。", Modifier.padding(12.dp))
+                    Muted(tr("This agent doesn't publish a model list."), Modifier.padding(12.dp))
                 }
 
                 // Model & agent options (Effort segments, Fast/Thinking switches — just like ccd-android!)
@@ -1552,7 +1553,7 @@ private fun SessionMenuSheet(
                         }
                     }
                 } else {
-                    Muted("当前智能体未公布可选权限模式。", Modifier.padding(12.dp))
+                    Muted(tr("This agent doesn't publish permission modes."), Modifier.padding(12.dp))
                 }
             }
 
@@ -1561,7 +1562,7 @@ private fun SessionMenuSheet(
                 OutlinedTextField(
                     value = draftTitle,
                     onValueChange = { draftTitle = it },
-                    label = { Text("会话名称") },
+                    label = { Text(tr("Session name")) },
                     singleLine = true,
                     shape = ControlShape,
                     modifier = Modifier.fillMaxWidth(),
@@ -1574,13 +1575,13 @@ private fun SessionMenuSheet(
                         onClick = { onNavigate("menu") },
                         shape = CircleShape,
                         modifier = Modifier.weight(1f),
-                    ) { Text("取消") }
+                    ) { Text(tr("Cancel")) }
                     Button(
                         onClick = { onRename(draftTitle.trim()) },
                         enabled = draftTitle.isNotBlank(),
                         shape = CircleShape,
                         modifier = Modifier.weight(1f),
-                    ) { Text("保存") }
+                    ) { Text(tr("Save")) }
                 }
             }
 
@@ -1600,7 +1601,7 @@ private fun SessionMenuSheet(
                     SurfaceGroup {
                         if (agent.modelsCount > 0 || activeOpts.isNotEmpty()) {
                             GroupRow(
-                                title = "模型与参数",
+                                title = tr("Model and options"),
                                 value = modelValue,
                                 chevron = true,
                                 leading = { Icon(Icons.Filled.Settings, null, Modifier.size(18.dp), tint = sheetAccent) },
@@ -1610,8 +1611,8 @@ private fun SessionMenuSheet(
                         }
                         if (agent.modesCount > 0) {
                             GroupRow(
-                                title = "权限模式",
-                                value = modeObj?.title ?: session.mode.ifBlank { "默认" },
+                                title = tr("Permission mode"),
+                                value = modeObj?.title ?: session.mode.ifBlank { tr("Default") },
                                 titleColor = MaterialTheme.colorScheme.onSurface,
                                 chevron = true,
                                 leading = { Dot(modeLevelColor(modeObj?.level), 9.dp) },
@@ -1621,8 +1622,8 @@ private fun SessionMenuSheet(
                         }
                         if (agent.supportsPlan) {
                             GroupRow(
-                                title = "计划模式 (Plan)",
-                                note = "先产出执行方案，经你批准后再改代码",
+                                title = tr("Plan mode"),
+                                note = tr("Writes a plan first and changes code only after you approve it"),
                                 trailing = { GroupSwitch(checked = session.plan, onCheckedChange = onTogglePlan, accent = sheetAccent) },
                                 onClick = { onTogglePlan(!session.plan) },
                             )
@@ -1631,11 +1632,11 @@ private fun SessionMenuSheet(
                 }
 
                 if (isDiscussionSession(session)) {
-                    SectionHeading("讨论室控制")
+                    SectionHeading(tr("Discussion room controls"))
                     SurfaceGroup {
                         GroupRow(
-                            title = "立即总结 (/summarize)",
-                            note = "跳过剩余轮次，由主席直接汇总共识与分歧",
+                            title = tr("Summarize now (/summarize)"),
+                            note = tr("Skip the remaining rounds; the chair summarizes agreements and disagreements now"),
                             leading = { AgentBrandIcon(DISCUSSION_AGENT_ID, 17.dp) },
                             onClick = { onSendSlash("/summarize") },
                         )
@@ -1644,18 +1645,18 @@ private fun SessionMenuSheet(
 
                 // Group 2: Claude Code ccd-android style quick menu!
                 if (isClaude) {
-                    SectionHeading("Claude Code 快捷菜单")
+                    SectionHeading(tr("Claude Code quick menu"))
                     SurfaceGroup {
                         GroupRow(
-                            title = "压缩上下文 (/compact)",
-                            note = "总结历史对话以释放上下文窗口",
+                            title = tr("Compact context (/compact)"),
+                            note = tr("Summarize the conversation history to free up the context window"),
                             leading = { ClaudeSparkIcon(size = 17.dp) },
                             onClick = { onSendSlash("/compact") },
                         )
                         GroupDivider(50.dp)
                         GroupRow(
-                            title = "清空上下文 (/clear)",
-                            note = "在当前会话中重置上下文从头开始",
+                            title = tr("Clear context (/clear)"),
+                            note = tr("Reset the context in this session and start over"),
                             leading = { Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp), tint = extra.clay) },
                             onClick = { onSendSlash("/clear") },
                         )
@@ -1664,11 +1665,11 @@ private fun SessionMenuSheet(
 
                 // Group 3: Workspace Tools & Session Lifecycle (exact ccd-android layout!)
                 val openAppearance = LocalOpenAppearance.current
-                SectionHeading("工作区与显示")
+                SectionHeading(tr("Workspace and display"))
                 SurfaceGroup {
                     GroupRow(
-                        title = "项目知识",
-                        note = "笔记、项目待办、计划与原生记忆规则",
+                        title = tr("Project knowledge"),
+                        note = tr("Notes, project to-dos, plans and native memory rules"),
                         value = knowledgeSummary,
                         leading = { Icon(Icons.Outlined.Description, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) },
                         chevron = true,
@@ -1676,29 +1677,29 @@ private fun SessionMenuSheet(
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "查看 Git Diff",
-                        note = "查看未提交改动、文件差异与最近提交记录",
+                        title = tr("View Git diff"),
+                        note = tr("View uncommitted changes, file diffs and recent commits"),
                         chevron = true,
                         onClick = onOpenDiff,
                     )
                     GroupDivider(16.dp)
                     GroupRow(
-                        title = "浏览与预览文件",
-                        note = "浏览工作区目录、搜索文件、预览代码 / Markdown / 图片",
+                        title = tr("Browse and preview files"),
+                        note = tr("Browse workspace directories, search files, preview code / Markdown / images"),
                         chevron = true,
                         onClick = onOpenFiles,
                     )
                     GroupDivider(16.dp)
                     GroupRow(
-                        title = "网页预览",
-                        note = "将节点开发服务器转发到本机渲染并做网页批注",
+                        title = tr("Web preview"),
+                        note = tr("Forward the node's dev server to this phone to render and annotate pages"),
                         chevron = true,
                         onClick = onOpenPreview,
                     )
                     GroupDivider(16.dp)
                     GroupRow(
-                        title = "外观与系统颜色",
-                        note = "自由调整背景底色、纯黑模式与系统强调色",
+                        title = tr("Appearance and system colors"),
+                        note = tr("Adjust the background, pure-black mode and accent color freely"),
                         leading = { Dot(MaterialTheme.colorScheme.primary, 10.dp) },
                         chevron = true,
                         onClick = {
@@ -1708,15 +1709,15 @@ private fun SessionMenuSheet(
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "显示思考过程",
-                        note = "展开或隐藏智能体的推理折叠块",
+                        title = tr("Show thinking"),
+                        note = tr("Expand or hide the agent's reasoning blocks"),
                         trailing = { GroupSwitch(checked = showThinking, onCheckedChange = { onToggleThinking() }, accent = sheetAccent) },
                         onClick = onToggleThinking,
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = if (session.titleGenerating) "正在生成标题…" else "AI 自动生成标题",
-                        note = "仿照 T3code 根据当前对话内容重新总结简洁标题",
+                        title = if (session.titleGenerating) tr("Generating a title…") else tr("AI title"),
+                        note = tr("Like T3code, summarize a concise title from the current conversation"),
                         leading = {
                             if (session.titleGenerating) {
                                 CircularProgressIndicator(
@@ -1733,15 +1734,15 @@ private fun SessionMenuSheet(
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "重命名会话",
+                        title = tr("Rename session"),
                         leading = { Icon(Icons.Filled.Edit, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                         chevron = true,
                         onClick = { onNavigate("rename") },
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "上下文交接 (Handoff)",
-                        note = "零额外 Token 切换至其它智能体或机器继续",
+                        title = tr("Context handoff (Handoff)"),
+                        note = tr("Continue on another agent or machine with zero extra tokens"),
                         leading = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) },
                         chevron = true,
                         onClick = onHandoff,
@@ -1749,29 +1750,29 @@ private fun SessionMenuSheet(
                     if (!isDiscussionSession(session)) {
                         GroupDivider(50.dp)
                         GroupRow(
-                            title = "分叉当前会话 (Fork)",
-                            note = "保留当前进度并派生一条独立分支",
+                            title = tr("Fork this session"),
+                            note = tr("Keep the current progress and branch off a separate copy"),
                             leading = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             onClick = onFork,
                         )
                     }
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "置顶会话",
+                        title = tr("Pin session"),
                         leading = { Icon(Icons.Filled.Star, null, Modifier.size(18.dp), tint = if (session.pinned) extra.warning else MaterialTheme.colorScheme.onSurfaceVariant) },
                         trailing = { GroupSwitch(checked = session.pinned, onCheckedChange = onTogglePinned, accent = sheetAccent) },
                         onClick = { onTogglePinned(!session.pinned) },
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "归档会话",
-                        note = "从首页列表隐藏，记录保留在节点上",
+                        title = tr("Archive session"),
+                        note = tr("Hidden from the home list; the record stays on the node"),
                         leading = { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                         onClick = onArchive,
                     )
                     GroupDivider(50.dp)
                     GroupRow(
-                        title = "删除会话",
+                        title = tr("Delete session"),
                         titleColor = MaterialTheme.colorScheme.error,
                         leading = { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error) },
                         onClick = onDelete,
@@ -1819,7 +1820,7 @@ private fun PinnedKnowledgeDock(
                 )
                 Icon(
                     Icons.Filled.Close,
-                    contentDescription = "取消钉选",
+                    contentDescription = tr("Unpin"),
                     modifier = Modifier
                         .size(14.dp)
                         .clip(CircleShape)
@@ -1851,9 +1852,9 @@ private fun QueuedMessagesStrip(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("排队中", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text(tr("Queued"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    q.text.ifBlank { "${q.attachmentsCount} 个附件" },
+                    q.text.ifBlank { tr("{0} attachments", q.attachmentsCount) },
                     Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1863,10 +1864,10 @@ private fun QueuedMessagesStrip(
                     onClick = { onSteer(q) },
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 ) {
-                    Text("立即插话", style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Interject now"), style = MaterialTheme.typography.labelSmall)
                 }
                 IconButton(onClick = { onDelete(q) }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "移出队列", modifier = Modifier.size(15.dp))
+                    Icon(Icons.Filled.Close, contentDescription = tr("Remove from queue"), modifier = Modifier.size(15.dp))
                 }
             }
         }
@@ -1892,13 +1893,13 @@ private fun QuickSessionStrip(
         }
         if (session.hasParent() && session.parent.session.isNotBlank()) {
             val pn = session.parent.nodeId.ifBlank { nodeId }
-            add(pn, state.nodes[pn]?.sessions?.get(session.parent.session), "父")
+            add(pn, state.nodes[pn]?.sessions?.get(session.parent.session), tr("Parent"))
         }
         add(nodeId, session, null)
         for ((nid, data) in state.nodes) {
             for (s in data.sessions.values.sortedByDescending { it.updateTime.seconds }) {
                 if (s.hasParent() && s.parent.session == session.name && s.parent.nodeId.ifBlank { nid } == nodeId) {
-                    add(nid, s, "子")
+                    add(nid, s, tr("Child"))
                 }
             }
         }
@@ -1974,11 +1975,11 @@ private fun HandoffBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("上下文交接（Context Handoff）", style = MaterialTheme.typography.titleMedium)
-            Muted("零额外 Token 确定性打包当前会话上下文，在新会话中继续执行，原会话不受影响。")
+            Text(tr("Context handoff"), style = MaterialTheme.typography.titleMedium)
+            Muted(tr("Packs the current session's context deterministically with zero extra tokens and continues in a new session; the original session is unaffected."))
 
             if (onlineNodes.size > 1) {
-                Text("目标机器", style = MaterialTheme.typography.labelMedium)
+                Text(tr("Target machine"), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((nid, data) in onlineNodes) {
                         FilterChip(
@@ -1999,11 +2000,11 @@ private fun HandoffBottomSheet(
                 OptionPicker(
                     value = targetWorkspace,
                     options = targetWorkspaces.map { it.name to it.title },
-                    label = "工作区",
+                    label = tr("Workspaces"),
                 ) { targetWorkspace = it }
             }
 
-            Text("目标智能体", style = MaterialTheme.typography.labelMedium)
+            Text(tr("Target agent"), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (a in targetAgents) {
                     FilterChip(
@@ -2024,20 +2025,20 @@ private fun HandoffBottomSheet(
                     OptionPicker(
                         value = targetModel.ifBlank { chosenAgent.defaultModel },
                         options = visibleModels.map { it.id to it.title },
-                        label = "模型",
+                        label = tr("Model"),
                     ) { targetModel = it }
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                OutlinedButton(onClick = onDismiss, shape = CircleShape) { Text("取消") }
+                OutlinedButton(onClick = onDismiss, shape = CircleShape) { Text(tr("Cancel")) }
                 Spacer(Modifier.size(8.dp))
                 Button(
                     enabled = chosenAgent != null && targetWorkspace.isNotBlank() && !submitting,
                     shape = CircleShape,
                     onClick = {
                         submitting = true
-                        attempt("无法交接上下文") {
+                        attempt(tr("Couldn't hand off the context")) {
                             try {
                                 val res = hub.orchestration.handoffSession(handoffSessionRequest {
                                     sourceNode = sourceNodeId
@@ -2055,7 +2056,7 @@ private fun HandoffBottomSheet(
                         }
                     },
                 ) {
-                    Text(if (submitting) "正在交接…" else "开始交接")
+                    Text(if (submitting) tr("Handing off…") else tr("Start handoff"))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -2144,7 +2145,7 @@ fun Composer(
                     throw e
                 } catch (e: Exception) {
                     drafts.removeAll { it.key == key }
-                    snackbar.showSnackbar("上传 $name 失败：${reason(e)}")
+                    snackbar.showSnackbar(tr("Couldn't upload {0}: {1}", name, reason(e)))
                 }
             }
         }
@@ -2334,7 +2335,7 @@ fun Composer(
 
             if (running && allowQueueWhileRunning && currentText.isNotBlank() && !currentText.startsWith("/")) {
                 Text(
-                    "发送将自动排队 · 长按发送按钮立即插话",
+                    tr("Sending queues automatically · long-press send to interject now"),
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2353,7 +2354,7 @@ fun Composer(
                 if (hub != null && nodeId != null) {
                     RoundIconBtn(
                         icon = Icons.Filled.Add,
-                        contentDescription = "添加图片或文件",
+                        contentDescription = tr("Add images or files"),
                         onClick = { picker.launch(arrayOf("*/*")) },
                         size = 36.dp,
                         iconSize = 18.dp,
@@ -2386,7 +2387,7 @@ fun Composer(
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.onSurface)
                                 .semantics {
-                                    contentDescription = "停止"
+                                    contentDescription = tr("Stop")
                                     role = Role.Button
                                 }
                                 .clickable(interactionSource = src, indication = null, onClick = onStop),
@@ -2409,7 +2410,7 @@ fun Composer(
                                 .clip(CircleShape)
                                 .background(bg)
                                 .semantics {
-                                    contentDescription = if (running && allowQueueWhileRunning) "排队发送（长按立即插话）" else "发送"
+                                    contentDescription = if (running && allowQueueWhileRunning) tr("Queue (long-press to interject now)") else tr("Send")
                                     role = Role.Button
                                 }
                                 .combinedClickable(
@@ -2466,7 +2467,7 @@ private fun DraftAttachmentChip(draft: DraftAttachment, onRemove: () -> Unit) {
         }
         Icon(
             Icons.Filled.Close,
-            contentDescription = "移除 ${draft.name}",
+            contentDescription = tr("Remove {0}", draft.name),
             modifier = Modifier.size(18.dp).clickable(onClick = onRemove).padding(2.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -2490,7 +2491,7 @@ private fun queryFileMeta(resolver: ContentResolver, uri: Uri): Pair<String, Lon
 }
 
 private fun readUriBytes(resolver: ContentResolver, uri: Uri): ByteArray {
-    val stream = resolver.openInputStream(uri) ?: throw IOException("无法打开文件")
+    val stream = resolver.openInputStream(uri) ?: throw IOException(tr("Couldn't open the file"))
     stream.use { input ->
         val out = ByteArrayOutputStream()
         val buf = ByteArray(16 * 1024)
@@ -2499,7 +2500,7 @@ private fun readUriBytes(resolver: ContentResolver, uri: Uri): ByteArray {
             val n = input.read(buf)
             if (n < 0) break
             total += n
-            if (total > MAX_ATTACHMENT_BYTES) throw IOException("文件超过 50 MB 上限")
+            if (total > MAX_ATTACHMENT_BYTES) throw IOException(tr("The file is over the 50 MB limit"))
             out.write(buf, 0, n)
         }
         return out.toByteArray()
@@ -2530,13 +2531,13 @@ private fun WebAnnotationDock(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "网页批注 (${annotations.size})",
+                tr("Page annotations ({0})", annotations.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (annotations.size > 1) {
                 Text(
-                    "清空批注",
+                    tr("Clear annotations"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -2554,7 +2555,7 @@ private fun WebAnnotationDock(
                 val ann = annotations[idx]
                 val title = ann.element?.let { el ->
                     "<${el.tag}>${if (el.text.isNotEmpty()) " \"${el.text}\"" else ""}"
-                } ?: "框选区域 ${ann.bounds.width.roundToInt()}×${ann.bounds.height.roundToInt()}"
+                } ?: tr("Selected area {0}×{1}", ann.bounds.width.roundToInt(), ann.bounds.height.roundToInt())
                 val detail = ann.element?.let { el ->
                     el.source.ifEmpty { el.selector }
                 } ?: if (ann.ancestorSelector.isNotEmpty() &&
@@ -2563,7 +2564,7 @@ private fun WebAnnotationDock(
                 ) {
                     ann.ancestorSelector
                 } else {
-                    "${ann.items.size} 个元素"
+                    tr("{0} elements", ann.items.size)
                 }
                 val hasShot = ann.includeScreenshot && ann.attachment != null
 
@@ -2584,7 +2585,7 @@ private fun WebAnnotationDock(
                         ) {
                             Image(
                                 bitmap = ann.thumbnail,
-                                contentDescription = "批注 #${idx + 1} 截图",
+                                contentDescription = tr("Annotation #{0} screenshot", idx + 1),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -2600,7 +2601,7 @@ private fun WebAnnotationDock(
                             ) {
                                 Icon(
                                     Icons.Outlined.HideImage,
-                                    contentDescription = "移除批注 #${idx + 1} 的截图",
+                                    contentDescription = tr("Remove annotation #{0}'s screenshot", idx + 1),
                                     modifier = Modifier.size(10.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -2660,7 +2661,7 @@ private fun WebAnnotationDock(
                         }
                         if (hasShot && ann.thumbnail == null) {
                             Text(
-                                "去掉截图",
+                                tr("Remove screenshot"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.clickable { onRemoveScreenshot(ann.id) },
@@ -2669,7 +2670,7 @@ private fun WebAnnotationDock(
                     }
                     Icon(
                         Icons.Filled.Close,
-                        contentDescription = "删除网页批注 #${idx + 1}",
+                        contentDescription = tr("Delete page annotation #{0}", idx + 1),
                         modifier = Modifier
                             .size(20.dp)
                             .clickable { onRemove(ann.id) }
@@ -2705,7 +2706,7 @@ private fun PreviewPickerSheet(
         if (!online) {
             ports = emptyList()
             loading = false
-            error = "节点离线"
+            error = tr("Node offline")
             return@LaunchedEffect
         }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -2740,7 +2741,7 @@ private fun PreviewPickerSheet(
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("网页预览", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Web preview"), style = MaterialTheme.typography.titleMedium)
 
             Row(
                 Modifier.fillMaxWidth(),
@@ -2750,7 +2751,7 @@ private fun PreviewPickerSheet(
                 OutlinedTextField(
                     value = manualPort,
                     onValueChange = { s -> manualPort = s.filter { it.isDigit() }.take(5) },
-                    placeholder = { Text("输入端口号，如 5173") },
+                    placeholder = { Text(tr("Enter a port, e.g. 5173")) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = ControlShape,
@@ -2760,7 +2761,7 @@ private fun PreviewPickerSheet(
                     enabled = parsedPort != null,
                     shape = CircleShape,
                     onClick = { parsedPort?.let { onOpenPort(it, ":$it") } },
-                ) { Text("打开") }
+                ) { Text(tr("Open")) }
             }
 
             when {
@@ -2771,9 +2772,9 @@ private fun PreviewPickerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.6.dp)
-                    Muted("正在扫描开发服务器…")
+                    Muted(tr("Scanning for dev servers…"))
                 }
-                sorted.isEmpty() -> Muted("当前节点没有检测到正在监听的开发服务器，可直接输入端口号打开。", Modifier.padding(vertical = 8.dp))
+                sorted.isEmpty() -> Muted(tr("No dev servers are listening on this node; enter a port to open one directly."), Modifier.padding(vertical = 8.dp))
                 else -> SurfaceGroup {
                     sorted.forEachIndexed { idx, p ->
                         if (idx > 0) GroupDivider(12.dp)
@@ -2802,7 +2803,7 @@ private fun PreviewPickerSheet(
 @Composable
 fun OptionPicker(value: String, options: List<Pair<String, String>>, label: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val selectedTitle = options.firstOrNull { it.first == value }?.second ?: value.ifBlank { "默认$label" }
+    val selectedTitle = options.firstOrNull { it.first == value }?.second ?: value.ifBlank { tr("Default {0}", label) }
     Box {
         PillChip(
             label = selectedTitle,

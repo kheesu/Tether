@@ -7,6 +7,7 @@ import type { SessionHandoff } from "@trizano/proto/node/v1/session";
 import { AgentIcon } from "~/components/AgentIcon";
 import { cn } from "~/lib/utils";
 import { sessionIdOf } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 /** Collapsible divider shown at the top of a session created via Context Handoff. */
 export function HandoffBanner({ nodeId, handoff }: { nodeId: string; handoff: SessionHandoff }) {
@@ -25,10 +26,7 @@ export function HandoffBanner({ nodeId, handoff }: { nodeId: string; handoff: Se
             <AgentIcon agent={handoff.targetAgent} className="size-3.5" />
             <span>{handoff.targetAgent}</span>
           </span>
-          <span className="text-muted-foreground">
-            已交接第 {handoff.cutoffTurn}/{handoff.sourceTotalTurns} 轮上下文（携带 {handoff.includedTurns} 轮
-            {handoff.omittedTurns > 0 ? `，索引省略 ${handoff.omittedTurns} 轮` : ""}）
-          </span>
+          <span className="text-muted-foreground">{trx("Handed off context of turn {0}/{1} (carrying {2} turns{3})", handoff.cutoffTurn, handoff.sourceTotalTurns, handoff.includedTurns, handoff.omittedTurns > 0 ? tr(", index omits {0} turns", handoff.omittedTurns) : "")}</span>
           <span className="ms-auto flex items-center gap-2">
             {srcId && (
               <Link
@@ -36,9 +34,7 @@ export function HandoffBanner({ nodeId, handoff }: { nodeId: string; handoff: Se
                 params={{ node: srcNode, session: srcId }}
                 className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-primary hover:bg-accent"
               >
-                <ExternalLinkIcon className="size-3" />
-                源会话
-              </Link>
+                <ExternalLinkIcon className="size-3" />{tr("Source session")}</Link>
             )}
             {handoff.preview && (
               <button
@@ -46,9 +42,7 @@ export function HandoffBanner({ nodeId, handoff }: { nodeId: string; handoff: Se
                 aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
                 className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1.5 py-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                预览上下文
-                <ChevronDownIcon className={cn("size-3 transition-transform", !open && "-rotate-90")} />
+              >{tr("Preview context")}<ChevronDownIcon className={cn("size-3 transition-transform", !open && "-rotate-90")} />
               </button>
             )}
           </span>

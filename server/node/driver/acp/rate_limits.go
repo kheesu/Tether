@@ -13,6 +13,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type antigravityDriver struct{ *Driver }
@@ -22,10 +24,10 @@ func (d *antigravityDriver) ReadRateLimits(ctx context.Context) (*nodev1.AgentRa
 	cmd.Env = append(os.Environ(), d.agent.Env...)
 	out, err := cmd.Output()
 	if ee := (*exec.ExitError)(nil); errors.As(err, &ee) {
-		return nil, fmt.Errorf("%s usage 失败（%v）：%s", d.agent.Command, err, strings.TrimSpace(string(ee.Stderr)))
+		return nil, fmt.Errorf(l10n.T("%s usage failed (%v): %s"), d.agent.Command, err, strings.TrimSpace(string(ee.Stderr)))
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%s usage 失败：%w", d.agent.Command, err)
+		return nil, fmt.Errorf(l10n.T("%s usage failed: %w"), d.agent.Command, err)
 	}
 	return parseAntigravityUsage(out, time.Now())
 }
@@ -50,10 +52,10 @@ type agyUsageOutput struct {
 func parseAntigravityUsage(raw []byte, now time.Time) (*nodev1.AgentRateLimits, error) {
 	var u agyUsageOutput
 	if err := json.Unmarshal(raw, &u); err != nil {
-		return nil, fmt.Errorf("解析 agy usage 输出失败：%w", err)
+		return nil, fmt.Errorf(l10n.T("Couldn't parse the agy usage output: %w"), err)
 	}
 	if u.Status != "SUCCESS" {
-		return nil, fmt.Errorf("agy usage 返回状态 %q", u.Status)
+		return nil, fmt.Errorf(l10n.T("agy usage returned status %q"), u.Status)
 	}
 	var windows []*nodev1.RateLimitWindow
 	for _, g := range u.Command.Data.Groups {
@@ -65,11 +67,11 @@ func parseAntigravityUsage(raw []byte, now time.Time) (*nodev1.AgentRateLimits, 
 			case "weekly":
 				mins = 10080
 			default:
-				return nil, fmt.Errorf("agy usage 返回了未知的额度窗口 %q", b.Window)
+				return nil, fmt.Errorf(l10n.T("agy usage returned an unknown quota window %q"), b.Window)
 			}
 			t, err := time.Parse(time.RFC3339Nano, b.ResetTime)
 			if err != nil {
-				return nil, fmt.Errorf("agy usage 的 reset_time %q 无法解析：%w", b.ResetTime, err)
+				return nil, fmt.Errorf(l10n.T("agy usage's reset_time %q couldn't be parsed: %w"), b.ResetTime, err)
 			}
 			// agy reports the Unix epoch for a window that has not started.
 			var reset *timestamppb.Timestamp

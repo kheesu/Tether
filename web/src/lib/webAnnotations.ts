@@ -1,4 +1,5 @@
 import type { UploadedAttachment } from "~/lib/uploads";
+import { tr } from "~/lib/i18n";
 
 export interface WebAnnotationRect {
   x: number;
@@ -69,7 +70,7 @@ export function formatWebAnnotationsForPrompt(
   };
 
   annotations.forEach((ann, idx) => {
-    const header = `[网页批注] ${ann.url} (${ann.viewportWidth}×${ann.viewportHeight}@${formatDpr(ann.dpr)})`;
+    const header = tr("[Page annotation] {0} ({1}×{2}@{3})", ann.url, ann.viewportWidth, ann.viewportHeight, formatDpr(ann.dpr));
     if (header !== lastHeader) {
       flushSection();
       lastHeader = header;
@@ -78,7 +79,7 @@ export function formatWebAnnotationsForPrompt(
     let imgSuffix = "";
     if (ann.includeScreenshot && ann.attachment) {
       attachments.push(ann.attachment);
-      imgSuffix = `（见附图 #${attachments.length}）`;
+      imgSuffix = tr(" (see attached image #{0})", attachments.length);
     }
 
     const lines: string[] = [];
@@ -87,33 +88,33 @@ export function formatWebAnnotationsForPrompt(
       const textPart = el.text ? ` "${el.text}"` : "";
       lines.push(`#${idx + 1} <${el.tag}>${textPart}${imgSuffix}`);
       if (el.source) {
-        lines.push(`- 源码：${el.source}${el.component ? ` (${el.component})` : ""}`);
+        lines.push(tr("- Source: {0}{1}", el.source, el.component ? ` (${el.component})` : ""));
       } else if (el.component) {
-        lines.push(`- 组件：${el.component}`);
+        lines.push(tr("- Component: {0}", el.component));
       }
       if (el.selector) {
-        lines.push(`- 选择器：${el.selector}`);
+        lines.push(tr("- Selector: {0}", el.selector));
       }
     } else {
       const w = Math.round(ann.bounds.width);
       const h = Math.round(ann.bounds.height);
-      lines.push(`#${idx + 1} [框选区域 ${w}×${h}]${imgSuffix}`);
+      lines.push(tr("#{0} [selected area {1}×{2}]{3}", idx + 1, w, h, imgSuffix));
       const itemSummary = ann.items
         .map((item) => (item.text ? `${item.tag} "${item.text}"` : item.tag))
-        .join("、");
+        .join(tr(","));
       const ancestor = meaningfulAncestor(ann.ancestorSelector);
       if (ancestor && itemSummary) {
-        lines.push(`- 命中：${ancestor}（${itemSummary}）`);
+        lines.push(tr("- Matches: {0} ({1})", ancestor, itemSummary));
       } else if (ancestor) {
-        lines.push(`- 命中：${ancestor}`);
+        lines.push(tr("- Matches: {0}", ancestor));
       } else if (itemSummary) {
-        lines.push(`- 命中：${itemSummary}`);
+        lines.push(tr("- Matches: {0}", itemSummary));
       }
     }
 
     const comment = ann.comment.trim();
     if (comment) {
-      lines.push(`- 意见：${comment}`);
+      lines.push(tr("- Comment: {0}", comment));
     }
     currentEntries.push(lines.join("\n"));
   });

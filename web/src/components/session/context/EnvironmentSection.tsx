@@ -15,6 +15,7 @@ import { useNode } from "~/state/store";
 
 import { BranchMenu } from "./BranchMenu";
 import { ROW, Section, type ContextScope } from "./ContextPopover";
+import { tr, trx } from "~/lib/i18n";
 
 /** "/home/me/src" → "~/src" on a node whose home is /home/me; the home is unknown while the node is offline. */
 function tildify(path: string, home: string | undefined): string {
@@ -34,10 +35,10 @@ export function EnvironmentSection({ at }: { at: ContextScope }) {
   const scripts = useMemo(() => workspaceScripts(allScripts), [allScripts]);
 
   return (
-    <Section title="环境">
+    <Section title={tr("Environment")}>
       <button
         type="button"
-        title={canOpen ? `在 ${editor.title} 中打开` : undefined}
+        title={canOpen ? tr("Open in {0}", editor.title) : undefined}
         disabled={!canOpen}
         className={cn(ROW, "disabled:hover:bg-transparent")}
         onClick={() => {
@@ -101,7 +102,7 @@ function BranchRow({ at }: { at: ContextScope }) {
     <Popover>
       <PopoverTrigger className={ROW}>
         <GitBranchIcon className="size-3.5 shrink-0 text-subtle" />
-        <span className="truncate">{status.branch || `分离于 ${status.head}`}</span>
+        <span className="truncate">{status.branch || tr("Detached at {0}", status.head)}</span>
         <span className="ms-auto flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
           {hasDivergence && (
             <span className="inline-flex items-center gap-1">
@@ -116,7 +117,7 @@ function BranchRow({ at }: { at: ContextScope }) {
                 {status.deletions > 0 && <span className="text-diff-deletion-foreground">−{status.deletions}</span>}
               </span>
             ) : (
-              <span className="text-warning-foreground">{status.files.length} 处变更</span>
+              <span className="text-warning-foreground">{trx("{0} changes", status.files.length)}</span>
             ))}
         </span>
       </PopoverTrigger>

@@ -22,6 +22,7 @@ import { useTimelineCtx } from "./context";
 import { DiffStat } from "./DiffView";
 import { useDisclosureHold } from "./useDisclosureHold";
 import { Chevron, useFold } from "./WorkLog";
+import { tr, trx } from "~/lib/i18n";
 
 /**
  * A fold's actions show while its row is hovered or focused. Touch screens have no hover: there they take
@@ -61,9 +62,7 @@ export function TurnFold({
           disabled={empty}
           onClick={hold}
           className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1 whitespace-nowrap rounded-md text-muted-foreground text-sm tabular-nums leading-6 transition-colors hover:text-foreground disabled:cursor-default disabled:hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
-        >
-          已工作 {formatDuration(seconds(end.duration))}
-          {!empty && <Chevron open={open} hoverOnly className="text-current" />}
+        >{trx("Worked {0}", formatDuration(seconds(end.duration)))}{!empty && <Chevron open={open} hoverOnly className="text-current" />}
         </button>
         <TurnActions end={end} turnIndex={turnIndex} />
       </div>
@@ -108,9 +107,7 @@ export function WatchTurnRow({
             disabled={!foldable}
             onClick={hold}
             className="inline-flex cursor-pointer select-none items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
-          >
-            已完成 {row.finishedCount} 个子代理
-            {foldable && <Chevron open={open} hoverOnly className="text-current" />}
+          >{trx("Finished {0} subagents", row.finishedCount)}{foldable && <Chevron open={open} hoverOnly className="text-current" />}
           </button>
           {terminal.length > 0 && (
             <span className="inline-flex min-w-0 flex-wrap items-center gap-1 text-muted-foreground text-xs">
@@ -120,7 +117,7 @@ export function WatchTurnRow({
                 const suffix = terminalOutcomeSuffix(cb.outcome);
                 return (
                   <Fragment key={`${targetNode}/${cb.session}/${idx}`}>
-                    {idx > 0 && <span aria-hidden>、</span>}
+                    {idx > 0 && <span aria-hidden>{tr(",")}</span>}
                     <button
                       type="button"
                       onClick={() => onOpenSubagent?.({ kind: "session", nodeId: targetNode, session: cb.session })}
@@ -194,7 +191,7 @@ function WatchAlertLine({
         <button
           type="button"
           aria-expanded={open}
-          aria-label={open ? "收起本轮过程" : "展开本轮过程"}
+          aria-label={open ? tr("Collapse this turn's steps") : tr("Expand this turn's steps")}
           onClick={onToggle}
           className="inline-flex cursor-pointer items-center rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
         >
@@ -209,11 +206,11 @@ function WatchAlertLine({
 function terminalOutcomeSuffix(outcome: WatchOutcome): string {
   switch (outcome) {
     case WatchOutcome.FAILED:
-      return "（失败）";
+      return tr(" (failed)");
     case WatchOutcome.INTERRUPTED:
-      return "（已停止）";
+      return tr(" (stopped)");
     case WatchOutcome.TIMED_OUT:
-      return "（超时）";
+      return tr(" (timed out)");
     default:
       return "";
   }
@@ -226,17 +223,17 @@ function watchAlertView(
   parentRunning: boolean,
 ): { label: string; tone: string } {
   if (outcome === WatchOutcome.NEEDS_INPUT) {
-    if (!isLatestForChild) return { label: "已处理", tone: "text-muted-foreground" };
-    if (!liveSession) return { label: "已请求确认", tone: "text-muted-foreground" };
+    if (!isLatestForChild) return { label: tr("Handled"), tone: "text-muted-foreground" };
+    if (!liveSession) return { label: tr("Confirmation requested"), tone: "text-muted-foreground" };
     if (liveSession.attention) {
-      return { label: parentRunning ? "主代理处理中" : "等待回答", tone: "text-warning-foreground" };
+      return { label: parentRunning ? tr("Main agent handling") : tr("Waiting for an answer"), tone: "text-warning-foreground" };
     }
-    return { label: "已处理", tone: "text-muted-foreground" };
+    return { label: tr("Handled"), tone: "text-muted-foreground" };
   }
   if (outcome === WatchOutcome.STALLED) {
-    return { label: "长时间无进展", tone: "text-warning-foreground" };
+    return { label: tr("No progress for a long time"), tone: "text-warning-foreground" };
   }
-  return { label: "已更新", tone: "text-muted-foreground" };
+  return { label: tr("Updated"), tone: "text-muted-foreground" };
 }
 
 function TurnActions({ end, turnIndex }: { end: TurnEnd; turnIndex?: number }) {
@@ -260,32 +257,32 @@ function TurnActions({ end, turnIndex }: { end: TurnEnd; turnIndex?: number }) {
           <button
             type="button"
             disabled={running}
-            title={running ? "回合运行中不可回滚" : `回滚到第 ${turnIndex} 轮（丢弃后续轮次）`}
-            aria-label={`回滚到第 ${turnIndex} 轮`}
+            title={running ? tr("Can't roll back while a turn is running") : tr("Roll back to turn {0} (discard later turns)", turnIndex)}
+            aria-label={tr("Roll back to turn {0}", turnIndex)}
             onClick={() => onRewind(turnIndex)}
             className={rowAction}
           >
             <Undo2Icon className="size-3" />
-            <span>回滚</span>
+            <span>{tr("Roll back")}</span>
           </button>
         )}
         {onHandoff && turnIndex !== undefined && (
           <button
             type="button"
-            title={`从第 ${turnIndex} 轮交接上下文`}
-            aria-label={`从第 ${turnIndex} 轮交接上下文`}
+            title={tr("Hand off context from turn {0}", turnIndex)}
+            aria-label={tr("Hand off context from turn {0}", turnIndex)}
             onClick={() => onHandoff(turnIndex)}
             className={rowAction}
           >
             <ArrowRightLeftIcon className="size-3" />
-            <span>交接</span>
+            <span>{tr("Handoff")}</span>
           </button>
         )}
       </span>
       {stat && (
         <button
           type="button"
-          title="在Git 窗格中查看本会话的改动"
+          title={tr("View this session's changes in the Git pane")}
           onClick={showChanges}
           className={cn(
             "shrink-0 cursor-pointer rounded-md px-1 hover:bg-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70",
@@ -300,7 +297,7 @@ function TurnActions({ end, turnIndex }: { end: TurnEnd; turnIndex?: number }) {
 }
 
 export function StoppedRow({ end }: { end: TurnEnd }) {
-  return <p className="text-muted-foreground text-sm">你在 {formatDuration(seconds(end.duration))}后停止了</p>;
+  return <p className="text-muted-foreground text-sm">{trx("You stopped after {0}", formatDuration(seconds(end.duration)))}</p>;
 }
 
 /** Each completed turn's file changes summed, worked out once per timeline over all its items. */

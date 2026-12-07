@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 
 	"github.com/1molchuan/trizano/server/internal/service"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const serviceUsage = `usage:
@@ -45,7 +47,7 @@ func runService(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("已安装并启动常驻服务 trizano-carbon（%s）\n", st.Path)
+		fmt.Printf(l10n.T("Installed and started the background service trizano-carbon (%s)\n"), st.Path)
 		if !st.Linger {
 			printLingerHint()
 		}
@@ -58,7 +60,7 @@ func runService(args []string) error {
 		if err := service.Uninstall("trizano-carbon"); err != nil {
 			return err
 		}
-		fmt.Println("已卸载常驻服务 trizano-carbon")
+		fmt.Println(l10n.T("Uninstalled the background service trizano-carbon"))
 		return nil
 	case "status":
 		if len(rest) != 0 {
@@ -92,14 +94,14 @@ func runLogs(args []string) error {
 
 func printServiceStatus(name string, st service.Status) {
 	if !st.Installed {
-		fmt.Printf("%s: 未安装（%s）\n", name, st.Path)
+		fmt.Printf(l10n.T("%s: not installed (%s)\n"), name, st.Path)
 		return
 	}
-	state := "未运行"
+	state := l10n.T("not running")
 	if st.Running {
-		state = "运行中"
+		state = l10n.T("running")
 	}
-	fmt.Printf("%s: %s（%s）\n", name, state, st.Path)
+	fmt.Printf(l10n.T("%s: %s (%s)\n"), name, state, st.Path)
 	if !st.Linger {
 		printLingerHint()
 	}
@@ -110,5 +112,5 @@ func printLingerHint() {
 	if u, err := user.Current(); err == nil && u.Username != "" {
 		who = u.Username
 	}
-	fmt.Printf("提示：loginctl linger 未开启，退出登录后服务可能停止；可执行：sudo loginctl enable-linger %s\n", who)
+	fmt.Printf(l10n.T("Note: loginctl linger is off, so the service may stop after you log out; run: sudo loginctl enable-linger %s\n"), who)
 }

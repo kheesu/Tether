@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { DiscussionGraphDialog } from "./DiscussionGraphDialog";
+import { tr, trx } from "~/lib/i18n";
 
 /**
  * Collapsed discussion tree card reused in both the timeline (per-run tree)
@@ -16,9 +17,9 @@ export function DiscussionGraphCard({
   graph,
   nodeId,
   onJumpToItem,
-  title = "讨论树",
+  title = tr("Discussion tree"),
   note,
-  buttonLabel = "查看讨论树",
+  buttonLabel = tr("View discussion tree"),
   dialogTitle = title,
   error,
   loading = false,
@@ -50,9 +51,7 @@ export function DiscussionGraphCard({
           {note && <span className="text-[11px] text-muted-foreground">{note}</span>}
           {hasGraph && (
             <>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {graph.stages.length} 个阶段 · {graph.entryCount} 条发言
-              </span>
+              <span className="text-[11px] text-muted-foreground tabular-nums">{trx("{0} stages · {1} messages", graph.stages.length, graph.entryCount)}</span>
               <Button
                 type="button"
                 variant="outline"
@@ -94,7 +93,7 @@ export function DiscussionGraphCard({
             })}
           </div>
         ) : loading ? (
-          <p className="mt-2 text-[11px] text-muted-foreground">正在生成流程预览…</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">{tr("Generating the flow preview…")}</p>
         ) : null}
       </div>
 

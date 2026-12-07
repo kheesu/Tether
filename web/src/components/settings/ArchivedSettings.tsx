@@ -12,6 +12,7 @@ import { formatClock } from "~/lib/format";
 import { useAppStore, type NodeData } from "~/state/store";
 
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 interface Archived {
   nodeId: string;
@@ -26,9 +27,9 @@ export function ArchivedSettings() {
     .flatMap(([nodeId, data]) => Object.values(data.sessions).filter((s) => s.archiveTime).map((session) => ({ nodeId, data, session })))
     .sort((a, b) => timestampMs(b.session.archiveTime!) - timestampMs(a.session.archiveTime!));
   return (
-    <SettingsSection id="archived" title="归档的会话">
+    <SettingsSection id="archived" title={tr("Archived sessions")}>
       {archived.length === 0 ? (
-        <SettingsEmpty>没有归档的会话</SettingsEmpty>
+        <SettingsEmpty>{tr("No archived sessions")}</SettingsEmpty>
       ) : (
         archived.map((a) => <ArchivedRow key={`${a.nodeId}/${a.session.name}`} {...a} />)
       )}
@@ -45,7 +46,7 @@ function ArchivedRow({ nodeId, data, session }: Archived) {
     setBusy(false);
   };
   // The workspace may have been removed while its sessions stayed archived.
-  const workspace = data.workspaces[session.workspace]?.title ?? "已移除的工作区";
+  const workspace = data.workspaces[session.workspace]?.title ?? tr("Removed workspaces");
   return (
     <SettingsRow
       id={`archived-${nodeId}-${session.name.slice("sessions/".length)}`}
@@ -55,18 +56,16 @@ function ArchivedRow({ nodeId, data, session }: Archived) {
           <span className="truncate">{session.title}</span>
         </>
       }
-      description={`${data.node.title} / ${workspace} · 归档于 ${formatClock(timestampDate(session.archiveTime!))}`}
+      description={tr("{0} / {1} · archived {2}", data.node.title, workspace, formatClock(timestampDate(session.archiveTime!)))}
       control={
         <>
-          <Button size="xs" variant="outline" disabled={busy} onClick={() => void act(() => setArchived(nodeId, session, false))}>
-            取回
-          </Button>
-          <Hint label="删除会话">
+          <Button size="xs" variant="outline" disabled={busy} onClick={() => void act(() => setArchived(nodeId, session, false))}>{tr("Unarchive")}</Button>
+          <Hint label={tr("Delete session")}>
             <Button
               size="icon-xs"
               variant="ghost"
               className="text-muted-foreground"
-              aria-label="删除会话"
+              aria-label={tr("Delete session")}
               disabled={busy}
               onClick={() => void act(() => removeSession(nodeId, session))}
             >

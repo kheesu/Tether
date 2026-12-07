@@ -1,13 +1,14 @@
 import type { Agent } from "@trizano/proto/node/v1/agent";
 import { DiscussionEntryKind, DiscussionVoteStatus, type DiscussionEntry } from "@trizano/proto/node/v1/item";
 import type { DiscussionMode, DiscussionRole, Session } from "@trizano/proto/node/v1/session";
+import { tr } from "~/lib/i18n";
 
 export const DISCUSSION_AGENT_ID = "discussion";
 
 export const WORKSPACE_MANIFEST_PATH = ".trizano/discussion-modes.json";
 
 export function buildAuthorModePrompt(description: string): string {
-  return `先运行 \`"$TRIZANO_CLI" discuss modes --guide\` 了解写法，再在 \`.trizano/\` 下新增一个讨论模式：${description}。写完运行 \`"$TRIZANO_CLI" discuss modes --check\` 和 \`"$TRIZANO_CLI" discuss modes --dry-run <id>\`，直到都通过。`;
+  return tr("First run `\"$TRIZANO_CLI\" discuss modes --guide` to learn the format, then add a discussion mode under `.trizano/`: {0}. When done, run `\"$TRIZANO_CLI\" discuss modes --check` and `\"$TRIZANO_CLI\" discuss modes --dry-run <id>` until both pass.", description);
 }
 
 /** Resolves a workspace mode's manifest-relative script path to a workspace-relative path. */
@@ -52,14 +53,14 @@ export function isDiscussionSession(session: Session | undefined): boolean {
 }
 
 export function modeSourceLabel(source: string, overridesBuiltin = false): string {
-  if (source === "workspace" && overridesBuiltin) return "已自定义";
+  if (source === "workspace" && overridesBuiltin) return tr("Customized");
   switch (source) {
     case "builtin":
-      return "内置";
+      return tr("Built-in");
     case "user":
-      return "用户";
+      return tr("User");
     case "workspace":
-      return "仓库";
+      return tr("Repo");
     default:
       return source;
   }
@@ -77,15 +78,15 @@ export function roleLabel(mode: DiscussionMode, roleId: string): string {
 export function entryKindLabel(kind: DiscussionEntryKind): string {
   switch (kind) {
     case DiscussionEntryKind.BLIND:
-      return "独立盲答";
+      return tr("Independent blind answers");
     case DiscussionEntryKind.CROSS_EXAMINE:
-      return "交叉质询";
+      return tr("Cross-examination");
     case DiscussionEntryKind.VOTE:
-      return "投票表态";
+      return tr("Vote");
     case DiscussionEntryKind.SYNTHESIS:
-      return "主席总结";
+      return tr("Chair's summary");
     default:
-      return "发言";
+      return tr("Speak");
   }
 }
 
@@ -103,11 +104,11 @@ export function extraEntryFields(entry: DiscussionEntry): [string, string][] {
 export function confidenceLabel(c: string): string {
   switch (c.toLowerCase()) {
     case "high":
-      return "高置信";
+      return tr("High confidence");
     case "medium":
-      return "中置信";
+      return tr("Medium confidence");
     case "low":
-      return "低置信";
+      return tr("Low confidence");
     default:
       return "";
   }
@@ -118,7 +119,7 @@ export function voteStatusLabel(status: DiscussionVoteStatus): string {
     case DiscussionVoteStatus.PASS:
       return "PASS";
     case DiscussionVoteStatus.BLOCKED:
-      return "阻塞";
+      return tr("Blocked");
     default:
       return "";
   }
@@ -127,17 +128,17 @@ export function voteStatusLabel(status: DiscussionVoteStatus): string {
 export function participantStateLabel(state: string): string {
   switch (state) {
     case "running":
-      return "分析中";
+      return tr("Analyzing");
     case "needs_input":
-      return "待批准";
+      return tr("Awaiting approval");
     case "stalled":
-      return "可能卡住";
+      return tr("May be stuck");
     case "done":
-      return "已完成";
+      return tr("Done");
     case "failed":
-      return "失败";
+      return tr("Failed");
     case "skipped":
-      return "已跳过";
+      return tr("Skipped");
     default:
       return state;
   }
@@ -204,15 +205,15 @@ export function validateDiscussionParticipants(
   mode: DiscussionMode,
   participants: readonly DraftParticipant[],
 ): string | null {
-  if (participants.length < 2) return "请先配置至少 2 位可用参与者";
-  if (participants.some((p) => p.agent === "")) return "请为每位参与者选择可用智能体";
+  if (participants.length < 2) return tr("Set up at least 2 available participants first");
+  if (participants.some((p) => p.agent === "")) return tr("Choose an available agent for each participant");
   const counts = new Map<string, number>();
   for (const p of participants) counts.set(p.role, (counts.get(p.role) ?? 0) + 1);
   for (const r of mode.roles) {
     const cnt = counts.get(r.id) ?? 0;
     const label = r.label || r.id;
-    if (cnt < r.minCount) return `「${label}」至少需要 ${r.minCount} 位（当前 ${cnt} 位）`;
-    if (r.maxCount > 0 && cnt > r.maxCount) return `「${label}」最多允许 ${r.maxCount} 位（当前 ${cnt} 位）`;
+    if (cnt < r.minCount) return tr("\"{0}\" needs at least {1} participants (currently {2})", label, r.minCount, cnt);
+    if (r.maxCount > 0 && cnt > r.maxCount) return tr("\"{0}\" allows at most {1} participants (currently {2})", label, r.maxCount, cnt);
   }
   return null;
 }
@@ -235,7 +236,7 @@ export function defaultDiscussionForMode(mode: DiscussionMode, agents: readonly 
   const nameSeen = new Map<string, number>();
   const participants: DraftParticipant[] = roles.map((role, i) => {
     const a = enabled[i % Math.max(enabled.length, 1)];
-    const base = a?.title ?? a?.id ?? `参与者 ${i + 1}`;
+    const base = a?.title ?? a?.id ?? tr("Participant {0}", i + 1);
     const cnt = (nameSeen.get(base) ?? 0) + 1;
     nameSeen.set(base, cnt);
     return {

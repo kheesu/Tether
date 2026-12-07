@@ -20,6 +20,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -60,7 +62,7 @@ var (
 func Scan(ctx context.Context, workspaces []*nodev1.Workspace, excludedPIDs map[int]bool) ([]*nodev1.ListeningPort, error) {
 	raw, err := scanListeningPorts(ctx)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInternal, "扫描监听端口失败：%v", err)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't scan listening ports: %v"), err)
 	}
 
 	seen := make(map[portPIDKey]bool, len(raw))

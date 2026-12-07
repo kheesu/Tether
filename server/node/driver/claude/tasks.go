@@ -9,6 +9,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Tasks are the CLI's background shells, subagents and other work it runs
@@ -131,7 +133,7 @@ func (c *conn) syncTaskToTool(t *nodev1.Task, ev *taskEvent) {
 	if ev.Summary != "" {
 		sub.Progress = ev.Summary
 	} else if ev.LastToolName != "" {
-		sub.Progress = "正在使用 " + ev.LastToolName
+		sub.Progress = l10n.T("Using ") + ev.LastToolName
 	} else if t.Summary != "" && sub.Progress == "" {
 		sub.Progress = t.Summary
 	}

@@ -21,6 +21,7 @@ import { panes, useFiles, wsKey } from "~/state/panes";
 import { useFocusedContent } from "~/state/split";
 import { timelineKey, useAppStore, type NodeData } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 const DEBOUNCE_MS = 80;
 const LIMIT = 50;
@@ -47,14 +48,14 @@ export function FilePicker() {
   if (openFor !== undefined && openFor !== here) setOpenFor(undefined);
   const open = openFor !== undefined && openFor === here;
   const toggle = () => setOpenFor(open ? undefined : here);
-  useCommand("file.picker", () => (here ? toggle() : toast("先打开一个会话或项目")));
+  useCommand("file.picker", () => (here ? toggle() : toast(tr("Open a session or project first"))));
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => setOpenFor(o ? here : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/16 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/32" />
         <DialogPrimitive.Popup
-          aria-label="跳转到文件"
+          aria-label={tr("Go to file")}
           // The page's shortcuts are off under a dialog, so its own one closes it here.
           onKeyDown={(e) => {
             if (!matches(e.nativeEvent, keysOf("file.picker"))) return;
@@ -81,7 +82,7 @@ export function FilePicker() {
 function Picker(props: { nodeId: string; workspaceName: string; onOpen: (key: string, path: string) => void; onDone: () => void }) {
   const node = useAppStore((s) => s.nodes[props.nodeId]!);
   const workspace = node.workspaces[props.workspaceName];
-  if (!workspace) return <p className="py-8 text-center text-muted-foreground text-sm">这个工作区已不存在，没有文件可找</p>;
+  if (!workspace) return <p className="py-8 text-center text-muted-foreground text-sm">{tr("This workspace no longer exists, so there are no files to find")}</p>;
   return <Search nodeId={props.nodeId} node={node} workspace={workspace} onOpen={props.onOpen} onDone={props.onDone} />;
 }
 
@@ -110,7 +111,7 @@ function Search({
     if (q === "") return;
     let live = true;
     const timer = setTimeout(async () => {
-      const res = await attempt("无法查找文件", () => nodeApi(nodeId).files.searchFiles({ workspace: workspace.name, query: q, limit: LIMIT }));
+      const res = await attempt(tr("Couldn't find files"), () => nodeApi(nodeId).files.searchFiles({ workspace: workspace.name, query: q, limit: LIMIT }));
       if (!live || !res) return;
       setFound(res.matches.filter((m) => !m.directory).map((m) => ({ path: m.path, positions: charPositions(m.path, m.positions) })));
       setActive(0);
@@ -157,8 +158,8 @@ function Search({
               pick(hits[current]!, isMac ? e.metaKey : e.ctrlKey);
             }
           }}
-          placeholder="按名称查找文件…"
-          aria-label="按名称查找文件"
+          placeholder={tr("Find files by name…")}
+          aria-label={tr("Find files by name")}
           role="combobox"
           aria-expanded
           aria-controls="file-picker-list"
@@ -168,7 +169,7 @@ function Search({
       </label>
       <div ref={list} id="file-picker-list" role="listbox" className="pane-scroll max-h-[50dvh] overflow-y-auto p-1.5">
         {hits.length === 0 && (
-          <p className="py-8 text-center text-muted-foreground text-sm">{q === "" ? "输入文件名查找" : "没有匹配的文件"}</p>
+          <p className="py-8 text-center text-muted-foreground text-sm">{q === "" ? tr("Type a file name to search") : tr("No matching files")}</p>
         )}
         {hits.map((hit, i) => (
           <Row key={hit.path} id={`file-picker-${i}`} hit={hit} active={i === current} onHover={() => setActive(i)} onPick={() => pick(hit, false)} />

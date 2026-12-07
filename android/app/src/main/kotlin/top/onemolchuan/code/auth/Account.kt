@@ -23,6 +23,7 @@ import top.onemolchuan.code.net.Hub
 import top.onemolchuan.code.net.authAt
 import top.onemolchuan.code.net.hello
 import java.util.Base64
+import top.onemolchuan.code.tr
 
 /** Where this phone stands with its hub. */
 sealed interface Standing {
@@ -122,7 +123,7 @@ class Account(private val store: Settings, private val key: Signer) : Entries {
             if (bootstrap.isNotEmpty()) this.bootstrap = bootstrap
         }).getOrThrow()
         onCode(start.code)
-        val signature = key.sign(message("trizano-pair-v1", start.pairing, start.challenge), "确认与 hub 配对")
+        val signature = key.sign(message("trizano-pair-v1", start.pairing, start.challenge), tr("Confirm pairing with the hub"))
         auth.finishPairing(finishPairingRequest {
             pairing = start.pairing
             this.signature = ByteString.copyFrom(signature)
@@ -132,8 +133,8 @@ class Account(private val store: Settings, private val key: Signer) : Entries {
             val res = auth.awaitPairing(awaitPairingRequest { pairing = start.pairing }).getOrThrow()
             when (res.state) {
                 PairingState.PAIRING_STATE_APPROVED -> return signedIn(EntryRef("", "", url, hello.publicKey), res.signIn)
-                PairingState.PAIRING_STATE_DENIED -> throw IllegalStateException("这次配对被拒绝了")
-                PairingState.PAIRING_STATE_EXPIRED -> throw IllegalStateException("配对已过期，请重新开始")
+                PairingState.PAIRING_STATE_DENIED -> throw IllegalStateException(tr("This pairing was denied"))
+                PairingState.PAIRING_STATE_EXPIRED -> throw IllegalStateException(tr("The pairing expired; start again"))
                 else -> continue
             }
         }
@@ -159,7 +160,7 @@ class Account(private val store: Settings, private val key: Signer) : Entries {
                 failure = e
                 continue
             }
-            val signature = key.sign(message("trizano-login-v1", start.login, start.challenge), "登录 hub")
+            val signature = key.sign(message("trizano-login-v1", start.login, start.challenge), tr("Sign in to the hub"))
             val signIn = auth.finishLogin(finishLoginRequest {
                 login = start.login
                 this.signature = ByteString.copyFrom(signature)

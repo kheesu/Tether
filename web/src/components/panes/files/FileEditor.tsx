@@ -33,6 +33,7 @@ import { panes, wsKey, type FilesState } from "~/state/panes";
 import type { ReviewEntry } from "~/state/review";
 import { useAppStore } from "~/state/store";
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 /** The workspace's running sessions, as one string that changes when one starts or stops. */
 function useRunning(nodeId: string, workspace: string): string {
@@ -93,9 +94,9 @@ export function useEditingPath(items: readonly Item[] | undefined, workspace: Wo
 export async function closeFileTab(key: string, path: string) {
   if (!isExternalPath(path) && editorModels.dirtyPaths(key).includes(path)) {
     const yes = await confirm({
-      title: `放弃对「${baseName(path)}」的未保存修改？`,
-      description: "关闭标签页后，未保存的编辑内容将会丢失。",
-      action: "放弃并关闭",
+      title: tr("Discard unsaved changes to \"{0}\"?", baseName(path)),
+      description: tr("Unsaved edits will be lost when the tab closes."),
+      action: tr("Discard and close"),
       destructive: true,
     });
     if (!yes) return;
@@ -109,7 +110,7 @@ export function saveFile(key: string, path: string) {
   void editorModels.save(key, path).catch((err) => {
     if (isIdeSettingsPath(path)) return;
     const e = ConnectError.from(err);
-    if (e.code !== Code.FailedPrecondition) toast("保存失败", e.rawMessage, { tone: "error" });
+    if (e.code !== Code.FailedPrecondition) toast(tr("Save failed"), e.rawMessage, { tone: "error" });
   });
 }
 
@@ -218,7 +219,7 @@ export function OpenFile(props: {
           scope === undefined
             ? undefined
             : (h) => {
-                annotationsStore.add(scope, `reject:${h.path}:${h.startLine}-${h.endLine}`, formatRejectedHunkQuote(h), "已拒绝此处改动", {
+                annotationsStore.add(scope, `reject:${h.path}:${h.startLine}-${h.endLine}`, formatRejectedHunkQuote(h), tr("Rejected this change"), {
                   path: h.path,
                   startLine: h.startLine,
                   endLine: h.endLine,
@@ -237,9 +238,9 @@ export function OpenFile(props: {
 export function ExternalPath({ path, worktree }: { path: string; worktree: string }) {
   const inWorktree = worktree !== "" && relativeTo(worktree, path) !== null;
   return (
-    <div className="flex min-w-0 items-center gap-2" title={`${path}（只读）`}>
+    <div className="flex min-w-0 items-center gap-2" title={tr("{0} (read-only)", path)}>
       <span className="shrink-0 rounded-md border border-border bg-accent/60 px-1.5 py-0.5 text-[11px] text-muted-foreground">
-        {inWorktree ? "Worktree" : "外部文件"}
+        {inWorktree ? "Worktree" : tr("External file")}
       </span>
       <span className="min-w-0 truncate text-[13px] text-subtle" dir="rtl">
         <bdi>{path}</bdi>

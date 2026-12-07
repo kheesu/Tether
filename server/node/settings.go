@@ -12,6 +12,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/driver/acp"
 	"github.com/1molchuan/trizano/server/node/driver/claude"
 	"github.com/1molchuan/trizano/server/node/driver/codex"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // factory makes an agent's driver that runs command, or the agent's usual
@@ -57,7 +59,7 @@ func (n *Node) UpdateSettings(ctx context.Context, next *nodev1.NodeSettings) (*
 			continue
 		}
 		if _, err := exec.LookPath(a.Command); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "找不到可执行文件 %s", a.Command)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Executable %s not found"), a.Command)
 		}
 	}
 	n.settings.mu.Lock()

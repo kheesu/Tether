@@ -1,4 +1,5 @@
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 let told = false;
 
@@ -14,8 +15,8 @@ export async function checkWebBuild() {
   const html = await (await fetch("/", { cache: "no-store" })).text();
   if (html.includes(entry)) return;
   told = true;
-  toast("Trizano 已更新", "刷新页面以使用新版本", {
+  toast(tr("Trizano was updated"), tr("Reload the page to use the new version"), {
     duration: 0,
-    actions: [{ label: "刷新", run: () => location.reload() }],
+    actions: [{ label: tr("Refresh"), run: () => location.reload() }],
   });
 }

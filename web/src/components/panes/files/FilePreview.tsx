@@ -34,6 +34,7 @@ import { useSetting } from "~/lib/settings";
 import { cn } from "~/lib/utils";
 import { isExternalPath } from "~/lib/paths";
 import { nodeApi } from "~/rpc/client";
+import { tr } from "~/lib/i18n";
 
 /** Larger texts are shown plain: highlighting them would hold the page up. */
 const HIGHLIGHT_MAX = 200_000;
@@ -98,8 +99,8 @@ export function FilePreview(props: {
   }
   if ("error" in read) {
     return (
-      <PaneEmpty icon={FileQuestionIcon} action={external ? { label: "复制路径", run: () => void copyText(path, "已复制路径") } : undefined}>
-        {read.error.code === Code.NotFound ? "文件不存在或已被删除。" : read.error.rawMessage}
+      <PaneEmpty icon={FileQuestionIcon} action={external ? { label: tr("Copy path"), run: () => void copyText(path, tr("Path copied")) } : undefined}>
+        {read.error.code === Code.NotFound ? tr("The file doesn't exist or was deleted.") : read.error.rawMessage}
       </PaneEmpty>
     );
   }
@@ -116,10 +117,10 @@ export function FilePreview(props: {
     );
   }
   if (file.binary && external) {
-    return <PaneEmpty action={{ label: "复制路径", run: () => void copyText(path, "已复制路径") }}>无法预览此文件。</PaneEmpty>;
+    return <PaneEmpty action={{ label: tr("Copy path"), run: () => void copyText(path, tr("Path copied")) }}>{tr("Can't preview this file.")}</PaneEmpty>;
   }
   if (file.binary) {
-    return <PaneEmpty action={{ label: "下载", run: () => download(url({ download: true })) }}>无法预览此文件。</PaneEmpty>;
+    return <PaneEmpty action={{ label: tr("Download"), run: () => download(url({ download: true })) }}>{tr("Can't preview this file.")}</PaneEmpty>;
   }
 
   return (
@@ -139,11 +140,7 @@ export function FilePreview(props: {
         )}
       </div>
       {file.truncated && (
-        <div className="shrink-0 border-divider border-t px-3 py-2 text-muted-foreground text-xs">
-          文件超过 1 MiB，只显示了开头。
-          <a href={url({ download: true })} download className="ms-1 text-foreground underline underline-offset-4">
-            下载
-          </a>
+        <div className="shrink-0 border-divider border-t px-3 py-2 text-muted-foreground text-xs">{tr("The file is over 1 MiB; only the beginning is shown.")}<a href={url({ download: true })} download className="ms-1 text-foreground underline underline-offset-4">{tr("Download")}</a>
         </div>
       )}
     </div>
@@ -157,7 +154,7 @@ function ImagePreview({ src, name }: { src: string; name: string }) {
     <>
       <button
         type="button"
-        aria-label="全尺寸预览"
+        aria-label={tr("Full-size preview")}
         onClick={() => setFull(true)}
         className="flex size-full cursor-zoom-in items-center justify-center p-3 outline-none"
       >

@@ -51,6 +51,7 @@ import { nodeApi } from "~/rpc/client";
 import { panes, usePaneViewOf, usePendingTerminalCommand, useTerminal, useTerminalShell, wsKey } from "~/state/panes";
 import { useAppStore } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 /** Fallback shell titles for legacy terminals persisted before Terminal.shell existed. */
 const LEGACY_SHELLS = new Set(["bash", "zsh", "sh", "fish", "dash", "ksh", "tcsh", "nu", "pwsh", "powershell", "cmd"]);
@@ -65,10 +66,10 @@ function terminalLabel(t: Terminal, i: number, shells: Shell[]): string {
   if (matchedShell) {
     if (t.title !== matchedShell.title) return t.title;
     if (shells.length > 1 && defaultShell && matchedShell.id !== defaultShell.id) return t.title;
-    return `终端 ${i + 1}`;
+    return tr("Terminal {0}", i + 1);
   }
-  if (t.shell !== "" && t.title === t.shell) return `终端 ${i + 1}`;
-  if (t.shell === "" && LEGACY_SHELLS.has(t.title)) return `终端 ${i + 1}`;
+  if (t.shell !== "" && t.title === t.shell) return tr("Terminal {0}", i + 1);
+  if (t.shell === "" && LEGACY_SHELLS.has(t.title)) return tr("Terminal {0}", i + 1);
   return t.title;
 }
 const idOf = (name: string) => name.slice("terminals/".length);
@@ -126,7 +127,7 @@ export function TerminalsPane({
     let alive = true;
     setShells([]);
     setShellsLoaded(false);
-    void attempt("无法获取 Shell 列表", () => rpc.listShells({}))
+    void attempt(tr("Couldn't get the shell list"), () => rpc.listShells({}))
       .then((res) => {
         if (alive && res) setShells(res.shells);
       })
@@ -153,7 +154,7 @@ export function TerminalsPane({
 
   const create = async (from?: Terminal, command?: string, shellOverride?: string) => {
     const shell = shellOverride ?? (from ? from.shell : preferredShell);
-    const res = await attempt("无法新建终端", () =>
+    const res = await attempt(tr("Couldn't open a new terminal"), () =>
       rpc.createTerminal({
         workspace: workspace.name,
         size: api?.size(),
@@ -199,7 +200,7 @@ export function TerminalsPane({
         pendingInsertCreate.current = null;
         panes.consumeTerminalCommand(key);
         const result = api.insert(command);
-        if (!result.ok) toast("无法插入命令", result.reason, { tone: "error" });
+        if (!result.ok) toast(tr("Couldn't insert the command"), result.reason, { tone: "error" });
         api.focus();
         return;
       }
@@ -230,24 +231,24 @@ export function TerminalsPane({
 
   const close = async (list: Terminal[]) => {
     if (getSetting("confirmTerminalClose") && list.some((t) => t.state === TerminalState.RUNNING)) {
-      const title = list.length > 1 ? `关闭 ${list.length} 个终端？` : `关闭终端「${labelOf(list[0]!, terminals.indexOf(list[0]!))}」？`;
-      if (!(await confirm({ title, description: "其中运行的进程会被结束。", action: "关闭", destructive: true }))) return;
+      const title = list.length > 1 ? tr("Close {0} terminals?", list.length) : tr("Close terminal \"{0}\"?", labelOf(list[0]!, terminals.indexOf(list[0]!)));
+      if (!(await confirm({ title, description: tr("Processes running in it will be ended."), action: tr("Close"), destructive: true }))) return;
     }
-    for (const t of list) await attempt("无法关闭终端", () => rpc.killTerminal({ name: t.name }));
+    for (const t of list) await attempt(tr("Couldn't close the terminal"), () => rpc.killTerminal({ name: t.name }));
   };
 
   const restart = async (t: Terminal) => {
-    if (!(await attempt("无法重启终端", () => rpc.killTerminal({ name: t.name })))) return;
+    if (!(await attempt(tr("Couldn't restart the terminal"), () => rpc.killTerminal({ name: t.name })))) return;
     const made = await create(t);
     if (!made) return;
     setPlaceOf((p) => ({ ...p, [made.name]: p[t.name] ?? timestampMs(t.createTime!) }));
     const isDefaultTitle = t.title === made.title || (t.shell === "" && LEGACY_SHELLS.has(t.title));
-    if (!t.script && !isDefaultTitle) await attempt("无法重命名终端", () => rpc.updateTerminal({ name: made.name, title: t.title }));
+    if (!t.script && !isDefaultTitle) await attempt(tr("Couldn't rename the terminal"), () => rpc.updateTerminal({ name: made.name, title: t.title }));
   };
 
   const rename = async (title: string) => {
     setRenaming(false);
-    if (title && title !== current!.title) await attempt("无法重命名终端", () => rpc.updateTerminal({ name: current!.name, title }));
+    if (title && title !== current!.title) await attempt(tr("Couldn't rename the terminal"), () => rpc.updateTerminal({ name: current!.name, title }));
   };
 
   // The shell runs in the workspace: its relative paths are the workspace's; absolute ones open wherever they lie.
@@ -264,7 +265,7 @@ export function TerminalsPane({
       <RenameField title={current.title} onDone={(title) => void rename(title)} />
     ) : terminals.length > 0 ? (
       <PaneTabs
-        label="终端"
+        label={tr("Terminal")}
         active={current?.name ?? null}
         tabs={terminals.map((t, i) => ({
           id: t.name,
@@ -279,12 +280,12 @@ export function TerminalsPane({
   const actions = (
     <>
       <div className="flex items-center">
-        <PaneButton icon={PlusIcon} label={`新终端 · ${keysLabel("ctrl+shift+`")}`} onClick={() => void create()} />
+        <PaneButton icon={PlusIcon} label={tr("New terminal · {0}", keysLabel("ctrl+shift+`"))} onClick={() => void create()} />
         {shells.length > 1 && (
           <Menu>
             <MenuTrigger
-              aria-label="选择终端 Shell"
-              title="选择 Shell 新建终端"
+              aria-label={tr("Choose terminal shell")}
+              title={tr("Choose a shell for a new terminal")}
               className="flex h-7 w-4 cursor-pointer items-center justify-center rounded-md text-subtle outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent [&_svg]:size-3.5"
             >
               <ChevronDownIcon />
@@ -294,7 +295,7 @@ export function TerminalsPane({
                 <MenuItem key={sh.id} onClick={() => pickShell(sh.id)}>
                   <CheckIcon className={sh.id === activeShellId ? "opacity-100" : "opacity-0"} />
                   <span className="min-w-0 flex-1 truncate">{sh.title}</span>
-                  {sh.isDefault && <span className="text-2xs text-muted-foreground">默认</span>}
+                  {sh.isDefault && <span className="text-2xs text-muted-foreground">{tr("Default")}</span>}
                 </MenuItem>
               ))}
             </MenuPopup>
@@ -303,34 +304,24 @@ export function TerminalsPane({
       </div>
       <Menu>
         <MenuTrigger
-          aria-label="更多终端操作"
+          aria-label={tr("More terminal actions")}
           className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-subtle outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent [&_svg]:size-4"
         >
           <EllipsisIcon />
         </MenuTrigger>
         <MenuPopup align="end" className="w-48">
           <MenuItem disabled={!current} onClick={() => setRenaming(true)}>
-            <PencilIcon />
-            重命名终端
-          </MenuItem>
+            <PencilIcon />{tr("Rename terminal")}</MenuItem>
           <MenuItem disabled={!api} onClick={() => api!.clear()}>
-            <EraserIcon />
-            清空终端
-          </MenuItem>
+            <EraserIcon />{tr("Clear terminal")}</MenuItem>
           <MenuItem disabled={!current} onClick={() => void restart(current!)}>
-            <RotateCcwIcon />
-            重启终端
-          </MenuItem>
+            <RotateCcwIcon />{tr("Restart terminal")}</MenuItem>
           <MenuItem disabled={!api} onClick={() => setFinding(true)}>
-            <SearchIcon />
-            在终端中查找…
-            <MenuShortcut>{keysLabel(TERMINAL_FIND_KEYS)}</MenuShortcut>
+            <SearchIcon />{tr("Find in terminal…")}<MenuShortcut>{keysLabel(TERMINAL_FIND_KEYS)}</MenuShortcut>
           </MenuItem>
           <MenuSub>
             <MenuSubTrigger>
-              <TypeIcon />
-              字号
-            </MenuSubTrigger>
+              <TypeIcon />{tr("Font size")}</MenuSubTrigger>
             <MenuSubPopup>
               <MenuRadioGroup value={fontSize} onValueChange={(size: number) => setSetting("terminalFontSize", size)}>
                 {FONT_SIZES.map((size) => (
@@ -346,15 +337,13 @@ export function TerminalsPane({
             disabled={terminals.length < 2}
             onClick={() => void close(terminals.filter((t) => t !== current))}
           >
-            <XIcon />
-            关闭其他终端
-          </MenuItem>
+            <XIcon />{tr("Close other terminals")}</MenuItem>
         </MenuPopup>
       </Menu>
       {current && !sheet && (
         <PaneButton
           icon={PictureInPicture2Icon}
-          label="在新窗口中打开"
+          label={tr("Open in a new window")}
           onClick={() => window.open(`/t/${nodeId}/${idOf(current.name)}`, "_blank", "popup,width=960,height=640")}
         />
       )}
@@ -379,16 +368,12 @@ export function TerminalsPane({
               >
                 {notice.kind === "reconnecting" ? (
                   <>
-                    <Spinner className="size-3" />
-                    连接已断开，正在重新连接…
-                  </>
+                    <Spinner className="size-3" />{tr("Disconnected, reconnecting…")}</>
                 ) : (
                   <>
-                    <span className="min-w-0 flex-1 truncate">终端连接已结束：{notice.reason}</span>
+                    <span className="min-w-0 flex-1 truncate">{trx("Terminal connection ended: {0}", notice.reason)}</span>
                     <Button size="xs" variant="outline" onClick={() => setAttachment((n) => n + 1)}>
-                      <RefreshCwIcon />
-                      重新连接
-                    </Button>
+                      <RefreshCwIcon />{tr("Reconnect")}</Button>
                   </>
                 )}
               </div>
@@ -413,7 +398,7 @@ export function TerminalsPane({
         </div>
       ) : (
         !starting && (
-          <PaneEmpty action={{ label: "新建终端", run: () => void create() }}>这个工作区还没有终端。</PaneEmpty>
+          <PaneEmpty action={{ label: tr("New terminal"), run: () => void create() }}>{tr("No terminals in this workspace yet.")}</PaneEmpty>
         )
       )}
     </PaneFrame>
@@ -427,7 +412,7 @@ function RenameField({ title, onDone }: { title: string; onDone: (title: string)
       size="sm"
       autoFocus
       defaultValue={title}
-      aria-label="终端名称"
+      aria-label={tr("Terminal name")}
       className="min-w-0 flex-1 text-[15px]"
       onFocus={(e) => e.currentTarget.select()}
       onBlur={() => onDone("")}

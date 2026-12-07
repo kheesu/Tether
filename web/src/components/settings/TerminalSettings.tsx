@@ -1,48 +1,49 @@
 import { SettingInput, SettingNumber, SettingSegmented, SettingSelect, SettingSwitch } from "./controls";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 export function TerminalSettings() {
   return (
-    <SettingsSection title="终端">
+    <SettingsSection title={tr("Terminal")}>
       <SettingsRow
         id="terminal-font-size"
-        title="字号"
-        description="改动立即作用到所有打开的终端。"
+        title={tr("Font size")}
+        description={tr("Changes apply to all open terminals immediately.")}
         setting="terminalFontSize"
         control={<SettingNumber setting="terminalFontSize" min={10} max={20} />}
       />
       <SettingsRow
         id="terminal-font-family"
-        title="字体"
-        description="这台设备上装了的等宽字体名，留空同代码字体。"
+        title={tr("Font")}
+        description={tr("Name of a monospace font installed on this device; leave empty to use the code font.")}
         setting="terminalFontFamily"
-        control={<SettingInput setting="terminalFontFamily" placeholder="默认（同代码字体）" />}
+        control={<SettingInput setting="terminalFontFamily" placeholder={tr("Default (code font)")} />}
       />
       <SettingsRow
         id="terminal-cursor-style"
-        title="光标样式"
+        title={tr("Cursor style")}
         setting="terminalCursorStyle"
         control={
           <SettingSegmented
             setting="terminalCursorStyle"
             options={[
-              { value: "block", label: "块" },
-              { value: "bar", label: "竖线" },
-              { value: "underline", label: "下划线" },
+              { value: "block", label: tr("Block") },
+              { value: "bar", label: tr("Bar") },
+              { value: "underline", label: tr("Underline") },
             ]}
           />
         }
       />
       <SettingsRow
         id="terminal-cursor-blink"
-        title="光标闪烁"
+        title={tr("Blinking cursor")}
         setting="terminalCursorBlink"
-        control={<SettingSwitch setting="terminalCursorBlink" aria-label="光标闪烁" />}
+        control={<SettingSwitch setting="terminalCursorBlink" aria-label={tr("Blinking cursor")} />}
       />
       <SettingsRow
         id="terminal-scrollback"
-        title="回滚行数"
-        description="每个终端保留的历史行数。"
+        title={tr("Scrollback")}
+        description={tr("Lines of history each terminal keeps.")}
         setting="terminalScrollback"
         control={
           <SettingSelect

@@ -24,6 +24,7 @@ import { sessionIdOf } from "~/state/store";
 import { CopyButton } from "./CopyButton";
 import { useTimelineCtx } from "./context";
 import { hoverReveal, RowTime } from "./WorkLog";
+import { tr } from "~/lib/i18n";
 
 export function DiscussionEntryRow({
   itemId,
@@ -88,7 +89,7 @@ export function DiscussionEntryRow({
           )}
           {!isSynthesis && (
             <span className="rounded-full bg-accent/80 px-2 py-0.5 text-[11px] text-muted-foreground">
-              {entry.round > 0 ? `第 ${entry.round} 轮 · ${stageText}` : stageText}
+              {entry.round > 0 ? tr("Turn {0} · {1}", entry.round, stageText) : stageText}
             </span>
           )}
           {entry.model && (
@@ -102,10 +103,10 @@ export function DiscussionEntryRow({
           <Link
             to="/s/$node/$session"
             params={{ node: targetNode, session: targetSessionId }}
-            title="跳转到该参与者的子会话查看完整推理与工具调用"
+            title={tr("Go to this participant's child session for its full reasoning and tool calls")}
             className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-border/70 bg-background/60 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-clay/40 hover:bg-accent hover:text-foreground"
           >
-            <span>子会话</span>
+            <span>{tr("Child session")}</span>
             <ArrowUpRightIcon className="size-3" />
           </Link>
         )}
@@ -116,7 +117,7 @@ export function DiscussionEntryRow({
         <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
           {entry.stance && (
             <span className="inline-flex items-center gap-1 rounded-full border border-clay/30 bg-clay/10 px-2.5 py-0.5 font-medium text-[11px] text-clay">
-              <span>立场</span>
+              <span>{tr("Position")}</span>
               <span className="text-foreground">{entry.stance}</span>
             </span>
           )}

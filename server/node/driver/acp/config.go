@@ -6,6 +6,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // emptyChoice stands for a choice whose ACP value is "", which an option id
@@ -155,8 +157,8 @@ func appendAntigravitySkipMode(modes []*nodev1.AgentMode) []*nodev1.AgentMode {
 	}
 	return append(modes, &nodev1.AgentMode{
 		Id:          antigravitySkipPermissionsMode,
-		Title:       "完全放行",
-		Description: "跳过权限检查，自动批准所有工具操作（需重启智能体进程生效）",
+		Title:       l10n.T("Full access"),
+		Description: l10n.T("Skip permission checks and approve every tool action automatically (takes effect after the agent process restarts)"),
 		Level:       nodev1.ModeLevel_MODE_LEVEL_FULL_ACCESS,
 	})
 }

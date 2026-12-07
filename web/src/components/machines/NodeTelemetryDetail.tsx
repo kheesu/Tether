@@ -20,6 +20,7 @@ import {
 import { cn } from "~/lib/utils";
 
 import { SparkChart, UsageBar, usageToneClass } from "./TelemetryCharts";
+import { tr, trx } from "~/lib/i18n";
 
 export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: Node }) {
   const online = node.state === NodeState.ONLINE;
@@ -38,8 +39,8 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
             <h2 className="font-semibold text-base text-foreground">{node.title}</h2>
             <p className="mt-0.5 text-muted-foreground text-xs">
               {connecting
-                ? `${node.phase || "正在连接"}…`
-                : node.error || (node.lastSeenTime ? `离线 · 上次在线于 ${formatClock(timestampDate(node.lastSeenTime))}` : "节点当前离线")}
+                ? `${node.phase || tr("Establishing connection")}…`
+                : node.error || (node.lastSeenTime ? tr("Offline · last online {0}", formatClock(timestampDate(node.lastSeenTime))) : tr("The node is offline"))}
             </p>
             <p className="mt-2 font-mono text-[11px] text-muted-foreground">
               {[node.transport, node.keyFingerprint].filter(Boolean).join(" · ")}
@@ -56,7 +57,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
         <div className="flex items-start gap-3">
           <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive-foreground" />
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold text-foreground text-sm">{node.title} · 无法订阅实时探针</h2>
+            <h2 className="font-semibold text-foreground text-sm">{trx("{0} · can't subscribe to the live probe", node.title)}</h2>
             <p className="mt-1 break-words font-mono text-destructive-foreground text-xs">{error}</p>
             {update && <p className="mt-1.5 text-warning-foreground text-xs">{update}</p>}
           </div>
@@ -72,7 +73,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
     return (
       <section className="flex items-center justify-center gap-2.5 rounded-card border border-border bg-card py-14 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        <span>正在采集 {node.title} 的系统遥测…</span>
+        <span>{trx("Collecting system telemetry from {0}…", node.title)}</span>
       </section>
     );
   }
@@ -90,7 +91,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
 
   const subtitleParts = [
     info?.kernel || (info ? `${info.os}/${info.arch}` : ""),
-    current.uptimeSeconds > 0n ? `运行 ${formatCompactUptime(current.uptimeSeconds)}` : "",
+    current.uptimeSeconds > 0n ? tr("Run {0}", formatCompactUptime(current.uptimeSeconds)) : "",
   ].filter(Boolean);
 
   const cores = info?.cpuCores || current.cpuCorePercents.length;
@@ -100,7 +101,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
       : current.diskTotalBytes > 0n
         ? [
             {
-              mount: isWindows ? "主磁盘" : "/",
+              mount: isWindows ? tr("Main disk") : "/",
               usedBytes: current.diskUsedBytes,
               availBytes: current.diskTotalBytes >= current.diskUsedBytes ? current.diskTotalBytes - current.diskUsedBytes : 0n,
               totalBytes: current.diskTotalBytes,
@@ -121,9 +122,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
               )}
               {streaming && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <span className="size-1.5 rounded-full bg-chart-usage" />
-                  实时
-                </span>
+                  <span className="size-1.5 rounded-full bg-chart-usage" />{tr("Live")}</span>
               )}
             </div>
             {subtitleParts.length > 0 && (
@@ -136,18 +135,18 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
 
         <div className="mt-4 flex flex-col gap-2.5 font-mono text-xs tabular-nums">
           <OverviewRow
-            label="处理器"
+            label={tr("CPU")}
             pct={Math.round(cpuPct)}
-            right={cores > 0 ? `${cores} 核` : "—"}
+            right={cores > 0 ? tr("{0} cores", cores) : "—"}
           />
           <OverviewRow
-            label="内存"
+            label={tr("RAM")}
             pct={Math.round(memPct)}
             right={formatBinaryBytes(current.memUsedBytes)}
           />
           {current.swapTotalBytes > 0n && (
             <OverviewRow
-              label="交换"
+              label={tr("Swap")}
               pct={Math.round(swapPct)}
               right={formatBinaryBytes(current.swapUsedBytes)}
             />
@@ -156,22 +155,17 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
 
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 border-divider border-t pt-3 font-mono text-xs tabular-nums">
           {!isWindows && (
-            <span className="text-muted-foreground">
-              负载{" "}
-              <span className="text-foreground">
+            <span className="text-muted-foreground">{tr("Load")}{" "}<span className="text-foreground">
                 {current.load1m.toFixed(2)} / {current.load5m.toFixed(2)} / {current.load15m.toFixed(2)}
               </span>
             </span>
           )}
           {current.processCount > 0 && (
-            <span className="text-muted-foreground">
-              进程 <span className="text-foreground">{current.processCount}</span>
+            <span className="text-muted-foreground">{tr("Processes")}{" "}<span className="text-foreground">{current.processCount}</span>
             </span>
           )}
           {info?.user && (
-            <span className="ms-auto text-muted-foreground">
-              {info.user} · 节点 {info.version}
-            </span>
+            <span className="ms-auto text-muted-foreground">{trx("{0} · node {1}", info.user, info.version)}</span>
           )}
         </div>
       </section>
@@ -183,7 +177,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <CpuIcon className="size-3.5 text-chart-usage" />
-                <h3 className="font-semibold text-foreground text-sm">处理器</h3>
+                <h3 className="font-semibold text-foreground text-sm">{tr("CPU")}</h3>
               </div>
               {info?.cpuModel && (
                 <p className="mt-0.5 truncate text-muted-foreground text-xs" title={info.cpuModel}>
@@ -197,7 +191,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
           </div>
 
           <div className="mt-4">
-            <SparkChart values={cpuSeries} max={100} color="var(--chart-usage)" height={76} ariaLabel="处理器占用折线图" />
+            <SparkChart values={cpuSeries} max={100} color="var(--chart-usage)" height={76} ariaLabel={tr("CPU usage line chart")} />
           </div>
 
           {current.cpuCorePercents.length > 0 && (
@@ -238,7 +232,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <MemoryStickIcon className="size-3.5 text-chart-usage" />
-                <h3 className="font-semibold text-foreground text-sm">内存</h3>
+                <h3 className="font-semibold text-foreground text-sm">{tr("RAM")}</h3>
               </div>
               <p className="mt-0.5 font-mono text-muted-foreground text-xs tabular-nums">
                 {formatBinaryBytes(current.memUsedBytes)} / {formatBinaryBytes(current.memTotalBytes)}
@@ -250,16 +244,16 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
           </div>
 
           <div className="mt-4">
-            <SparkChart values={memSeries} max={100} color="var(--chart-usage)" height={76} fill ariaLabel="内存占用面积图" />
+            <SparkChart values={memSeries} max={100} color="var(--chart-usage)" height={76} fill ariaLabel={tr("Memory usage area chart")} />
           </div>
 
           <dl className="mt-3 flex flex-col gap-1.5 border-divider border-t pt-3 font-mono text-xs tabular-nums">
-            <DetailKV label="可用" value={formatBinaryBytes(current.memAvailableBytes)} />
-            {current.memBuffersBytes > 0n && <DetailKV label="缓冲" value={formatBinaryBytes(current.memBuffersBytes)} />}
-            {current.memCachedBytes > 0n && <DetailKV label="缓存" value={formatBinaryBytes(current.memCachedBytes)} />}
+            <DetailKV label={tr("Available")} value={formatBinaryBytes(current.memAvailableBytes)} />
+            {current.memBuffersBytes > 0n && <DetailKV label={tr("Buffers")} value={formatBinaryBytes(current.memBuffersBytes)} />}
+            {current.memCachedBytes > 0n && <DetailKV label={tr("Cache")} value={formatBinaryBytes(current.memCachedBytes)} />}
             {current.swapTotalBytes > 0n && (
               <DetailKV
-                label="交换"
+                label={tr("Swap")}
                 value={`${formatBinaryBytes(current.swapUsedBytes)} / ${formatBinaryBytes(current.swapTotalBytes)}`}
               />
             )}
@@ -272,30 +266,26 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
         <section className="flex flex-col rounded-card border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center gap-1.5">
             <NetworkIcon className="size-3.5 text-chart-net-down" />
-            <h3 className="font-semibold text-foreground text-sm">网络</h3>
+            <h3 className="font-semibold text-foreground text-sm">{tr("Network")}</h3>
           </div>
 
           <div className="mt-3 flex flex-col gap-3">
             <div>
               <div className="mb-1 flex items-center justify-between font-mono text-xs tabular-nums">
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <span className="size-2 rounded-full bg-chart-net-down" />
-                  下行
-                </span>
+                  <span className="size-2 rounded-full bg-chart-net-down" />{tr("Inbound")}</span>
                 <span className="font-medium text-foreground">{formatBinaryRate(current.netRxBytesPerSec)}</span>
               </div>
-              <SparkChart values={rxSeries} max={netMax} color="var(--chart-net-down)" height={52} ariaLabel="网络下行折线图" />
+              <SparkChart values={rxSeries} max={netMax} color="var(--chart-net-down)" height={52} ariaLabel={tr("Network download line chart")} />
             </div>
 
             <div>
               <div className="mb-1 flex items-center justify-between font-mono text-xs tabular-nums">
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <span className="size-2 rounded-full bg-chart-net-up" />
-                  上行
-                </span>
+                  <span className="size-2 rounded-full bg-chart-net-up" />{tr("Outbound")}</span>
                 <span className="font-medium text-foreground">{formatBinaryRate(current.netTxBytesPerSec)}</span>
               </div>
-              <SparkChart values={txSeries} max={netMax} color="var(--chart-net-up)" height={52} ariaLabel="网络上行折线图" />
+              <SparkChart values={txSeries} max={netMax} color="var(--chart-net-up)" height={52} ariaLabel={tr("Network upload line chart")} />
             </div>
           </div>
 
@@ -323,11 +313,11 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
         <section className="flex flex-col rounded-card border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center gap-1.5">
             <HardDriveIcon className="size-3.5 text-chart-usage" />
-            <h3 className="font-semibold text-foreground text-sm">磁盘</h3>
+            <h3 className="font-semibold text-foreground text-sm">{tr("Disk")}</h3>
           </div>
 
           {disks.length === 0 ? (
-            <p className="py-6 text-center text-muted-foreground text-xs">暂无磁盘信息</p>
+            <p className="py-6 text-center text-muted-foreground text-xs">{tr("No disk information")}</p>
           ) : (
             <div className="mt-3 flex flex-col gap-3.5 font-mono text-xs tabular-nums">
               {disks.map((d) => {
@@ -338,9 +328,7 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
                       <span className="min-w-0 truncate font-medium text-foreground" title={d.mount}>
                         {d.mount}
                       </span>
-                      <span className="shrink-0 text-muted-foreground">
-                        可用 {formatBinaryBytes(d.availBytes)} / {formatBinaryBytes(d.totalBytes)}
-                      </span>
+                      <span className="shrink-0 text-muted-foreground">{trx("{0} free of {1}", formatBinaryBytes(d.availBytes), formatBinaryBytes(d.totalBytes))}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <UsageBar pct={pct} className="flex-1" />
@@ -357,15 +345,15 @@ export function NodeTelemetryDetail({ nodeId, node }: { nodeId: string; node: No
       {/* 6. Top processes */}
       {detail && (detail.topCpu.length > 0 || detail.topMem.length > 0) && (
         <section className="rounded-card border border-border bg-card p-4 sm:p-5">
-          <h3 className="font-semibold text-foreground text-sm">占用最高的程序</h3>
+          <h3 className="font-semibold text-foreground text-sm">{tr("Top programs")}</h3>
           <div className="mt-3 grid grid-cols-1 gap-5 md:grid-cols-2">
             <ProcessList
-              title="处理器"
+              title={tr("CPU")}
               items={detail.topCpu}
               formatValue={(p) => `${p.cpuPercent.toFixed(1)}%`}
             />
             <ProcessList
-              title="内存"
+              title={tr("RAM")}
               items={detail.topMem}
               formatValue={(p) => formatBinaryBytes(p.rssBytes)}
             />

@@ -6,6 +6,7 @@ import { ArrowUpRightIcon } from "lucide-react";
 
 import { ideLink } from "~/components/ide/route";
 import { Hint } from "~/components/ui/hint";
+import { tr } from "~/lib/i18n";
 
 const look =
   "inline-flex h-7 shrink-0 cursor-pointer items-center gap-0.5 rounded-md px-2 text-muted-foreground text-xs outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:hidden";
@@ -19,7 +20,7 @@ export function IdeButton({ nodeId, workspace, session }: { nodeId?: string; wor
     </>
   );
   return (
-    <Hint label={workspace ? "在 IDE 窗口中打开这个工作区" : "打开 IDE 窗口"} side="bottom">
+    <Hint label={workspace ? tr("Open this workspace in an IDE window") : tr("Open IDE window")} side="bottom">
       {nodeId && workspace ? (
         <Link {...ideLink(nodeId, workspace, session)} className={look}>
           {body}

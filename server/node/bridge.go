@@ -15,6 +15,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/internal/ids"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // controlBridge holds the bidirectional streams entries open to the node, one
@@ -91,7 +93,7 @@ func (b *controlBridge) Serve(ctx context.Context, stream nodev1connect.SystemSe
 		// Only fail calls sent over THIS link; never touch a newer replacement link.
 		link.pendMu.Lock()
 		for id, ch := range link.pending {
-			ch <- &nodev1.BridgeReply{CallId: id, ErrorCode: "unavailable", ErrorMessage: "hub 控制桥已断开"}
+			ch <- &nodev1.BridgeReply{CallId: id, ErrorCode: "unavailable", ErrorMessage: l10n.T("The hub control bridge disconnected")}
 			delete(link.pending, id)
 		}
 		link.pendMu.Unlock()
@@ -148,7 +150,7 @@ func (b *controlBridge) Call(ctx context.Context, method string, req any, resp a
 	b.mu.Lock()
 	links := slices.SortedFunc(maps.Values(b.links), func(x, y *bridgeLink) int { return cmp.Compare(y.hello, x.hello) })
 	b.mu.Unlock()
-	err = connect.NewError(connect.CodeUnavailable, "节点尚未连接到 hub，无法执行跨节点操作")
+	err = connect.NewError(connect.CodeUnavailable, l10n.T("The node isn't connected to the hub yet, so cross-node operations can't run"))
 	for _, link := range links {
 		if err = link.call(ctx, method, payload, resp); connect.CodeOf(err) != connect.CodeUnavailable {
 			return err
@@ -182,7 +184,7 @@ func (l *bridgeLink) call(ctx context.Context, method string, payload []byte, re
 		}
 		if resp != nil && len(reply.Payload) > 0 {
 			if err := json.Unmarshal(reply.Payload, resp); err != nil {
-				return connect.Errorf(connect.CodeInternal, "解析 hub 返回失败：%v", err)
+				return connect.Errorf(connect.CodeInternal, l10n.T("Couldn't parse the hub's reply: %v"), err)
 			}
 		}
 		return nil

@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import trizano.node.v1.Session
 import trizano.node.v1.SessionState
 import top.onemolchuan.code.state.SeenStore
+import top.onemolchuan.code.L10n
+import top.onemolchuan.code.tr
 
 val LocalSnackbar = compositionLocalOf<SnackbarHostState> { error("no snackbar host") }
 val LocalSeenStore = compositionLocalOf<SeenStore?> { null }
@@ -44,7 +46,7 @@ fun CoroutineScope.attempt(snackbar: SnackbarHostState, title: String, action: s
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            snackbar.showSnackbar("$title：${reason(e)}")
+            snackbar.showSnackbar(tr("{0}: {1}", title, reason(e)))
         }
     }
 }
@@ -203,16 +205,17 @@ fun SessionIndicator(session: Session) {
     }
 }
 
-/** "刚刚", "5 分钟前", "3 小时前", or the date. */
+/** "just now", "5 min ago", "3 h ago", or the date. */
 fun ago(time: Timestamp, now: Long = System.currentTimeMillis()): String {
     if (time.seconds <= 0L) return ""
     val seconds = (now / 1000 - time.seconds).coerceAtLeast(0)
     return when {
-        seconds < 60 -> "刚刚"
-        seconds < 3600 -> "${seconds / 60} 分钟前"
-        seconds < 86400 -> "${seconds / 3600} 小时前"
-        seconds < 7 * 86400 -> "${seconds / 86400} 天前"
-        else -> java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(java.util.Date(time.seconds * 1000))
+        seconds < 60 -> tr("just now")
+        seconds < 3600 -> tr("{0} min ago", seconds / 60)
+        seconds < 86400 -> tr("{0} h ago", seconds / 3600)
+        seconds < 7 * 86400 -> tr("{0} d ago", seconds / 86400)
+        else -> java.text.SimpleDateFormat(tr("MMM d"), if (L10n.language == "zh") java.util.Locale.CHINA else java.util.Locale.US)
+            .format(java.util.Date(time.seconds * 1000))
     }
 }
 

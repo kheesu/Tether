@@ -77,6 +77,7 @@ import top.onemolchuan.code.auth.Standing
 import top.onemolchuan.code.net.Hub
 import top.onemolchuan.code.state.AppState
 import top.onemolchuan.code.state.Store
+import top.onemolchuan.code.tr
 
 /** Picks a machine, a workspace and an agent, and starts a session with a first message (or imports a native CLI session). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,7 +140,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
             throw e
         } catch (e: Exception) {
             discModes = emptyList()
-            snackbar.showSnackbar("无法加载讨论模式：${reason(e)}")
+            snackbar.showSnackbar(tr("Couldn't load discussion modes: {0}", reason(e)))
         } finally {
             discModesLoading = false
         }
@@ -241,14 +242,14 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
         ) {
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
+                contentDescription = tr("Back"),
                 onClick = nav::back,
                 size = 40.dp,
             )
-            Text("新建会话", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(tr("New session"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (nodeId != null && chosenWorkspace != null) {
                 PillChip(
-                    label = "导入本机会话",
+                    label = tr("Import local sessions"),
                     onClick = { showImport = true },
                     containerColor = extra.raised,
                     borderColor = extra.ring,
@@ -264,7 +265,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
             // Mode switcher: Single Agent vs Discussion Room
             item(key = "session-kind") {
                 SegmentedPill(
-                    options = listOf("single" to "单智能体", "discussion" to "讨论室"),
+                    options = listOf("single" to tr("Single agent"), "discussion" to tr("Discussion room")),
                     selected = if (discussionMode) "discussion" else "single",
                     onSelect = { discussionMode = (it == "discussion") },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -293,7 +294,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                         }
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "使用 ${agentProductName(agent.id, agent.title)} 开工",
+                                tr("Start with {0}", agentProductName(agent.id, agent.title)),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             val sub = listOfNotNull(
@@ -348,7 +349,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                 }
             } else {
                 // Agent selector with real brand icons & proper product names
-                item(key = "agents-label") { SectionHeading("AI 智能体", Modifier.padding(start = 0.dp)) }
+                item(key = "agents-label") { SectionHeading(tr("AI agent"), Modifier.padding(start = 0.dp)) }
                 item(key = "agents-list") {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -397,7 +398,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
 
             // Machine selector
             if (online.isNotEmpty()) {
-                item(key = "nodes-label") { SectionHeading("机器节点", Modifier.padding(start = 0.dp)) }
+                item(key = "nodes-label") { SectionHeading(tr("Machines"), Modifier.padding(start = 0.dp)) }
                 item(key = "nodes-list") {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -419,7 +420,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
             }
 
             // Workspaces grouped card
-            item(key = "ws-label") { SectionHeading("工作区", Modifier.padding(start = 0.dp)) }
+            item(key = "ws-label") { SectionHeading(tr("Workspaces"), Modifier.padding(start = 0.dp)) }
             if (workspaces.isNotEmpty()) {
                 item(key = "ws-group") {
                     SurfaceGroup {
@@ -436,7 +437,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                 }
             } else if (node != null) {
                 item(key = "ws-empty") {
-                    Muted("这台机器还没有工作区，请在 Web 面板中添加目录。", Modifier.padding(vertical = 4.dp))
+                    Muted(tr("This machine has no workspaces yet; add a directory in the web panel."), Modifier.padding(vertical = 4.dp))
                 }
             }
 
@@ -445,8 +446,8 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                     Spacer(Modifier.height(8.dp))
                     SurfaceGroup {
                         GroupRow(
-                            title = "计划模式 (Plan)",
-                            note = "先产出执行方案，经你确认后再修改代码",
+                            title = tr("Plan mode"),
+                            note = tr("Writes a plan first and changes code only after you confirm it"),
                             trailing = { GroupSwitch(checked = planMode, onCheckedChange = { planMode = it }, accent = accent) },
                             onClick = { planMode = !planMode },
                         )
@@ -457,15 +458,15 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
         }
 
         val discError = when {
-            selectedDiscMode == null -> if (discModesLoading) "正在加载讨论模式…" else "没有可用的讨论模式"
+            selectedDiscMode == null -> if (discModesLoading) tr("Loading discussion modes…") else tr("No discussion modes available")
             else -> validateDiscussionParticipants(selectedDiscMode, discParticipants)
         }
         val canStartDiscussion = discussionMode && chosenWorkspace != null && selectedDiscMode != null && discError == null
         Composer(
             placeholder = when {
-                discussionMode -> discError ?: "输入讨论议题，发起「${selectedDiscMode!!.title}」…"
-                agent != null -> "让 ${agentProductName(agent.id, agent.title)} 做点什么…（输入 / 调用命令）"
-                else -> "选择工作区和智能体开始…"
+                discussionMode -> discError ?: tr("Enter a discussion topic to start \"{0}\"…", selectedDiscMode!!.title)
+                agent != null -> tr("Ask {0} to do something… (type / for commands)", agentProductName(agent.id, agent.title))
+                else -> tr("Choose a workspace and agent to start…")
             },
             running = false,
             text = draftText,
@@ -505,7 +506,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    snackbar.showSnackbar("无法开始会话：${reason(e)}")
+                    snackbar.showSnackbar(tr("Couldn't start the session: {0}", reason(e)))
                     false
                 }
             },
@@ -513,9 +514,9 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
         ) {
             if (discussionMode) {
                 selectedDiscMode?.let { modeObj ->
-                    val writableSuffix = if (discussionModeCanEdit(modeObj)) " · 可写" else ""
+                    val writableSuffix = if (discussionModeCanEdit(modeObj)) tr(" · can write") else ""
                     PillChip(
-                        label = "${modeObj.title} · ${discParticipants.size}人$writableSuffix · 最多 ${discMaxRounds} 轮",
+                        label = tr("{0} · {1}{2} · at most {3} rounds", modeObj.title, discParticipants.size, writableSuffix, discMaxRounds),
                         onClick = {},
                         textColor = extra.clayEmphasized,
                         containerColor = extra.clay.copy(alpha = 0.12f),
@@ -528,14 +529,14 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                     OptionPicker(
                         value = model.ifBlank { agent.defaultModel },
                         options = visibleModels.map { it.id to it.title },
-                        label = "模型",
+                        label = tr("Model"),
                     ) { model = it }
                 }
                 if (agent.modesCount > 0) {
                     OptionPicker(
                         value = mode.ifBlank { agent.defaultMode },
                         options = agent.modesList.map { it.id to it.title },
-                        label = "模式",
+                        label = tr("Mode"),
                     ) { mode = it }
                 }
             }
@@ -577,7 +578,7 @@ private fun ImportNativeBottomSheet(
 
     fun scan() {
         loading = true
-        attempt("扫描本机 CLI 会话失败") {
+        attempt(tr("Couldn't scan local CLI sessions")) {
             try {
                 list = hub.node(nodeId).sessions.discoverNativeSessions(
                     discoverNativeSessionsRequest { workspace = workspaceName },
@@ -600,11 +601,11 @@ private fun ImportNativeBottomSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text("发现并导入本机 CLI 会话", style = MaterialTheme.typography.titleMedium)
-                    Muted("扫描工作区「$workspaceTitle」的 Claude Code、Codex、OpenCode 等原生会话")
+                    Text(tr("Find and import local CLI sessions"), style = MaterialTheme.typography.titleMedium)
+                    Muted(tr("Scans workspace \"{0}\" for native Claude Code, Codex, OpenCode and other sessions", workspaceTitle))
                 }
                 IconButton(onClick = ::scan, enabled = !loading) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "重新扫描")
+                    Icon(Icons.Filled.Refresh, contentDescription = tr("Scan again"))
                 }
             }
 
@@ -613,7 +614,7 @@ private fun ImportNativeBottomSheet(
                     Clawd("walk", unit = ClawdSize.Inline)
                 }
             } else if (list.isEmpty()) {
-                Muted("未在该工作区发现智能体的原生会话。", Modifier.padding(vertical = 24.dp))
+                Muted(tr("No native agent sessions found in this workspace."), Modifier.padding(vertical = 24.dp))
             } else {
                 LazyColumn(
                     Modifier.fillMaxWidth().height(360.dp),
@@ -641,10 +642,10 @@ private fun ImportNativeBottomSheet(
                                 )
                                 val meta = buildList {
                                     add(agentProductName(ns.agent))
-                                    if (ns.turnCount > 0) add("${ns.turnCount} 轮")
+                                    if (ns.turnCount > 0) add(tr("{0} turns", ns.turnCount))
                                     if (ns.sizeBytes > 0) add(formatBytes(ns.sizeBytes))
-                                    if (ns.activeWrite) add("正在写入")
-                                    if (ns.alreadyImported) add("已导入")
+                                    if (ns.activeWrite) add(tr("Writing"))
+                                    if (ns.alreadyImported) add(tr("Imported"))
                                 }.joinToString(" · ")
                                 Muted(meta)
                             }
@@ -653,7 +654,7 @@ private fun ImportNativeBottomSheet(
                                 shape = CircleShape,
                                 onClick = {
                                     busyKey = key
-                                    attempt(if (ns.alreadyImported) "同步失败" else "导入失败") {
+                                    attempt(if (ns.alreadyImported) tr("Sync failed") else tr("Import failed")) {
                                         try {
                                             val res = hub.node(nodeId).sessions.importNativeSession(
                                                 importNativeSessionRequest {
@@ -671,7 +672,7 @@ private fun ImportNativeBottomSheet(
                                     }
                                 },
                             ) {
-                                Text(if (busy) "…" else if (ns.alreadyImported) "同步" else "导入")
+                                Text(if (busy) "…" else if (ns.alreadyImported) tr("Sync") else tr("Import"))
                             }
                         }
                     }
@@ -690,7 +691,7 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
     val devices = remember { mutableStateListOf<Device>() }
     val attempt = rememberAttempt()
     val scope = rememberCoroutineScope()
-    fun load() = attempt("无法读取设备") {
+    fun load() = attempt(tr("Couldn't read devices")) {
         val list = standing.hub.devices.listDevices(listDevicesRequest {}).getOrThrow().devicesList
         devices.clear()
         devices.addAll(list)
@@ -713,11 +714,11 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
         ) {
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
+                contentDescription = tr("Back"),
                 onClick = nav::back,
                 size = 40.dp,
             )
-            Text("设备与登录", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(tr("Devices and sign-in"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         }
 
         LazyColumn(
@@ -728,12 +729,12 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
             item(key = "entries-header") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "入口",
+                        tr("Entry"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Muted("入口是运行 Hub 的机器。有多个入口时，当前入口连不上会自动换到下一个，会话和登录不受影响。")
+                    Muted(tr("An entry is a machine running the hub. With several entries, when the current one can't be reached the next is used automatically; sessions and sign-ins are unaffected."))
                 }
             }
             item(key = "entries-list") {
@@ -743,12 +744,12 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
                         val unlisted = e.id.isEmpty()
                         val isCurrent = e.key == currentEntry?.key
                         GroupRow(
-                            title = if (unlisted) "当前入口" else e.title,
-                            note = if (unlisted) "${e.origin} · 未配置对外地址" else e.origin,
+                            title = if (unlisted) tr("Current entry") else e.title,
+                            note = if (unlisted) tr("{0} · no public address set", e.origin) else e.origin,
                             trailing = if (isCurrent) {
                                 {
                                     Text(
-                                        "当前连接",
+                                        tr("Current connection"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier
@@ -770,12 +771,12 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        "已授权设备",
+                        tr("Authorized devices"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Muted("这些设备对当前 Hub 的所有入口有效。")
+                    Muted(tr("These devices work with every entry of this hub."))
                 }
             }
             if (devices.isNotEmpty()) {
@@ -785,15 +786,15 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
                             if (idx > 0) GroupDivider()
                             val isCurrent = d.name == standing.device
                             GroupRow(
-                                title = if (isCurrent) "${d.title}（本机）" else d.title,
-                                note = "${if (d.kind == DeviceKind.DEVICE_KIND_PASSKEY) "Passkey" else "设备密钥"} · 最近使用 ${ago(d.lastSeenTime)}",
+                                title = if (isCurrent) tr("{0} (this device)", d.title) else d.title,
+                                note = tr("{0} · last used {1}", if (d.kind == DeviceKind.DEVICE_KIND_PASSKEY) "Passkey" else tr("Device key"), ago(d.lastSeenTime)),
                                 trailing = {
                                     TextButton(onClick = {
-                                        attempt("无法移除设备") {
+                                        attempt(tr("Couldn't remove the device")) {
                                             standing.hub.devices.revokeDevice(revokeDeviceRequest { name = d.name }).getOrThrow()
                                             if (isCurrent) account.forget() else load()
                                         }
-                                    }) { Text("移除", color = MaterialTheme.colorScheme.error) }
+                                    }) { Text(tr("Remove"), color = MaterialTheme.colorScheme.error) }
                                 },
                             )
                         }
@@ -806,8 +807,8 @@ fun DevicesScreen(account: Account, standing: Standing.SignedIn, nav: Nav) {
                         onClick = { scope.launch { account.logout() } },
                         shape = CircleShape,
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("退出登录") }
-                    Muted("退出后用指纹或锁屏即可重登。同一 Hub 的多个入口会自动切换；如果要改连另一套独立的 Hub，请先移除本机设备。")
+                    ) { Text(tr("Sign out")) }
+                    Muted(tr("After signing out, sign in again with your fingerprint or screen lock. Entries of the same hub switch automatically; to connect to a different, separate hub, remove this device first."))
                 }
             }
         }

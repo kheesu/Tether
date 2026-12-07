@@ -6,6 +6,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Option ids, as A.4 names them.
@@ -43,10 +45,10 @@ var policies = map[string]policy{
 }
 
 var modes = []*nodev1.AgentMode{
-	{Id: "read-only", Title: "逐项询问（只读沙箱）", Description: "只读沙箱，其它操作前询问", Level: nodev1.ModeLevel_MODE_LEVEL_ASK},
-	{Id: "default", Title: "工作区内自动", Description: "在工作区沙箱内执行，越界时询问", Level: nodev1.ModeLevel_MODE_LEVEL_ACCEPT_EDITS},
-	{Id: "auto", Title: "自动审批", Description: "越界操作交给 Codex 的审核员判断", Level: nodev1.ModeLevel_MODE_LEVEL_AUTO},
-	{Id: "full-access", Title: "完全放行", Description: "无沙箱，不再询问", Level: nodev1.ModeLevel_MODE_LEVEL_FULL_ACCESS},
+	{Id: "read-only", Title: l10n.T("Ask each time (read-only sandbox)"), Description: l10n.T("Read-only sandbox; asks before anything else"), Level: nodev1.ModeLevel_MODE_LEVEL_ASK},
+	{Id: "default", Title: l10n.T("Automatic in the workspace"), Description: l10n.T("Runs in the workspace sandbox; asks when going outside it"), Level: nodev1.ModeLevel_MODE_LEVEL_ACCEPT_EDITS},
+	{Id: "auto", Title: l10n.T("Auto-approve"), Description: l10n.T("Codex's reviewer judges actions outside the sandbox"), Level: nodev1.ModeLevel_MODE_LEVEL_AUTO},
+	{Id: "full-access", Title: l10n.T("Full access"), Description: l10n.T("No sandbox, never asks"), Level: nodev1.ModeLevel_MODE_LEVEL_FULL_ACCESS},
 }
 
 func policyOf(mode string) policy {

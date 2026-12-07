@@ -11,6 +11,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/1molchuan/trizano/server/hub/sshx"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // windowsProbe is the PowerShell script that tells about a Windows machine.
@@ -94,7 +96,7 @@ func parseWindowsProbe(out string) (windowsHost, error) {
 // could not be probed or installed.
 func (w windowsHost) explainWSL(host, distro string, failure error) error {
 	if !slices.ContainsFunc(w.distros, func(d string) bool { return strings.EqualFold(d, distro) }) {
-		return fmt.Errorf("%s 上没有名为 %s 的 WSL 分发。%s", host, distro, w.distroHint())
+		return fmt.Errorf(l10n.T("%s has no WSL distribution named %s. %s"), host, distro, w.distroHint())
 	}
 	return failure
 }
@@ -107,7 +109,7 @@ func (w windowsHost) goarch() (string, error) {
 	case "ARM64":
 		return "arm64", nil
 	}
-	return "", fmt.Errorf("不支持 %s 架构的 Windows", w.arch)
+	return "", fmt.Errorf(l10n.T("Windows on %s isn't supported"), w.arch)
 }
 
 // nativeShell refuses a default shell of OpenSSH that the node's
@@ -119,12 +121,12 @@ func (w windowsHost) nativeShell(host string) error {
 	case "", "cmd.exe", "powershell.exe", "pwsh.exe":
 		return nil
 	}
-	return fmt.Errorf("%s 的 OpenSSH 默认 shell 是 %s；节点直接运行在 Windows 上需要默认的 cmd.exe 或 PowerShell：删除注册表 HKLM\\SOFTWARE\\OpenSSH 下的 DefaultShell，或改成其中之一", host, w.shell)
+	return fmt.Errorf(l10n.T("%s's OpenSSH default shell is %s; running the node directly on Windows needs the default cmd.exe or PowerShell. Delete DefaultShell under the registry key HKLM\\SOFTWARE\\OpenSSH, or set it to one of those"), host, w.shell)
 }
 
 func (w windowsHost) distroHint() string {
 	if len(w.distros) == 0 {
-		return "这台机器还没有 WSL 分发：装好一个（如 wsl --install -d Ubuntu）后移除本节点，填上分发名重新添加。"
+		return l10n.T("This machine has no WSL distribution yet: install one (e.g. wsl --install -d Ubuntu), remove this node, and add it again with the distribution name.")
 	}
-	return "可用的 WSL 分发：" + strings.Join(w.distros, "、") + "。移除本节点后填上其中一个重新添加。"
+	return l10n.T("Available WSL distributions:") + strings.Join(w.distros, l10n.T(",")) + l10n.T(". Remove this node and add it again with one of them.")
 }

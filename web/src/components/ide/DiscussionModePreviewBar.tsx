@@ -24,6 +24,7 @@ import { cn } from "~/lib/utils";
 import { nodeApi } from "~/rpc/client";
 import { panes } from "~/state/panes";
 import { useNode } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 function matchWorkspaceModes(modes: readonly DiscussionModeInfo[], activePath: string): DiscussionModeInfo[] {
   const wsModes = modes.filter((m) => m.source === "workspace");
@@ -136,7 +137,7 @@ export function DiscussionModePreviewBar({
     [matched, pickedId],
   );
   const activeMode = activeInfo && activeInfo.error === "" ? activeInfo.mode : undefined;
-  const activeTitle = activeInfo?.mode?.title || activeInfo?.mode?.id || "模式";
+  const activeTitle = activeInfo?.mode?.title || activeInfo?.mode?.id || tr("Mode");
 
   useEffect(() => {
     if (!candidate || modesState.forPath !== path || modesState.loading) return;
@@ -202,14 +203,14 @@ export function DiscussionModePreviewBar({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {matched.length > 1 && (
             <select
-              aria-label="选择预览模式"
+              aria-label={tr("Choose preview mode")}
               value={activeInfo?.mode?.id ?? ""}
               onChange={(e) => setPickedId(e.target.value)}
               className="max-w-40 truncate rounded-md border border-border/80 bg-background/80 px-1.5 py-0.5 text-foreground text-xs outline-none focus:border-clay/50"
             >
               {matched.map((info, idx) => {
                 const id = info.mode?.id ?? "";
-                const label = info.mode?.title || id || `条目 ${idx + 1}`;
+                const label = info.mode?.title || id || tr("Item {0}", idx + 1);
                 return (
                   <option key={`${id}:${idx}`} value={id}>
                     {label}
@@ -223,16 +224,14 @@ export function DiscussionModePreviewBar({
             {loading ? (
               <>
                 <Spinner className="size-3 shrink-0" />
-                <span className="text-muted-foreground">
-                  正在校验并试跑「{activeTitle}」…
-                </span>
+                <span className="text-muted-foreground">{trx("Validating and test-running \"{0}\"…", activeTitle)}</span>
               </>
             ) : error ? (
               errorLoc ? (
                 <button
                   type="button"
                   onClick={() => jumpToError(errorLoc)}
-                  title={`跳转到第 ${errorLoc.line} 行，第 ${errorLoc.column} 列`}
+                  title={tr("Go to line {0}, column {1}", errorLoc.line, errorLoc.column)}
                   className="min-w-0 cursor-pointer break-words text-left underline-offset-2 hover:underline"
                 >
                   ⚠ {error}
@@ -248,9 +247,7 @@ export function DiscussionModePreviewBar({
             ) : null}
 
             {dirty && (
-              <span className="shrink-0 rounded-full border border-amber-500/35 bg-amber-500/12 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
-                未保存（保存后刷新预览）
-              </span>
+              <span className="shrink-0 rounded-full border border-amber-500/35 bg-amber-500/12 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">{tr("Unsaved (save to refresh the preview)")}</span>
             )}
           </div>
 
@@ -264,7 +261,7 @@ export function DiscussionModePreviewBar({
               className="h-6 gap-1 px-2 text-xs"
             >
               <RotateCwIcon className="size-3" />
-              <span>重新试跑</span>
+              <span>{tr("Run again")}</span>
             </Button>
             {!loading && !error && graph && activeMode && (
               <>
@@ -276,7 +273,7 @@ export function DiscussionModePreviewBar({
                   className="h-6 gap-1 border-clay/35 px-2 text-clay text-xs hover:bg-clay/10"
                 >
                   <GitForkIcon className="size-3" />
-                  <span>查看流程图</span>
+                  <span>{tr("View flow chart")}</span>
                 </Button>
                 <Button
                   type="button"
@@ -295,12 +292,10 @@ export function DiscussionModePreviewBar({
                   }
                   className="h-6 gap-0.5 px-2 text-xs"
                 >
-                  <span>去建房试用</span>
+                  <span>{tr("Try it in a new room")}</span>
                   <ArrowUpRightIcon className="size-3" />
                 </Button>
-                <span className="hidden ps-1 text-[11px] text-muted-foreground @[48rem]/mode-bar:inline">
-                  仅影响新建讨论室
-                </span>
+                <span className="hidden ps-1 text-[11px] text-muted-foreground @[48rem]/mode-bar:inline">{tr("Only affects new discussion rooms")}</span>
               </>
             )}
           </div>
@@ -327,7 +322,7 @@ export function DiscussionModePreviewBar({
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           graph={graph}
-          title="流程预览（示意）"
+          title={tr("Flow preview (illustrative)")}
         />
       )}
     </>

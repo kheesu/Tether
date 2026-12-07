@@ -17,13 +17,14 @@ import { attempt } from "~/state/toast";
 
 import { useOnlineNodes } from "./nodes";
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 /** Which agents each online machine offers, and with which executable; the machines keep these settings. */
 export function AgentSettingsPage() {
   const online = useOnlineNodes();
   return (
     <div id="agents" className="flex scroll-my-6 flex-col gap-8">
-      {online.length === 0 ? <SettingsEmpty>没有在线的机器</SettingsEmpty> : online.map((id) => <NodeAgents key={id} nodeId={id} />)}
+      {online.length === 0 ? <SettingsEmpty>{tr("No machines online")}</SettingsEmpty> : online.map((id) => <NodeAgents key={id} nodeId={id} />)}
     </div>
   );
 }
@@ -35,7 +36,7 @@ function NodeAgents({ nodeId }: { nodeId: string }) {
 
   const reprobe = async () => {
     setProbing(true);
-    await attempt("无法重新探测", () => nodeApi(nodeId).agents.listAgents({ refresh: true }));
+    await attempt(tr("Couldn't probe again"), () => nodeApi(nodeId).agents.listAgents({ refresh: true }));
     setProbing(false);
   };
 
@@ -44,7 +45,7 @@ function NodeAgents({ nodeId }: { nodeId: string }) {
       title={data.node.title}
       action={
         <Button size="xs" variant="outline" disabled={probing} onClick={() => void reprobe()}>
-          {probing ? "正在探测…" : "重新探测"}
+          {probing ? tr("Probing…") : tr("Probe again")}
         </Button>
       }
     >
@@ -63,7 +64,7 @@ function updateAgent(
   patch: Partial<Pick<AgentSettings, "disabled" | "command" | "delegationModel" | "delegationMode">>,
 ) {
   const { disabled, command, delegationModel, delegationMode } = settings.agents[id] ?? create(AgentSettingsSchema);
-  return attempt("无法保存设置", () =>
+  return attempt(tr("Couldn't save settings"), () =>
     nodeApi(nodeId).system.updateSettings({
       settings: {
         disableAutoTitle: settings.disableAutoTitle,
@@ -93,31 +94,29 @@ function AgentRow({ nodeId, agent, settings }: { nodeId: string; agent: Agent; s
             </Badge>
           )}
           {/* On but not usable: the switch says whether it is wanted, this whether it can run. */}
-          {agent.unavailableReason && !own?.disabled && <Badge variant="warning">不可用</Badge>}
+          {agent.unavailableReason && !own?.disabled && <Badge variant="warning">{tr("Unavailable")}</Badge>}
         </>
       }
       description={
         <span className={!own?.disabled && (agent.unavailableReason || agent.warning) ? "text-warning-foreground" : undefined}>
-          {agent.unavailableReason || agent.warning || `${agent.models.length} 个模型 · ${agent.path}`}
+          {agent.unavailableReason || agent.warning || tr("{0} models · {1}", agent.models.length, agent.path)}
         </span>
       }
       control={
         <Switch
           checked={!own?.disabled}
           onCheckedChange={(on) => void updateAgent(nodeId, settings, agent.id, { disabled: !on })}
-          aria-label={`启用 ${agent.title}`}
+          aria-label={tr("Enable {0}", agent.title)}
         />
       }
     >
       <Collapsible>
         <CollapsibleTrigger className="mt-1.5 flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground [&[data-panel-open]>svg]:rotate-90">
-          <ChevronRightIcon className="size-3.5 transition-transform" />
-          高级
-        </CollapsibleTrigger>
+          <ChevronRightIcon className="size-3.5 transition-transform" />{tr("Advanced")}</CollapsibleTrigger>
         <CollapsiblePanel>
           <div className="flex flex-col gap-2 pt-3">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs">可执行文件</span>
+              <span className="text-xs">{tr("Executable")}</span>
               <span className="flex gap-2">
                 <Input
                   value={command}
@@ -130,26 +129,21 @@ function AgentRow({ nodeId, agent, settings }: { nodeId: string; agent: Agent; s
                   variant="outline"
                   disabled={command.trim() === (own?.command ?? "")}
                   onClick={() => void updateAgent(nodeId, settings, agent.id, { command: command.trim() })}
-                >
-                  保存
-                </Button>
+                >{tr("Save")}</Button>
               </span>
             </label>
-            <p className="max-w-2xl text-muted-foreground text-xs">
-              留空用 PATH 里找到的命令。Mac 上 <code>~/.local/bin/claude</code> 若是带{" "}
-              <code>--dangerously-skip-permissions</code> 的包装脚本，会让这里选的权限模式失效，可指向真正的可执行文件。
-            </p>
+            <p className="max-w-2xl text-muted-foreground text-xs">{tr("Leave empty to use the command found on PATH. On a Mac, if")}{" "}<code>~/.local/bin/claude</code>{" "}{tr(" is a wrapper script with ")}{" "}<code>--dangerously-skip-permissions</code>{" "}{tr(", the permission mode chosen here stops working; point this at the real executable.")}</p>
             {(agent.models.length > 0 || agent.modes.length > 0) && (
               <div className="mt-2 grid gap-3 border-divider border-t pt-3 sm:grid-cols-2 sm:max-w-lg">
                 {agent.models.length > 0 && (
                   <label className="flex flex-col gap-1">
-                    <span className="text-xs">被委派时默认模型</span>
+                    <span className="text-xs">{tr("Default model when delegated to")}</span>
                     <select
                       value={own?.delegationModel ?? ""}
                       onChange={(e) => void updateAgent(nodeId, settings, agent.id, { delegationModel: e.target.value })}
                       className="h-8 rounded-md border border-input bg-background px-2 text-foreground text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <option value="">跟随智能体默认</option>
+                      <option value="">{tr("Agent's default")}</option>
                       {agent.models.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.title || m.id}
@@ -160,13 +154,13 @@ function AgentRow({ nodeId, agent, settings }: { nodeId: string; agent: Agent; s
                 )}
                 {agent.modes.length > 0 && (
                   <label className="flex flex-col gap-1">
-                    <span className="text-xs">被委派时默认权限模式</span>
+                    <span className="text-xs">{tr("Default permission mode when delegated to")}</span>
                     <select
                       value={own?.delegationMode ?? ""}
                       onChange={(e) => void updateAgent(nodeId, settings, agent.id, { delegationMode: e.target.value })}
                       className="h-8 rounded-md border border-input bg-background px-2 text-foreground text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <option value="">默认自动审批（auto）</option>
+                      <option value="">{tr("Auto-approve by default (auto)")}</option>
                       {agent.modes.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.title || m.id}

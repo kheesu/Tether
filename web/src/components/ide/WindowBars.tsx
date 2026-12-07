@@ -14,6 +14,7 @@ import { keysLabel, keysOf } from "~/lib/keybindings";
 import { useSetting } from "~/lib/settings";
 import { cn } from "~/lib/utils";
 import { useAppStore } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 /**
  * The window's top row: logo, menu bar (folding to ☰ when narrow), navigation
@@ -71,10 +72,10 @@ export function TitleBar({
       <div className="flex min-w-0 flex-1 items-center justify-center px-2">{children}</div>
       <div className="flex shrink-0 items-center gap-0.5">
         {actions}
-        <Hint label={`设置 · ${keysLabel(keysOf("settings.open"))}`} side="bottom">
+        <Hint label={tr("Settings · {0}", keysLabel(keysOf("settings.open")))} side="bottom">
           <button
             type="button"
-            aria-label="设置"
+            aria-label={tr("Settings")}
             data-drag-region="false"
             onClick={() => openSettings("general")}
             className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4"
@@ -87,9 +88,7 @@ export function TitleBar({
           data-drag-region="false"
           onClick={() => void navigate({ href: agentsTarget(place, lastAgentsPage()) })}
           className="ms-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-primary px-2.5 font-medium text-primary-foreground text-xs outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Agents 窗口
-          <ArrowUpRightIcon className="size-3.5" />
+        >{tr("Agents window")}<ArrowUpRightIcon className="size-3.5" />
         </button>
       </div>
     </header>
@@ -104,7 +103,7 @@ export function StatusBar({ children }: { children?: ReactNode }) {
       {children ?? (
         <span className="flex items-center gap-1.5 px-1.5">
           <span className={cn("size-1.5 rounded-full", stream === "live" ? "bg-success" : "bg-warning")} />
-          {stream === "live" ? "已连接" : "正在连接…"}
+          {stream === "live" ? tr("Connected") : tr("Connecting…")}
         </span>
       )}
     </footer>

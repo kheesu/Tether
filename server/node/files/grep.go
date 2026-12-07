@@ -19,6 +19,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -237,14 +239,14 @@ func newContentMatcher(opts GrepOptions) (*contentMatcher, error) {
 			if _, qerr := regexp.Compile(opts.Query); qerr != nil {
 				err = qerr
 			}
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "正则表达式无效：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid regular expression: %v"), err)
 		}
 		return &contentMatcher{re: re}, nil
 	}
 	if !opts.CaseSensitive && !isASCII(opts.Query) {
 		re, err := regexp.Compile("(?mi)" + regexp.QuoteMeta(opts.Query))
 		if err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "搜索条件无效：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid search: %v"), err)
 		}
 		return &contentMatcher{re: re, checkWord: opts.WholeWord}, nil
 	}
@@ -438,7 +440,7 @@ func parseGlobs(raw string) ([]globPattern, error) {
 				continue
 			}
 			if _, err := path.Match(seg, ""); err != nil {
-				return nil, connect.Errorf(connect.CodeInvalidArgument, "文件过滤模式无效 %q：%v", tok, err)
+				return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid file filter %q: %v"), tok, err)
 			}
 		}
 		if dirOnly {

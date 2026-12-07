@@ -8,6 +8,8 @@ import (
 	"unicode"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const metaMarker = "<!-- discussion-meta -->"
@@ -158,12 +160,12 @@ func buildOutputLookup(specs []OutputSpec) map[string]OutputSpec {
 		// Preserve legacy Chinese key aliases for the three built-in fields.
 		switch lower {
 		case "stance":
-			m["立场"] = s
-			m["结论"] = s
+			m["立场"] = s // i18n-ignore
+			m["结论"] = s // i18n-ignore
 		case "confidence":
-			m["置信度"] = s
+			m["置信度"] = s // i18n-ignore
 		case "status":
-			m["状态"] = s
+			m["状态"] = s // i18n-ignore
 		}
 	}
 	return m
@@ -339,21 +341,21 @@ func formatOutputsPrompt(b *strings.Builder, specs []OutputSpec) {
 	if len(specs) == 0 {
 		return
 	}
-	b.WriteString("回复末尾请附带以下元信息：\n")
+	b.WriteString(l10n.T("End your reply with this metadata:\n"))
 	b.WriteString(metaMarker + "\n")
 	for _, s := range specs {
 		switch s.Kind {
 		case OutputEnum:
 			fmt.Fprintf(b, "%s: %s\n", s.Key, strings.Join(s.Values, "|"))
 		case OutputNumber:
-			fmt.Fprintf(b, "%s: <数字>\n", s.Key)
+			fmt.Fprintf(b, l10n.T("%s: <number>\n"), s.Key)
 		case OutputBool:
 			fmt.Fprintf(b, "%s: true|false\n", s.Key)
 		default:
 			if strings.EqualFold(s.Key, "STANCE") {
-				fmt.Fprintf(b, "%s: <15字以内立场>\n", s.Key)
+				fmt.Fprintf(b, l10n.T("%s: <position in 15 words or fewer>\n"), s.Key)
 			} else {
-				fmt.Fprintf(b, "%s: <文本>\n", s.Key)
+				fmt.Fprintf(b, l10n.T("%s: <text>\n"), s.Key)
 			}
 		}
 	}
@@ -366,13 +368,13 @@ func splitMetaKV(line string) (key, val string, ok bool) {
 	}
 	s = strings.TrimLeft(s, "-*• \t")
 	idxASCII := strings.IndexByte(s, ':')
-	idxCN := strings.Index(s, "：")
+	idxCN := strings.Index(s, "：") // i18n-ignore
 	var idx, sepLen int
 	switch {
 	case idxASCII >= 0 && (idxCN < 0 || idxASCII < idxCN):
 		idx, sepLen = idxASCII, 1
 	case idxCN >= 0:
-		idx, sepLen = idxCN, len("：")
+		idx, sepLen = idxCN, len("：") // i18n-ignore
 	default:
 		return "", "", false
 	}
@@ -402,11 +404,11 @@ func isPlaceholderValue(v string) bool {
 
 func parseConfidence(v string) string {
 	switch strings.ToLower(strings.TrimSpace(v)) {
-	case "high", "高":
+	case "high", "高": // i18n-ignore
 		return "high"
-	case "medium", "med", "中":
+	case "medium", "med", "中": // i18n-ignore
 		return "medium"
-	case "low", "低":
+	case "low", "低": // i18n-ignore
 		return "low"
 	default:
 		return ""
@@ -415,11 +417,11 @@ func parseConfidence(v string) string {
 
 func parseVoteStatus(v string) (nodev1.DiscussionVoteStatus, bool) {
 	switch strings.ToUpper(strings.TrimSpace(v)) {
-	case "PASS", "通过", "无新观点":
+	case "PASS", "通过", "无新观点": // i18n-ignore
 		return nodev1.DiscussionVoteStatus_DISCUSSION_VOTE_STATUS_PASS, true
-	case "BLOCKED", "阻塞":
+	case "BLOCKED", "阻塞": // i18n-ignore
 		return nodev1.DiscussionVoteStatus_DISCUSSION_VOTE_STATUS_BLOCKED, true
-	case "CONTINUE", "继续":
+	case "CONTINUE", "继续": // i18n-ignore
 		return nodev1.DiscussionVoteStatus_DISCUSSION_VOTE_STATUS_CONTINUE, true
 	default:
 		return nodev1.DiscussionVoteStatus_DISCUSSION_VOTE_STATUS_CONTINUE, false

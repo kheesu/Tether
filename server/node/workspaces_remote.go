@@ -14,6 +14,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // remoteDir resolves host:path, with ~ for the home directory there, to
@@ -96,7 +98,7 @@ func (w *workspaces) browseRemote(host, rest string) (*nodev1.BrowseDirectoryRes
 // createRemoteDirectory makes the directory name in host:parent.
 func (w *workspaces) createRemoteDirectory(host, parent, name string) (*nodev1.DirectoryEntry, error) {
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q 不能用作文件夹名", name)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("%q can't be used as a folder name"), name)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -106,7 +108,7 @@ func (w *workspaces) createRemoteDirectory(host, parent, name string) (*nodev1.D
 	}
 	p := pathpkg.Join(dir, name)
 	if _, err := fsys.Stat(ctx, p); err == nil {
-		return nil, connect.Errorf(connect.CodeAlreadyExists, "已有名为 %q 的文件或文件夹", name)
+		return nil, connect.Errorf(connect.CodeAlreadyExists, l10n.T("A file or folder named %q already exists"), name)
 	}
 	if _, err := fsys.Stat(ctx, dir); errors.Is(err, fs.ErrNotExist) {
 		return nil, connect.Errorf(connect.CodeNotFound, "%s:%s: %v", host, dir, err)

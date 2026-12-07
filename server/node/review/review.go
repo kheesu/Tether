@@ -28,6 +28,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/files"
 	"github.com/1molchuan/trizano/server/node/store"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -40,7 +42,7 @@ const (
 // notifyDebounce coalesces FileChange tool completions in the same directory.
 var notifyDebounce = 300 * time.Millisecond
 
-var errClosed = connect.NewError(connect.CodeUnavailable, "审阅引擎已关闭")
+var errClosed = connect.NewError(connect.CodeUnavailable, l10n.T("The review engine is closed"))
 
 // Manager owns the per-directory review actors of a node.
 type Manager struct {
@@ -269,7 +271,7 @@ func resolveFile(dir, p string) (string, error) {
 		return "", err
 	}
 	if rel == "" {
-		return "", connect.NewError(connect.CodeInvalidArgument, "文件路径不能为空")
+		return "", connect.NewError(connect.CodeInvalidArgument, l10n.T("The file path can't be empty"))
 	}
 	return rel, nil
 }
@@ -656,7 +658,7 @@ func (a *dirActor) getReviewFile(ctx context.Context, rel string) (*nodev1.GetRe
 		return nil, err
 	}
 	if diskOK && !regular {
-		return nil, connect.Errorf(connect.CodeFailedPrecondition, "%s 不是普通文件", rel)
+		return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a regular file"), rel)
 	}
 	res := &nodev1.GetReviewFileResponse{BaseExists: baseOK, Exists: diskOK}
 	switch {
@@ -734,7 +736,7 @@ func (a *dirActor) rejectFiles(ctx context.Context, rels []string) (*nodev1.Revi
 
 func (a *dirActor) setReviewBase(ctx context.Context, rel, baseText, expectedBaseSHA string) (*nodev1.SetReviewBaseResponse, error) {
 	if a.tooLarge {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "此目录无法审阅")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("This directory can't be reviewed"))
 	}
 	base, ok, err := a.readBase(ctx, rel, whole)
 	if err != nil {
@@ -745,7 +747,7 @@ func (a *dirActor) setReviewBase(ctx context.Context, rel, baseText, expectedBas
 		cur = files.SHA256(base)
 	}
 	if cur != expectedBaseSHA {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "审阅基线已变化，请重新加载")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The review base changed; reload"))
 	}
 	o := store.ReviewOverride{Path: rel, Present: true}
 	if o.BlobSHA, err = a.mgr.blobs.put([]byte(baseText)); err != nil {

@@ -9,6 +9,7 @@ import { formatTokens } from "~/lib/format";
 import { ContextBar } from "./ContextBar";
 import { ContextLegend } from "./ContextLegend";
 import { Section, type ContextScope } from "./ContextPopover";
+import { tr, trx } from "~/lib/i18n";
 
 /** Context window usage: stacked bar, category breakdown, cache hit, tok/s and /compact. */
 export function ContextSection({ at, commands, onSend }: { at: ContextScope; commands: SlashCommand[]; onSend: (text: string) => void }) {
@@ -25,11 +26,9 @@ export function ContextSection({ at, commands, onSend }: { at: ContextScope; com
 
   return (
     <Section
-      title="上下文"
+      title={tr("Context")}
       trailing={
-        <span className="text-foreground text-xs tabular-nums">
-          已使用 {pct}% · {formatTokens(used)} / {formatTokens(size)}
-        </span>
+        <span className="text-foreground text-xs tabular-nums">{trx("{0}% used · {1} / {2}", pct, formatTokens(used), formatTokens(size))}</span>
       }
     >
       <ContextBar segments={parts ? [...parts.used, ...parts.buffer] : [{ id: "used", share: used / size, color: "var(--ctx-messages)" }]} />
@@ -37,8 +36,7 @@ export function ContextSection({ at, commands, onSend }: { at: ContextScope; com
       {(cacheHit !== undefined || tps || canCompact) && (
         <div className="mt-2 flex items-center gap-2 px-2 text-muted-foreground text-xs tabular-nums">
           {cacheHit !== undefined && (
-            <span>
-              缓存命中 <strong className="font-semibold text-foreground">{cacheHit}%</strong>
+            <span>{tr("Cache hits")}{" "}<strong className="font-semibold text-foreground">{cacheHit}%</strong>
             </span>
           )}
           {cacheHit !== undefined && tps && <span aria-hidden>·</span>}
@@ -53,9 +51,7 @@ export function ContextSection({ at, commands, onSend }: { at: ContextScope; com
                 onSend("/compact");
                 at.close();
               }}
-            >
-              压缩上下文
-            </Button>
+            >{tr("Compact context")}</Button>
           )}
         </div>
       )}

@@ -10,6 +10,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -110,27 +112,27 @@ func formatDiscussionEntryForTurn(e *nodev1.DiscussionEntry) string {
 		name = e.ParticipantId
 	}
 	if e.Kind == nodev1.DiscussionEntryKind_DISCUSSION_ENTRY_KIND_SYNTHESIS {
-		fmt.Fprintf(&header, "### [%s · 主席总结]", name)
+		fmt.Fprintf(&header, l10n.T("### [%s · chair's summary]"), name)
 	} else {
 		stageLabel := strings.TrimSpace(e.StageName)
 		if stageLabel == "" {
-			stageLabel = "发言"
+			stageLabel = l10n.T("Message")
 			switch e.Kind {
 			case nodev1.DiscussionEntryKind_DISCUSSION_ENTRY_KIND_BLIND:
-				stageLabel = "独立盲答"
+				stageLabel = l10n.T("Independent blind answer")
 			case nodev1.DiscussionEntryKind_DISCUSSION_ENTRY_KIND_CROSS_EXAMINE:
-				stageLabel = "交叉质询"
+				stageLabel = l10n.T("Cross-examination")
 			case nodev1.DiscussionEntryKind_DISCUSSION_ENTRY_KIND_VOTE:
-				stageLabel = "表态"
+				stageLabel = l10n.T("Vote")
 			}
 		}
-		fmt.Fprintf(&header, "### [%s · 第%d轮 %s]", name, e.Round, stageLabel)
+		fmt.Fprintf(&header, l10n.T("### [%s · round %d %s]"), name, e.Round, stageLabel)
 		var meta []string
 		if e.Stance != "" {
-			meta = append(meta, "立场："+e.Stance)
+			meta = append(meta, l10n.T("Position:")+e.Stance)
 		}
 		if e.Confidence != "" {
-			meta = append(meta, "置信度："+e.Confidence)
+			meta = append(meta, l10n.T("Confidence:")+e.Confidence)
 		}
 		var extraKeys []string
 		for k := range e.Fields {
@@ -142,10 +144,10 @@ func formatDiscussionEntryForTurn(e *nodev1.DiscussionEntry) string {
 		}
 		sort.Strings(extraKeys)
 		for _, k := range extraKeys {
-			meta = append(meta, k+"："+e.Fields[k])
+			meta = append(meta, k+l10n.T(": ")+e.Fields[k])
 		}
 		if len(meta) > 0 {
-			fmt.Fprintf(&header, "（%s）", strings.Join(meta, "，"))
+			fmt.Fprintf(&header, l10n.T(" (%s)"), strings.Join(meta, l10n.T("; ")))
 		}
 	}
 	return header.String() + "\n" + strings.TrimSpace(e.Text)
@@ -204,7 +206,7 @@ func BuildHandoff(in HandoffInput) (string, *nodev1.SessionHandoff, error) {
 		}
 	}
 	if len(completed) == 0 {
-		return "", nil, connect.NewError(connect.CodeFailedPrecondition, "源会话还没有已完成的对话轮次，无法交接上下文")
+		return "", nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The source session has no finished turns yet, so its context can't be handed off"))
 	}
 
 	cutoff := in.CutoffTurn
@@ -219,7 +221,7 @@ func BuildHandoff(in HandoffInput) (string, *nodev1.SessionHandoff, error) {
 		}
 	}
 	if len(eligible) == 0 || eligible[len(eligible)-1].Index != cutoff {
-		return "", nil, connect.Errorf(connect.CodeInvalidArgument, "交接轮次 %d 不存在或尚未完成", cutoff)
+		return "", nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Handoff turn %d doesn't exist or hasn't finished"), cutoff)
 	}
 
 	// Latest plan on or before cutoff.

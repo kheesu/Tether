@@ -249,14 +249,14 @@ func TestRosterReset(t *testing.T) {
 	}
 	admin := &http.Server{Handler: h.AdminHandler()}
 	go admin.Serve(ln)
-	if _, err := ResetRoster(dataDir, []string{"devices/phone"}); err == nil {
+	if _, err := ResetRoster(dataDir, []string{"devices/phone"}, ""); err == nil {
 		t.Error("reset while the hub runs")
 	}
 	admin.Close()
 	cancel()
 	h.Close()
 
-	if _, err := ResetRoster(dataDir, []string{"devices/phone"}); err != nil {
+	if _, err := ResetRoster(dataDir, []string{"devices/phone"}, "https://moved.example"); err != nil {
 		t.Fatal(err)
 	}
 	h = rosterHub(t, Config{DataDir: dataDir, NoLocalNode: true})
@@ -269,6 +269,11 @@ func TestRosterReset(t *testing.T) {
 	}
 	if r.FindID(rosterv1.Role_ROLE_DEVICE, "laptop") == nil || !r.IsEntry(h.auth.PublicKeySPKI()) {
 		t.Error("the roster lost members it kept")
+	}
+	for _, m := range r.Members(rosterv1.Role_ROLE_ENTRY) {
+		if bytes.Equal(m.Proto.PublicKey, h.auth.PublicKeySPKI()) && m.Proto.Origin != "https://moved.example" {
+			t.Errorf("the entry's origin is %q after moving", m.Proto.Origin)
+		}
 	}
 
 	other := t.TempDir()
@@ -283,7 +288,7 @@ func TestRosterReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Close()
-	if _, err := ResetRoster(other, nil); err == nil {
+	if _, err := ResetRoster(other, nil, ""); err == nil {
 		t.Error("an entry that is not the root started an epoch")
 	}
 }

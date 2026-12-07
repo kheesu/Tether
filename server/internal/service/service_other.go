@@ -5,14 +5,16 @@ package service
 import (
 	"fmt"
 	"runtime"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func installPlatform(u Unit) error {
-	return fmt.Errorf("当前平台 %s 不支持自动安装常驻服务；可改用前台运行：%s", runtime.GOOS, formatCommand(u.Exe, u.Args))
+	return fmt.Errorf(l10n.T("Automatic background service install isn't supported on %s; run it in the foreground instead: %s"), runtime.GOOS, formatCommand(u.Exe, u.Args))
 }
 
 func uninstallPlatform(name string) error {
-	return fmt.Errorf("当前平台 %s 不支持常驻服务管理", runtime.GOOS)
+	return fmt.Errorf(l10n.T("Background service management isn't supported on %s"), runtime.GOOS)
 }
 
 func queryPlatform(name string) (Status, error) {
@@ -20,5 +22,5 @@ func queryPlatform(name string) (Status, error) {
 }
 
 func logsPlatform(name string, lines int, follow bool) error {
-	return fmt.Errorf("当前平台 %s 不支持查看常驻服务日志", runtime.GOOS)
+	return fmt.Errorf(l10n.T("Background service logs aren't supported on %s"), runtime.GOOS)
 }

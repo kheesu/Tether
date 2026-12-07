@@ -10,6 +10,7 @@ import { nodeApi } from "~/rpc/client";
 import { panes, wsKey } from "~/state/panes";
 import { useNode, useSession, useTasks, useTimeline } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export function DelegatedSubagentComposer({
   nodeId,
@@ -33,7 +34,7 @@ export function DelegatedSubagentComposer({
   const agent = node?.agents.find((a) => a.id === session?.agent);
 
   if (!session) {
-    return <ReadOnlySubagentComposer message="子代理会话不可用，关闭浮层后可在主会话继续" onHeightChange={onHeightChange} />;
+    return <ReadOnlySubagentComposer message={tr("The subagent session isn't available; close the overlay to continue in the main session")} onHeightChange={onHeightChange} />;
   }
 
   return (
@@ -46,7 +47,7 @@ export function DelegatedSubagentComposer({
       onAnswer={handlers.onAnswer}
       onReview={(path) => (path ? panes.openFile(scope, wsKey(nodeId, session.workspace), path) : panes.open(scope, "files"))}
       markdown={handlers}
-      placeholder="继续和子代理对话"
+      placeholder={tr("Keep talking to the subagent")}
       onOpenSubagent={onOpenSubagent}
       onHeightChange={onHeightChange}
       paneId={paneId}
@@ -71,11 +72,11 @@ export function NativeSubagentComposer({
 
   return (
     <ReadOnlySubagentComposer
-      message="原生子代理不支持直接追问，关闭浮层后可在主会话继续"
+      message={tr("Native subagents can't take follow-ups directly; close the overlay to continue in the main session")}
       onStop={
         canStop
           ? async () => {
-              await attempt("无法停止子代理", () => nodeApi(nodeId).sessions.stopTask({ name: task.name }));
+              await attempt(tr("Couldn't stop the subagent"), () => nodeApi(nodeId).sessions.stopTask({ name: task.name }));
             }
           : undefined
       }

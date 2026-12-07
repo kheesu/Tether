@@ -32,6 +32,7 @@ import { SHOWN, aggregateStatus, collectSubtreePlaced, sessionKey, subtreeStats,
 import { SessionRow } from "./SessionRow";
 import { TerminalRow } from "./TerminalRow";
 import { folderKey, sidebarView, useSidebarView } from "./view";
+import { tr, trx } from "~/lib/i18n";
 
 /** A workspace with its sessions (nested delegation trees) and agent terminals. */
 export function WorkspaceFolder(props: {
@@ -62,7 +63,7 @@ export function WorkspaceFolder(props: {
   }, [open, online, nodeId, sessions, delegation, seenRev]);
 
   const openTerminal = async () => {
-    const res = await attempt("无法打开终端", () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name }));
+    const res = await attempt(tr("Couldn't open a terminal"), () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name }));
     if (res) void navigate({ to: "/t/$node/$terminal", params: { node: nodeId, terminal: res.terminal!.name.slice("terminals/".length) } });
   };
 
@@ -98,22 +99,22 @@ export function WorkspaceFolder(props: {
         </button>
       </WorkspaceMenu>
       <span className="absolute top-1 right-6 flex items-center gap-0.5 opacity-0 focus-within:opacity-100 group-hover/workspace-folder:opacity-100 pointer-coarse:opacity-100">
-        <Hint label="打开终端">
+        <Hint label={tr("Open terminal")}>
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`在 ${workspace.title} 打开终端`}
+            aria-label={tr("Open a terminal in {0}", workspace.title)}
             onClick={() => void openTerminal()}
           >
             <SquareTerminalIcon />
           </Button>
         </Hint>
-        <Hint label="新会话">
+        <Hint label={tr("New session")}>
           <Button
             variant="ghost"
             size="icon-xs"
             render={<Link to="/" search={{ node: nodeId, workspace: workspace.name }} />}
-            aria-label={`在 ${workspace.title} 新建会话`}
+            aria-label={tr("New session in {0}", workspace.title)}
           >
             <PlusIcon />
           </Button>
@@ -142,7 +143,7 @@ export function WorkspaceFolder(props: {
                 onClick={() => sidebarView.setMore(key, !all)}
                 className="flex h-7 w-full items-center rounded-md ps-9 text-sidebar-muted-foreground text-xs hover:bg-sidebar-accent hover:text-sidebar-foreground"
               >
-                {all ? "收起" : `显示更多（${sessions.length - shown.length}）`}
+                {all ? tr("Collapse") : tr("Show more ({0})", sessions.length - shown.length)}
               </button>
             </li>
           )}
@@ -256,12 +257,12 @@ function WorkspaceMenu({
     const yes =
       !getSetting("confirmDelete") ||
       (await confirm({
-        title: `移除工作区「${workspace.title}」？`,
-        description: "只从列表里移除，目录和其中的文件不受影响。工作区里还有会话或终端时不能移除。",
-        action: "移除",
+        title: tr("Remove workspace \"{0}\"?", workspace.title),
+        description: tr("It's only removed from the list; the directory and its files aren't affected. A workspace with sessions or terminals can't be removed."),
+        action: tr("Remove"),
         destructive: true,
       }));
-    if (yes) void attempt("无法移除工作区", () => nodeApi(nodeId).workspaces.deleteWorkspace({ name: workspace.name }));
+    if (yes) void attempt(tr("Couldn't remove the workspace"), () => nodeApi(nodeId).workspaces.deleteWorkspace({ name: workspace.name }));
   };
 
   return (
@@ -270,39 +271,24 @@ function WorkspaceMenu({
         <ContextMenuTrigger render={children} />
         <ContextMenuPopup className="w-52">
           <ContextMenuItem onClick={() => void navigate({ to: "/", search: { node: nodeId, workspace: workspace.name } })}>
-            <SquarePenIcon />
-            在此新建会话
-          </ContextMenuItem>
+            <SquarePenIcon />{tr("New session here")}</ContextMenuItem>
           <ContextMenuItem onClick={onOpenTerminal}>
-            <SquareTerminalIcon />
-            打开终端
-          </ContextMenuItem>
+            <SquareTerminalIcon />{tr("Open terminal")}</ContextMenuItem>
           <ContextMenuItem onClick={openKnowledge}>
-            <BookOpenIcon />
-            项目知识
-          </ContextMenuItem>
+            <BookOpenIcon />{tr("Project knowledge")}</ContextMenuItem>
           {canOpenIn && (
             <ContextMenuItem onClick={() => openIn(editor, node.node, workspace.path, { directory: true })}>
-              <CodeXmlIcon />在 {editorOf(editor).title} 中打开
-            </ContextMenuItem>
+              <CodeXmlIcon />{trx("Open in {0}", editorOf(editor).title)}</ContextMenuItem>
           )}
-          <ContextMenuItem onClick={() => void copyText(workspace.path, "已复制路径")}>
-            <CopyIcon />
-            复制路径
-          </ContextMenuItem>
+          <ContextMenuItem onClick={() => void copyText(workspace.path, tr("Path copied"))}>
+            <CopyIcon />{tr("Copy path")}</ContextMenuItem>
           <ContextMenuItem onClick={() => setImporting(true)}>
-            <DownloadIcon />
-            导入本机 CLI 会话…
-          </ContextMenuItem>
+            <DownloadIcon />{tr("Import local CLI sessions…")}</ContextMenuItem>
           <ContextMenuItem onClick={() => setScripts(true)}>
-            <ListChecksIcon />
-            项目脚本…
-          </ContextMenuItem>
+            <ListChecksIcon />{tr("Project scripts…")}</ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem variant="destructive" onClick={() => void remove()}>
-            <Trash2Icon />
-            移除工作区
-          </ContextMenuItem>
+            <Trash2Icon />{tr("Remove workspace")}</ContextMenuItem>
         </ContextMenuPopup>
       </ContextMenu>
       <ScriptDialog nodeId={nodeId} workspace={workspace} open={scripts} onOpenChange={setScripts} />

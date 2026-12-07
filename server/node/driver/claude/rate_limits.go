@@ -11,6 +11,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -98,7 +100,7 @@ func usageToRateLimits(init *initializeResponse, u *usageResponse, now time.Time
 	if pct, ok := readSpendPercent(rl); ok {
 		out.Windows = append(out.Windows, &nodev1.RateLimitWindow{
 			Id:          "monthly_spend",
-			Name:        "每月额外用量",
+			Name:        l10n.T("Monthly extra usage"),
 			UsedPercent: pct,
 		})
 	}

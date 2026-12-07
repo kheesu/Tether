@@ -58,6 +58,7 @@ import { isExternalPath } from "~/lib/paths";
 import { DEFAULT_FILES, panes, useFiles, usePanes, wsKey, type FilesState } from "~/state/panes";
 import { useReview } from "~/state/review";
 import { timelineKey, useAppStore, useNode } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 const TREE_MIN = 160;
 const TREE_MAX = 640;
@@ -180,18 +181,18 @@ export function FilesPane({ scope, nodeId, session, workspace }: PaneProps) {
             void filesView.upload(nodeId, key, workspace.name, uploadDir.current, list);
           }}
         />
-        <PaneButton icon={UploadIcon} label="上传文件到工作区" onClick={() => pickUpload(defaultUploadDir())} />
+        <PaneButton icon={UploadIcon} label={tr("Upload files to the workspace")} onClick={() => pickUpload(defaultUploadDir())} />
         {files.active && !external && (
           <PaneButton
             icon={DownloadIcon}
-            label="下载"
+            label={tr("Download")}
             render={<a href={rawUrl(nodeId, workspace.name, files.active, { download: true })} download />}
           />
         )}
-        {treeShown && <PaneButton icon={ChevronsDownUpIcon} label="全部折叠" onClick={() => filesView.collapseAll(key)} />}
+        {treeShown && <PaneButton icon={ChevronsDownUpIcon} label={tr("Collapse all")} onClick={() => filesView.collapseAll(key)} />}
         <PaneButton
           icon={ListTreeIcon}
-          label={treeShown ? "隐藏文件树" : "显示文件树"}
+          label={treeShown ? tr("Hide file tree") : tr("Show file tree")}
           aria-pressed={treeShown}
           disabled={narrow && !files.active}
           className="aria-pressed:bg-accent aria-pressed:text-foreground"
@@ -234,17 +235,15 @@ export function FilesPane({ scope, nodeId, session, workspace }: PaneProps) {
         className={cn("relative flex h-full min-h-0", files.treeSide === "left" && "flex-row-reverse")}
       >
         {dragging && (
-          <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-xl border-2 border-primary/60 border-dashed bg-background/85 text-foreground text-sm font-medium backdrop-blur-[1px]">
-            松开上传到 {defaultUploadDir() || workspace.title}
-          </div>
+          <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-xl border-2 border-primary/60 border-dashed bg-background/85 text-foreground text-sm font-medium backdrop-blur-[1px]">{trx("Release to upload to {0}", defaultUploadDir() || workspace.title)}</div>
         )}
         {(files.active || !narrow) && (
           <div className="relative min-w-0 flex-1" onPointerDown={() => setFloating(false)}>
             {files.active ? (
               <OpenFile nodeId={nodeId} workspace={workspace} files={{ ...files, active: files.active }} scope={scope} review={review} source={source} onOpen={open} />
             ) : (
-              <PaneEmpty icon={FolderTreeIcon} action={files.tree ? undefined : { label: "显示文件树", run: () => showTree(true) }}>
-                {files.tree ? "在文件树里选择一个文件。" : "没有打开的文件。"}
+              <PaneEmpty icon={FolderTreeIcon} action={files.tree ? undefined : { label: tr("Show file tree"), run: () => showTree(true) }}>
+                {files.tree ? tr("Choose a file in the file tree.") : tr("No open files.")}
               </PaneEmpty>
             )}
           </div>
@@ -252,7 +251,7 @@ export function FilesPane({ scope, nodeId, session, workspace }: PaneProps) {
         {treeShown && place === "beside" && (
           <ResizeHandle
             orientation="vertical"
-            label="调整文件树宽度"
+            label={tr("Resize file tree")}
             onDrag={(offset) => (treeRef.current!.style.width = `${treeWidthAt(offset)}px`)}
             onCommit={(offset) => set({ treeWidth: treeWidthAt(offset) })}
           />
@@ -308,7 +307,7 @@ function FilesMenu(props: {
   const key = wsKey(props.nodeId, props.workspace.name);
   return (
     <Menu>
-      <MenuTrigger aria-label="更多文件操作" className={menuTriggerClass}>
+      <MenuTrigger aria-label={tr("More file actions")} className={menuTriggerClass}>
         <EllipsisIcon />
       </MenuTrigger>
       <MenuPopup align="end" className="w-56">
@@ -324,32 +323,26 @@ function FilesMenu(props: {
         )}
         <MenuCheckboxItem variant="switch" checked={wrap} onCheckedChange={(on) => setSetting("codeWrap", on)}>
           <span className="flex items-center gap-2">
-            <WrapTextIcon className="-mx-0.5 size-4 opacity-80" />
-            自动换行
-          </span>
+            <WrapTextIcon className="-mx-0.5 size-4 opacity-80" />{tr("Word wrap")}</span>
         </MenuCheckboxItem>
         {files.active && isMarkdown(files.active) && (
           <MenuItem onClick={() => props.onSource(!props.source)}>
             {props.source ? <EyeIcon /> : <CodeIcon />}
-            {props.source ? "显示渲染" : "显示源码"}
+            {props.source ? tr("Show rendered") : tr("Show source")}
           </MenuItem>
         )}
         <MenuSub>
           <MenuSubTrigger>
-            <PanelsLeftRightIcon className="-mx-0.5" />
-            文件树位置
-          </MenuSubTrigger>
+            <PanelsLeftRightIcon className="-mx-0.5" />{tr("File tree position")}</MenuSubTrigger>
           <MenuSubPopup>
             <MenuRadioGroup value={files.treeSide} onValueChange={(side: FilesState["treeSide"]) => panes.setFiles(key, { treeSide: side })}>
-              <MenuRadioItem value="left">左侧</MenuRadioItem>
-              <MenuRadioItem value="right">右侧</MenuRadioItem>
+              <MenuRadioItem value="left">{tr("Left side")}</MenuRadioItem>
+              <MenuRadioItem value="right">{tr("Right side")}</MenuRadioItem>
             </MenuRadioGroup>
           </MenuSubPopup>
         </MenuSub>
         <MenuItem onClick={props.onRefresh}>
-          <RefreshCwIcon />
-          刷新
-        </MenuItem>
+          <RefreshCwIcon />{tr("Refresh")}</MenuItem>
       </MenuPopup>
     </Menu>
   );
@@ -365,13 +358,10 @@ function ExternalFileMenuItems({ nodeId, path, line }: { nodeId: string; path: s
     <>
       {useCanOpenIn() && (
         <MenuItem onClick={() => openIn(editor.id, node, full, { line })}>
-          <editor.icon className="size-4" />在 {editor.title} 中打开
-        </MenuItem>
+          <editor.icon className="size-4" />{trx("Open in {0}", editor.title)}</MenuItem>
       )}
-      <MenuItem onClick={() => void copyText(full, "已复制路径")}>
-        <CopyIcon />
-        复制路径
-      </MenuItem>
+      <MenuItem onClick={() => void copyText(full, tr("Path copied"))}>
+        <CopyIcon />{tr("Copy path")}</MenuItem>
     </>
   );
 }

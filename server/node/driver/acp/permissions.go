@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // sessionAllowPrefix marks a synthetic driver-level ALLOW_ALWAYS option added
@@ -58,25 +60,25 @@ func optionLabel(o permissionOption, kind nodev1.PromptOptionKind) string {
 	case nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE:
 		switch lower {
 		case "", "allow", "allow once", "allow_once", "once", "approve", "approve once", "yes":
-			return "仅允许本次"
+			return l10n.T("Allow once")
 		}
 	case nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS:
 		switch lower {
 		case "", "always allow", "allow always", "allow_always", "always",
 			"allow for session", "allow session", "allow_session", "allow for this session",
 			"allow_for_session":
-			return "本会话内总是允许"
+			return l10n.T("Always allow in this session")
 		}
 	case nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY:
 		if o.Kind == "reject_always" {
 			switch lower {
 			case "", "reject", "deny", "always deny", "always reject", "reject always", "reject_always":
-				return "总是拒绝"
+				return l10n.T("Always deny")
 			}
 		}
 		switch lower {
 		case "", "deny", "reject", "reject once", "reject_once", "no", "decline":
-			return "拒绝"
+			return l10n.T("Deny")
 		}
 	}
 	return firstNonEmpty(name, o.OptionID)
@@ -197,19 +199,19 @@ func sessionRuleForWithCLI(call *nodev1.ToolCall, rawInput json.RawMessage, cliP
 		}
 		return shellSessionRule(cmd, isBypassSandbox(call, rawInput), cliPath)
 	case nodev1.ToolKind_TOOL_KIND_EDIT:
-		return sessionAllowRule{Key: "tool:edit", Label: "本会话内允许编辑文件"}
+		return sessionAllowRule{Key: "tool:edit", Label: l10n.T("Allow editing files in this session")}
 	case nodev1.ToolKind_TOOL_KIND_READ:
-		return sessionAllowRule{Key: "tool:read", Label: "本会话内允许读取文件"}
+		return sessionAllowRule{Key: "tool:read", Label: l10n.T("Allow reading files in this session")}
 	case nodev1.ToolKind_TOOL_KIND_SEARCH:
-		return sessionAllowRule{Key: "tool:search", Label: "本会话内允许搜索文件"}
+		return sessionAllowRule{Key: "tool:search", Label: l10n.T("Allow searching files in this session")}
 	case nodev1.ToolKind_TOOL_KIND_FETCH:
-		return sessionAllowRule{Key: "tool:fetch", Label: "本会话内允许联网查询"}
+		return sessionAllowRule{Key: "tool:fetch", Label: l10n.T("Allow web lookups in this session")}
 	default:
 		name := strings.TrimSpace(call.Name)
 		if name == "" {
 			return sessionAllowRule{}
 		}
-		return sessionAllowRule{Key: "tool:name:" + name, Label: "本会话内允许使用 " + name}
+		return sessionAllowRule{Key: "tool:name:" + name, Label: l10n.T("Allow in this session: ") + name}
 	}
 }
 
@@ -218,13 +220,13 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 	tierNote := ""
 	if bypassSandbox {
 		tier = "unsandboxed"
-		tierNote = "无沙箱："
+		tierNote = l10n.T("No sandbox:")
 	}
 
 	if sub, ok := isTrizanoOrchInvocation(cmd, cliPath); ok {
 		return sessionAllowRule{
 			Key:   "shell:prefix:" + tier + ":trizano-h3 " + sub,
-			Label: "本会话内允许同类命令（" + tierNote + "trizano-h3 " + sub + " …）",
+			Label: l10n.T("Allow similar commands in this session (") + tierNote + "trizano-h3 " + sub + l10n.T(" …)"),
 		}
 	}
 
@@ -234,9 +236,9 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 		if containsDangerousSegment(cmd) {
 			return sessionAllowRule{}
 		}
-		label := "本会话内允许重复运行此命令"
+		label := l10n.T("Allow running this command again in this session")
 		if bypassSandbox {
-			label = "本会话内允许重复运行此命令（无沙箱）"
+			label = l10n.T("Allow running this command again in this session (no sandbox)")
 		}
 		return sessionAllowRule{Key: "shell:exact:" + tier + ":" + cmd, Label: label}
 	}
@@ -247,9 +249,9 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 	}
 	bin := tokens[0]
 	if isEnvAssignment(bin) {
-		label := "本会话内允许重复运行此命令"
+		label := l10n.T("Allow running this command again in this session")
 		if bypassSandbox {
-			label = "本会话内允许重复运行此命令（无沙箱）"
+			label = l10n.T("Allow running this command again in this session (no sandbox)")
 		}
 		return sessionAllowRule{Key: "shell:exact:" + tier + ":" + cmd, Label: label}
 	}
@@ -258,9 +260,9 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 		return sessionAllowRule{}
 	}
 	if exactOnlyBinaries[base] {
-		label := "本会话内允许重复运行此命令"
+		label := l10n.T("Allow running this command again in this session")
 		if bypassSandbox {
-			label = "本会话内允许重复运行此命令（无沙箱）"
+			label = l10n.T("Allow running this command again in this session (no sandbox)")
 		}
 		return sessionAllowRule{Key: "shell:exact:" + tier + ":" + cmd, Label: label}
 	}
@@ -271,12 +273,12 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 			display := filepath.Base(bin) + " " + filepath.Base(tokens[1])
 			return sessionAllowRule{
 				Key:   "shell:prefix:" + tier + ":" + prefix,
-				Label: "本会话内允许同类命令（" + tierNote + display + " …）",
+				Label: l10n.T("Allow similar commands in this session (") + tierNote + display + l10n.T(" …)"),
 			}
 		}
-		label := "本会话内允许重复运行此命令"
+		label := l10n.T("Allow running this command again in this session")
 		if bypassSandbox {
-			label = "本会话内允许重复运行此命令（无沙箱）"
+			label = l10n.T("Allow running this command again in this session (no sandbox)")
 		}
 		return sessionAllowRule{Key: "shell:exact:" + tier + ":" + cmd, Label: label}
 	}
@@ -290,20 +292,20 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 			display := filepath.Base(bin) + " " + sub
 			return sessionAllowRule{
 				Key:   "shell:prefix:" + tier + ":" + prefix,
-				Label: "本会话内允许同类命令（" + tierNote + display + " …）",
+				Label: l10n.T("Allow similar commands in this session (") + tierNote + display + l10n.T(" …)"),
 			}
 		}
 		// Multi-subcommand CLI invoked with only flags (e.g. `go version` handled above; `git --version`).
-		label := "本会话内允许重复运行此命令"
+		label := l10n.T("Allow running this command again in this session")
 		if bypassSandbox {
-			label = "本会话内允许重复运行此命令（无沙箱）"
+			label = l10n.T("Allow running this command again in this session (no sandbox)")
 		}
 		return sessionAllowRule{Key: "shell:exact:" + tier + ":" + cmd, Label: label}
 	}
 
 	return sessionAllowRule{
 		Key:   "shell:prefix:" + tier + ":" + bin,
-		Label: "本会话内允许同类命令（" + tierNote + filepath.Base(bin) + " …）",
+		Label: l10n.T("Allow similar commands in this session (") + tierNote + filepath.Base(bin) + l10n.T(" …)"),
 	}
 }
 

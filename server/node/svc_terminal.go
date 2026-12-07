@@ -9,6 +9,8 @@ import (
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/node/files"
 	"github.com/1molchuan/trizano/server/node/terminal"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // The Connect handlers of TerminalService. They only translate requests; the
@@ -45,12 +47,12 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 				return nil, err
 			}
 			if rel == "" {
-				return nil, connect.NewError(connect.CodeInvalidArgument, "文件路径不能为空")
+				return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The file path can't be empty"))
 			}
 			spec.File = rel
 		}
 		if req.Line < 0 {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "行号不能为负数：%d", req.Line)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("The line number can't be negative: %d"), req.Line)
 		}
 		spec.Line = req.Line
 	}

@@ -25,6 +25,7 @@ import { cn } from "~/lib/utils";
 import { useOverlay } from "~/state/overlay";
 import { columnOf, currentPane, panes, setView, useLayout, usePaneView, usePaneViewOf, type PaneKind, type PaneLayout } from "~/state/panes";
 import { paneFocused } from "~/state/split";
+import { tr } from "~/lib/i18n";
 
 /** width is the room for the chat and the panes together. */
 export function PaneArea({
@@ -195,12 +196,10 @@ function EmptyLauncherColumn({
           data-selected=""
           className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-selected ps-2.5 pe-0.5 text-[13px] text-foreground"
         >
-          <span role="tab" aria-selected className="truncate">
-            新标签页
-          </span>
+          <span role="tab" aria-selected className="truncate">{tr("New tab")}</span>
           <button
             type="button"
-            aria-label="关闭新标签页"
+            aria-label={tr("Close new tab")}
             onClick={() => panes.setAway(scope, true)}
             className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-60 hover:bg-accent hover:opacity-100 [&_svg]:size-3"
           >
@@ -243,7 +242,7 @@ function Columns(p: {
       {/* Dragging it left widens the column, from the chat's room and then the column to its left. */}
       <ResizeHandle
         orientation="vertical"
-        label="调整窗格列宽"
+        label={tr("Resize pane column")}
         onDrag={(offset) => dragColumn(widths, i, offset, room).forEach((w, j) => (boxes.current[j]!.style.width = `${w}px`))}
         onCommit={(offset) => panes.resizeColumns(p.scope, dragColumn(widths, i, offset, room))}
       />

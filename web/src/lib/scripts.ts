@@ -14,6 +14,7 @@ import { nodeApi } from "~/rpc/client";
 import { panes, wsKey } from "~/state/panes";
 import { useAppStore } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export { useScripts } from "~/state/scripts";
 
@@ -27,17 +28,17 @@ export const SCRIPT_ICONS: Record<ScriptIcon, LucideIcon> = {
 };
 
 export const SCRIPT_ICON_TITLES: Record<ScriptIcon, string> = {
-  [ScriptIcon.UNSPECIFIED]: "播放",
-  [ScriptIcon.TEST]: "测试",
-  [ScriptIcon.LINT]: "检查",
-  [ScriptIcon.BUILD]: "构建",
-  [ScriptIcon.DEBUG]: "调试",
-  [ScriptIcon.CONFIGURE]: "配置",
+  [ScriptIcon.UNSPECIFIED]: tr("Play"),
+  [ScriptIcon.TEST]: tr("Test"),
+  [ScriptIcon.LINT]: tr("Check"),
+  [ScriptIcon.BUILD]: tr("build"),
+  [ScriptIcon.DEBUG]: tr("Debug"),
+  [ScriptIcon.CONFIGURE]: tr("Configure"),
 };
 
 export const SCRIPT_SOURCE_LABELS: Partial<Record<ScriptSource, string>> = {
-  [ScriptSource.REPOSITORY]: "仓库",
-  [ScriptSource.NODE]: "本机",
+  [ScriptSource.REPOSITORY]: tr("Repo"),
+  [ScriptSource.NODE]: tr("This machine"),
 };
 
 /** Scripts that apply to the whole workspace (no file extensions). */
@@ -89,12 +90,12 @@ export async function runScript(
       try {
         await editorModels.save(key, opts.file);
       } catch (err) {
-        toast("保存失败", ConnectError.from(err).rawMessage, { tone: "error" });
+        toast(tr("Save failed"), ConnectError.from(err).rawMessage, { tone: "error" });
         return;
       }
       if (editorModels.dirtyPaths(key).includes(opts.file)) return;
     }
-    const res = await attempt(`无法运行「${script.name}」`, () =>
+    const res = await attempt(tr("Couldn't run \"{0}\"", script.name), () =>
       nodeApi(nodeId).terminals.createTerminal({
         workspace: workspace.name,
         script: script.id,
@@ -110,7 +111,7 @@ export async function runScript(
     (t) => t.docked && t.workspace === workspace.name && t.script === script.id && t.state === TerminalState.RUNNING,
   );
   if (running) return showTerminal(scope, key, running.name);
-  const res = await attempt(`无法运行「${script.name}」`, () =>
+  const res = await attempt(tr("Couldn't run \"{0}\"", script.name), () =>
     nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name, script: script.id, docked: true }),
   );
   if (res) showTerminal(scope, key, res.terminal!.name);

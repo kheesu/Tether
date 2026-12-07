@@ -15,6 +15,7 @@ import { fileIcon } from "~/lib/fileIcon";
 import { nodeApi } from "~/rpc/client";
 import { useAppStore } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 /** What the composer's /, @ and # menus draw from. */
 export interface MenuSource {
@@ -42,7 +43,7 @@ function useMatches(source: MenuSource | undefined, trigger: Trigger | null): Fi
     const { nodeId, workspace } = source!;
     let current = true;
     const timer = setTimeout(async () => {
-      const res = await attempt("无法搜索文件", () => nodeApi(nodeId).files.searchFiles({ workspace, query, limit: 20 }));
+      const res = await attempt(tr("Couldn't search files"), () => nodeApi(nodeId).files.searchFiles({ workspace, query, limit: 20 }));
       if (current && res) setMatches(res.matches);
     }, SEARCH_DELAY_MS);
     return () => {
@@ -75,7 +76,7 @@ function useDelegateOptions(source: MenuSource | undefined, trigger: Trigger | n
           <>
             <AgentIcon agent={a.id} className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
-            <span className="shrink-0 text-muted-foreground text-xs">本机委派</span>
+            <span className="shrink-0 text-muted-foreground text-xs">{tr("Local delegation")}</span>
           </>
         ),
       });
@@ -123,7 +124,7 @@ function useDelegateOptions(source: MenuSource | undefined, trigger: Trigger | n
               <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <AgentIcon agent={s.agent} className="size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">{s.title}</span>
-              <span className="shrink-0 text-muted-foreground text-xs">{nid === source.nodeId ? "引用会话" : n.node.title}</span>
+              <span className="shrink-0 text-muted-foreground text-xs">{nid === source.nodeId ? tr("Referenced sessions") : n.node.title}</span>
             </>
           ),
         });
@@ -261,12 +262,12 @@ export function useCommandMenu(
 
   const label =
     shown?.kind === "slash"
-      ? "命令"
+      ? tr("Command")
       : shown?.kind === "delegate"
-        ? "委派智能体与引用会话"
+        ? tr("Delegate agents and referenced sessions")
         : source?.participants?.length
-          ? "参与者与文件"
-          : "文件";
+          ? tr("Participants and files")
+          : tr("Files");
   return {
     open,
     onKeyDown,

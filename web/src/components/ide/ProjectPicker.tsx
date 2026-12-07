@@ -15,6 +15,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { openAddWorkspace } from "~/lib/commands";
 import { cn, isComposing } from "~/lib/utils";
 import { useAppStore, type NodeData } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 export interface Project {
   nodeId: string;
@@ -86,7 +87,7 @@ function ProjectList({ onDone }: { onDone: () => void }) {
         <input
           autoFocus
           value={query}
-          placeholder="搜索项目或机器"
+          placeholder={tr("Search projects or machines")}
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
@@ -104,8 +105,8 @@ function ProjectList({ onDone }: { onDone: () => void }) {
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
         />
       </label>
-      <div role="listbox" aria-label="项目" className="pane-scroll max-h-[50dvh] overflow-y-auto p-1">
-        {shown.length === 0 && <p className="py-6 text-center text-muted-foreground text-xs">没有匹配的项目</p>}
+      <div role="listbox" aria-label={tr("Projects")} className="pane-scroll max-h-[50dvh] overflow-y-auto p-1">
+        {shown.length === 0 && <p className="py-6 text-center text-muted-foreground text-xs">{tr("No matching projects")}</p>}
         {shown.map((p, i) => (
           <button
             key={`${p.nodeId}/${p.workspace.name}`}
@@ -135,7 +136,7 @@ function ProjectList({ onDone }: { onDone: () => void }) {
           className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground"
         >
           <FolderPlusIcon className="size-3.5 shrink-0" />
-          <span>添加工作区…</span>
+          <span>{tr("Add workspace…")}</span>
         </button>
       </div>
     </div>

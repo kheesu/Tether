@@ -16,6 +16,8 @@ import (
 	"github.com/1molchuan/trizano/server/hub/sshx"
 	"github.com/1molchuan/trizano/server/internal/buildid"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Dist is a directory of the node program built for each platform, named
@@ -92,7 +94,7 @@ func (d *RemoteDialer) where() string {
 	case d.Host == "":
 		return "WSL " + d.Distro
 	}
-	return d.Host + " 的 WSL " + d.Distro
+	return d.Host + l10n.T(" 's WSL ") + d.Distro
 }
 
 // Reset ends the master connection: after a network failure it may hold a
@@ -114,7 +116,7 @@ func (d *RemoteDialer) Dial(ctx context.Context, phase func(string)) (*Link, err
 }
 
 func (d *RemoteDialer) dial(ctx context.Context, phase func(string)) (*Link, error) {
-	phase("探测 " + d.where())
+	phase(l10n.T("Probing ") + d.where())
 	if d.windows != nil {
 		return d.dialWindows(ctx, phase, *d.windows)
 	}
@@ -147,7 +149,7 @@ func (d *RemoteDialer) dial(ctx context.Context, phase func(string)) (*Link, err
 		return nil, err
 	}
 	if !installed {
-		phase("安装节点程序 " + build)
+		phase(l10n.T("Installing node program ") + build)
 		if err := d.install(ctx, goos, bin, sum, dir, remoteBin); err != nil {
 			err = fmt.Errorf("install node program on %s: %w", d.where(), err)
 			if win, ok := d.askWindows(ctx, err); ok {
@@ -157,7 +159,7 @@ func (d *RemoteDialer) dial(ctx context.Context, phase func(string)) (*Link, err
 		}
 	}
 
-	phase("启动节点")
+	phase(l10n.T("Starting node"))
 	cmd, err := d.command(context.Background(), remoteBin, "attach", "--root", path.Join(root, "node"))
 	if err != nil {
 		return nil, err
@@ -194,7 +196,7 @@ func (d *RemoteDialer) probe(ctx context.Context) (goos, goarch, root string, er
 	}
 	home := strings.ToValidUTF8(strings.TrimSpace(string(out)), "\uFFFD")
 	if !path.IsAbs(home) {
-		return "", "", "", fmt.Errorf("%s 的 HOME 不是绝对路径：%q", d.where(), home)
+		return "", "", "", fmt.Errorf(l10n.T("%s's HOME isn't an absolute path: %q"), d.where(), home)
 	}
 	return goos, goarch, path.Join(home, root), nil
 }
@@ -309,7 +311,7 @@ var plainWord = regexp.MustCompile(`^[A-Za-z0-9._/=-]+$`)
 func windowsCommandLine(words []string) (string, error) {
 	for _, w := range words {
 		if !plainWord.MatchString(w) {
-			return "", fmt.Errorf("%q 无法经 Windows 的命令行原样传递，只能用字母、数字和 ._/=-", w)
+			return "", fmt.Errorf(l10n.T("%q can't pass through the Windows command line unchanged; use only letters, digits and ._/=-"), w)
 		}
 	}
 	return strings.Join(words, " "), nil

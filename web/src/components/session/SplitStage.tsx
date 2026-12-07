@@ -36,6 +36,7 @@ import {
   type SplitNode,
 } from "~/state/split";
 import { sessionIdOf } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 interface PaneEdges {
   top: boolean;
@@ -85,9 +86,9 @@ export function SplitPaneMenu() {
   if (pane.singleOnly) return null;
   return (
     <Menu>
-      <Hint label="分屏与面板" side="bottom">
+      <Hint label={tr("Splits and panels")} side="bottom">
         <MenuTrigger
-          aria-label="分屏与面板"
+          aria-label={tr("Splits and panels")}
           className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent [&_svg]:size-4"
         >
           <EllipsisIcon />
@@ -95,20 +96,14 @@ export function SplitPaneMenu() {
       </Hint>
       <MenuPopup align="end" className="w-56">
         <MenuItem disabled={!pane.canSplitRight} onClick={pane.splitRight}>
-          <Columns2Icon />
-          向右分屏
-          <MenuShortcut>{keysLabel(keysOf("split.right"))}</MenuShortcut>
+          <Columns2Icon />{tr("Split right")}<MenuShortcut>{keysLabel(keysOf("split.right"))}</MenuShortcut>
         </MenuItem>
         <MenuItem disabled={!pane.canSplitDown} onClick={pane.splitDown}>
-          <Rows2Icon />
-          向下分屏
-          <MenuShortcut>{keysLabel(keysOf("split.down"))}</MenuShortcut>
+          <Rows2Icon />{tr("Split down")}<MenuShortcut>{keysLabel(keysOf("split.down"))}</MenuShortcut>
         </MenuItem>
         <MenuSeparator />
         <MenuItem disabled={!pane.canClose} onClick={pane.closePane}>
-          <XIcon />
-          关闭面板
-          <MenuShortcut>{keysLabel(keysOf("split.close"))}</MenuShortcut>
+          <XIcon />{tr("Close panel")}<MenuShortcut>{keysLabel(keysOf("split.close"))}</MenuShortcut>
         </MenuItem>
       </MenuPopup>
     </Menu>
@@ -365,7 +360,7 @@ function SplitBranchView({
       </div>
       <ResizeHandle
         orientation={isRow ? "vertical" : "horizontal"}
-        label={isRow ? "调整左右分屏比例" : "调整上下分屏比例"}
+        label={isRow ? tr("Resize left/right split") : tr("Resize top/bottom split")}
         onDrag={(offset) => {
           const r = ratioAt(offset);
           boxA.current!.style.flexGrow = String(r);

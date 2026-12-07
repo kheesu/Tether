@@ -119,6 +119,7 @@ import top.onemolchuan.code.state.elapsedTurnSeconds
 import top.onemolchuan.code.state.formatLiveDuration
 import top.onemolchuan.code.state.isUnseenCompletion
 import top.onemolchuan.code.state.timelineKey
+import top.onemolchuan.code.tr
 
 enum class UsageTab { USAGE, SERVERS }
 
@@ -197,7 +198,7 @@ fun SignedInApp(app: TrizanoApp, standing: Standing.SignedIn, store: Store) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             store.entrySwitched.collect { entry ->
                 snackbar.showSnackbar(
-                    "已切换到入口「${entry.title.ifBlank { entry.origin }}」",
+                    tr("Switched to entry \"{0}\"", entry.title.ifBlank { entry.origin }),
                     duration = SnackbarDuration.Short,
                 )
             }
@@ -286,10 +287,10 @@ private fun HomeScreen(
                     ) {
                         StreamDot(state.stream)
                         Text(
-                            if (totalCount > 0) "$onlineCount/$totalCount 台机器在线" else when (state.stream) {
-                                Stream.LIVE -> "已连接"
-                                Stream.CONNECTING -> "正在连接…"
-                                Stream.RECONNECTING -> "重新连接中…"
+                            if (totalCount > 0) tr("{0}/{1} machines online", onlineCount, totalCount) else when (state.stream) {
+                                Stream.LIVE -> tr("Connected")
+                                Stream.CONNECTING -> tr("Connecting…")
+                                Stream.RECONNECTING -> tr("Reconnecting…")
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -297,7 +298,7 @@ private fun HomeScreen(
                         if (totalCount > 0) {
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "查看服务器总览",
+                                contentDescription = tr("View server overview"),
                                 modifier = Modifier.size(13.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                             )
@@ -306,14 +307,14 @@ private fun HomeScreen(
                 }
                 val openAppearance = LocalOpenAppearance.current
                 PillChip(
-                    label = "外观",
+                    label = tr("Appearance"),
                     onClick = openAppearance,
                     leading = { Dot(MaterialTheme.colorScheme.primary, 8.dp) },
                     containerColor = extra.raised,
                     borderColor = extra.ring,
                 )
                 PillChip(
-                    label = "用量",
+                    label = tr("Usage"),
                     onClick = { nav.push(Route.Usage()) },
                     containerColor = extra.raised,
                     borderColor = extra.ring,
@@ -321,7 +322,7 @@ private fun HomeScreen(
                 Box {
                     RoundIconBtn(
                         icon = Icons.Filled.Settings,
-                        contentDescription = "设置",
+                        contentDescription = tr("Settings"),
                         onClick = { nav.push(Route.Settings) },
                         size = 38.dp,
                         iconSize = 18.dp,
@@ -368,7 +369,7 @@ private fun HomeScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Clawd("walk", unit = ClawdSize.Mark)
                                 Text(
-                                    if (refreshing) "正在同步…" else "松开刷新",
+                                    if (refreshing) tr("Syncing…") else tr("Release to refresh"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -411,7 +412,7 @@ private fun HomeScreen(
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable(interactionSource = fabSrc, indication = null) { nav.push(Route.NewSession(null, null)) }
-                .semantics { contentDescription = "新建会话" },
+                .semantics { contentDescription = tr("New session") },
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
@@ -473,10 +474,10 @@ fun SessionDrawer(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Logo(22.dp)
-                    Text("所有会话", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(tr("All sessions"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     RoundIconBtn(
                         icon = Icons.Filled.Home,
-                        contentDescription = "回到主页",
+                        contentDescription = tr("Back to home"),
                         onClick = {
                             onDismiss()
                             onGoHome()
@@ -486,7 +487,7 @@ fun SessionDrawer(
                     )
                     RoundIconBtn(
                         icon = Icons.Filled.Add,
-                        contentDescription = "新建会话",
+                        contentDescription = tr("New session"),
                         onClick = {
                             onDismiss()
                             onNewSession(currentNodeId, null)
@@ -525,7 +526,7 @@ fun SessionDrawer(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PillChip(
-                        label = "外观",
+                        label = tr("Appearance"),
                         onClick = {
                             onDismiss()
                             openAppearance()
@@ -533,7 +534,7 @@ fun SessionDrawer(
                         leading = { Dot(MaterialTheme.colorScheme.primary, 8.dp) },
                     )
                     PillChip(
-                        label = "用量",
+                        label = tr("Usage"),
                         onClick = {
                             onDismiss()
                             onOpenUsage()
@@ -541,7 +542,7 @@ fun SessionDrawer(
                     )
                     Spacer(Modifier.weight(1f))
                     PillChip(
-                        label = "新建会话",
+                        label = tr("New session"),
                         onClick = {
                             onDismiss()
                             onNewSession(null, null)
@@ -666,7 +667,7 @@ private fun SessionsPane(
                     decorationBox = { inner ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (query.isEmpty()) {
-                                Text("搜索会话、项目或智能体", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
+                                Text(tr("Search sessions, projects or agents"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                             }
                             inner()
                         }
@@ -675,7 +676,7 @@ private fun SessionsPane(
                 if (query.isNotEmpty()) {
                     Icon(
                         Icons.Filled.Close,
-                        contentDescription = "清除搜索",
+                        contentDescription = tr("Clear search"),
                         modifier = Modifier.size(16.dp).clickable { query = "" },
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -684,7 +685,7 @@ private fun SessionsPane(
 
             if (trimmedQuery.isEmpty()) {
                 SegmentedPill(
-                    options = listOf(HomeViewMode.STATUS to "按状态", HomeViewMode.MACHINE to "按机器"),
+                    options = listOf(HomeViewMode.STATUS to tr("By status"), HomeViewMode.MACHINE to tr("By machine")),
                     selected = viewMode,
                     onSelect = { viewMode = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -713,7 +714,7 @@ private fun SessionsPane(
                     Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Clawd("walk", unit = ClawdSize.Inline)
-                            Muted("正在连接多机网格…")
+                            Muted(tr("Connecting to the machine mesh…"))
                         }
                     }
                 }
@@ -734,7 +735,7 @@ private fun SessionsPane(
                     }
                 } else {
                     if (waiting.isNotEmpty()) {
-                        item(key = "hdr-waiting") { InboxSectionHeader("待处理", waiting.size, extra.warning) }
+                        item(key = "hdr-waiting") { InboxSectionHeader(tr("Pending"), waiting.size, extra.warning) }
                         item(key = "grp-waiting") {
                             SurfaceGroup {
                                 waiting.forEachIndexed { idx, item ->
@@ -754,7 +755,7 @@ private fun SessionsPane(
                         }
                     }
                     if (running.isNotEmpty()) {
-                        item(key = "hdr-running") { InboxSectionHeader("运行中", running.size, MaterialTheme.colorScheme.primary) }
+                        item(key = "hdr-running") { InboxSectionHeader(tr("Running"), running.size, MaterialTheme.colorScheme.primary) }
                         item(key = "grp-running") {
                             SurfaceGroup {
                                 running.forEachIndexed { idx, item ->
@@ -774,7 +775,7 @@ private fun SessionsPane(
                         }
                     }
                     if (recent.isNotEmpty()) {
-                        item(key = "hdr-recent") { InboxSectionHeader(if (trimmedQuery.isNotEmpty()) "匹配结果" else "最近会话", recent.size, null) }
+                        item(key = "hdr-recent") { InboxSectionHeader(if (trimmedQuery.isNotEmpty()) tr("Matches") else tr("Recent sessions"), recent.size, null) }
                         item(key = "grp-recent") {
                             SurfaceGroup {
                                 recent.forEachIndexed { idx, item ->
@@ -881,7 +882,7 @@ private fun SessionsPane(
                     }
                     if (nodeOnline && workspaces.isEmpty()) {
                         item(key = "empty:$id") {
-                            Muted("还没有工作区，可在 Web 面板添加目录。", Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                            Muted(tr("No workspaces yet; add a directory in the web panel."), Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                         }
                     }
                 }
@@ -1039,19 +1040,19 @@ private fun EmptySessionsHero(searching: Boolean, onNew: () -> Unit) {
             rest = if (searching) 7000 else 0,
         )
         Text(
-            if (searching) "没有找到匹配的会话" else "今天要让哪位智能体开工？",
+            if (searching) tr("No matching sessions") else tr("Which agent should get to work today?"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Muted(
-            if (searching) "换个关键词试试，或切换到「按机器」浏览全部工作区。"
-            else "支持 Claude Code、Antigravity、Codex、Gemini 等多机智能体统一调度。",
+            if (searching) tr("Try another keyword, or switch to \"By machine\" to browse all workspaces.")
+            else tr("Runs Claude Code, Antigravity, Codex, Gemini and other agents across machines from one place."),
         )
         if (!searching) {
             Button(onClick = onNew, shape = CircleShape) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("新建会话")
+                Text(tr("New session"))
             }
         }
     }
@@ -1061,9 +1062,9 @@ private fun EmptySessionsHero(searching: Boolean, onNew: () -> Unit) {
 private fun StreamDot(stream: Stream) {
     val extra = LocalExtra.current
     val (color, label) = when (stream) {
-        Stream.LIVE -> extra.success to "已连接"
-        Stream.CONNECTING -> MaterialTheme.colorScheme.onSurfaceVariant to "正在连接"
-        Stream.RECONNECTING -> extra.warning to "重新连接中"
+        Stream.LIVE -> extra.success to tr("Connected")
+        Stream.CONNECTING -> MaterialTheme.colorScheme.onSurfaceVariant to tr("Establishing connection")
+        Stream.RECONNECTING -> extra.warning to tr("Reconnecting")
     }
     Box(Modifier.semantics { contentDescription = label }) { Dot(color, 7.dp) }
 }
@@ -1099,7 +1100,7 @@ private fun NodeHeaderCard(data: NodeData, sessionCount: Int, onClick: (() -> Un
             }
             Text(
                 when (node.state) {
-                    NodeState.NODE_STATE_OFFLINE -> "${node.title} · 离线"
+                    NodeState.NODE_STATE_OFFLINE -> tr("{0} · offline", node.title)
                     NodeState.NODE_STATE_ONLINE -> "${node.title} · $sessionCount"
                     else -> node.title
                 },
@@ -1164,7 +1165,7 @@ private fun WorkspaceHeaderRow(
         ) {
             Icon(
                 if (collapsed) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Filled.KeyboardArrowDown,
-                contentDescription = if (collapsed) "展开工作区" else "折叠工作区",
+                contentDescription = if (collapsed) tr("Expand workspace") else tr("Collapse workspace"),
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1178,7 +1179,7 @@ private fun WorkspaceHeaderRow(
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (collapsed) "$sessionCount 个会话" else path,
+                if (collapsed) tr("{0} sessions", sessionCount) else path,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -1187,15 +1188,15 @@ private fun WorkspaceHeaderRow(
         }
         if (collapsed) {
             when (aggregate) {
-                AggregateStatus.ATTENTION -> StatusBadge("待处理", extra.warning)
-                AggregateStatus.WORKING -> LiveDurationBadge(workingElapsed ?: "运行中")
-                AggregateStatus.UNSEEN -> StatusBadge("已完成", extra.success)
+                AggregateStatus.ATTENTION -> StatusBadge(tr("Pending"), extra.warning)
+                AggregateStatus.WORKING -> LiveDurationBadge(workingElapsed ?: tr("Running"))
+                AggregateStatus.UNSEEN -> StatusBadge(tr("Done"), extra.success)
                 null -> {}
             }
         } else {
             if (onOpenKnowledge != null) {
                 PillChip(
-                    label = "知识",
+                    label = tr("Knowledge"),
                     onClick = onOpenKnowledge,
                     leading = {
                         Icon(
@@ -1211,7 +1212,7 @@ private fun WorkspaceHeaderRow(
             }
             RoundIconBtn(
                 icon = Icons.Filled.Add,
-                contentDescription = "在 $title 新建会话",
+                contentDescription = tr("New session in {0}", title),
                 onClick = onNew,
                 size = 34.dp,
                 iconSize = 18.dp,
@@ -1300,7 +1301,7 @@ private fun SessionCardRow(
             Box(Modifier.size(22.dp).clickable(onClick = onToggleExpand), contentAlignment = Alignment.Center) {
                 Icon(
                     if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (expanded) "折叠子会话" else "展开子会话",
+                    contentDescription = if (expanded) tr("Collapse child sessions") else tr("Expand child sessions"),
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1343,7 +1344,7 @@ private fun SessionCardRow(
                     )
                 }
                 Text(
-                    text = session.title.ifBlank { "未命名会话" },
+                    text = session.title.ifBlank { tr("Untitled session") },
                     modifier = Modifier.weight(1f, fill = false),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1367,19 +1368,19 @@ private fun SessionCardRow(
         }
 
         when {
-            !online -> StatusBadge("离线", MaterialTheme.colorScheme.onSurfaceVariant, extra.chip)
+            !online -> StatusBadge(tr("Offline"), MaterialTheme.colorScheme.onSurfaceVariant, extra.chip)
             attention -> when (promptKind) {
-                PromptKind.PROMPT_KIND_QUESTION -> StatusBadge("待回答", MaterialTheme.colorScheme.primary)
-                PromptKind.PROMPT_KIND_PLAN -> StatusBadge("计划待确认", MaterialTheme.colorScheme.primary)
-                PromptKind.PROMPT_KIND_TOOL_APPROVAL -> StatusBadge("待批准", extra.warning)
-                else -> StatusBadge("待处理", extra.warning)
+                PromptKind.PROMPT_KIND_QUESTION -> StatusBadge(tr("Awaiting answer"), MaterialTheme.colorScheme.primary)
+                PromptKind.PROMPT_KIND_PLAN -> StatusBadge(tr("Plan awaiting confirmation"), MaterialTheme.colorScheme.primary)
+                PromptKind.PROMPT_KIND_TOOL_APPROVAL -> StatusBadge(tr("Awaiting approval"), extra.warning)
+                else -> StatusBadge(tr("Pending"), extra.warning)
             }
             running -> {
                 val elapsed = if (session.hasTurnStartTime()) elapsedTurnSeconds(session.turnStartTime, nowMs) else null
-                LiveDurationBadge(elapsed?.let(::formatLiveDuration) ?: "工作中")
+                LiveDurationBadge(elapsed?.let(::formatLiveDuration) ?: tr("Working"))
             }
-            failed -> StatusBadge("失败", MaterialTheme.colorScheme.error)
-            unseen -> StatusBadge("已完成", extra.success)
+            failed -> StatusBadge(tr("Failed"), MaterialTheme.colorScheme.error)
+            unseen -> StatusBadge(tr("Done"), extra.success)
             else -> Text(
                 text = ago(session.updateTime),
                 style = MaterialTheme.typography.labelSmall,
@@ -1393,7 +1394,7 @@ private fun SessionCardRow(
 @Composable
 private fun PairingCard(standing: Standing.SignedIn, p: Pairing) {
     val attempt = rememberAttempt()
-    fun decide(approve: Boolean) = attempt(if (approve) "无法批准" else "无法拒绝") {
+    fun decide(approve: Boolean) = attempt(if (approve) tr("Couldn't approve") else tr("Couldn't deny")) {
         standing.hub.devices.decidePairing(decidePairingRequest {
             pairing = p.pairing
             this.approve = approve
@@ -1403,7 +1404,7 @@ private fun PairingCard(standing: Standing.SignedIn, p: Pairing) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "设备",
+                    tr("Device"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier
@@ -1411,14 +1412,14 @@ private fun PairingCard(standing: Standing.SignedIn, p: Pairing) {
                         .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
-                Text("「${p.title}」请求登录", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(tr("\"{0}\" wants to sign in", p.title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
-            Muted("来自 ${p.remoteAddr}，确认对方屏幕上的验证码一致")
+            Muted(tr("From {0}. Check that the code on its screen matches", p.remoteAddr))
             Text(p.code, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 4.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                OutlinedButton(onClick = { decide(false) }, shape = CircleShape) { Text("拒绝") }
+                OutlinedButton(onClick = { decide(false) }, shape = CircleShape) { Text(tr("Deny")) }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { decide(true) }, enabled = p.proven, shape = CircleShape) { Text(if (p.proven) "批准" else "等待对方验证…") }
+                Button(onClick = { decide(true) }, enabled = p.proven, shape = CircleShape) { Text(if (p.proven) tr("Approve") else tr("Waiting for the other side to verify…")) }
             }
         }
     }
@@ -1431,8 +1432,8 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
     var code by rememberSaveable(e.enrollment) { mutableStateOf("") }
     val canApprove = e.proven && code.length == 6
     val entry = e.role == EnrollmentRole.ENROLLMENT_ROLE_ENTRY
-    val what = if (entry) "入口" else "节点"
-    fun decide(approve: Boolean) = attempt(if (approve) "无法批准$what" else "无法拒绝$what") {
+    val what = if (entry) tr("Entry") else tr("Node")
+    fun decide(approve: Boolean) = attempt(if (approve) tr("Couldn't approve {0}", what) else tr("Couldn't deny {0}", what)) {
         standing.hub.nodes.decideNodeEnrollment(decideNodeEnrollmentRequest {
             enrollment = e.enrollment
             this.approve = approve
@@ -1457,7 +1458,7 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (entry) "入口" else "节点",
+                    if (entry) tr("Entry") else tr("Node"),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimary,
@@ -1467,7 +1468,7 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
                 Text(
-                    if (entry) "「${e.title}」请求作为入口加入" else "「${e.title}」请求注册为节点",
+                    if (entry) tr("\"{0}\" wants to join as an entry", e.title) else tr("\"{0}\" wants to register as a node", e.title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
@@ -1476,7 +1477,7 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
                 Text(hostLine, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             val sourceLine = buildList {
-                add("来自 ${e.remoteAddr.ifBlank { "未知地址" }}")
+                add(tr("From {0}", e.remoteAddr.ifBlank { tr("unknown address") }))
                 if (e.keyFingerprint.isNotBlank()) add(e.keyFingerprint)
             }.joinToString(" · ")
             Muted(sourceLine)
@@ -1485,7 +1486,7 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
                 onValueChange = { raw -> code = raw.filter(Char::isDigit).take(6) },
                 enabled = e.proven,
                 singleLine = true,
-                label = { Text(if (entry) "输入新入口的 6 位验证码" else "输入节点终端 6 位验证码") },
+                label = { Text(if (entry) tr("Enter the new entry's 6-digit code") else tr("Enter the 6-digit code from the node's terminal")) },
                 textStyle = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 4.sp,
@@ -1493,12 +1494,12 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Muted(if (entry) "批准后，这台入口也能签名册（批准或移除设备、节点和入口），请确认是你自己的机器。" else "批准后，该节点可经跨节点委派编排其他节点。")
+            Muted(if (entry) tr("Once approved, this entry can also sign the roster (approve or remove devices, nodes and entries). Make sure it's your own machine.") else tr("Once approved, this node can orchestrate other nodes through cross-node delegation."))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                OutlinedButton(onClick = { decide(false) }, shape = CircleShape) { Text("拒绝") }
+                OutlinedButton(onClick = { decide(false) }, shape = CircleShape) { Text(tr("Deny")) }
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = { decide(true) }, enabled = canApprove, shape = CircleShape) {
-                    Text(if (e.proven) "允许接入" else if (entry) "等待对方验证…" else "等待节点验证…")
+                    Text(if (e.proven) tr("Allow") else if (entry) tr("Waiting for the other side to verify…") else tr("Waiting for the node to verify…"))
                 }
             }
         }
@@ -1516,19 +1517,19 @@ private fun AddNodeGuideCard(hubUrl: String) {
     SurfaceGroup {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("添加机器（节点主动接入）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(tr("Add machine (node connects in)"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 OutlinedButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(cmd))
-                        scope.launch { snackbar.showSnackbar("已复制注册命令") }
+                        scope.launch { snackbar.showSnackbar(tr("Registration command copied")) }
                     },
                     shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 ) {
-                    Text("复制命令", style = MaterialTheme.typography.labelMedium)
+                    Text(tr("Copy command"), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Muted("在目标机器上运行以下命令，将终端显示的 6 位验证码输入上方审批卡片批准：")
+            Muted(tr("Run this on the machine, then enter the 6-digit code its terminal shows in the approval card above:"))
             Text(
                 cmd,
                 fontFamily = FontFamily.Monospace,
@@ -1540,7 +1541,7 @@ private fun AddNodeGuideCard(hubUrl: String) {
                     .background(extra.chip)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             )
-            Muted("批准后运行 trizano-h3 serve 保持在线。局域网明文 HTTP 需加 --allow-insecure-http。")
+            Muted(tr("After approval, run trizano-h3 serve to stay online. Plain HTTP on a LAN needs --allow-insecure-http."))
         }
     }
 }

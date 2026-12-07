@@ -32,6 +32,7 @@ import { SettingsNav } from "./SettingsNav";
 import { SECTIONS, sectionOf, type SettingsSectionId } from "./settingsIndex";
 import { TerminalSettings } from "./TerminalSettings";
 import { WorkspaceSettings } from "./WorkspaceSettings";
+import { tr } from "~/lib/i18n";
 
 const PAGES: Record<SettingsSectionId, ComponentType> = {
   general: GeneralSettings,
@@ -69,14 +70,14 @@ export function SettingsModal({ section: requested }: { section: string }) {
         <DialogPrimitive.Popup
           ref={popup}
           initialFocus={popup}
-          aria-label="设置"
+          aria-label={tr("Settings")}
           className="fixed inset-0 z-50 flex overflow-hidden bg-background pt-safe pb-safe outline-none sm:pt-0 sm:pb-0 transition-[opacity,scale] duration-150 data-[starting-style]:scale-[0.985] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 sm:inset-6 sm:mx-auto sm:max-h-[60rem] sm:max-w-[80rem] sm:rounded-2xl sm:border sm:border-border sm:shadow-2xl/40 lg:inset-10"
         >
           <SettingsNav section={section.id} />
           <section className="flex min-w-0 flex-1 flex-col">
             <header className="flex h-12 shrink-0 items-center gap-2 border-divider border-b ps-5 pe-2">
-              <nav aria-label="位置" className="flex items-center gap-2 text-sm max-md:hidden">
-                <span className="text-muted-foreground">设置</span>
+              <nav aria-label={tr("Location")} className="flex items-center gap-2 text-sm max-md:hidden">
+                <span className="text-muted-foreground">{tr("Settings")}</span>
                 <span className="text-muted-foreground/60">/</span>
                 <span className="font-medium">{section.title}</span>
               </nav>
@@ -85,11 +86,11 @@ export function SettingsModal({ section: requested }: { section: string }) {
                   value={section.id}
                   onValueChange={(id) => open(id)}
                   options={SECTIONS.map((s) => ({ value: s.id, label: s.title }))}
-                  aria-label="设置页面"
+                  aria-label={tr("Settings page")}
                 />
               </div>
               <RestoreButton onRestored={() => setRestored((n) => n + 1)} />
-              <DialogPrimitive.Close render={<Button size="icon-sm" variant="ghost" aria-label="关闭设置" />}>
+              <DialogPrimitive.Close render={<Button size="icon-sm" variant="ghost" aria-label={tr("Close settings")} />}>
                 <XIcon />
               </DialogPrimitive.Close>
             </header>
@@ -119,9 +120,9 @@ function RestoreButton({ onRestored }: { onRestored: () => void }) {
       disabled={pristine}
       onClick={async () => {
         const yes = await confirm({
-          title: "恢复设备默认设置？",
-          description: "这台设备上的全部设置和主题都会回到默认值，且无法撤销。机器上的设置和新会话的选择不受影响。",
-          action: "恢复默认",
+          title: tr("Reset device settings?"),
+          description: tr("All settings and themes on this device return to their defaults. This can't be undone. Machine settings and new-session choices are unaffected."),
+          action: tr("Restore default"),
           destructive: true,
         });
         if (!yes) return;
@@ -131,9 +132,7 @@ function RestoreButton({ onRestored }: { onRestored: () => void }) {
         onRestored();
       }}
     >
-      <RotateCcwIcon className="size-3.5" />
-      恢复设备默认设置
-    </Button>
+      <RotateCcwIcon className="size-3.5" />{tr("Reset device settings")}</Button>
   );
 }
 

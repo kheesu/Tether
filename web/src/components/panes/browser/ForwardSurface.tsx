@@ -6,6 +6,7 @@ import { attempt } from "~/state/toast";
 
 import { AnnotationOverlay, type HoverHit, type PendingCapture } from "./AnnotationOverlay";
 import { VIEWPORT_PRESETS } from "./BrowserToolbar";
+import { tr } from "~/lib/i18n";
 
 interface BridgeHitResult {
   rect: WebAnnotationRect;
@@ -98,7 +99,7 @@ export function ForwardSurface({
 
   const callBridge = useCallback(<T,>(payload: Record<string, unknown>, timeoutMs?: number): Promise<T> => {
     const win = iframeRef.current?.contentWindow;
-    if (!win) return Promise.reject(new Error("预览页面尚未加载"));
+    if (!win) return Promise.reject(new Error(tr("The preview page hasn't loaded yet")));
     const id = ++bridgeSeq.current;
     return new Promise<T>((resolve, reject) => {
       const entry: {
@@ -109,7 +110,7 @@ export function ForwardSurface({
       if (timeoutMs) {
         entry.timer = setTimeout(() => {
           bridgePending.current.delete(id);
-          reject(new Error("页面未响应批注请求"));
+          reject(new Error(tr("The page didn't respond to the annotation request")));
         }, timeoutMs);
       }
       bridgePending.current.set(id, entry);
@@ -154,7 +155,7 @@ export function ForwardSurface({
       window.removeEventListener("message", onMessage);
       for (const [, p] of bridgePending.current) {
         if (p.timer) clearTimeout(p.timer);
-        p.reject(new Error("标签已切换"));
+        p.reject(new Error(tr("The tab changed")));
       }
       bridgePending.current.clear();
     };
@@ -185,7 +186,7 @@ export function ForwardSurface({
 
   const handleHit = useCallback(
     async (x: number, y: number): Promise<PendingCapture | null> => {
-      const res = await attempt("采集页面批注失败", () =>
+      const res = await attempt(tr("Couldn't capture the page annotation"), () =>
         callBridge<BridgeHitResult | null>({ op: "hit", x, y }, 4000),
       );
       if (!res || !res.tag) return null;
@@ -212,7 +213,7 @@ export function ForwardSurface({
 
   const handleRegion = useCallback(
     async (rect: WebAnnotationRect): Promise<PendingCapture | null> => {
-      const res = await attempt("采集页面批注失败", () =>
+      const res = await attempt(tr("Couldn't capture the page annotation"), () =>
         callBridge<BridgeRegionResult | null>({ op: "region", rect }, 4000),
       );
       if (!res) return null;

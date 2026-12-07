@@ -25,6 +25,7 @@ import { useSetting } from "~/lib/settings";
 import { cn } from "~/lib/utils";
 import { useAppStore, useNode } from "~/state/store";
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 const RECENT = 5;
 
@@ -51,10 +52,8 @@ export function IdeWindow({ place }: { place: IdePlace | undefined }) {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center text-sm">
         <MonitorIcon className="size-6 text-muted-foreground" />
-        <p className="text-muted-foreground">IDE 窗口请在电脑上使用</p>
-        <Button variant="outline" size="sm" render={<Link to="/" />}>
-          返回首页
-        </Button>
+        <p className="text-muted-foreground">{tr("Use the IDE window on a computer")}</p>
+        <Button variant="outline" size="sm" render={<Link to="/" />}>{tr("Back to home")}</Button>
       </main>
     );
   }
@@ -75,7 +74,7 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
   const node = useNode(place?.nodeId ?? "");
   const workspace = place && node?.workspaces[place.workspace];
   const live = useAppStore((s) => s.stream === "live");
-  const label = workspace ? `${workspace.title} · ${node!.node.title}` : "打开项目…";
+  const label = workspace ? `${workspace.title} · ${node!.node.title}` : tr("Open project…");
   const picker = <ProjectPicker label={label} open={picking} onOpenChange={setPicking} />;
   const welcomeCommands = useIdeCommands(undefined);
 
@@ -83,7 +82,7 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
     const state = useAppStore.getState();
     const online = state.nodeOrder.filter((id) => state.nodes[id]!.node.state === NodeState.ONLINE);
     if (online.length === 0) {
-      toast("没有在线的机器", "请先在机器页面连接至少一台机器。", { tone: "error" });
+      toast(tr("No machines online"), tr("Connect at least one machine on the Machines page first."), { tone: "error" });
       return;
     }
     if (online.length === 1) {
@@ -114,11 +113,7 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
               <Spinner />
             </div>
           ) : place ? (
-            <main className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground text-sm">
-              找不到这个项目，可能已被移除，或它的机器还没连上
-              <Button variant="outline" size="sm" onClick={() => setPicking(true)}>
-                打开其他项目
-              </Button>
+            <main className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground text-sm">{tr("Project not found. It may have been removed, or its machine isn't connected yet")}<Button variant="outline" size="sm" onClick={() => setPicking(true)}>{tr("Open another project")}</Button>
             </main>
           ) : (
             <Welcome onOpenProject={() => setPicking(true)} onAddWorkspace={startAddWorkspace} />
@@ -130,8 +125,8 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
         <Dialog open onOpenChange={(open) => !open && setAdding(null)}>
           <DialogPopup className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>选择机器</DialogTitle>
-              <DialogDescription>选择要打开文件夹的机器。</DialogDescription>
+              <DialogTitle>{tr("Choose machine")}</DialogTitle>
+              <DialogDescription>{tr("Choose the machine to open a folder on.")}</DialogDescription>
             </DialogHeader>
             <DialogPanel className="flex flex-col gap-1">
               {nodeOrder.map((id) => {
@@ -150,7 +145,7 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
                   >
                     <ServerIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{n.title}</span>
-                    {!online && <span className="shrink-0 text-muted-foreground text-xs">离线</span>}
+                    {!online && <span className="shrink-0 text-muted-foreground text-xs">{tr("Offline")}</span>}
                   </button>
                 );
               })}
@@ -188,31 +183,23 @@ function Welcome({ onOpenProject, onAddWorkspace }: { onOpenProject: () => void;
             <img src="/favicon.svg" alt="" className="size-9" />
             <span className="font-semibold text-3xl tracking-tight">Trizano</span>
           </div>
-          <button type="button" onClick={() => openSettings("general")} className="ms-12 cursor-pointer text-info-foreground text-xs hover:underline">
-            设置
-          </button>
+          <button type="button" onClick={() => openSettings("general")} className="ms-12 cursor-pointer text-info-foreground text-xs hover:underline">{tr("Settings")}</button>
         </div>
         <div className="flex gap-3">
           <button type="button" className={card} onClick={onOpenProject}>
-            <FolderOpenIcon />
-            打开项目
-          </button>
+            <FolderOpenIcon />{tr("Open project")}</button>
           <button type="button" className={card} onClick={onAddWorkspace}>
-            <FolderPlusIcon />
-            打开文件夹
-          </button>
+            <FolderPlusIcon />{tr("Open folder")}</button>
           <button type="button" className={card} onClick={() => void navigate({ to: "/machines" })}>
-            <ServerIcon />
-            连接机器
-          </button>
+            <ServerIcon />{tr("Connect machine")}</button>
         </div>
         {projects.length > 0 && (
           <section className="flex flex-col gap-1 text-[13px]">
             <div className="flex items-center justify-between text-muted-foreground text-xs">
-              <span>最近的项目</span>
+              <span>{tr("Recent projects")}</span>
               {projects.length > RECENT && (
                 <button type="button" onClick={() => setAll((a) => !a)} className="cursor-pointer hover:text-foreground">
-                  {all ? "收起" : `查看全部 (${projects.length})`}
+                  {all ? tr("Collapse") : tr("Show all ({0})", projects.length)}
                 </button>
               )}
             </div>

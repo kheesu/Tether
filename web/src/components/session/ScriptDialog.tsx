@@ -13,6 +13,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger } from "~/components/ui/
 import { SCRIPT_ICON_TITLES, SCRIPT_ICONS, useScripts } from "~/lib/scripts";
 import { nodeApi } from "~/rpc/client";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 interface Row {
   key: number;
@@ -66,7 +67,7 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
 
   const save = async () => {
     const scripts = rows.map(({ id, name, command, icon }) => ({ id, name: name.trim(), command: command.trim(), icon }));
-    const res = await attempt("无法保存项目脚本", () =>
+    const res = await attempt(tr("Couldn't save project scripts"), () =>
       nodeApi(props.nodeId).workspaces.updateWorkspace({ name: props.workspace.name, scripts: { scripts } }),
     );
     if (res) props.onOpenChange(false);
@@ -75,8 +76,8 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
   return (
     <>
       <DialogHeader>
-        <DialogTitle>项目脚本</DialogTitle>
-        <DialogDescription>{props.workspace.title} 的常用命令，在终端窗格里一键运行。</DialogDescription>
+        <DialogTitle>{tr("Project scripts")}</DialogTitle>
+        <DialogDescription>{trx("Common commands for {0}, run in the Terminal pane with one click.", props.workspace.title)}</DialogDescription>
       </DialogHeader>
       <DialogPanel className="flex flex-col gap-2">
         {rows.map((row, i) => {
@@ -85,7 +86,7 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
           return (
             <div key={row.key} className="flex items-center gap-2">
               <Select<ScriptIcon> value={row.icon} onValueChange={(icon) => change(row.key, { icon: icon! })} items={ICONS}>
-                <SelectTrigger size="sm" className="w-16 min-w-0" aria-label="图标">
+                <SelectTrigger size="sm" className="w-16 min-w-0" aria-label={tr("Icon")}>
                   <Icon className="size-4" />
                 </SelectTrigger>
                 <SelectPopup>
@@ -107,23 +108,23 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
                 autoFocus={row.key === focused}
                 size="sm"
                 className="w-32 shrink-0"
-                placeholder="名称"
-                aria-label="名称"
+                placeholder={tr("Name")}
+                aria-label={tr("Name")}
                 value={row.name}
                 onChange={(e) => change(row.key, { name: e.target.value })}
               />
               <Input
                 size="sm"
                 className="flex-1 font-mono"
-                placeholder="命令，例如 pnpm dev"
-                aria-label="命令"
+                placeholder={tr("Command, e.g. pnpm dev")}
+                aria-label={tr("Command")}
                 value={row.command}
                 onChange={(e) => change(row.key, { command: e.target.value })}
               />
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label={`删除 ${row.name || "脚本"}`}
+                aria-label={tr("Delete {0}", row.name || tr("Scripts"))}
                 onClick={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}
               >
                 <Trash2Icon />
@@ -131,39 +132,29 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
             </div>
           );
         })}
-        {rows.length === 0 && <p className="py-4 text-center text-muted-foreground text-sm">还没有项目脚本。</p>}
+        {rows.length === 0 && <p className="py-4 text-center text-muted-foreground text-sm">{tr("No project scripts yet.")}</p>}
         <Button variant="ghost" size="sm" className="self-start" onClick={add}>
-          <PlusIcon />
-          添加脚本
-        </Button>
+          <PlusIcon />{tr("Add script")}</Button>
         {(manifestError || repoScripts.length > 0 || nodeScripts.length > 0) && (
           <div className="mt-2 flex flex-col gap-3 border-divider border-t pt-3">
             {manifestError && (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-destructive text-xs">
-                脚本清单读取失败：{manifestError}
-              </p>
+              <p className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-destructive text-xs">{trx("Couldn't read the script list: {0}", manifestError)}</p>
             )}
             {repoScripts.length > 0 && (
-              <ManifestScriptGroup title="仓库脚本（只读）" file=".trizano/scripts.json" scripts={repoScripts} />
+              <ManifestScriptGroup title={tr("Repo scripts (read-only)")} file=".trizano/scripts.json" scripts={repoScripts} />
             )}
             {nodeScripts.length > 0 && (
-              <ManifestScriptGroup title="本机脚本（只读）" file="节点根目录 scripts.json" scripts={nodeScripts} />
+              <ManifestScriptGroup title={tr("Machine scripts (read-only)")} file={tr("scripts.json in the node root")} scripts={nodeScripts} />
             )}
           </div>
         )}
         {!manifestError && repoScripts.length === 0 && nodeScripts.length === 0 && (
-          <p className="mt-1 border-divider border-t pt-2.5 text-muted-foreground text-xs">
-            也可以在工作区 <code className="font-mono">.trizano/scripts.json</code> 或节点根目录 <code className="font-mono">scripts.json</code> 中定义只读脚本。
-          </p>
+          <p className="mt-1 border-divider border-t pt-2.5 text-muted-foreground text-xs">{tr("Read-only scripts can also go in the workspace's ")}{" "}<code className="font-mono">.trizano/scripts.json</code>{" "}{tr(" or the node root's ")}{" "}<code className="font-mono">scripts.json</code>{" "}{tr(" file.")}</p>
         )}
       </DialogPanel>
       <DialogFooter>
-        <Button variant="ghost" onClick={() => props.onOpenChange(false)}>
-          取消
-        </Button>
-        <Button disabled={!complete} onClick={() => void save()}>
-          保存
-        </Button>
+        <Button variant="ghost" onClick={() => props.onOpenChange(false)}>{tr("Cancel")}</Button>
+        <Button disabled={!complete} onClick={() => void save()}>{tr("Save")}</Button>
       </DialogFooter>
     </>
   );

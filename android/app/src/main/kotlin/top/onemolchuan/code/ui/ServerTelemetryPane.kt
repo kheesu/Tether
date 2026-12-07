@@ -67,6 +67,7 @@ import top.onemolchuan.code.net.Hub
 import top.onemolchuan.code.state.AppState
 import top.onemolchuan.code.state.NodeData
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 private const val MAX_TELEMETRY_POINTS = 150
 
@@ -138,7 +139,7 @@ fun ServerTelemetryPane(
     val nodes = remember(state.nodes) { state.nodes.entries.toList() }
     if (nodes.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Muted("暂无已连接的机器节点")
+            Muted(tr("No machines connected"))
         }
         return
     }
@@ -268,10 +269,10 @@ private fun ServerNodePage(
                         }
                         Muted(
                             when {
-                                connecting -> "${node.phase.ifBlank { "正在连接" }}…"
+                                connecting -> "${node.phase.ifBlank { tr("Establishing connection") }}…"
                                 node.error.isNotBlank() -> node.error
-                                node.hasLastSeenTime() -> "离线 · 上次在线于 ${ago(node.lastSeenTime)}"
-                                else -> "节点当前离线"
+                                node.hasLastSeenTime() -> tr("Offline · last online {0}", ago(node.lastSeenTime))
+                                else -> tr("The node is offline")
                             },
                         )
                         val meta = listOfNotNull(
@@ -291,7 +292,7 @@ private fun ServerNodePage(
                 SurfaceGroup(color = MaterialTheme.colorScheme.errorContainer) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "${node.title} · 无法订阅实时探针",
+                            tr("{0} · can't subscribe to the live probe", node.title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onErrorContainer,
@@ -317,7 +318,7 @@ private fun ServerNodePage(
                 Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Clawd("laptop", unit = ClawdSize.Inline)
-                        Muted("正在采集 ${node.title} 的系统遥测…")
+                        Muted(tr("Collecting system telemetry from {0}…", node.title))
                     }
                 }
             }
@@ -350,7 +351,7 @@ private fun ServerNodePage(
                             val kernel = info?.kernel?.takeIf { it.isNotBlank() }
                                 ?: info?.let { "${it.os}/${it.arch}" }
                             if (!kernel.isNullOrBlank()) add(kernel)
-                            if (current.uptimeSeconds > 0L) add("运行 ${formatCompactUptime(current.uptimeSeconds)}")
+                            if (current.uptimeSeconds > 0L) add(tr("Run {0}", formatCompactUptime(current.uptimeSeconds)))
                         }.joinToString(" · ")
                         if (sub.isNotBlank()) Muted(sub)
                         pendingUpdate(node)?.let {
@@ -359,10 +360,10 @@ private fun ServerNodePage(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OverviewMeterRow("处理器", cpuPct.roundToInt(), if (cores > 0) "$cores 核" else "—")
-                        OverviewMeterRow("内存", memPct.roundToInt(), formatTelemetryBytes(current.memUsedBytes))
+                        OverviewMeterRow(tr("CPU"), cpuPct.roundToInt(), if (cores > 0) tr("{0} cores", cores) else "—")
+                        OverviewMeterRow(tr("RAM"), memPct.roundToInt(), formatTelemetryBytes(current.memUsedBytes))
                         if (current.swapTotalBytes > 0L) {
-                            OverviewMeterRow("交换", swapPct.roundToInt(), formatTelemetryBytes(current.swapUsedBytes))
+                            OverviewMeterRow(tr("Swap"), swapPct.roundToInt(), formatTelemetryBytes(current.swapUsedBytes))
                         }
                     }
 
@@ -373,14 +374,14 @@ private fun ServerNodePage(
                     ) {
                         if (!isWindows) {
                             Text(
-                                text = "负载 %.2f / %.2f / %.2f".format(current.load1M, current.load5M, current.load15M),
+                                text = tr("Load %.2f / %.2f / %.2f").format(current.load1M, current.load5M, current.load15M),
                                 style = Mono.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         if (current.processCount > 0) {
                             Text(
-                                text = "进程 ${current.processCount}",
+                                text = tr("Processes {0}", current.processCount),
                                 style = Mono.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -397,7 +398,7 @@ private fun ServerNodePage(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("处理器", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(tr("CPU"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             val model = info?.cpuModel?.takeIf { it.isNotBlank() }
                             if (model != null) {
                                 Text(
@@ -438,7 +439,7 @@ private fun ServerNodePage(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("内存", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(tr("RAM"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "${formatTelemetryBytes(current.memUsedBytes)} / ${formatTelemetryBytes(current.memTotalBytes)}",
                                 style = Mono.copy(fontFeatureSettings = "tnum"),
@@ -461,12 +462,12 @@ private fun ServerNodePage(
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        KeyValueRow("可用", formatTelemetryBytes(current.memAvailableBytes))
-                        if (current.memBuffersBytes > 0L) KeyValueRow("缓冲", formatTelemetryBytes(current.memBuffersBytes))
-                        if (current.memCachedBytes > 0L) KeyValueRow("缓存", formatTelemetryBytes(current.memCachedBytes))
+                        KeyValueRow(tr("Available"), formatTelemetryBytes(current.memAvailableBytes))
+                        if (current.memBuffersBytes > 0L) KeyValueRow(tr("Buffers"), formatTelemetryBytes(current.memBuffersBytes))
+                        if (current.memCachedBytes > 0L) KeyValueRow(tr("Cache"), formatTelemetryBytes(current.memCachedBytes))
                         if (current.swapTotalBytes > 0L) {
                             KeyValueRow(
-                                "交换",
+                                tr("Swap"),
                                 "${formatTelemetryBytes(current.swapUsedBytes)} / ${formatTelemetryBytes(current.swapTotalBytes)}",
                             )
                         }
@@ -480,13 +481,13 @@ private fun ServerNodePage(
             val extra = LocalExtra.current
             SurfaceGroup {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("网络", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Network"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Dot(extra.chartNetDown, 8.dp)
                             Spacer(Modifier.width(6.dp))
-                            Muted("下行", Modifier.weight(1f))
+                            Muted(tr("Inbound"), Modifier.weight(1f))
                             Text(
                                 formatTelemetryRate(current.netRxBytesPerSec),
                                 style = Mono.copy(fontFeatureSettings = "tnum"),
@@ -506,7 +507,7 @@ private fun ServerNodePage(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Dot(extra.chartNetUp, 8.dp)
                             Spacer(Modifier.width(6.dp))
-                            Muted("上行", Modifier.weight(1f))
+                            Muted(tr("Outbound"), Modifier.weight(1f))
                             Text(
                                 formatTelemetryRate(current.netTxBytesPerSec),
                                 style = Mono.copy(fontFeatureSettings = "tnum"),
@@ -540,7 +541,7 @@ private fun ServerNodePage(
             if (current.diskTotalBytes > 0L) {
                 listOf(
                     DiskUsage.newBuilder()
-                        .setMount(if (isWindows) "主磁盘" else "/")
+                        .setMount(if (isWindows) tr("Main disk") else "/")
                         .setUsedBytes(current.diskUsedBytes)
                         .setAvailBytes((current.diskTotalBytes - current.diskUsedBytes).coerceAtLeast(0L))
                         .setTotalBytes(current.diskTotalBytes)
@@ -554,7 +555,7 @@ private fun ServerNodePage(
             item(key = "disks") {
                 SurfaceGroup {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("磁盘", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Disk"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         for (d in disks) {
                             val pct = telemetryPercent(d.usedBytes, d.totalBytes).roundToInt()
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -568,7 +569,7 @@ private fun ServerNodePage(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        "可用 ${formatTelemetryBytes(d.availBytes)} / ${formatTelemetryBytes(d.totalBytes)}",
+                                        tr("{0} free of {1}", formatTelemetryBytes(d.availBytes), formatTelemetryBytes(d.totalBytes)),
                                         style = Mono.copy(fontFeatureSettings = "tnum"),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -600,9 +601,9 @@ private fun ServerNodePage(
             item(key = "processes") {
                 SurfaceGroup {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("占用最高的程序", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Top programs"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         if (topCpu.isNotEmpty()) {
-                            Muted("处理器")
+                            Muted(tr("CPU"))
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (p in topCpu) {
                                     ProcessUsageRow(p, "%.1f%%".format(p.cpuPercent))
@@ -611,7 +612,7 @@ private fun ServerNodePage(
                         }
                         if (topMem.isNotEmpty()) {
                             if (topCpu.isNotEmpty()) GroupDivider(0.dp)
-                            Muted("内存")
+                            Muted(tr("RAM"))
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (p in topMem) {
                                     ProcessUsageRow(p, formatTelemetryBytes(p.rssBytes))

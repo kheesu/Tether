@@ -34,6 +34,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/store"
 	wstarget "github.com/1molchuan/trizano/server/node/target"
 	"github.com/1molchuan/trizano/server/node/terminal"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -89,12 +91,12 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	}
 	key, spki, err := LoadOrCreateNodeKey(layout.Key())
 	if err != nil {
-		return nil, fmt.Errorf("读取节点密钥失败: %w", err)
+		return nil, fmt.Errorf(l10n.T("Couldn't read the node key: %w"), err)
 	}
 	info.PublicKey = spki
 	entries, err := loadEntries(layout)
 	if err != nil {
-		return nil, fmt.Errorf("读取入口配置失败: %w", err)
+		return nil, fmt.Errorf(l10n.T("Couldn't read the entry configuration: %w"), err)
 	}
 	st, err := store.Open(layout.DB())
 	if err != nil {

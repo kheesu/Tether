@@ -47,27 +47,28 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import top.onemolchuan.code.tr
 
 private val ACCENT_SWATCHES = listOf(
-    "钴蓝" to "#2563EB",
-    "陶土" to "#D97757",
-    "翠绿" to "#10B981",
-    "紫罗兰" to "#8B5CF6",
-    "天青" to "#0EA5E9",
-    "玫瑰" to "#E11D48",
-    "琥珀" to "#D97706",
-    "纯白" to "#FFFFFF",
+    tr("Cobalt") to "#2563EB",
+    tr("Terracotta") to "#D97757",
+    tr("Emerald") to "#10B981",
+    tr("Violet") to "#8B5CF6",
+    tr("Azure") to "#0EA5E9",
+    tr("Rose") to "#E11D48",
+    tr("Amber") to "#D97706",
+    tr("White") to "#FFFFFF",
 )
 
 private val BACKGROUND_SWATCHES = listOf(
-    "纯黑 OLED" to "#000000",
-    "星曜黑" to "#111215",
-    "深海蓝" to "#0B1220",
-    "暗森林" to "#0D1612",
-    "暖炭黑" to "#1C1B19",
-    "纯白" to "#FFFFFF",
-    "暖纸白" to "#FAF9F5",
-    "冰蓝白" to "#F3F8FF",
+    tr("OLED black") to "#000000",
+    tr("Starlight black") to "#111215",
+    tr("Deep sea blue") to "#0B1220",
+    tr("Dark forest") to "#0D1612",
+    tr("Warm charcoal") to "#1C1B19",
+    tr("White") to "#FFFFFF",
+    tr("Warm paper white") to "#FAF9F5",
+    tr("Ice white") to "#F3F8FF",
 )
 
 /**
@@ -91,8 +92,8 @@ fun AppearanceSheet(
     FloatingSheet(
         visible = visible,
         onDismiss = onDismiss,
-        title = "外观与系统颜色",
-        subtitle = if (extra.isDark) "深色底色 · 已自动匹配纯白高对比字体" else "浅色底色 · 选纯黑或深色将自动翻白",
+        title = tr("Appearance and system colors"),
+        subtitle = if (extra.isDark) tr("Dark background · high-contrast white text applied") else tr("Light background · picking black or a dark color flips text to white"),
     ) {
         // 1. Live contrast preview card
         Box(
@@ -111,17 +112,17 @@ fun AppearanceSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ClaudeSparkIcon(15.dp)
-                        Text("实时预览", style = MaterialTheme.typography.labelLarge, color = cs.onBackground)
+                        Text(tr("Live preview"), style = MaterialTheme.typography.labelLarge, color = cs.onBackground)
                     }
                     Text(
-                        if (extra.isDark) "白字 · 高对比" else "深墨字 · 高对比",
+                        if (extra.isDark) tr("White text · high contrast") else tr("Dark ink text · high contrast"),
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
                     )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text(
-                        "深黑背景下文字清晰纯白",
+                        tr("Crisp white text on deep black"),
                         style = MaterialTheme.typography.bodySmall,
                         color = extra.bubbleText,
                         modifier = Modifier
@@ -135,21 +136,21 @@ fun AppearanceSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("正文与代码块清晰锐利", style = MaterialTheme.typography.bodySmall, color = cs.onBackground)
+                    Text(tr("Body text and code blocks stay sharp"), style = MaterialTheme.typography.bodySmall, color = cs.onBackground)
                     Box(
                         Modifier
                             .clip(CircleShape)
                             .background(cs.primary)
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
-                        Text("发送", style = MaterialTheme.typography.labelSmall, color = cs.onPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Send"), style = MaterialTheme.typography.labelSmall, color = cs.onPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
 
         // 2. Theme mode
-        SectionHeading("配色方案", Modifier.padding(start = 2.dp))
+        SectionHeading(tr("Color scheme"), Modifier.padding(start = 2.dp))
         SegmentedPill(
             options = ThemeMode.entries.map { it to it.label },
             selected = config.mode,
@@ -159,7 +160,7 @@ fun AppearanceSheet(
         )
 
         // 3. Curated presets (including Pure Black OLED)
-        SectionHeading("主题预设", Modifier.padding(start = 2.dp))
+        SectionHeading(tr("Theme preset"), Modifier.padding(start = 2.dp))
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -197,7 +198,7 @@ fun AppearanceSheet(
         }
 
         // 4. Free System Accent Color
-        SectionHeading("系统强调色（自由调色）", Modifier.padding(start = 2.dp))
+        SectionHeading(tr("Accent color (free pick)"), Modifier.padding(start = 2.dp))
         SurfaceGroup {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SwatchRow(
@@ -216,7 +217,7 @@ fun AppearanceSheet(
                     },
                 )
                 HexColorField(
-                    label = "强调色 HEX",
+                    label = tr("Accent HEX"),
                     hex = config.customAccentHex,
                     fallback = colorToHex(cs.primary),
                     onValidHex = { store.setCustomAccent(it) },
@@ -226,7 +227,7 @@ fun AppearanceSheet(
         }
 
         // 5. Free Custom Background Color
-        SectionHeading("背景底色（选黑色自动纯白字体）", Modifier.padding(start = 2.dp))
+        SectionHeading(tr("Background (black switches to white text)"), Modifier.padding(start = 2.dp))
         SurfaceGroup {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SwatchRow(
@@ -240,7 +241,7 @@ fun AppearanceSheet(
                 var brightness by remember(config.customBackgroundHex) { mutableFloatStateOf(bgV) }
                 var sat by remember(config.customBackgroundHex) { mutableFloatStateOf(bgS.coerceIn(0f, 0.55f)) }
 
-                Muted("底色明度（最左纯黑 #000000 ↔ 最右纯白 #FFFFFF）")
+                Muted(tr("Background lightness (left: black #000000 ↔ right: white #FFFFFF)"))
                 BrightnessSlider(
                     hue = hue,
                     saturation = sat,
@@ -251,7 +252,7 @@ fun AppearanceSheet(
                         store.setCustomBackground(colorToHex(hsvToColor(hue, effectiveSat, nextV)))
                     },
                 )
-                Muted("底色色相（微调黑蓝 / 黑绿 / 暖白等氛围）")
+                Muted(tr("Background hue (tint toward black-blue / black-green / warm white)"))
                 HueSpectrumSlider(
                     hue = hue,
                     onHueChange = { nextH ->
@@ -263,7 +264,7 @@ fun AppearanceSheet(
                     },
                 )
                 HexColorField(
-                    label = "背景色 HEX",
+                    label = tr("Background HEX"),
                     hex = config.customBackgroundHex,
                     fallback = colorToHex(cs.background),
                     onValidHex = { store.setCustomBackground(it) },
@@ -279,7 +280,7 @@ fun AppearanceSheet(
                 shape = CircleShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("全部恢复默认配色")
+                Text(tr("Restore all default colors"))
             }
         }
     }
@@ -464,7 +465,7 @@ private fun HexColorField(
             )
         }
         if (onClear != null) {
-            PillChip(label = "默认", onClick = onClear)
+            PillChip(label = tr("Default"), onClick = onClear)
         }
     }
 }

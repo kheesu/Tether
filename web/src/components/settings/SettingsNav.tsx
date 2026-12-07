@@ -10,6 +10,7 @@ import { cn, isComposing } from "~/lib/utils";
 
 import { useOpenSettings } from "./navigation";
 import { SECTION_GROUPS, SECTIONS, searchSettings, type SettingsEntry, type SettingsSectionId } from "./settingsIndex";
+import { tr } from "~/lib/i18n";
 
 const item =
   "flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-foreground/80 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-[active]:bg-sidebar-selected data-[active]:text-sidebar-foreground [&_svg]:size-4 [&_svg]:shrink-0";
@@ -71,13 +72,13 @@ export function SettingsNav({ section }: { section: SettingsSectionId }) {
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder="搜索"
-          aria-label="搜索设置"
+          placeholder={tr("Search")}
+          aria-label={tr("Search settings")}
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
         />
         <Kbd keys="/" />
       </label>
-      <nav aria-label="设置" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+      <nav aria-label={tr("Settings")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {results ? (
           <Results query={query.trim()} results={results} active={active} onActive={setActive} onPick={pick} />
         ) : (
@@ -118,7 +119,7 @@ function Results({
   onActive: (i: number) => void;
   onPick: (e: SettingsEntry) => void;
 }) {
-  if (results.length === 0) return <p className="px-2 py-6 text-center text-muted-foreground text-xs">没有匹配的设置</p>;
+  if (results.length === 0) return <p className="px-2 py-6 text-center text-muted-foreground text-xs">{tr("No matching settings")}</p>;
   return SECTIONS.filter((s) => results.some((r) => r.section === s.id)).map((s) => (
     <div key={s.id} className="flex flex-col gap-0.5">
       <h3 className={groupTitle}>{s.title}</h3>

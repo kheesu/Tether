@@ -122,10 +122,10 @@ func TestWindowsHostAnswers(t *testing.T) {
 
 func TestWindowsDir(t *testing.T) {
 	for in, want := range map[string][2]string{
-		".trizano":         {".trizano", `.\.trizano`},
-		"~/.trizano":       {".trizano", `.\.trizano`},
+		".trizano":           {".trizano", `.\.trizano`},
+		"~/.trizano":         {".trizano", `.\.trizano`},
 		"C:/Users/me/remote": {"/C:/Users/me/remote", `C:\Users\me\remote`},
-		`c:\temp\remote`:    {"/C:/temp/remote", `C:\temp\remote`},
+		`c:\temp\remote`:     {"/C:/temp/remote", `C:\temp\remote`},
 	} {
 		d, err := parseWindowsDir(in)
 		if err != nil || d.sftp() != want[0] || d.cmd() != want[1] {

@@ -1,5 +1,7 @@
 // Safely plans inserting text into a terminal without ever executing it.
 
+import { tr } from "~/lib/i18n";
+
 export type TerminalInsertPlan =
   | { kind: "paste"; text: string }
   | { kind: "send"; text: string }
@@ -17,7 +19,7 @@ export function planTerminalInsert(text: string, bracketedPasteMode: boolean): T
   if (bracketedPasteMode) return { kind: "paste", text };
   const stripped = text.replace(/[\r\n]+$/, "");
   if (/[\r\n]/.test(stripped)) {
-    return { kind: "refuse", reason: "该终端未开启括号粘贴，多行命令无法安全插入" };
+    return { kind: "refuse", reason: tr("Bracketed paste is off in this terminal, so multi-line commands can't be inserted safely") };
   }
   return { kind: "send", text: stripped };
 }

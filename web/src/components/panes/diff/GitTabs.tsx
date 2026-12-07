@@ -2,16 +2,17 @@
 
 import { panes, type GitTab } from "~/state/panes";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 const TABS: { tab: GitTab; label: string }[] = [
-  { tab: "changes", label: "变更" },
+  { tab: "changes", label: tr("Modifications") },
   { tab: "worktrees", label: "Worktrees" },
-  { tab: "graph", label: "提交图" },
+  { tab: "graph", label: tr("Commit graph") },
 ];
 
 export function GitTabs({ scope, tab }: { scope: string; tab: GitTab }) {
   return (
-    <div role="tablist" aria-label="Git 视图" className="flex items-center gap-0.5">
+    <div role="tablist" aria-label={tr("Git view")} className="flex items-center gap-0.5">
       {TABS.map((t) => (
         <button
           key={t.tab}

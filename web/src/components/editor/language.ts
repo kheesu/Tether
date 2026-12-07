@@ -2,6 +2,7 @@
 // per-model manual override helpers (docs/ide.md §17.3).
 
 import { langOf } from "~/lib/fileIcon";
+import { tr } from "~/lib/i18n";
 
 export interface EditorLanguage {
   id: string;
@@ -9,7 +10,7 @@ export interface EditorLanguage {
 }
 
 export const EDITOR_LANGUAGES: readonly EditorLanguage[] = [
-  { id: "plaintext", label: "纯文本" },
+  { id: "plaintext", label: tr("Plain text") },
   { id: "typescript", label: "TypeScript" },
   { id: "tsx", label: "TypeScript JSX" },
   { id: "javascript", label: "JavaScript" },

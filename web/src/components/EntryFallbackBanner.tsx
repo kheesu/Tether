@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { useAppStore } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 const SHOW_AFTER_MS = 10_000;
 const MAX_LINKS = 3;
@@ -37,7 +38,7 @@ export function EntryFallbackBanner() {
       className="flex shrink-0 items-center justify-between gap-3 border-warning/30 border-b bg-warning/10 px-3 py-2 text-warning-foreground text-xs sm:px-4"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span>当前入口暂时连不上，可以改用其他入口：</span>
+        <span>{tr("This entry can't be reached right now. You can use another entry:")}</span>
         {others.map((e) => (
           <a
             key={e.name}
@@ -45,15 +46,13 @@ export function EntryFallbackBanner() {
             target="_blank"
             rel="noreferrer"
             className="font-medium underline underline-offset-2 hover:text-foreground"
-          >
-            {e.title}（{new URL(e.origin).host}）↗
-          </a>
+          >{trx("{0} ({1}) ↗", e.title, new URL(e.origin).host)}</a>
         ))}
       </div>
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="关闭提示"
+        aria-label={tr("Dismiss")}
         className="shrink-0 text-warning-foreground hover:text-foreground"
         onClick={() => setDismissed(true)}
       >

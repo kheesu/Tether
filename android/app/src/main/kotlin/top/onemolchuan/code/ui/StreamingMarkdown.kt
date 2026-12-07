@@ -41,6 +41,7 @@ import com.mikepenz.markdown.m3.markdownColor
 import kotlinx.coroutines.delay
 import top.onemolchuan.code.net.Hub
 import kotlin.math.ceil
+import top.onemolchuan.code.tr
 
 private const val STREAM_TICK_MS = 32L
 private const val STREAM_HORIZON_MS = 150.0
@@ -390,7 +391,7 @@ fun CodeBlockCard(
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(12.dp), tint = LocalExtra.current.success)
                 }
                 Text(
-                    if (copied) "已复制" else "复制",
+                    if (copied) tr("Copied") else tr("Copy"),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (copied) LocalExtra.current.success else MaterialTheme.colorScheme.onSurfaceVariant,
                 )

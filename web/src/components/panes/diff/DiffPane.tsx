@@ -81,6 +81,7 @@ import { panes, useDiffBase, useDiffJump, useDiffScope, wsKey, type DiffScope } 
 import { useReview } from "~/state/review";
 import { useNode } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 /** Below this width side by side would leave too little of each line. */
 const SPLIT_MIN_PX = 768;
@@ -88,11 +89,11 @@ const SPLIT_MIN_PX = 768;
 const TREE_DEFAULT_MIN_PX = 660;
 
 const SCOPES: { value: DiffScope; label: string; empty: string }[] = [
-  { value: "all", label: "未提交的全部改动", empty: "没有未提交的改动" },
-  { value: "staged", label: "已暂存", empty: "没有已暂存的改动" },
-  { value: "unstaged", label: "未暂存", empty: "没有未暂存的改动" },
-  { value: "branch", label: "分支", empty: "当前分支相对基线没有改动" },
-  { value: "session", label: "待审阅", empty: "没有待审阅的改动" },
+  { value: "all", label: tr("All uncommitted changes"), empty: tr("No uncommitted changes") },
+  { value: "staged", label: tr("Staged"), empty: tr("No staged changes") },
+  { value: "unstaged", label: tr("Unstaged"), empty: tr("No unstaged changes") },
+  { value: "branch", label: tr("Branch"), empty: tr("This branch has no changes against the base") },
+  { value: "session", label: tr("To review"), empty: tr("No changes to review") },
 ];
 
 type Result = { files: DiffFile[]; patch: string; truncated: boolean } | { error: string };
@@ -263,9 +264,9 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
 
   const handleDiscard = async (path: string, isUntracked: boolean) => {
     const ok = await confirm({
-      title: `放弃「${path}」的未暂存改动？`,
-      description: isUntracked ? "该未跟踪文件将被永久删除，无法恢复。" : "该文件未暂存的修改将被还原为索引内容，无法恢复。",
-      action: "放弃改动",
+      title: tr("Discard the unstaged changes to \"{0}\"?", path),
+      description: isUntracked ? tr("This untracked file will be deleted permanently. This can't be undone.") : tr("This file's unstaged changes will be reverted to the index. This can't be undone."),
+      action: tr("Discard edits"),
       destructive: true,
     });
     if (!ok) return;
@@ -289,7 +290,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
       const res = await commitChanges(nodeId, workspace.name, worktree, msg);
       if (res) {
         setCommitMsg("");
-        toast("已创建提交", res.sha ? `${res.sha} · ${msg}` : msg, { tone: "success", duration: 2500 });
+        toast(tr("Commit created"), res.sha ? `${res.sha} · ${msg}` : msg, { tone: "success", duration: 2500 });
       }
     });
   };
@@ -298,7 +299,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
     await runGitAction(async () => {
       const setUpstream = !git.status?.upstream;
       const res = await pushBranch(nodeId, workspace.name, worktree, setUpstream);
-      if (res) toast("推送成功", res.output || git.status?.branch || "已推送到远端", { tone: "success", duration: 2500 });
+      if (res) toast(tr("Pushed"), res.output || git.status?.branch || tr("Pushed to the remote"), { tone: "success", duration: 2500 });
     });
   };
 
@@ -344,7 +345,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
         pendingJump.current = { path: target, line: jump.line };
         setSelectedFile(target);
       } else {
-        toast("当前差异范围里没有这个文件", jump.path, { tone: "info", duration: 3000 });
+        toast(tr("This file isn't in the current diff range"), jump.path, { tone: "info", duration: 3000 });
       }
       return;
     }
@@ -352,7 +353,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
     panes.consumeDiffJump(key);
     const target = jumpTarget(files.map((f) => ({ id: f.path, path: locate(f.path).shown })), jump.path);
     if (target) jumpToFile(target, jump.line);
-    else toast("当前差异范围里没有这个文件", jump.path, { tone: "info", duration: 3000 });
+    else toast(tr("This file isn't in the current diff range"), jump.path, { tone: "info", duration: 3000 });
     // locate and jumpToFile read only what files was drawn with.
   }, [jump, singleFile, orderedFiles, files, key]);
 
@@ -389,24 +390,24 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
       ? []
       : writableGit && diffScope === "all"
         ? [
-            ...(stagedPaths.length > 0 ? [{ title: `已暂存 (${stagedPaths.length})`, entries: entries(stagedPaths), action: unstageAction }] : []),
-            ...(unstagedPaths.length > 0 ? [{ title: `未暂存 (${unstagedPaths.length})`, entries: entries(unstagedPaths), action: stageAction }] : []),
+            ...(stagedPaths.length > 0 ? [{ title: tr("Staged ({0})", stagedPaths.length), entries: entries(stagedPaths), action: unstageAction }] : []),
+            ...(unstagedPaths.length > 0 ? [{ title: tr("Unstaged ({0})", unstagedPaths.length), entries: entries(unstagedPaths), action: stageAction }] : []),
           ]
         : writableGit
           ? [
               diffScope === "staged"
-                ? { title: `已暂存 (${allTreePaths.length})`, entries: entries(allTreePaths), action: unstageAction }
-                : { title: `未暂存 (${allTreePaths.length})`, entries: entries(allTreePaths), action: stageAction },
+                ? { title: tr("Staged ({0})", allTreePaths.length), entries: entries(allTreePaths), action: unstageAction }
+                : { title: tr("Unstaged ({0})", allTreePaths.length), entries: entries(allTreePaths), action: stageAction },
             ]
-          : [{ title: `${diffScope === "session" ? "待审阅" : "已更改的文件"} (${allTreePaths.length})`, entries: entries(allTreePaths) }];
+          : [{ title: `${diffScope === "session" ? tr("To review") : tr("Changed files")} (${allTreePaths.length})`, entries: entries(allTreePaths) }];
   // In all the changes a file staged and changed again since has hunks of both, which only their own scopes tell apart.
   const mixed = writableGit && diffScope === "all" && stagedPaths.some((p) => unstagedPaths.includes(p));
 
   const copyGitApply = patch
     ? () =>
-        void attempt("无法复制 git apply 命令", async () => {
+        void attempt(tr("Couldn't copy the git apply command"), async () => {
           await navigator.clipboard.writeText(gitApplyCommand(patch));
-          toast("已复制 git apply 命令", undefined, { tone: "success", duration: 2000 });
+          toast(tr("Copied the git apply command"), undefined, { tone: "success", duration: 2000 });
         })
     : undefined;
 
@@ -420,14 +421,14 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
         <>
           <PaneButton
             icon={ListTreeIcon}
-            label={showTree ? "隐藏文件列表" : "显示文件列表"}
+            label={showTree ? tr("Hide file list") : tr("Show file list")}
             aria-pressed={showTree}
             className="aria-pressed:bg-accent aria-pressed:text-foreground"
             onClick={() => setTreePref(!showTree)}
           />
           <PaneButton
             icon={RefreshCwIcon}
-            label="刷新"
+            label={tr("Refresh")}
             onClick={() => {
               git.refresh();
               if (diffScope === "branch") worktrees.refresh();
@@ -468,15 +469,11 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
               <div className="ms-auto flex shrink-0 items-center gap-1">
                 {unstagedFiles.length > 0 && (
                   <Button variant="ghost" size="xs" disabled={gitBusy > 0} onClick={() => handleStage(undefined, true)}>
-                    <PlusIcon className="size-3" />
-                    全部暂存
-                  </Button>
+                    <PlusIcon className="size-3" />{tr("Stage all")}</Button>
                 )}
                 {stagedFiles.length > 0 && (
                   <Button variant="ghost" size="xs" disabled={gitBusy > 0} onClick={() => handleUnstage(undefined, true)}>
-                    <MinusIcon className="size-3" />
-                    全部取消
-                  </Button>
+                    <MinusIcon className="size-3" />{tr("Unstage all")}</Button>
                 )}
                 <Button
                   variant="outline"
@@ -487,13 +484,13 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
                   <ArrowUpIcon className="size-3" />
                   {git.status?.upstream
                     ? git.status.ahead > 0
-                      ? `推送 ↑${git.status.ahead}`
-                      : "推送"
-                    : "发布分支"}
+                      ? tr("Push ↑{0}", git.status.ahead)
+                      : tr("Push")
+                    : tr("Publish branch")}
                 </Button>
               </div>
             )}
-            {!writableGit && totalFiles > 0 && <span className="ms-auto shrink-0 tabular-nums">{totalFiles} 个文件</span>}
+            {!writableGit && totalFiles > 0 && <span className="ms-auto shrink-0 tabular-nums">{trx("{0} files", totalFiles)}</span>}
           </div>
           {writableGit && (stagedFiles.length > 0 || unstagedFiles.length > 0) && (
             <div className="flex items-center gap-1.5 border-divider border-t bg-card/45 px-2.5 py-1.5">
@@ -509,8 +506,8 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
                 }}
                 placeholder={
                   stagedFiles.length > 0
-                    ? `提交已暂存的 ${stagedFiles.length} 个文件（⌘/Ctrl+Enter）…`
-                    : `输入提交信息（将自动暂存 ${unstagedFiles.length} 个改动）…`
+                    ? tr("Commit {0} staged files (⌘/Ctrl+Enter)…", stagedFiles.length)
+                    : tr("Commit message ({0} changes will be staged automatically)…", unstagedFiles.length)
                 }
                 className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs outline-none focus:border-ring"
               />
@@ -519,9 +516,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
                 disabled={gitBusy > 0 || !commitMsg.trim()}
                 onClick={() => void handleCommit()}
               >
-                <CheckIcon className="size-3" />
-                提交
-              </Button>
+                <CheckIcon className="size-3" />{tr("Commit")}</Button>
             </div>
           )}
         </div>
@@ -532,20 +527,20 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
           {singleFile && activeFile && (
             <div className="flex shrink-0 items-center gap-2 border-divider border-b bg-card/50 px-3 py-1.5 text-muted-foreground text-xs">
               <InfoIcon className="size-3.5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">此差异较大，每次仅显示一个文件</span>
+              <span className="min-w-0 flex-1 truncate">{tr("This diff is large; showing one file at a time")}</span>
               <span className="shrink-0 tabular-nums">
                 {activeIndex + 1} / {orderedFiles.length}
               </span>
               <div className="flex shrink-0 items-center gap-0.5">
                 <PaneButton
                   icon={ChevronLeftIcon}
-                  label="上一个文件"
+                  label={tr("Previous file")}
                   disabled={!prevFile}
                   onClick={() => prevFile && selectSingleFile(prevFile)}
                 />
                 <PaneButton
                   icon={ChevronRightIcon}
-                  label="下一个文件"
+                  label={tr("Next file")}
                   disabled={!nextFile}
                   onClick={() => nextFile && selectSingleFile(nextFile)}
                 />
@@ -556,7 +551,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
             {diffScope !== "session" && git.error && !git.status ? (
               <PaneEmpty icon={DiffIcon}>{git.error}</PaneEmpty>
             ) : missingBase ? (
-              <PaneEmpty icon={GitBranchIcon}>请先选择对比的基线分支</PaneEmpty>
+              <PaneEmpty icon={GitBranchIcon}>{tr("Choose a base branch to compare with first")}</PaneEmpty>
             ) : summaryError ? (
               <PaneEmpty icon={DiffIcon}>{summaryError}</PaneEmpty>
             ) : waitingBase || !result ? (
@@ -566,7 +561,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
             ) : "error" in result ? (
               <PaneEmpty icon={DiffIcon}>{result.error}</PaneEmpty>
             ) : result.files.length === 0 ? (
-              <PaneEmpty icon={DiffIcon}>{singleFile ? "此文件没有可显示的差异" : emptyText(diffScope)}</PaneEmpty>
+              <PaneEmpty icon={DiffIcon}>{singleFile ? tr("This file has no diff to show") : emptyText(diffScope)}</PaneEmpty>
             ) : (
               <>
                 {result.files.map((file) => {
@@ -601,7 +596,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
                       onAnnotateLine={(lineNo, lineText, note) => {
                         const snippet = lineText.trim() ? `${at.shown}:${lineNo}\n${lineText.trim()}` : `${at.shown}:${lineNo}`;
                         annotationsStore.add(scope, diffAnnotationId(at.shown, lineNo), snippet, note);
-                        toast("已加入批注栏", `${at.shown}:${lineNo}`, { tone: "success", duration: 2000 });
+                        toast(tr("Added to annotations"), `${at.shown}:${lineNo}`, { tone: "success", duration: 2000 });
                       }}
                       onOpenFile={
                         file.change === "deleted" && diffScope !== "session"
@@ -614,7 +609,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
                     />
                   );
                 })}
-                {result.truncated && <p className="px-3 py-3 text-muted-foreground text-xs">差异超过 4 MiB，只显示了前面的文件</p>}
+                {result.truncated && <p className="px-3 py-3 text-muted-foreground text-xs">{tr("The diff is over 4 MiB; only the first files are shown")}</p>}
               </>
             )}
           </div>
@@ -629,7 +624,7 @@ export function DiffPane({ scope, nodeId, workspace, worktree }: Pick<PaneProps,
             scroller={scroller}
             active={activeFile}
             busy={gitBusy > 0}
-            note={mixed && "同时有已暂存和未暂存改动的文件，切到“未暂存”或“已暂存”可逐块暂存或取消暂存"}
+            note={mixed && tr("This file has both staged and unstaged changes. Switch to \"Unstaged\" or \"Staged\" to stage or unstage hunks")}
             onSelect={singleFile ? selectSingleFile : jumpToFile}
           />
         )}
@@ -675,7 +670,7 @@ function gitApplyCommand(patch: string): string {
 }
 
 function emptyText(scope: DiffScope): string {
-  return SCOPES.find((s) => s.value === scope)?.empty ?? "这个提交没有改动文件";
+  return SCOPES.find((s) => s.value === scope)?.empty ?? tr("This commit changes no files");
 }
 
 function firstLine(file: DiffFile): number | undefined {
@@ -840,7 +835,7 @@ function useDiff(
 
   if (scope === "session") {
     if (!review) return undefined;
-    if (review.availability === ReviewAvailability.TOO_LARGE) return { error: "此目录无法审阅" };
+    if (review.availability === ReviewAvailability.TOO_LARGE) return { error: tr("This directory can't be reviewed") };
     if (review.files.length === 0) return { files: [], patch: "", truncated: false };
     return reviewFetched?.key === reviewKey ? reviewFetched.result : undefined;
   }
@@ -861,7 +856,7 @@ function BranchCompare(p: {
   const head = p.status.head;
   useEffect(() => {
     let live = true;
-    void attempt("无法列出分支", () => nodeApi(p.nodeId).git.listBranches({ workspace: p.workspace, worktree: p.worktree })).then(
+    void attempt(tr("Couldn't list branches"), () => nodeApi(p.nodeId).git.listBranches({ workspace: p.workspace, worktree: p.worktree })).then(
       (res) => live && res && setBranches(res.branches),
     );
     return () => {
@@ -883,13 +878,13 @@ function BranchCompare(p: {
       <span className="max-w-44 truncate text-foreground">{p.status.branch || p.status.head || "HEAD"}</span>
       <span className="shrink-0 text-muted-foreground">→</span>
       <Select<string> value={p.baseRef || null} onValueChange={(v) => v && p.onBaseChange(v)} items={items}>
-        <SelectTrigger size="xs" variant="ghost" aria-label="对比基线" className="h-5 min-w-0 max-w-40 px-1 text-foreground">
-          <SelectValue placeholder="选择基线" />
+        <SelectTrigger size="xs" variant="ghost" aria-label={tr("Compare with")} className="h-5 min-w-0 max-w-40 px-1 text-foreground">
+          <SelectValue placeholder={tr("Choose base")} />
         </SelectTrigger>
         <SelectPopup align="start" className="max-w-72">
           {local.length > 0 && (
             <SelectGroup>
-              <SelectGroupLabel>本地分支</SelectGroupLabel>
+              <SelectGroupLabel>{tr("Local branches")}</SelectGroupLabel>
               {local.map((b) => (
                 <SelectItem key={b.name} value={b.name}>
                   <span className="truncate">{b.name}</span>
@@ -899,7 +894,7 @@ function BranchCompare(p: {
           )}
           {remote.length > 0 && (
             <SelectGroup>
-              <SelectGroupLabel>远端分支</SelectGroupLabel>
+              <SelectGroupLabel>{tr("Remote branches")}</SelectGroupLabel>
               {remote.map((b) => (
                 <SelectItem key={b.name} value={b.name}>
                   <span className="truncate">{b.name}</span>
@@ -907,7 +902,7 @@ function BranchCompare(p: {
               ))}
             </SelectGroup>
           )}
-          {branches.length === 0 && <p className="px-2 py-1.5 text-muted-foreground text-xs">没有可选分支</p>}
+          {branches.length === 0 && <p className="px-2 py-1.5 text-muted-foreground text-xs">{tr("No branches to choose")}</p>}
         </SelectPopup>
       </Select>
     </span>
@@ -929,7 +924,7 @@ function ScopeSelect(p: {
   useEffect(() => {
     if (!head) return;
     let live = true;
-    void attempt("无法列出提交", () => nodeApi(p.nodeId).git.listCommits({ workspace: p.workspace, worktree: p.worktree, limit: 20 })).then(
+    void attempt(tr("Couldn't list commits"), () => nodeApi(p.nodeId).git.listCommits({ workspace: p.workspace, worktree: p.worktree, limit: 20 })).then(
       (res) => live && res && setCommits(res.commits),
     );
     return () => {
@@ -940,11 +935,11 @@ function ScopeSelect(p: {
   const repository = !p.outsideGit;
   const commitItems = commits.map((c) => ({ value: `commit:${c.sha}` as DiffScope, label: `${c.shortSha} ${c.subject}` }));
   const shown = p.value.startsWith("commit:") && !commitItems.some((c) => c.value === p.value);
-  const items = [...SCOPES, ...commitItems, ...(shown ? [{ value: p.value, label: `提交 ${p.value.slice(7, 14)}` }] : [])];
+  const items = [...SCOPES, ...commitItems, ...(shown ? [{ value: p.value, label: tr("Commit {0}", p.value.slice(7, 14)) }] : [])];
 
   return (
     <Select<DiffScope> value={p.value} onValueChange={(v) => p.onChange(v!)} items={items}>
-      <SelectTrigger size="xs" aria-label="差异范围" className="w-auto min-w-0 max-w-44">
+      <SelectTrigger size="xs" aria-label={tr("Diff range")} className="w-auto min-w-0 max-w-44">
         <SelectValue />
       </SelectTrigger>
       <SelectPopup align="start" className="max-w-80">
@@ -955,7 +950,7 @@ function ScopeSelect(p: {
         ))}
         {commitItems.length > 0 && (
           <SelectGroup>
-            <SelectGroupLabel>最近的提交</SelectGroupLabel>
+            <SelectGroupLabel>{tr("Recent commits")}</SelectGroupLabel>
             {commitItems.map((c) => (
               <SelectItem key={c.value} value={c.value}>
                 <span className="truncate">{c.label}</span>
@@ -975,30 +970,24 @@ function DiffMenu({ onFoldAll, onCopyGitApply }: { onFoldAll: (collapsed: boolea
   return (
     <Menu>
       <MenuTrigger
-        aria-label="更多差异选项"
+        aria-label={tr("More diff options")}
         className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-subtle outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent [&_svg]:size-4"
       >
         <EllipsisIcon />
       </MenuTrigger>
       <MenuPopup align="end" className="w-48">
-        <MenuItem onClick={() => onFoldAll(false)}>全部展开</MenuItem>
-        <MenuItem onClick={() => onFoldAll(true)}>全部折叠</MenuItem>
+        <MenuItem onClick={() => onFoldAll(false)}>{tr("Expand all")}</MenuItem>
+        <MenuItem onClick={() => onFoldAll(true)}>{tr("Collapse all")}</MenuItem>
         <MenuSeparator />
         <MenuRadioGroup value={layout} onValueChange={(v) => setSetting("diffLayout", v as typeof layout)}>
-          <MenuRadioItem value="unified">统一</MenuRadioItem>
-          <MenuRadioItem value="split">并排</MenuRadioItem>
+          <MenuRadioItem value="unified">{tr("Unified")}</MenuRadioItem>
+          <MenuRadioItem value="split">{tr("Side by side")}</MenuRadioItem>
         </MenuRadioGroup>
         <MenuSeparator />
-        <MenuCheckboxItem checked={wordDiff} onCheckedChange={(v) => setSetting("diffWordDiff", v)}>
-          词级差异
-        </MenuCheckboxItem>
-        <MenuCheckboxItem checked={ignoreWhitespace} onCheckedChange={(v) => setSetting("diffIgnoreWhitespace", v)}>
-          忽略空白
-        </MenuCheckboxItem>
+        <MenuCheckboxItem checked={wordDiff} onCheckedChange={(v) => setSetting("diffWordDiff", v)}>{tr("Word diff")}</MenuCheckboxItem>
+        <MenuCheckboxItem checked={ignoreWhitespace} onCheckedChange={(v) => setSetting("diffIgnoreWhitespace", v)}>{tr("Ignore whitespace")}</MenuCheckboxItem>
         <MenuSeparator />
-        <MenuItem disabled={!onCopyGitApply} onClick={onCopyGitApply}>
-          复制 git apply 命令
-        </MenuItem>
+        <MenuItem disabled={!onCopyGitApply} onClick={onCopyGitApply}>{tr("Copy git apply command")}</MenuItem>
       </MenuPopup>
     </Menu>
   );
@@ -1006,7 +995,7 @@ function DiffMenu({ onFoldAll, onCopyGitApply }: { onFoldAll: (collapsed: boolea
 
 function Branch({ status }: { status: GitStatus | undefined }) {
   if (!status) return null;
-  if (!status.repository) return <span>不在 git 仓库</span>;
+  if (!status.repository) return <span>{tr("Not in a git repository")}</span>;
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <GitBranchIcon className="size-3.5 shrink-0" />

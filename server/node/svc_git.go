@@ -10,6 +10,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/git"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // The Connect handlers of GitService. They only translate requests; the
@@ -81,7 +83,7 @@ func (s gitService) ListCommits(ctx context.Context, req *nodev1.ListCommitsRequ
 		return nil, err
 	}
 	if req.Skip < 0 {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "skip 不能是负数：%d", req.Skip)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("skip can't be negative: %d"), req.Skip)
 	}
 	commits, hasMore, err := git.Commits(ctx, dir, cmp.Or(req.Ref, "HEAD"), req.AllRefs, n, int(req.Skip))
 	if err != nil {
@@ -123,7 +125,7 @@ func (s gitService) SwitchBranch(ctx context.Context, req *nodev1.SwitchBranchRe
 		wsPath, _ := s.n.workspaces.Path(sess.Workspace)
 		return hasPathPrefix(wsPath, root)
 	}) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "有会话正在工作，等它结束再切换分支")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("A session is working; wait for it to finish before switching branches"))
 	}
 	if err := s.runGitOp(ctx, req.Workspace, dir, req.Worktree, func() error {
 		return git.Switch(ctx, dir, req.Branch, req.Create)
@@ -244,14 +246,14 @@ func (s gitService) RemoveWorktree(ctx context.Context, req *nodev1.RemoveWorktr
 			continue
 		}
 		if sess.State == nodev1.SessionState_SESSION_STATE_RUNNING {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "该 worktree 上有正在运行的会话，请先停止后再移除")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("A session is running on this worktree; stop it before removing it"))
 		}
 		if sess.ArchiveTime == nil {
 			unarchived = true
 		}
 	}
 	if unarchived {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "该 worktree 上有未归档的会话，请先归档后再移除")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("This worktree has unarchived sessions; archive them before removing it"))
 	}
 	if err := git.RemoveWorktree(ctx, wsDir, wt.Path, req.Force, req.DeleteBranch); err != nil {
 		return nil, err

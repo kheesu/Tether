@@ -17,6 +17,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/cliui"
 	"github.com/1molchuan/trizano/server/internal/service"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type statusReport struct {
@@ -157,7 +159,7 @@ func runStatus(defaultData string, args []string) error {
 			}
 		}
 	} else {
-		rep.RecentErrors = append(rep.RecentErrors, errorItem{Msg: "无法连接 hub admin.sock: " + err.Error()})
+		rep.RecentErrors = append(rep.RecentErrors, errorItem{Msg: l10n.T("Can't connect to the hub's admin.sock: ") + err.Error()})
 	}
 
 	probeTarget := rep.Origin
@@ -187,12 +189,12 @@ func runStatus(defaultData string, args []string) error {
 }
 
 func printStatusHuman(rep statusReport, latestSeen time.Time) {
-	fmt.Printf("\n%s  %s\n", cliui.Bold("Trizano Hub "+rep.Version), cliui.Dim("数据目录 "+rep.DataDir))
+	fmt.Printf("\n%s  %s\n", cliui.Bold("Trizano Hub "+rep.Version), cliui.Dim(l10n.T("Data directory ")+rep.DataDir))
 	fmt.Println(cliui.Dim(strings.Repeat("─", 72)))
 
-	svcLine := cliui.Red("○ 未运行")
+	svcLine := cliui.Red(l10n.T("○ not running"))
 	if rep.Service.Active {
-		svcLine = cliui.Green("● 运行中")
+		svcLine = cliui.Green(l10n.T("● running"))
 	}
 	var svcMeta []string
 	if rep.Service.PID > 0 && rep.Service.Active {
@@ -202,31 +204,31 @@ func printStatusHuman(rep statusReport, latestSeen time.Time) {
 		svcMeta = append(svcMeta, rep.Service.Path)
 	}
 	if rep.Service.LingerEnabled && runtime.GOOS == "linux" {
-		svcMeta = append(svcMeta, "linger 已开启")
+		svcMeta = append(svcMeta, l10n.T("linger on"))
 	}
 	if rep.Service.Error != "" && !rep.Service.Active {
 		svcMeta = append(svcMeta, rep.Service.Error)
 	}
-	fmt.Printf("  %-10s %s  %s\n", "服务状态", svcLine, cliui.Dim(strings.Join(svcMeta, " · ")))
+	fmt.Printf("  %-10s %s  %s\n", l10n.T("Service"), svcLine, cliui.Dim(strings.Join(svcMeta, " · ")))
 	for _, w := range rep.Warnings {
-		fmt.Printf("  %-10s %s\n", "", cliui.Yellow(fmt.Sprintf("▲ [%s] 退出 SSH 后可能停止 → %s", w.Code, w.Action)))
+		fmt.Printf("  %-10s %s\n", "", cliui.Yellow(fmt.Sprintf(l10n.T("▲ [%s] may stop after leaving SSH → %s"), w.Code, w.Action)))
 	}
 
 	if rep.Origin != "" {
-		fmt.Printf("  %-10s %s  %s\n", "入口地址", cliui.URL(rep.Origin), cliui.Dim("→ "+rep.Listen))
+		fmt.Printf("  %-10s %s  %s\n", l10n.T("Entry"), cliui.URL(rep.Origin), cliui.Dim("→ "+rep.Listen))
 	} else {
-		fmt.Printf("  %-10s http://%s  %s\n", "入口地址", rep.Listen, cliui.Dim("(仅本机)"))
+		fmt.Printf("  %-10s http://%s  %s\n", l10n.T("Entry"), rep.Listen, cliui.Dim(l10n.T("(this machine only)")))
 	}
 
 	if rep.HTTPSReachable != nil {
 		if rep.HTTPSReachable.OK {
 			extra := fmt.Sprintf("%d ms", rep.HTTPSReachable.LatencyMS)
 			if rep.HTTPSReachable.TLSExpires != "" {
-				extra += " · TLS 证书有效至 " + rep.HTTPSReachable.TLSExpires
+				extra += l10n.T(" · TLS certificate valid until ") + rep.HTTPSReachable.TLSExpires
 			}
-			fmt.Printf("  %-10s %s  %s\n", "入口可达", cliui.Green("✓ 200 OK"), cliui.Dim(extra))
+			fmt.Printf("  %-10s %s  %s\n", l10n.T("Reachable"), cliui.Green("✓ 200 OK"), cliui.Dim(extra))
 		} else {
-			fmt.Printf("  %-10s %s\n", "入口可达", cliui.Red("✗ "+rep.HTTPSReachable.Error))
+			fmt.Printf("  %-10s %s\n", l10n.T("Reachable"), cliui.Red("✗ "+rep.HTTPSReachable.Error))
 		}
 	}
 
@@ -234,11 +236,11 @@ func printStatusHuman(rep statusReport, latestSeen time.Time) {
 	if len(rep.DeviceTitles) > 0 {
 		parts := strings.Join(rep.DeviceTitles, " · ")
 		if !latestSeen.IsZero() {
-			parts += " · 最近活跃 " + formatAgo(time.Since(latestSeen))
+			parts += l10n.T(" · last active ") + formatAgo(time.Since(latestSeen))
 		}
 		devExtra = cliui.Dim("(" + parts + ")")
 	}
-	fmt.Printf("  %-10s %s  %s\n", "已配对设备", cliui.Bold(fmt.Sprintf("%d 台", rep.PairedDevices)), devExtra)
+	fmt.Printf("  %-10s %s  %s\n", l10n.T("Paired devices"), cliui.Bold(fmt.Sprintf(l10n.T("%d"), rep.PairedDevices)), devExtra)
 
 	online := 0
 	for _, n := range rep.Nodes {
@@ -246,20 +248,20 @@ func printStatusHuman(rep statusReport, latestSeen time.Time) {
 			online++
 		}
 	}
-	fmt.Printf("\n%s %s\n", cliui.Bold("机器节点"), cliui.Dim(fmt.Sprintf("(%d/%d 在线)", online, len(rep.Nodes))))
+	fmt.Printf("\n%s %s\n", cliui.Bold(l10n.T("Machine nodes")), cliui.Dim(fmt.Sprintf(l10n.T("(%d/%d online)"), online, len(rep.Nodes))))
 	if len(rep.Nodes) == 0 {
-		fmt.Printf("  %s\n", cliui.Dim("暂无节点"))
+		fmt.Printf("  %s\n", cliui.Dim(l10n.T("No nodes")))
 	} else {
 		tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(tw, "  节点\t类型\t平台\t版本\t状态")
+		fmt.Fprintln(tw, l10n.T("  Node\tKind\tPlatform\tVersion\tStatus"))
 		for _, n := range rep.Nodes {
 			dot := cliui.Dim("○")
-			st := cliui.Red("离线")
+			st := cliui.Red(l10n.T("offline"))
 			if n.Online {
 				dot = cliui.Green("●")
-				st = cliui.Green("在线")
+				st = cliui.Green(l10n.T("online"))
 			} else if n.SeenAgo > 0 {
-				st = cliui.Red("离线 (" + formatAgo(time.Duration(n.SeenAgo)*time.Second) + ")")
+				st = cliui.Red(l10n.T("offline (") + formatAgo(time.Duration(n.SeenAgo)*time.Second) + ")")
 			}
 			plat := "—"
 			if n.OS != "" {
@@ -274,9 +276,9 @@ func printStatusHuman(rep statusReport, latestSeen time.Time) {
 		_ = tw.Flush()
 	}
 
-	fmt.Printf("\n%s\n", cliui.Bold("最近错误"))
+	fmt.Printf("\n%s\n", cliui.Bold(l10n.T("Recent errors")))
 	if len(rep.RecentErrors) == 0 {
-		fmt.Printf("  %s\n", cliui.Green("无错误"))
+		fmt.Printf("  %s\n", cliui.Green(l10n.T("No errors")))
 	} else {
 		for _, e := range rep.RecentErrors {
 			if e.Node != "" {
@@ -286,7 +288,7 @@ func printStatusHuman(rep statusReport, latestSeen time.Time) {
 			}
 		}
 	}
-	fmt.Printf("\n%s\n", cliui.Dim("提示: 实时日志 trizano-carbon logs · JSON 输出加 --json"))
+	fmt.Printf("\n%s\n", cliui.Dim(l10n.T("Tip: live logs with trizano-carbon logs · add --json for JSON output")))
 }
 
 func nodeKindString(n *hubv1.Node) string {
@@ -308,23 +310,23 @@ func nodeKindString(n *hubv1.Node) string {
 func nodeKindZH(k string) string {
 	switch k {
 	case "local":
-		return "本机节点"
+		return l10n.T("local node")
 	case "reverse":
-		return "反向节点"
+		return l10n.T("reverse node")
 	default:
-		return "SSH 节点"
+		return l10n.T("SSH node")
 	}
 }
 
 func formatAgo(d time.Duration) string {
 	if d < time.Minute {
-		return "刚刚"
+		return l10n.T("just now")
 	}
 	if d < time.Hour {
-		return fmt.Sprintf("%d 分钟前", int(d.Minutes()))
+		return fmt.Sprintf(l10n.T("%d min ago"), int(d.Minutes()))
 	}
 	if d < 24*time.Hour {
-		return fmt.Sprintf("%d 小时前", int(d.Hours()))
+		return fmt.Sprintf(l10n.T("%d h ago"), int(d.Hours()))
 	}
-	return fmt.Sprintf("%d 天前", int(d.Hours()/24))
+	return fmt.Sprintf(l10n.T("%d d ago"), int(d.Hours()/24))
 }

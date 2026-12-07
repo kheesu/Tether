@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net"
 	"sync"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // ReverseDialer waits for an enrolled node to connect outbound to the hub over
@@ -85,7 +87,7 @@ func (d *ReverseDialer) Dial(ctx context.Context, phase func(string)) (*Link, er
 			d.pending = nil
 			d.active = conn
 			d.mu.Unlock()
-			phase("握手中")
+			phase(l10n.T("Handshaking"))
 			return &Link{Conn: conn}, nil
 		}
 		d.mu.Unlock()

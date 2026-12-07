@@ -1,11 +1,12 @@
 // Bottom shimmering status line of a running turn: thinking, planning next moves, or waiting for subagents.
 
 import type { WorkingPhase } from "~/lib/workLog";
+import { tr } from "~/lib/i18n";
 
 const LABELS: Record<WorkingPhase, string> = {
-  thinking: "正在思考",
-  planning: "正在规划下一步",
-  "waiting-subagent": "等待子代理",
+  thinking: tr("Thinking"),
+  planning: tr("Planning the next step"),
+  "waiting-subagent": tr("Waiting for subagents"),
 };
 
 export function WorkingRow({ phase }: { phase: WorkingPhase }) {

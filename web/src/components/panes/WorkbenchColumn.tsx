@@ -26,6 +26,7 @@ import { hasCustomTitleBar, onDesktopDragMouseDown } from "~/lib/desktop";
 import { keysLabel, keysOf } from "~/lib/keybindings";
 import { cn } from "~/lib/utils";
 import { canMoveToOtherColumn, panes, type PaneKind, type PaneLayout } from "~/state/panes";
+import { tr } from "~/lib/i18n";
 
 interface ColumnProps {
   scope: string;
@@ -124,8 +125,7 @@ function ColumnHeader(
       {flushStart && (
         <Hint
           label={
-            <span className="flex items-center gap-2">
-              展开侧边栏 <Kbd keys={keysOf("sidebar.toggle")} />
+            <span className="flex items-center gap-2">{tr("Expand sidebar")}{" "}<Kbd keys={keysOf("sidebar.toggle")} />
             </span>
           }
           side="bottom"
@@ -134,7 +134,7 @@ function ColumnHeader(
         </Hint>
       )}
       {/* The tabs take the room they need first; only past the header's width do they scroll. */}
-      <div role="tablist" aria-label="窗格" className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+      <div role="tablist" aria-label={tr("Pane")} className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {column.panes.map((kind) => (
           <Tab key={kind} {...p} kind={kind} active={!p.launcherActive && kind === column.active} />
         ))}
@@ -143,12 +143,10 @@ function ColumnHeader(
             data-selected=""
             className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-selected ps-2.5 pe-0.5 text-[13px] text-foreground"
           >
-            <span role="tab" aria-selected className="truncate">
-              新标签页
-            </span>
+            <span role="tab" aria-selected className="truncate">{tr("New tab")}</span>
             <button
               type="button"
-              aria-label="关闭新标签页"
+              aria-label={tr("Close new tab")}
               onClick={() => panes.closeLauncher(p.scope)}
               className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-60 hover:bg-accent hover:opacity-100 [&_svg]:size-3"
             >
@@ -158,10 +156,10 @@ function ColumnHeader(
         )}
       </div>
       {!p.launcherActive && (
-        <PaneButton icon={PlusIcon} label="新标签页" onClick={() => panes.openLauncher(p.scope)} />
+        <PaneButton icon={PlusIcon} label={tr("New tab")} onClick={() => panes.openLauncher(p.scope)} />
       )}
       {p.lifted && p.status && (
-        <Hint label="返回对话" side="bottom">
+        <Hint label={tr("Back to chat")} side="bottom">
           <button
             type="button"
             onClick={() => panes.maximize(p.scope, null)}
@@ -183,16 +181,14 @@ function ColumnHeader(
       )}
       {p.lifted && p.layout.maximized === "diff" ? (
         <Button variant="ghost" size="sm" onClick={toggleMaximized} className="shrink-0 text-subtle hover:text-foreground">
-          <Minimize2Icon />
-          退出全屏视图
-        </Button>
+          <Minimize2Icon />{tr("Exit full-screen view")}</Button>
       ) : (
-        <PaneButton icon={p.lifted ? Minimize2Icon : Maximize2Icon} label={p.lifted ? "还原" : "最大化"} onClick={toggleMaximized} />
+        <PaneButton icon={p.lifted ? Minimize2Icon : Maximize2Icon} label={p.lifted ? tr("Restore") : tr("Maximize")} onClick={toggleMaximized} />
       )}
       <Menu>
-        <Hint label="窗格布局" side="bottom">
+        <Hint label={tr("Pane layout")} side="bottom">
           <MenuTrigger
-            aria-label="窗格布局"
+            aria-label={tr("Pane layout")}
             className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent [&_svg]:size-4"
           >
             <EllipsisIcon />
@@ -201,13 +197,11 @@ function ColumnHeader(
         <MenuPopup align="end" className="w-60">
           <MenuItem onClick={() => panes.toggleMaximized(p.scope)}>
             {p.layout.maximized ? <Minimize2Icon /> : <Maximize2Icon />}
-            {p.layout.maximized ? "还原窗格" : "最大化窗格"}
+            {p.layout.maximized ? tr("Restore pane") : tr("Maximize pane")}
             <MenuShortcut>{keysLabel(keysOf("pane.maximize"))}</MenuShortcut>
           </MenuItem>
           <MenuItem onClick={() => panes.closeAll(p.scope)}>
-            <XIcon />
-            关闭所有窗格
-            <MenuShortcut>{keysLabel(keysOf("pane.closeAll"))}</MenuShortcut>
+            <XIcon />{tr("Close all panes")}<MenuShortcut>{keysLabel(keysOf("pane.closeAll"))}</MenuShortcut>
           </MenuItem>
         </MenuPopup>
       </Menu>
@@ -216,7 +210,7 @@ function ColumnHeader(
   );
 }
 
-const splitLabel = (layout: PaneLayout) => (layout.columns.length === 1 ? "拆分到右侧新列" : "移到另一列");
+const splitLabel = (layout: PaneLayout) => (layout.columns.length === 1 ? tr("Split into a new column on the right") : tr("Move to the other column"));
 
 function Tab(p: ColumnProps & { kind: PaneKind; active: boolean }) {
   const { title, icon: Icon } = PANES[p.kind];
@@ -250,7 +244,7 @@ function Tab(p: ColumnProps & { kind: PaneKind; active: boolean }) {
         </button>
         <button
           type="button"
-          aria-label={`关闭${title}`}
+          aria-label={tr("Close the {0}", title)}
           onClick={close}
           className={cn(
             "flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-accent [&_svg]:size-3",
@@ -273,13 +267,11 @@ function Tab(p: ColumnProps & { kind: PaneKind; active: boolean }) {
         )}
         <ContextMenuItem onClick={() => panes.maximize(p.scope, maximized ? null : p.kind)}>
           {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
-          {maximized ? "还原" : "最大化"}
+          {maximized ? tr("Restore") : tr("Maximize")}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem onClick={close}>
-          <XIcon />
-          关闭
-        </ContextMenuItem>
+          <XIcon />{tr("Close")}</ContextMenuItem>
       </ContextMenuPopup>
     </ContextMenu>
   );

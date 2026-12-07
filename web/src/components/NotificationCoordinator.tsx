@@ -29,6 +29,7 @@ import { readText, writeText } from "~/lib/safeStorage";
 import { getSetting, onSettingsChange } from "~/lib/settings";
 import { sessionIdOf, timelineKey, timelineShown, useAppStore } from "~/state/store";
 import { toast, type ToastTone } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 const TONE: Record<NoticeKind, ToastTone> = { input: "warning", completed: "success", failed: "error" };
 const TITLE = "Trizano";
@@ -79,16 +80,16 @@ export function NotificationCoordinator() {
     if (!wantsSystem || webNotificationPermission() !== "default") return;
     if (readText(WEB_PERMISSION_PROMPT_KEY, "session")) return;
     writeText(WEB_PERMISSION_PROMPT_KEY, "1", "session");
-    toast("开启浏览器系统通知", "后台时可及时收到权限确认和对话完成提醒。", {
+    toast(tr("Turn on browser notifications"), tr("Get approval requests and finished-conversation alerts while in the background."), {
       tone: "info",
       duration: 10_000,
       actions: [
         {
-          label: "开启通知",
+          label: tr("Turn on notifications"),
           run: () => {
             void Notification.requestPermission().then((perm) => {
-              if (perm === "granted") toast("已开启系统通知", undefined, { tone: "success" });
-              else if (perm === "denied") toast("浏览器已拒绝通知权限", "可在浏览器地址栏网站权限中重新开启。", { tone: "warning" });
+              if (perm === "granted") toast(tr("System notifications are on"), undefined, { tone: "success" });
+              else if (perm === "denied") toast(tr("The browser denied notification permission"), tr("You can turn it back on in the site permissions in the address bar."), { tone: "warning" });
             });
           },
         },
@@ -130,7 +131,7 @@ export function NotificationCoordinator() {
         permission: desktop ? desktopPerm.current : webNotificationPermission(),
       });
       if (to.sound) playSound(kind);
-      if (to.toast) toast(title, body, { tone: TONE[kind], actions: [{ label: "打开", run: open }] });
+      if (to.toast) toast(title, body, { tone: TONE[kind], actions: [{ label: tr("Open"), run: open }] });
       if (to.system) {
         if (desktop) {
           void desktopNotify(title, body, key).catch((err) => {

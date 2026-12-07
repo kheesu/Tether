@@ -1,4 +1,5 @@
 import type { ContextUsage } from "@trizano/proto/node/v1/session";
+import { tr } from "~/lib/i18n";
 
 export interface TelemetryParts {
   contextPct?: string;
@@ -28,7 +29,7 @@ export function formatTelemetry(ctx: ContextUsage | undefined): TelemetryParts {
   const parts: TelemetryParts = {};
   if (ctx.windowTokens > 0n && ctx.usedTokens > 0n) {
     const pct = Math.min(100, Math.round((Number(ctx.usedTokens) / Number(ctx.windowTokens)) * 100));
-    parts.contextPct = `上下文 ${pct}%`;
+    parts.contextPct = tr("Context {0}%", pct);
   }
   const hit = cacheHitPercent(ctx);
   if (hit !== undefined) parts.cacheHitPct = `CH ${hit}%`;
@@ -45,7 +46,7 @@ export function TelemetryBar({ context }: { context: ContextUsage | undefined })
 
   return (
     <div
-      aria-label="会话遥测状态"
+      aria-label={tr("Session telemetry")}
       className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-2 text-[11px] text-muted-foreground/80 tabular-nums"
     >
       {entries.map((entry, idx) => (

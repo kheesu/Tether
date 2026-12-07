@@ -154,6 +154,7 @@ import top.onemolchuan.code.state.timestampMs
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import top.onemolchuan.code.tr
 
 private const val RECENT_FINISHED_CAP = 20
 private const val OUTPUT_POLL_MS = 2_000L
@@ -415,7 +416,7 @@ private fun SidePanelOverview(
         if (!online) {
             ports = emptyList()
             portsLoading = false
-            portsError = "节点离线"
+            portsError = tr("Node offline")
             return@LaunchedEffect
         }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -475,9 +476,9 @@ private fun SidePanelOverview(
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text("环境与任务", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(tr("Environment and tasks"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = "关闭侧栏", modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Close, contentDescription = tr("Close panel"), modifier = Modifier.size(18.dp))
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -555,7 +556,7 @@ private fun SidePanelOverview(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "后台任务",
+                        tr("Background tasks"),
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                     )
@@ -572,7 +573,7 @@ private fun SidePanelOverview(
                     ) {
                         Icon(
                             Icons.Outlined.DeleteOutline,
-                            contentDescription = "清除已完成的任务",
+                            contentDescription = tr("Clear finished tasks"),
                             modifier = Modifier.size(18.dp),
                             tint = if (finished.isNotEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
@@ -596,13 +597,13 @@ private fun SidePanelOverview(
                             modifier = Modifier.size(26.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                         )
-                        Muted("后台任务会显示在这里")
+                        Muted(tr("Background tasks show up here"))
                     }
                 }
             } else {
                 if (running.isNotEmpty()) {
                     item(key = "grp-running-hdr") {
-                        TaskGroupHeader("正在运行", running.size, runningExpanded) { runningExpanded = !runningExpanded }
+                        TaskGroupHeader(tr("In progress"), running.size, runningExpanded) { runningExpanded = !runningExpanded }
                     }
                     if (runningExpanded) {
                         items(running, key = { "run:${it.name}" }) { t ->
@@ -621,7 +622,7 @@ private fun SidePanelOverview(
                 if (finished.isNotEmpty()) {
                     val shown = if (showAllFinished) finished else finished.take(RECENT_FINISHED_CAP)
                     item(key = "grp-finished-hdr") {
-                        TaskGroupHeader("已完成", finished.size, finishedExpanded) { finishedExpanded = !finishedExpanded }
+                        TaskGroupHeader(tr("Done"), finished.size, finishedExpanded) { finishedExpanded = !finishedExpanded }
                     }
                     if (finishedExpanded) {
                         items(shown, key = { "fin:${it.name}" }) { t ->
@@ -639,7 +640,7 @@ private fun SidePanelOverview(
                             item(key = "fin-more") {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     TextButton(onClick = { showAllFinished = true }) {
-                                        Text("显示全部（${finished.size}）")
+                                        Text(tr("Show all ({0})", finished.size))
                                     }
                                 }
                             }
@@ -654,14 +655,14 @@ private fun SidePanelOverview(
         val label = if (p.name.isNotBlank() && p.name != ":${p.port}") "${p.name} (:${p.port})" else ":${p.port}"
         AlertDialog(
             onDismissRequest = { confirmStopPort = null },
-            title = { Text("停止 $label？") },
-            text = { Text("将向进程 ${p.process.ifBlank { p.pid.toString() }}（PID ${p.pid}）发送停止信号。") },
+            title = { Text(tr("Stop {0}?", label)) },
+            text = { Text(tr("Sends a stop signal to process {0} (PID {1}).", p.process.ifBlank { p.pid.toString() }, p.pid)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         confirmStopPort = null
                         killingPid = p.pid
-                        attempt("无法停止服务") {
+                        attempt(tr("Couldn't stop the service")) {
                             try {
                                 hub.node(nodeId).ports.killPort(killPortRequest { pid = p.pid }).getOrThrow()
                             } finally {
@@ -669,9 +670,9 @@ private fun SidePanelOverview(
                             }
                         }
                     },
-                ) { Text("停止", color = MaterialTheme.colorScheme.error) }
+                ) { Text(tr("Stop"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmStopPort = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmStopPort = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -703,7 +704,7 @@ private fun ServicesPanelSection(
     onRequestStop: (ListeningPort) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("服务", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
+        Text(tr("Services"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
         SurfaceGroup {
             when {
                 error != null -> {
@@ -721,12 +722,12 @@ private fun ServicesPanelSection(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.6.dp)
-                        Muted("正在扫描开发服务器…")
+                        Muted(tr("Scanning for dev servers…"))
                     }
                 }
                 ports.isEmpty() -> {
                     Muted(
-                        "当前节点没有正在监听的开发服务器",
+                        tr("No dev servers are listening on this node"),
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
                     )
                 }
@@ -766,7 +767,7 @@ private fun ServicesPanelSection(
                                     }
                                     if (isMine) {
                                         Text(
-                                            "当前工作区",
+                                            tr("Current workspace"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier
@@ -806,7 +807,7 @@ private fun ServicesPanelSection(
                             ) {
                                 Icon(Icons.Outlined.Language, null, Modifier.size(14.dp))
                                 Spacer(Modifier.width(3.dp))
-                                Text("打开", style = MaterialTheme.typography.labelMedium)
+                                Text(tr("Open"), style = MaterialTheme.typography.labelMedium)
                             }
                             TextButton(
                                 enabled = !killing,
@@ -816,7 +817,7 @@ private fun ServicesPanelSection(
                                 if (killing) {
                                     CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
                                 } else {
-                                    Text("停止", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                                    Text(tr("Stop"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -842,7 +843,7 @@ private fun EnvironmentPanelSection(
     val homeDir = if (node.node.hasInfo()) node.node.info.homeDir else ""
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("环境", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
+        Text(tr("Environment"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
         SurfaceGroup {
             // Machine row
             Row(
@@ -886,7 +887,7 @@ private fun EnvironmentPanelSection(
                     )
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "打开文件",
+                        contentDescription = tr("Open file"),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -897,11 +898,11 @@ private fun EnvironmentPanelSection(
             GroupDivider(38.dp)
             val isRepo = gitStatus?.repository == true
             val branchText = when {
-                isRepo -> gitStatus!!.branch.ifBlank { "分离于 ${gitStatus.head}" }
-                gitStatus != null -> "不在 git 仓库"
+                isRepo -> gitStatus!!.branch.ifBlank { tr("Detached at {0}", gitStatus.head) }
+                gitStatus != null -> tr("Not in a git repository")
                 worktreeBranch.isNotBlank() -> worktreeBranch
-                gitError != null -> "无法读取分支：$gitError"
-                else -> "正在读取分支…"
+                gitError != null -> tr("Couldn't read branches: {0}", gitError)
+                else -> tr("Reading branches…")
             }
             Row(
                 Modifier
@@ -934,7 +935,7 @@ private fun EnvironmentPanelSection(
                 if (isRepo) {
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "查看更改",
+                        contentDescription = tr("Review changes"),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -973,7 +974,7 @@ private fun ContextPanelSection(
     val parts = remember(usage) { if (usage.categoriesCount > 0) breakdownContext(usage) else null }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("上下文", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
+        Text(tr("Context"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
         SurfaceGroup {
             Column(
                 Modifier.fillMaxWidth().padding(12.dp),
@@ -985,7 +986,7 @@ private fun ContextPanelSection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "已使用 ${formatPercent(used / size)}",
+                        tr("Used {0}", formatPercent(used / size)),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -1059,7 +1060,7 @@ private fun ContextPanelSection(
                         if (usage.costUsd > 0.0) {
                             val cost = if (usage.costUsd < 0.01) "$%.3f".format(Locale.US, usage.costUsd)
                             else "$%.2f".format(Locale.US, usage.costUsd)
-                            Muted("本会话花费 $cost")
+                            Muted(tr("This session cost {0}", cost))
                         } else {
                             Spacer(Modifier.width(1.dp))
                         }
@@ -1070,7 +1071,7 @@ private fun ContextPanelSection(
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 modifier = Modifier.height(30.dp),
                             ) {
-                                Text("压缩上下文", style = MaterialTheme.typography.labelSmall)
+                                Text(tr("Compact context"), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -1195,7 +1196,7 @@ private fun ContextCountedRow(
 private fun TodosPanelSection(todos: List<Todo>) {
     val done = todos.count { it.state == TodoState.TODO_STATE_COMPLETED }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("本轮步骤（$done/${todos.size}）", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
+        Text(tr("Steps this turn ({0}/{1})", done, todos.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 2.dp))
         SurfaceGroup {
             Column(
                 Modifier.fillMaxWidth().padding(12.dp),
@@ -1299,7 +1300,7 @@ private fun TaskCardRow(
         ) {
             Icon(kindIcon, contentDescription = null, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                task.title.ifBlank { "未命名任务" },
+                task.title.ifBlank { tr("Untitled task") },
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
@@ -1336,19 +1337,19 @@ private fun TaskStateIcon(state: TaskState) {
         )
         TaskState.TASK_STATE_COMPLETED -> Icon(
             Icons.Filled.CheckCircle,
-            contentDescription = "已完成",
+            contentDescription = tr("Done"),
             modifier = Modifier.size(15.dp),
             tint = extra.success,
         )
         TaskState.TASK_STATE_FAILED -> Icon(
             Icons.Outlined.Cancel,
-            contentDescription = "失败",
+            contentDescription = tr("Failed"),
             modifier = Modifier.size(15.dp),
             tint = MaterialTheme.colorScheme.error,
         )
         TaskState.TASK_STATE_STOPPED -> Icon(
             Icons.Outlined.DoNotDisturbOn,
-            contentDescription = "已停止",
+            contentDescription = tr("Stopped"),
             modifier = Modifier.size(15.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1421,7 +1422,7 @@ private fun SidePanelDetail(
     val title = task?.title.orEmpty()
         .ifBlank { parentCall?.title.orEmpty() }
         .ifBlank { role }
-        .ifBlank { if (isShell) "命令任务" else "子代理" }
+        .ifBlank { if (isShell) tr("Command task") else tr("Subagent") }
 
     val startMs = when {
         task != null && task.hasCreateTime() -> timestampMs(task.createTime)
@@ -1521,7 +1522,7 @@ private fun SidePanelDetail(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回总览", modifier = Modifier.size(19.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back to overview"), modifier = Modifier.size(19.dp))
             }
             Text(
                 title,
@@ -1531,7 +1532,7 @@ private fun SidePanelDetail(
                 overflow = TextOverflow.Ellipsis,
             )
             IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = "关闭侧栏", modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Close, contentDescription = tr("Close panel"), modifier = Modifier.size(18.dp))
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1555,9 +1556,9 @@ private fun SidePanelDetail(
                         ) {
                             DetailChip(
                                 label = when {
-                                    isAgent -> "子代理"
-                                    isShell -> "命令"
-                                    else -> "任务"
+                                    isAgent -> tr("Subagent")
+                                    isShell -> tr("Command")
+                                    else -> tr("Tasks")
                                 },
                                 bg = extra.chip,
                                 fg = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1566,14 +1567,14 @@ private fun SidePanelDetail(
                                 DetailChip(role, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                             val (statusLabel, statusBg, statusFg) = when (visualState) {
-                                SubagentVisualState.RUNNING -> Triple("运行中", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
-                                SubagentVisualState.COMPLETED -> Triple("已完成", extra.success.copy(alpha = 0.16f), extra.success)
-                                SubagentVisualState.FAILED -> Triple("失败", MaterialTheme.colorScheme.error.copy(alpha = 0.16f), MaterialTheme.colorScheme.error)
-                                SubagentVisualState.CANCELED -> Triple("已停止", extra.chip, MaterialTheme.colorScheme.onSurfaceVariant)
+                                SubagentVisualState.RUNNING -> Triple(tr("Running"), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
+                                SubagentVisualState.COMPLETED -> Triple(tr("Done"), extra.success.copy(alpha = 0.16f), extra.success)
+                                SubagentVisualState.FAILED -> Triple(tr("Failed"), MaterialTheme.colorScheme.error.copy(alpha = 0.16f), MaterialTheme.colorScheme.error)
+                                SubagentVisualState.CANCELED -> Triple(tr("Stopped"), extra.chip, MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             DetailChip(statusLabel, statusBg, statusFg)
                             DetailChip(
-                                if (background) "后台" else "前台",
+                                if (background) tr("Background") else tr("Foreground"),
                                 extra.chip,
                                 MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1588,11 +1589,11 @@ private fun SidePanelDetail(
 
                         // Key-value metadata
                         val metaPairs = buildList {
-                            if (model.isNotBlank()) add("模型" to model)
-                            if (startText.isNotEmpty()) add("开始时间" to startText)
-                            if (elapsed.isNotEmpty()) add("耗时" to elapsed)
+                            if (model.isNotBlank()) add(tr("Model") to model)
+                            if (startText.isNotEmpty()) add(tr("Started") to startText)
+                            if (elapsed.isNotEmpty()) add(tr("Duration") to elapsed)
                             if (tokens > 0L) add("Tokens" to formatTokens(tokens))
-                            if (toolUses > 0) add("工具调用" to "$toolUses 次")
+                            if (toolUses > 0) add(tr("tool calls") to tr("{0} times", toolUses))
                         }
                         if (metaPairs.isNotEmpty()) {
                             FlowRow(
@@ -1632,7 +1633,7 @@ private fun SidePanelDetail(
                                 )
                                 Icon(
                                     if (copiedTag == "id") Icons.Filled.Check else Icons.Outlined.ContentCopy,
-                                    contentDescription = "复制 ID",
+                                    contentDescription = tr("Copy ID"),
                                     modifier = Modifier.size(14.dp),
                                     tint = if (copiedTag == "id") extra.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1650,17 +1651,17 @@ private fun SidePanelDetail(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("任务指令", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(tr("Task instructions"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             IconButton(
                                 onClick = {
-                                    copyToClipboard(context, "任务指令", promptText)
+                                    copyToClipboard(context, tr("Task instructions"), promptText)
                                     copiedTag = "prompt"
                                 },
                                 modifier = Modifier.size(30.dp),
                             ) {
                                 Icon(
                                     if (copiedTag == "prompt") Icons.Filled.Check else Icons.Outlined.ContentCopy,
-                                    contentDescription = "复制指令",
+                                    contentDescription = tr("Copy instructions"),
                                     modifier = Modifier.size(15.dp),
                                     tint = if (copiedTag == "prompt") extra.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1669,7 +1670,7 @@ private fun SidePanelDetail(
                                 onClick = { promptExpanded = !promptExpanded },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             ) {
-                                Text(if (promptExpanded) "收起" else "展开全部", style = MaterialTheme.typography.labelSmall)
+                                Text(if (promptExpanded) tr("Collapse") else tr("Expand all"), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         SurfaceGroup {
@@ -1739,7 +1740,7 @@ private fun SidePanelDetail(
             if (isAgent) {
                 item(key = "detail-trace-hdr") {
                     Text(
-                        if (children.isNotEmpty()) "执行过程（${children.size} 步）" else "执行过程",
+                        if (children.isNotEmpty()) tr("Steps ({0})", children.size) else tr("Steps"),
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
@@ -1774,8 +1775,8 @@ private fun SidePanelDetail(
                                 if (running) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.6.dp)
                                 Muted(
                                     when {
-                                        running -> task?.summary.orEmpty().ifBlank { sub?.progress.orEmpty() }.ifBlank { "子代理正在执行…" }
-                                        else -> "暂无详细过程记录"
+                                        running -> task?.summary.orEmpty().ifBlank { sub?.progress.orEmpty() }.ifBlank { tr("The subagent is working…") }
+                                        else -> tr("No detailed record yet")
                                     },
                                 )
                             }
@@ -1792,17 +1793,17 @@ private fun SidePanelDetail(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("返回结果", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(tr("Result"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             IconButton(
                                 onClick = {
-                                    copyToClipboard(context, "返回结果", finalResult)
+                                    copyToClipboard(context, tr("Result"), finalResult)
                                     copiedTag = "result"
                                 },
                                 modifier = Modifier.size(30.dp),
                             ) {
                                 Icon(
                                     if (copiedTag == "result") Icons.Filled.Check else Icons.Outlined.ContentCopy,
-                                    contentDescription = "复制结果",
+                                    contentDescription = tr("Copy result"),
                                     modifier = Modifier.size(15.dp),
                                     tint = if (copiedTag == "result") extra.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1832,18 +1833,18 @@ private fun SidePanelDetail(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("命令输出", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(tr("Command output"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             if (!shellOutput.isNullOrEmpty()) {
                                 IconButton(
                                     onClick = {
-                                        copyToClipboard(context, "命令输出", shellOutput!!)
+                                        copyToClipboard(context, tr("Command output"), shellOutput!!)
                                         copiedTag = "output"
                                     },
                                     modifier = Modifier.size(30.dp),
                                 ) {
                                     Icon(
                                         if (copiedTag == "output") Icons.Filled.Check else Icons.Outlined.ContentCopy,
-                                        contentDescription = "复制输出",
+                                        contentDescription = tr("Copy output"),
                                         modifier = Modifier.size(15.dp),
                                         tint = if (copiedTag == "output") extra.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -1867,7 +1868,7 @@ private fun SidePanelDetail(
                                     .padding(10.dp),
                             ) {
                                 Text(
-                                    shellOutput!!.ifEmpty { "（还没有输出）" },
+                                    shellOutput!!.ifEmpty { tr("(no output yet)") },
                                     style = Mono,
                                     color = if (shellOutput!!.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
                                     else MaterialTheme.colorScheme.onSurface,
@@ -1898,7 +1899,7 @@ private fun SidePanelDetail(
                                 ) {
                                     Icon(Icons.Outlined.Refresh, null, Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("重试", style = MaterialTheme.typography.labelSmall)
+                                    Text(tr("Retry"), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -1922,7 +1923,7 @@ private fun SidePanelDetail(
                             ) {
                                 Icon(Icons.Outlined.MyLocation, null, Modifier.size(15.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("在对话中定位", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                                Text(tr("Show in conversation"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                         if (running && task != null) {
@@ -1930,7 +1931,7 @@ private fun SidePanelDetail(
                                 enabled = !stopping,
                                 onClick = {
                                     stopping = true
-                                    attempt("无法停止任务") {
+                                    attempt(tr("Couldn't stop the task")) {
                                         try {
                                             api.stopTask(stopTaskRequest { name = task.name }).getOrThrow()
                                         } finally {
@@ -1944,7 +1945,7 @@ private fun SidePanelDetail(
                             ) {
                                 Icon(Icons.Outlined.Stop, null, Modifier.size(15.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (stopping) "停止中…" else "停止此任务", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                                Text(if (stopping) tr("Stopping…") else tr("Stop this task"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }

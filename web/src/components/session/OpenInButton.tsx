@@ -20,6 +20,7 @@ import { runScript, SCRIPT_ICONS, SCRIPT_SOURCE_LABELS, useScripts, workspaceScr
 import { setSetting, useSetting } from "~/lib/settings";
 import { panes } from "~/state/panes";
 import type { NodeData } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 /** The path with the home directory as "~". */
 function tildePath(path: string, home: string | undefined): string {
@@ -34,21 +35,20 @@ export function OpenInButton({ nodeId, node, workspace, scope, root }: { nodeId:
   const wsScripts = workspaceScripts(allScripts);
   if (!useCanOpenIn()) return null;
   const open = (id = editor.id) => openIn(id, node.node, root, { directory: true });
-  const place = root === workspace.path ? "工作区" : "Worktree";
+  const place = root === workspace.path ? tr("Workspaces") : "Worktree";
 
   return (
     <div className="group/open hidden h-7 items-center rounded-lg border border-border/80 sm:flex">
       <Hint
         label={
-          <span className="flex items-center gap-2">
-            在 {editor.title} 中打开{place} <Kbd keys={BINDINGS.find((b) => b.command === "editor.open")!.keys} />
+          <span className="flex items-center gap-2">{trx("Open {1} in {0}", editor.title, place)}{" "}<Kbd keys={BINDINGS.find((b) => b.command === "editor.open")!.keys} />
           </span>
         }
         side="bottom"
       >
         <button
           type="button"
-          aria-label={`在 ${editor.title} 中打开${place}`}
+          aria-label={tr("Open {1} in {0}", editor.title, place)}
           onClick={() => open()}
           className="flex h-full w-7 cursor-pointer items-center justify-center rounded-s-lg outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -58,7 +58,7 @@ export function OpenInButton({ nodeId, node, workspace, scope, root }: { nodeId:
       <span aria-hidden className="h-4 w-px bg-border opacity-0 transition-opacity group-hover/open:opacity-100" />
       <Menu>
         <MenuTrigger
-          aria-label="打开方式与项目脚本"
+          aria-label={tr("Open with and project scripts")}
           className="flex h-full w-5 cursor-pointer items-center justify-center rounded-e-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent"
         >
           <ChevronDownIcon className="size-3.5" />
@@ -72,11 +72,11 @@ export function OpenInButton({ nodeId, node, workspace, scope, root }: { nodeId:
                 {tildePath(root, node.node.info?.homeDir)}
               </div>
             </div>
-            <Hint label="复制路径">
+            <Hint label={tr("Copy path")}>
               <button
                 type="button"
-                aria-label="复制路径"
-                onClick={() => void copyText(root, "已复制路径")}
+                aria-label={tr("Copy path")}
+                onClick={() => void copyText(root, tr("Path copied"))}
                 className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
               >
                 <FolderIcon />
@@ -85,7 +85,7 @@ export function OpenInButton({ nodeId, node, workspace, scope, root }: { nodeId:
           </div>
           <MenuSeparator />
           <MenuGroup>
-            <MenuGroupLabel>打开方式</MenuGroupLabel>
+            <MenuGroupLabel>{tr("Open with")}</MenuGroupLabel>
             {EDITORS.map((e) => (
               <MenuItem
                 key={e.id}
@@ -102,34 +102,28 @@ export function OpenInButton({ nodeId, node, workspace, scope, root }: { nodeId:
           </MenuGroup>
           <MenuSeparator />
           <MenuGroup>
-            <MenuGroupLabel>项目脚本</MenuGroupLabel>
+            <MenuGroupLabel>{tr("Project scripts")}</MenuGroupLabel>
             {wsScripts.map((script) => {
               const Icon = SCRIPT_ICONS[script.icon];
               const source = SCRIPT_SOURCE_LABELS[script.source];
               return (
                 <MenuItem key={script.id} title={script.command} onClick={() => void runScript(nodeId, scope, workspace, script)}>
                   <Icon />
-                  <span className="min-w-0 flex-1 truncate">运行 {script.name}</span>
+                  <span className="min-w-0 flex-1 truncate">{trx("Run {0}", script.name)}</span>
                   {source && <span className="ms-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{source}</span>}
                 </MenuItem>
               );
             })}
             <MenuItem onClick={() => setScriptsDialog("add")}>
-              <PlusIcon />
-              添加项目脚本
-            </MenuItem>
+              <PlusIcon />{tr("Add project script")}</MenuItem>
             {allScripts.length > 0 && (
               <MenuItem onClick={() => setScriptsDialog("edit")}>
-                <PencilIcon />
-                编辑脚本…
-              </MenuItem>
+                <PencilIcon />{tr("Edit scripts…")}</MenuItem>
             )}
           </MenuGroup>
           <MenuSeparator />
           <MenuItem onClick={() => panes.open(scope, "terminal")}>
-            <SquareTerminalIcon />
-            在终端窗格中打开
-          </MenuItem>
+            <SquareTerminalIcon />{tr("Open in the Terminal pane")}</MenuItem>
         </MenuPopup>
       </Menu>
       <ScriptDialog

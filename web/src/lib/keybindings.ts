@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { isMac } from "./platform";
 import { isComposing } from "./utils";
+import { tr } from "~/lib/i18n";
 
 export type CommandId =
   | "palette.toggle"
@@ -45,45 +46,45 @@ export interface Binding {
   /** "mod+k", "ctrl+`", "mod+shift+["; mod is ⌘ on a Mac and Ctrl elsewhere. */
   keys: string;
   title: string;
-  group: "通用" | "会话" | "窗格" | "输入框" | "终端";
+  group: string;
   when: "always" | "notTerminal" | "terminal";
 }
 
 // The browser keeps Ctrl+N/T/W, Ctrl+Shift+N/T/W and Ctrl+Tab to itself, and on a Mac ⌘⇧[ and ⌘⇧],
 // which switch its tabs: none is used.
 export const BINDINGS: Binding[] = [
-  { command: "palette.toggle", keys: "mod+k", title: "命令面板", group: "通用", when: "notTerminal" },
-  { command: "file.picker", keys: "mod+p", title: "跳转到文件", group: "通用", when: "notTerminal" },
-  { command: "settings.open", keys: "mod+,", title: "设置", group: "通用", when: "always" },
-  { command: "shortcuts.show", keys: "mod+/", title: "快捷键", group: "通用", when: "always" },
-  { command: "sidebar.toggle", keys: "mod+b", title: "显示/隐藏侧栏", group: "通用", when: "notTerminal" },
-  { command: "editor.open", keys: "mod+o", title: "在首选编辑器中打开工作区", group: "通用", when: "notTerminal" },
-  { command: "session.new", keys: "mod+shift+o", title: "新会话", group: "会话", when: "notTerminal" },
-  { command: "session.prev", keys: "mod+alt+[", title: "上一个会话", group: "会话", when: "notTerminal" },
-  { command: "session.next", keys: "mod+alt+]", title: "下一个会话", group: "会话", when: "notTerminal" },
-  { command: "session.search", keys: "mod+f", title: "会话内搜索", group: "会话", when: "notTerminal" },
-  { command: "pane.terminal", keys: "ctrl+`", title: "终端窗格", group: "窗格", when: "always" },
-  { command: "pane.files", keys: "mod+shift+e", title: "文件窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.diff", keys: "mod+shift+g", title: "Git 窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.knowledge", keys: "mod+alt+k", title: "项目知识窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.tasks", keys: "mod+shift+b", title: "后台任务窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.sidechat", keys: "mod+shift+k", title: "侧栏对话窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.services", keys: "mod+shift+v", title: "服务窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.browser", keys: "mod+alt+w", title: "浏览器窗格", group: "窗格", when: "notTerminal" },
-  { command: "pane.toggleArea", keys: "mod+\\", title: "显示/收起工作区", group: "窗格", when: "always" },
-  { command: "pane.closeAll", keys: "mod+alt+b", title: "关闭所有窗格", group: "窗格", when: "always" },
-  { command: "pane.maximize", keys: "mod+alt+e", title: "最大化/还原当前窗格", group: "窗格", when: "always" },
-  { command: "split.right", keys: "mod+alt+d", title: "向右分屏", group: "窗格", when: "notTerminal" },
-  { command: "split.down", keys: "mod+alt+shift+d", title: "向下分屏", group: "窗格", when: "notTerminal" },
-  { command: "split.close", keys: "mod+alt+x", title: "关闭当前面板", group: "窗格", when: "notTerminal" },
-  { command: "file.save", keys: "mod+s", title: "保存当前文件", group: "窗格", when: "notTerminal" },
-  { command: "file.run", keys: "mod+r", title: "运行当前文件脚本", group: "窗格", when: "notTerminal" },
-  { command: "composer.model", keys: "mod+shift+m", title: "模型选择器", group: "输入框", when: "notTerminal" },
-  { command: "composer.mode", keys: "mod+shift+a", title: "权限模式", group: "输入框", when: "notTerminal" },
-  { command: "composer.stash", keys: "mod+shift+s", title: "暂存草稿", group: "输入框", when: "notTerminal" },
-  { command: "terminal.new", keys: "ctrl+shift+`", title: "新终端", group: "终端", when: "always" },
-  { command: "nav.back", keys: "alt+arrowleft", title: "返回上一个编辑位置", group: "窗格", when: "notTerminal" },
-  { command: "nav.forward", keys: "alt+arrowright", title: "前进到下一个编辑位置", group: "窗格", when: "notTerminal" },
+  { command: "palette.toggle", keys: "mod+k", title: tr("Command palette"), group: tr("General"), when: "notTerminal" },
+  { command: "file.picker", keys: "mod+p", title: tr("Go to file"), group: tr("General"), when: "notTerminal" },
+  { command: "settings.open", keys: "mod+,", title: tr("Settings"), group: tr("General"), when: "always" },
+  { command: "shortcuts.show", keys: "mod+/", title: tr("Keyboard shortcuts"), group: tr("General"), when: "always" },
+  { command: "sidebar.toggle", keys: "mod+b", title: tr("Show/hide sidebar"), group: tr("General"), when: "notTerminal" },
+  { command: "editor.open", keys: "mod+o", title: tr("Open the workspace in the preferred editor"), group: tr("General"), when: "notTerminal" },
+  { command: "session.new", keys: "mod+shift+o", title: tr("New session"), group: tr("Sessions"), when: "notTerminal" },
+  { command: "session.prev", keys: "mod+alt+[", title: tr("Previous session"), group: tr("Sessions"), when: "notTerminal" },
+  { command: "session.next", keys: "mod+alt+]", title: tr("Next session"), group: tr("Sessions"), when: "notTerminal" },
+  { command: "session.search", keys: "mod+f", title: tr("Search in session"), group: tr("Sessions"), when: "notTerminal" },
+  { command: "pane.terminal", keys: "ctrl+`", title: tr("Terminal pane"), group: tr("Pane"), when: "always" },
+  { command: "pane.files", keys: "mod+shift+e", title: tr("Files pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.diff", keys: "mod+shift+g", title: tr("Git pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.knowledge", keys: "mod+alt+k", title: tr("Project knowledge pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.tasks", keys: "mod+shift+b", title: tr("Background tasks pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.sidechat", keys: "mod+shift+k", title: tr("Side chat pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.services", keys: "mod+shift+v", title: tr("Services pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.browser", keys: "mod+alt+w", title: tr("Browser pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "pane.toggleArea", keys: "mod+\\", title: tr("Show/hide workspace"), group: tr("Pane"), when: "always" },
+  { command: "pane.closeAll", keys: "mod+alt+b", title: tr("Close all panes"), group: tr("Pane"), when: "always" },
+  { command: "pane.maximize", keys: "mod+alt+e", title: tr("Maximize/restore current pane"), group: tr("Pane"), when: "always" },
+  { command: "split.right", keys: "mod+alt+d", title: tr("Split right"), group: tr("Pane"), when: "notTerminal" },
+  { command: "split.down", keys: "mod+alt+shift+d", title: tr("Split down"), group: tr("Pane"), when: "notTerminal" },
+  { command: "split.close", keys: "mod+alt+x", title: tr("Close current pane"), group: tr("Pane"), when: "notTerminal" },
+  { command: "file.save", keys: "mod+s", title: tr("Save current file"), group: tr("Pane"), when: "notTerminal" },
+  { command: "file.run", keys: "mod+r", title: tr("Run current file script"), group: tr("Pane"), when: "notTerminal" },
+  { command: "composer.model", keys: "mod+shift+m", title: tr("Model picker"), group: tr("Input box"), when: "notTerminal" },
+  { command: "composer.mode", keys: "mod+shift+a", title: tr("Permission mode"), group: tr("Input box"), when: "notTerminal" },
+  { command: "composer.stash", keys: "mod+shift+s", title: tr("Stash draft"), group: tr("Input box"), when: "notTerminal" },
+  { command: "terminal.new", keys: "ctrl+shift+`", title: tr("Open a new terminal"), group: tr("Terminal"), when: "always" },
+  { command: "nav.back", keys: "alt+arrowleft", title: tr("Back to the previous edit location"), group: tr("Pane"), when: "notTerminal" },
+  { command: "nav.forward", keys: "alt+arrowright", title: tr("Forward to the next edit location"), group: tr("Pane"), when: "notTerminal" },
 ];
 
 /** The keys a command's shortcut takes. */

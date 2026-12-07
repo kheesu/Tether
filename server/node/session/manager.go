@@ -27,6 +27,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/git"
 	"github.com/1molchuan/trizano/server/node/session/discussion"
 	"github.com/1molchuan/trizano/server/node/store"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Workspaces resolves workspace names to directories.
@@ -128,7 +130,7 @@ var probeTimeouts = map[string]time.Duration{
 const acpProbeTimeout = 45 * time.Second
 
 // disabledReason is the unavailable_reason of an agent the settings turned off.
-const disabledReason = "已在设置中停用"
+var disabledReason = l10n.T("Turned off in settings")
 
 // NewManager loads the stored catalogs, settings, sessions and tasks and
 // starts probing the agents. publish receives every change; order lists the
@@ -582,7 +584,7 @@ func (m *Manager) deliverRemoteWatch(ctx context.Context, nodeID, sessionName st
 	fn := m.remoteWatch
 	m.mu.Unlock()
 	if fn == nil {
-		return true, connect.NewError(connect.CodeUnavailable, "节点尚未连上 hub 控制桥")
+		return true, connect.NewError(connect.CodeUnavailable, l10n.T("The node isn't connected to the hub control bridge yet"))
 	}
 	return fn(ctx, nodeID, sessionName, callbacks)
 }
@@ -685,7 +687,7 @@ func (m *Manager) probe(id, version string) {
 		a := m.agents[id]
 		if err != nil {
 			c := catalogOf(a)
-			c.Warning = fmt.Sprintf("无法读取 %s 的模型列表：%v", a.Title, err)
+			c.Warning = fmt.Sprintf(l10n.T("Can't read %s's model list: %v"), a.Title, err)
 			m.catalogs[id] = store.StoredCatalog{Version: m.catalogs[id].Version, Agent: c}
 			m.setCatalog(id, c)
 			return
@@ -800,7 +802,7 @@ func keepDefaults(options, known []*nodev1.AgentOption) []*nodev1.AgentOption {
 // Interactive returns an agent and the command line of its own interactive CLI.
 func (m *Manager) Interactive(id string) (*nodev1.Agent, []string, error) {
 	if id == DiscussionAgentID {
-		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, "讨论室没有交互式终端")
+		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Discussion rooms have no interactive terminal"))
 	}
 	agent, err := m.agent(id)
 	if err != nil {
@@ -940,7 +942,7 @@ func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRe
 	hasWTBranch := strings.TrimSpace(req.WorktreeBranch) != ""
 	hasWTPath := req.WorktreePath != ""
 	if hasWTBranch && hasWTPath {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "worktree_branch 和 worktree_path 不能同时指定")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("worktree_branch and worktree_path can't both be given"))
 	}
 	if hasWTBranch {
 		wt, err := git.CreateWorktree(ctx, wsPath, req.WorktreeBranch, req.WorktreeBase)
@@ -1062,12 +1064,12 @@ func (m *Manager) Handoff(ctx context.Context, req *nodev1.HandoffSessionRequest
 	}
 	snap := src.snapshot()
 	if snap == nil {
-		return nil, connect.NewError(connect.CodeNotFound, "源会话已不存在")
+		return nil, connect.NewError(connect.CodeNotFound, l10n.T("The source session no longer exists"))
 	}
 	ws := firstNonEmpty(req.TargetWorkspace, built.SourceWorkspace)
 	title := snap.Title
 	if title == "" {
-		title = "交接会话"
+		title = l10n.T("Handoff session")
 	}
 	return m.Create(ctx, &nodev1.CreateSessionRequest{
 		Workspace:      ws,
@@ -1192,11 +1194,11 @@ func (m *Manager) Delete(ctx context.Context, name string, removeWorktree bool) 
 		if err := git.RemoveWorktree(ctx, repoDir, snap.WorktreePath, false, false); err != nil {
 			var kept *connect.Error // which says the directory was kept, and why
 			errors.As(err, &kept)
-			return connect.Errorf(kept.Code(), "会话已删除。%s", kept.Message())
+			return connect.Errorf(kept.Code(), l10n.T("Session deleted. %s"), kept.Message())
 		}
 	}
 	if archiveErr != nil {
-		return connect.Errorf(connect.CodeInternal, "讨论室已删除，但部分参与者归档失败：%v", archiveErr)
+		return connect.Errorf(connect.CodeInternal, l10n.T("The discussion room was deleted, but some participants couldn't be archived: %v"), archiveErr)
 	}
 	return nil
 }
@@ -1333,7 +1335,7 @@ func titleFrom(text string, attachments []driver.Attachment) string {
 		line = attachments[0].Name
 	}
 	if line == "" {
-		return "新会话"
+		return l10n.T("New session")
 	}
 	if utf8.RuneCountInString(line) <= titleRunes {
 		return line

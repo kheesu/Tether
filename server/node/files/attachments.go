@@ -15,6 +15,8 @@ import (
 
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const maxAttachmentBytes = 50 << 20
@@ -136,13 +138,13 @@ func (a *Attachments) Save(rawName string, data []byte) (driver.Attachment, erro
 // Resolve returns the stored attachment's metadata and absolute path on disk.
 func (a *Attachments) Resolve(id string) (driver.Attachment, error) {
 	if !validAttachmentID.MatchString(id) {
-		return driver.Attachment{}, connect.Errorf(connect.CodeInvalidArgument, "无效的附件 id：%q", id)
+		return driver.Attachment{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid attachment id: %q"), id)
 	}
 	slot := filepath.Join(a.dir, id)
 	entries, err := os.ReadDir(slot)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return driver.Attachment{}, connect.Errorf(connect.CodeNotFound, "附件不存在：%s", id)
+			return driver.Attachment{}, connect.Errorf(connect.CodeNotFound, l10n.T("Attachment not found: %s"), id)
 		}
 		return driver.Attachment{}, fileError(err)
 	}
@@ -171,7 +173,7 @@ func (a *Attachments) Resolve(id string) (driver.Attachment, error) {
 			Path:     abs,
 		}, nil
 	}
-	return driver.Attachment{}, connect.Errorf(connect.CodeNotFound, "附件不存在：%s", id)
+	return driver.Attachment{}, connect.Errorf(connect.CodeNotFound, l10n.T("Attachment not found: %s"), id)
 }
 
 // Remove deletes the attachment.

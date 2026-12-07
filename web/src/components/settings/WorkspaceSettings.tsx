@@ -18,12 +18,13 @@ import { attempt } from "~/state/toast";
 
 import { tildePath, useOnlineNodes } from "./nodes";
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr, trx } from "~/lib/i18n";
 
 export function WorkspaceSettings() {
   const online = useOnlineNodes();
   return (
     <div id="workspaces" className="flex scroll-my-6 flex-col gap-8">
-      {online.length === 0 ? <SettingsEmpty>没有在线的机器</SettingsEmpty> : online.map((id) => <NodeWorkspaces key={id} nodeId={id} />)}
+      {online.length === 0 ? <SettingsEmpty>{tr("No machines online")}</SettingsEmpty> : online.map((id) => <NodeWorkspaces key={id} nodeId={id} />)}
     </div>
   );
 }
@@ -34,7 +35,7 @@ function NodeWorkspaces({ nodeId }: { nodeId: string }) {
   return (
     <SettingsSection title={data.node.title}>
       {workspaces.length === 0 ? (
-        <SettingsEmpty>还没有工作区</SettingsEmpty>
+        <SettingsEmpty>{tr("No workspaces yet")}</SettingsEmpty>
       ) : (
         workspaces.map((ws) => <WorkspaceRow key={ws.name} nodeId={nodeId} workspace={ws} />)
       )}
@@ -52,19 +53,19 @@ function WorkspaceRow({ nodeId, workspace }: { nodeId: string; workspace: Worksp
 
   const rename = (title: string) => {
     setRenaming(false);
-    if (title && title !== workspace.title) void attempt("无法重命名工作区", () => api.updateWorkspace({ name: workspace.name, title }));
+    if (title && title !== workspace.title) void attempt(tr("Couldn't rename the workspace"), () => api.updateWorkspace({ name: workspace.name, title }));
   };
 
   const remove = async () => {
     const yes =
       !getSetting("confirmDelete") ||
       (await confirm({
-        title: `删除工作区「${workspace.title}」？`,
-        description: "只是不再列出它，目录和其中的文件不会动。还有会话或终端的工作区不能删除。",
-        action: "删除",
+        title: tr("Delete workspace \"{0}\"?", workspace.title),
+        description: tr("It's only removed from the list; the directory and its files aren't touched. Workspaces with sessions or terminals can't be deleted."),
+        action: tr("Delete"),
         destructive: true,
       }));
-    if (yes) void attempt("无法删除工作区", () => api.deleteWorkspace({ name: workspace.name }));
+    if (yes) void attempt(tr("Couldn't delete the workspace"), () => api.deleteWorkspace({ name: workspace.name }));
   };
 
   return (
@@ -76,7 +77,7 @@ function WorkspaceRow({ nodeId, workspace }: { nodeId: string; workspace: Worksp
           <Input
             autoFocus
             defaultValue={workspace.title}
-            aria-label="工作区名称"
+            aria-label={tr("Workspace name")}
             className="h-7 w-full sm:w-64"
             onFocus={(e) => e.currentTarget.select()}
             onBlur={(e) => rename(e.currentTarget.value.trim())}
@@ -91,8 +92,8 @@ function WorkspaceRow({ nodeId, workspace }: { nodeId: string; workspace: Worksp
         ) : (
           <>
             {workspace.title}
-            <Hint label="重命名">
-              <Button variant="ghost" size="icon-xs" className="size-5 text-muted-foreground sm:size-5" aria-label="重命名" onClick={() => setRenaming(true)}>
+            <Hint label={tr("Rename")}>
+              <Button variant="ghost" size="icon-xs" className="size-5 text-muted-foreground sm:size-5" aria-label={tr("Rename")} onClick={() => setRenaming(true)}>
                 <PencilIcon className="size-3" />
               </Button>
             </Hint>
@@ -102,17 +103,13 @@ function WorkspaceRow({ nodeId, workspace }: { nodeId: string; workspace: Worksp
       description={<span className="font-mono">{tildePath(workspace.path, node.info?.homeDir)}</span>}
       control={
         <>
-          <Button size="xs" variant="outline" onClick={() => setEditingScripts(true)}>
-            脚本（{workspace.scripts.length}）
-          </Button>
+          <Button size="xs" variant="outline" onClick={() => setEditingScripts(true)}>{trx("Scripts ({0})", workspace.scripts.length)}</Button>
           {canOpenIn && (
             <Button size="xs" variant="outline" onClick={() => openIn(editor.id, node, workspace.path, { directory: true })}>
-              <editor.icon className="size-3.5" />
-              在 {editor.title} 中打开
-            </Button>
+              <editor.icon className="size-3.5" />{trx("Open in {0}", editor.title)}</Button>
           )}
-          <Hint label="删除工作区">
-            <Button size="icon-xs" variant="ghost" className="text-muted-foreground" aria-label="删除工作区" onClick={() => void remove()}>
+          <Hint label={tr("Delete workspace")}>
+            <Button size="icon-xs" variant="ghost" className="text-muted-foreground" aria-label={tr("Delete workspace")} onClick={() => void remove()}>
               <Trash2Icon />
             </Button>
           </Hint>

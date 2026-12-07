@@ -16,6 +16,7 @@ import { getSetting } from "~/lib/settings";
 import { nodeApi } from "~/rpc/client";
 import { panes, wsKey } from "~/state/panes";
 import { toast, type ToastAction } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export interface FileOpener {
   nodeId: string;
@@ -49,8 +50,8 @@ export async function openSessionFile(at: FileOpener, path: string, line?: numbe
   } catch (err) {
     const full = absolute(at.node, target.path);
     const editor = editorOf(getSetting("editor"));
-    const actions: ToastAction[] = [{ label: "复制路径", run: () => void copyText(full, "已复制路径") }];
-    if (at.canOpenIn) actions.push({ label: `在 ${editor.title} 中打开`, run: () => openIn(editor.id, at.node, full, { line }) });
-    toast("无法预览这个文件", `${full}\n${ConnectError.from(err).rawMessage}`, { tone: "warning", actions, duration: 10_000 });
+    const actions: ToastAction[] = [{ label: tr("Copy path"), run: () => void copyText(full, tr("Path copied")) }];
+    if (at.canOpenIn) actions.push({ label: tr("Open in {0}", editor.title), run: () => openIn(editor.id, at.node, full, { line }) });
+    toast(tr("Can't preview this file"), `${full}\n${ConnectError.from(err).rawMessage}`, { tone: "warning", actions, duration: 10_000 });
   }
 }

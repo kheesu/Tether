@@ -35,6 +35,8 @@ import (
 	"github.com/1molchuan/trizano/server/node/driver/elicitation"
 	"github.com/1molchuan/trizano/server/node/driver/proc"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Agent is how to launch one ACP agent.
@@ -444,7 +446,7 @@ func (c *conn) openSession(ctx context.Context) error {
 		raw, err = c.peer.CallContext(ctx, "session/resume", loadParams)
 		if err != nil {
 			slog.Warn("acp session/resume failed, falling back to session/new", "agent", c.agentID, "err", err)
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, "无法恢复之前的对话，已开始新的对话："+err.Error()))
+			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Couldn't resume the previous conversation; started a new one:")+err.Error()))
 			raw, err = c.peer.CallContext(ctx, "session/new", newParams)
 		} else {
 			setup.SessionID = c.spec.Resume
@@ -456,7 +458,7 @@ func (c *conn) openSession(ctx context.Context) error {
 		c.loading.Store(false)
 		if err != nil {
 			slog.Warn("acp session/load failed, falling back to session/new", "agent", c.agentID, "err", err)
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, "无法恢复之前的对话，已开始新的对话："+err.Error()))
+			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Couldn't resume the previous conversation; started a new one:")+err.Error()))
 			raw, err = c.peer.CallContext(ctx, "session/new", newParams)
 		} else {
 			setup.SessionID = c.spec.Resume
@@ -464,7 +466,7 @@ func (c *conn) openSession(ctx context.Context) error {
 		}
 	default:
 		if c.spec.Resume != "" {
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, "这个智能体不能恢复之前的对话，已开始新的对话"))
+			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("This agent can't resume the previous conversation; started a new one")))
 		}
 		raw, err = c.peer.CallContext(ctx, "session/new", newParams)
 	}
@@ -791,13 +793,13 @@ func stopError(reason string) error {
 	case "end_turn", "cancelled":
 		return nil
 	case "refusal":
-		return errors.New("智能体拒绝了这个请求")
+		return errors.New(l10n.T("The agent refused this request"))
 	case "max_tokens":
-		return errors.New("回复达到了长度上限")
+		return errors.New(l10n.T("The reply hit the length limit"))
 	case "max_turn_requests":
-		return errors.New("达到了单轮的请求上限")
+		return errors.New(l10n.T("Hit the per-turn request limit"))
 	default:
-		return fmt.Errorf("回合结束：%s", reason)
+		return fmt.Errorf(l10n.T("Turn ended: %s"), reason)
 	}
 }
 
@@ -1001,16 +1003,16 @@ func (c *conn) handlePermission(id json.RawMessage, params json.RawMessage) erro
 	body := approvalBody(call)
 	if warning := extractSecurityWarning(p.Options); warning != "" {
 		if body != "" {
-			body = "> **安全提示**：" + warning + "\n\n" + body
+			body = l10n.T("> **Security note**:") + warning + "\n\n" + body
 		} else {
-			body = "> **安全提示**：" + warning
+			body = l10n.T("> **Security note**:") + warning
 		}
 	}
 
 	prompt := &nodev1.Prompt{
 		Kind:     nodev1.PromptKind_PROMPT_KIND_TOOL_APPROVAL,
 		State:    nodev1.PromptState_PROMPT_STATE_PENDING,
-		Title:    "允许" + firstNonEmpty(call.Title, call.Name, "这个操作") + "？",
+		Title:    l10n.T("Allow") + firstNonEmpty(call.Title, call.Name, l10n.T("this action")) + l10n.T("?"),
 		ToolItem: p.ToolCall.ToolCallID,
 		Body:     body,
 	}
@@ -1060,7 +1062,7 @@ func (c *conn) handlePermission(id json.RawMessage, params json.RawMessage) erro
 // handleInteractionQuestion renders formless Antigravity interaction_ permission
 // requests as interactive question cards.
 func (c *conn) handleInteractionQuestion(id json.RawMessage, p *permissionParams) error {
-	q := &nodev1.PromptQuestion{Question: firstNonEmpty(deref(p.ToolCall.Title), "请选择")}
+	q := &nodev1.PromptQuestion{Question: firstNonEmpty(deref(p.ToolCall.Title), l10n.T("Choose"))}
 	optionByLabel := make(map[string]string, len(p.Options))
 	optionByID := make(map[string]bool, len(p.Options))
 	for _, o := range p.Options {
@@ -1074,11 +1076,11 @@ func (c *conn) handleInteractionQuestion(id json.RawMessage, p *permissionParams
 	prompt := &nodev1.Prompt{
 		Kind:     nodev1.PromptKind_PROMPT_KIND_QUESTION,
 		State:    nodev1.PromptState_PROMPT_STATE_PENDING,
-		Title:    firstNonEmpty(c.agentTitle, "智能体") + " 想问你",
+		Title:    firstNonEmpty(c.agentTitle, l10n.T("The agent")) + l10n.T(" has a question"),
 		ToolItem: p.ToolCall.ToolCallID,
 		Options: []*nodev1.PromptOption{
-			{Id: elicitation.OptionAllow, Label: "提交回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
-			{Id: elicitation.OptionDeny, Label: "不回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+			{Id: elicitation.OptionAllow, Label: l10n.T("Submit answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+			{Id: elicitation.OptionDeny, Label: l10n.T("Don't answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
 		},
 		Questions: []*nodev1.PromptQuestion{q},
 	}
@@ -1093,14 +1095,14 @@ func (c *conn) handleInteractionQuestion(id json.RawMessage, p *permissionParams
 			}
 			ans := answered.Questions[0].Answer
 			if len(ans) != 1 {
-				return nil, errors.New("请选择一个选项")
+				return nil, errors.New(l10n.T("Choose an option"))
 			}
 			oid, ok := optionByLabel[ans[0]]
 			if !ok && optionByID[ans[0]] {
 				oid, ok = ans[0], true
 			}
 			if !ok {
-				return nil, errors.New("这个问题只能从给出的选项中选择")
+				return nil, errors.New(l10n.T("This question only accepts one of the given options"))
 			}
 			return permissionResult{Outcome: permissionOutcome{Outcome: "selected", OptionID: oid}}, nil
 		},
@@ -1114,7 +1116,7 @@ func (c *conn) handleInteractionQuestion(id json.RawMessage, p *permissionParams
 }
 
 func (c *conn) handleElicitation(id json.RawMessage, method string, params json.RawMessage) error {
-	form, err := elicitation.Parse(params, firstNonEmpty(c.agentTitle, "智能体")+" 想问你")
+	form, err := elicitation.Parse(params, firstNonEmpty(c.agentTitle, l10n.T("The agent"))+l10n.T(" has a question"))
 	if err != nil {
 		return c.peer.ReplyError(id, -32602, err.Error())
 	}

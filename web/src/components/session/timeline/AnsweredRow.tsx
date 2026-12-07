@@ -6,6 +6,7 @@ import { entryLabel, refused } from "~/lib/workLog";
 import { useGatedTool } from "./context";
 import { PlanCard } from "./PlanCard";
 import { LogRow, RowTime, WorkDetails } from "./WorkLog";
+import { tr } from "~/lib/i18n";
 
 /** A prompt someone answered, or the turn canceled: what was decided, and for questions the answers. */
 export function AnsweredRow({ item, prompt }: { item: Item; prompt: Prompt }) {
@@ -38,7 +39,7 @@ export function AnsweredRow({ item, prompt }: { item: Item; prompt: Prompt }) {
         {prompt.questions.map((q) => (
           <div key={q.question}>
             <dt className="text-muted-foreground">{q.question}</dt>
-            <dd className="text-foreground">{q.answer.length > 0 ? q.answer.join("、") : "—"}</dd>
+            <dd className="text-foreground">{q.answer.length > 0 ? q.answer.join(tr(",")) : "—"}</dd>
           </div>
         ))}
       </dl>

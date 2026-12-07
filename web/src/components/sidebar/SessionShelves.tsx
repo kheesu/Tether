@@ -6,6 +6,7 @@ import { useAppStore } from "~/state/store";
 import { allSessions, matchesQuery, sessionKey, shelves, subtreeStats, type DelegationIndex, type Placed } from "./model";
 import { SessionRow } from "./SessionRow";
 import { SessionTreeBranch } from "./WorkspaceFolder";
+import { tr } from "~/lib/i18n";
 
 /** The groups above the machines: pinned sessions, then those working or waiting, from every machine. */
 export function SessionShelves({ query, delegation }: { query: string; delegation: DelegationIndex }) {
@@ -22,8 +23,8 @@ export function SessionShelves({ query, delegation }: { query: string; delegatio
   }, [nodes, nodeOrder, sort, runningShelf, query, hideChildSessions, delegation.nested]);
   return (
     <>
-      <Shelf title="置顶" sessions={pinned} delegation={delegation} searching={query !== ""} />
-      <Shelf title="进行中" sessions={running} roleDelegation={delegation} />
+      <Shelf title={tr("Pin")} sessions={pinned} delegation={delegation} searching={query !== ""} />
+      <Shelf title={tr("in progress")} sessions={running} roleDelegation={delegation} />
     </>
   );
 }

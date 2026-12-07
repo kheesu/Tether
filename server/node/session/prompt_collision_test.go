@@ -47,7 +47,7 @@ func (c *collisionConn) Apply(driver.Settings) <-chan error {
 	ch <- nil
 	return ch
 }
-func (c *collisionConn) Close() error                { close(c.events); return nil }
+func (c *collisionConn) Close() error { close(c.events); return nil }
 
 func (c *collisionConn) Answer(prompt *nodev1.Item, option, text string) error {
 	c.d.mu.Lock()

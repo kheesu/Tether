@@ -13,6 +13,7 @@ import { isExternalPath, slashPath } from "~/lib/paths";
 import { uploadWorkspaceFile } from "~/lib/uploads";
 import { nodeApi } from "~/rpc/client";
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export interface Listing {
   entries: FileInfo[];
@@ -240,7 +241,7 @@ export const filesView = {
     } catch (err) {
       const e = ConnectError.from(err);
       if (e.code === Code.NotFound) filesView.collapse(wsKey, dir);
-      else toast("无法列出目录", e.rawMessage, { tone: "error" });
+      else toast(tr("Couldn't list the directory"), e.rawMessage, { tone: "error" });
     } finally {
       loading.delete(flight);
     }
@@ -290,14 +291,14 @@ export const filesView = {
         uploaded++;
         lastPath = res.path;
       } catch (err) {
-        toast(`上传 ${file.name} 失败`, err instanceof Error ? err.message : String(err), { tone: "error" });
+        toast(tr("Couldn't upload {0}", file.name), err instanceof Error ? err.message : String(err), { tone: "error" });
       }
     }
     if (uploaded > 0) {
       if (dir !== "") filesView.reveal(wsKey, dir, true);
       if (lastPath) filesView.setCursor(wsKey, lastPath);
       filesView.refresh(wsKey);
-      toast(uploaded === 1 ? `已上传 ${baseName(lastPath)}` : `已上传 ${uploaded} 个文件`, dir ? `目录：${dir}` : undefined);
+      toast(uploaded === 1 ? tr("Uploaded {0}", baseName(lastPath)) : tr("Uploaded {0} files", uploaded), dir ? tr("Directory: {0}", dir) : undefined);
     }
   },
 };

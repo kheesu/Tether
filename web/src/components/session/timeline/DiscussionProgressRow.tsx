@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 import { sessionIdOf } from "~/state/store";
 
 import { useTimelineCtx } from "./context";
+import { tr, trx } from "~/lib/i18n";
 
 export function DiscussionProgressRow({ progress }: { progress: DiscussionProgress }) {
   const { nodeId } = useTimelineCtx();
@@ -26,12 +27,10 @@ export function DiscussionProgressRow({ progress }: { progress: DiscussionProgre
           )}
         />
         <span className="font-medium text-foreground">
-          {progress.round > 0 ? `第 ${progress.round} 轮 · ` : ""}
-          {progress.phaseName || "讨论进度"}
+          {progress.round > 0 ? tr("Turn {0} · ", progress.round) : ""}
+          {progress.phaseName || tr("Discussion progress")}
         </span>
-        <span className="ms-auto text-[11px] text-muted-foreground tabular-nums">
-          {progress.participants.filter((p) => p.state === "done").length}/{progress.participants.length} 完成
-        </span>
+        <span className="ms-auto text-[11px] text-muted-foreground tabular-nums">{trx("{0}/{1} complete", progress.participants.filter((p) => p.state === "done").length, progress.participants.length)}</span>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -67,7 +66,7 @@ export function DiscussionProgressRow({ progress }: { progress: DiscussionProgre
               key={p.participantId}
               to="/s/$node/$session"
               params={{ node: targetNode, session: targetSess }}
-              title={`查看 ${p.participantName} 的子会话`}
+              title={tr("View {0}'s child session", p.participantName)}
             >
               {badge}
             </Link>

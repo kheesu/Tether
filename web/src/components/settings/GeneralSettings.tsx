@@ -19,94 +19,102 @@ import { toast } from "~/state/toast";
 
 import { ChoiceSelect, SettingSelect, SettingSwitch } from "./controls";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { LANGUAGES, tr, trx } from "~/lib/i18n";
 
 const NOTIFY: { value: DeviceSettings["notifications"]; label: string; system: boolean }[] = [
-  { value: "off", label: "关闭", system: false },
-  { value: "system", label: "系统通知", system: true },
-  { value: "sound", label: "提示音", system: false },
-  { value: "both", label: "通知和提示音", system: true },
+  { value: "off", label: tr("Close"), system: false },
+  { value: "system", label: tr("System notification"), system: true },
+  { value: "sound", label: tr("Sound"), system: false },
+  { value: "both", label: tr("Notification and sound"), system: true },
 ];
 
 export function GeneralSettings() {
   return (
     <>
-      <SettingsSection title="通知">
+      <SettingsSection title={tr("Notifications")}>
         <NotificationsRow />
         <SettingsRow
           id="in-app-notifications"
-          title="应用内通知"
-          description="窗口在前台时，别的会话完成、失败或等你确认时弹出提示。"
+          title={tr("In-app notifications")}
+          description={tr("While the window is in front, show a notice when another session finishes, fails or needs you.")}
           setting="inAppNotifications"
-          control={<SettingSwitch setting="inAppNotifications" aria-label="应用内通知" />}
+          control={<SettingSwitch setting="inAppNotifications" aria-label={tr("In-app notifications")} />}
         />
       </SettingsSection>
-      <SettingsSection title="侧栏">
+      <SettingsSection title={tr("Sidebar")}>
         <SettingsRow
           id="session-sort"
-          title="会话排序"
-          description="侧栏每个工作区里会话的顺序，命令面板里的会话同序。"
+          title={tr("Session order")}
+          description={tr("Order of sessions in each workspace in the sidebar; the command palette uses the same order.")}
           setting="sessionSort"
           control={
             <SettingSelect
               setting="sessionSort"
               options={[
-                { value: "activity", label: "最近活动" },
-                { value: "created", label: "创建时间" },
+                { value: "activity", label: tr("Recent activity") },
+                { value: "created", label: tr("Created") },
               ]}
             />
           }
         />
         <SettingsRow
           id="running-shelf"
-          title="进行中分组"
-          description="在侧栏顶部列出所有机器上正在工作或等待确认的会话。"
+          title={tr("In-progress group")}
+          description={tr("List sessions working or waiting for you on every machine at the top of the sidebar.")}
           setting="runningShelf"
-          control={<SettingSwitch setting="runningShelf" aria-label="进行中分组" />}
+          control={<SettingSwitch setting="runningShelf" aria-label={tr("In-progress group")} />}
         />
         <SettingsRow
           id="hide-child-sessions"
-          title="隐藏子会话"
-          description="不在侧栏中展开或显示由主会话派生的子会话。"
+          title={tr("Hide child sessions")}
+          description={tr("Don't show child sessions spawned by a main session in the sidebar.")}
           setting="hideChildSessions"
-          control={<SettingSwitch setting="hideChildSessions" aria-label="隐藏子会话" />}
+          control={<SettingSwitch setting="hideChildSessions" aria-label={tr("Hide child sessions")} />}
         />
       </SettingsSection>
-      <SettingsSection title="确认">
+      <SettingsSection title={tr("Confirmations")}>
         <SettingsRow
           id="confirm-archive"
-          title="归档前确认"
-          description="点会话行上的归档按钮后，要在 3 秒内再点一次才归档。"
+          title={tr("Confirm before archiving")}
+          description={tr("After clicking a session row's archive button, click again within 3 seconds to archive.")}
           setting="confirmArchive"
-          control={<SettingSwitch setting="confirmArchive" aria-label="归档前确认" />}
+          control={<SettingSwitch setting="confirmArchive" aria-label={tr("Confirm before archiving")} />}
         />
         <SettingsRow
           id="confirm-delete"
-          title="删除前确认"
-          description="删除会话、工作区或移除机器前先询问。"
+          title={tr("Confirm before deleting")}
+          description={tr("Ask before deleting a session or workspace, or removing a machine.")}
           setting="confirmDelete"
-          control={<SettingSwitch setting="confirmDelete" aria-label="删除前确认" />}
+          control={<SettingSwitch setting="confirmDelete" aria-label={tr("Confirm before deleting")} />}
         />
         <SettingsRow
           id="confirm-terminal-close"
-          title="关闭终端前确认"
-          description="关闭仍在运行的终端前先询问，其中运行的进程会被结束。"
+          title={tr("Confirm before closing terminals")}
+          description={tr("Ask before closing a terminal that's still running; its processes will be ended.")}
           setting="confirmTerminalClose"
-          control={<SettingSwitch setting="confirmTerminalClose" aria-label="关闭终端前确认" />}
+          control={<SettingSwitch setting="confirmTerminalClose" aria-label={tr("Confirm before closing terminals")} />}
         />
       </SettingsSection>
-      <SettingsSection title="显示">
+      <SettingsSection title={tr("Display")}>
+        <SettingsRow
+          id="language"
+          title={tr("Language")}
+          description={tr("The interface language on this device. Changing it reloads the page.")}
+          setting="language"
+          control={<SettingSelect setting="language" options={LANGUAGES} />}
+        />
         <SettingsRow
           id="time-format"
-          title="时间格式"
-          description="消息、后台任务和归档的时间。"
+          title={tr("Time format")}
+          description={tr("Times of messages, background tasks and archives.")}
           setting="timeFormat"
           control={
             <SettingSelect
               setting="timeFormat"
               options={[
-                { value: "system", label: "跟随系统" },
-                { value: "12h", label: "12 小时" },
-                { value: "24h", label: "24 小时" },
+                { value: "system", label: tr("System") },
+                { value: "12h", label: tr("12-hour") },
+                { value: "24h", label: tr("24-hour") },
               ]}
             />
           }
@@ -162,8 +170,8 @@ function NotificationsRow() {
     const perm = await requestPermission();
     if (perm === "granted") return;
     toast(
-      desktop ? "系统未允许 Trizano 发送通知" : "浏览器拒绝了通知权限",
-      desktop ? "请在系统通知设置中允许 Trizano 发送通知。" : "可在浏览器地址栏网站权限中重新开启；提示音仍可正常使用。",
+      desktop ? tr("The system doesn't allow Trizano to send notifications") : tr("Notification permission was denied by the browser"),
+      desktop ? tr("Allow Trizano to send notifications in the system notification settings.") : tr("You can turn it back on in the site permissions in the address bar; sounds still work."),
       { tone: "warning" },
     );
     setSetting("notifications", next === "both" ? "sound" : "off");
@@ -178,49 +186,46 @@ function NotificationsRow() {
       let perm = permission;
       if (perm === "default") perm = await requestPermission();
       if (perm !== "granted") {
-        toast(desktop ? "系统未允许通知权限" : "尚未授予浏览器通知权限", undefined, { tone: "warning" });
+        toast(desktop ? tr("The system doesn't allow notifications") : tr("Browser notification permission not granted yet"), undefined, { tone: "warning" });
         return;
       }
       if (desktop) {
         try {
-          await desktopNotify("Trizano 测试通知", "权限审批和对话完成提醒已就绪。", "test");
-          toast("已发送系统测试通知", undefined, { tone: "success" });
+          await desktopNotify(tr("Trizano test notification"), tr("Approval and finished-conversation alerts are ready."), "test");
+          toast(tr("System test notification sent"), undefined, { tone: "success" });
         } catch (err) {
-          toast("发送桌面通知失败", err instanceof Error ? err.message : String(err), { tone: "error" });
+          toast(tr("Couldn't send the desktop notification"), err instanceof Error ? err.message : String(err), { tone: "error" });
         }
       } else {
-        new Notification("Trizano 测试通知", {
-          body: "权限审批和对话完成提醒已就绪。",
+        new Notification(tr("Trizano test notification"), {
+          body: tr("Approval and finished-conversation alerts are ready."),
           tag: "trizano-test",
           icon: "/favicon.svg",
         });
-        toast("已发送浏览器测试通知", undefined, { tone: "success" });
+        toast(tr("Browser test notification sent"), undefined, { tone: "success" });
       }
       return;
     }
-    if (wantsSound) toast("已播放测试提示音", undefined, { tone: "success" });
-    else toast("当前环境不支持系统通知", undefined, { tone: "warning" });
+    if (wantsSound) toast(tr("Test sound played"), undefined, { tone: "success" });
+    else toast(tr("System notifications aren't supported here"), undefined, { tone: "warning" });
   };
 
   return (
     <SettingsRow
       id="notifications"
-      title="会话通知"
+      title={tr("Session notifications")}
       description={
-        <>
-          会话需要权限确认、完成或失败时，窗口不在前台时发系统通知或放提示音。
-          {!desktop && !secure
-            ? "当前页面不是 HTTPS，浏览器不允许系统通知；提示音和应用内提示不受影响。"
+        <>{trx("When a session needs approval, finishes or fails while the window isn't in front, send a system notification or play a sound.{0}", !desktop && !secure
+            ? tr("This page isn't HTTPS, so the browser doesn't allow system notifications; sounds and in-app notices still work.")
             : !supported
-              ? "这个浏览器没有系统通知（iOS 上要先添加到主屏幕）；提示音和应用内提示不受影响。"
+              ? tr("This browser has no system notifications (on iOS, add it to the Home Screen first); sounds and in-app notices still work.")
               : wantsSystem && permission === "default"
-                ? "尚未授予系统通知权限，点右侧按钮立即授权。"
+                ? tr("System notification permission not granted yet; click the button on the right to grant it.")
                 : wantsSystem && permission === "denied"
                   ? desktop
-                    ? "系统已关闭 Trizano 的通知权限，请在系统设置中重新允许。"
-                    : "浏览器已拒绝通知权限，请在浏览器地址栏网站权限中重新允许。"
-                  : null}
-        </>
+                    ? tr("The system turned off Trizano's notifications; allow them again in system settings.")
+                    : tr("The browser denied notification permission; allow it again in the site permissions in the address bar.")
+                  : null)}</>
       }
       setting="notifications"
       control={
@@ -231,25 +236,21 @@ function NotificationsRow() {
               size="xs"
               onClick={() =>
                 void requestPermission().then((perm) => {
-                  if (perm === "granted") toast("已开启系统通知", undefined, { tone: "success" });
-                  else toast(desktop ? "系统未允许通知权限" : "浏览器拒绝了通知权限", undefined, { tone: "warning" });
+                  if (perm === "granted") toast(tr("System notifications are on"), undefined, { tone: "success" });
+                  else toast(desktop ? tr("The system doesn't allow notifications") : tr("Notification permission was denied by the browser"), undefined, { tone: "warning" });
                 })
               }
-            >
-              授权通知
-            </Button>
+            >{tr("Allow notifications")}</Button>
           )}
           {value !== "off" && (
             <Button variant="ghost" size="xs" onClick={() => void sendTest()}>
-              <BellRingIcon className="size-3.5" />
-              测试
-            </Button>
+              <BellRingIcon className="size-3.5" />{tr("Test")}</Button>
           )}
           <ChoiceSelect
             value={value}
             onValueChange={(v) => void choose(v)}
             options={NOTIFY.map((o) => ({ value: o.value, label: o.label, disabled: o.system && !supported }))}
-            aria-label="会话通知"
+            aria-label={tr("Session notifications")}
           />
         </div>
       }

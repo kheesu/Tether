@@ -13,47 +13,48 @@ import { attempt, toast } from "~/state/toast";
 import { SettingSelect, SettingSwitch } from "./controls";
 import { useOnlineNodes } from "./nodes";
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 export function ChatSettings() {
   const online = useOnlineNodes();
   return (
     <>
-      <SettingsSection title="聊天">
+      <SettingsSection title={tr("Chat")}>
         <SettingsRow
           id="send-shortcut"
-          title="发送方式"
-          description="所有输入框都照它。习惯用 Enter 换行（手机、中文输入法）时选后一种。"
+          title={tr("Send with")}
+          description={tr("Applies to every input. Choose the second if you use Enter for new lines (phones, IME input).")}
           setting="sendShortcut"
           control={
             <SettingSelect
               setting="sendShortcut"
               options={[
-                { value: "enter", label: "Enter 发送（Shift+Enter 换行）" },
-                { value: "mod-enter", label: `${isMac ? "⌘Enter" : "Ctrl+Enter"} 发送（Enter 换行）` },
+                { value: "enter", label: tr("Enter to send (Shift+Enter for a new line)") },
+                { value: "mod-enter", label: tr("{0} to send (Enter for a new line)", isMac ? "⌘Enter" : "Ctrl+Enter") },
               ]}
             />
           }
         />
         <SettingsRow
           id="show-reasoning"
-          title="显示思考过程"
-          description="关掉后时间线里不显示智能体的思考条目。"
+          title={tr("Show thinking")}
+          description={tr("When off, the timeline hides the agent's thinking entries.")}
           setting="showReasoning"
-          control={<SettingSwitch setting="showReasoning" aria-label="显示思考过程" />}
+          control={<SettingSwitch setting="showReasoning" aria-label={tr("Show thinking")} />}
         />
         <SettingsRow
           id="expand-work-groups"
-          title="工作过程默认展开"
-          description="时间线里已结束的工作过程（工具调用、思考）一开始就展开。"
+          title={tr("Expand work steps by default")}
+          description={tr("Finished work steps in the timeline (tool calls, thinking) start expanded.")}
           setting="expandWorkGroups"
-          control={<SettingSwitch setting="expandWorkGroups" aria-label="工作过程默认展开" />}
+          control={<SettingSwitch setting="expandWorkGroups" aria-label={tr("Expand work steps by default")} />}
         />
       </SettingsSection>
 
       {/* Auto-title naming & custom instructions modeled on t3code ThreadTitleInstructionsSettings */}
-      <SettingsSection id="auto-title" title="会话自动命名">
+      <SettingsSection id="auto-title" title={tr("Automatic session titles")}>
         {online.length === 0 ? (
-          <SettingsEmpty>没有在线的机器</SettingsEmpty>
+          <SettingsEmpty>{tr("No machines online")}</SettingsEmpty>
         ) : (
           online.map((nodeId, idx) => <NodeAutoTitleSettings key={nodeId} nodeId={nodeId} primary={idx === 0} />)
         )}
@@ -63,7 +64,7 @@ export function ChatSettings() {
 }
 
 function saveTitleSettings(nodeId: string, settings: NodeSettings, patch: Partial<Pick<NodeSettings, "disableAutoTitle" | "titleInstructions">>) {
-  return attempt("无法保存标题设置", () =>
+  return attempt(tr("Couldn't save the title settings"), () =>
     nodeApi(nodeId).system.updateSettings({
       settings: {
         agents: settings.agents,
@@ -92,31 +93,31 @@ function NodeAutoTitleSettings({ nodeId, primary }: { nodeId: string; primary: b
     const res = await saveTitleSettings(nodeId, settings, { titleInstructions: next.trim() });
     setSaving(false);
     if (res) {
-      toast("自动命名指令已保存", data.node.title, { tone: "success", duration: 2000 });
+      toast(tr("Title instructions saved"), data.node.title, { tone: "success", duration: 2000 });
     }
   };
 
   return (
     <SettingsRow
       id={primary ? "auto-title-instructions" : `auto-title-${nodeId}`}
-      title={`${data.node.title} · 新会话自动重命名`}
-      description="仿照 T3code：新建会话发首条消息后在后台自动提炼简洁标题；若首句较模糊，首轮完成后还会自动二次精炼，且绝不覆盖手动重命名。"
+      title={tr("{0} · auto-rename new sessions", data.node.title)}
+      description={tr("Like T3code: after a new session's first message, a concise title is generated in the background; if the first message is vague, it's refined again after the first turn. Manual renames are never overwritten.")}
       control={
         <Switch
           checked={!settings.disableAutoTitle}
           onCheckedChange={(enabled) => void saveTitleSettings(nodeId, settings, { disableAutoTitle: !enabled })}
-          aria-label={`启用 ${data.node.title} 新会话自动命名`}
+          aria-label={tr("Enable automatic titles for new {0} sessions", data.node.title)}
         />
       }
     >
       <div className="mt-2.5 flex flex-col gap-2">
         <label className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-xs">标题生成补充指令（可选）</span>
+          <span className="text-muted-foreground text-xs">{tr("Extra title instructions (optional)")}</span>
           <Textarea
             rows={2}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="例如：优先用简洁中文（8-14字），以动词开头，例如「修复登录态过期」"
+            placeholder={tr("e.g. Prefer short English (under 8 words) starting with a verb, like \"Fix expired login session\"")}
             className="min-h-16 text-xs"
           />
         </label>
@@ -130,12 +131,10 @@ function NodeAutoTitleSettings({ nodeId, primary }: { nodeId: string; primary: b
                 setDraft("");
                 void saveInstructions("");
               }}
-            >
-              清空
-            </Button>
+            >{tr("Clear")}</Button>
           )}
           <Button size="xs" variant="outline" disabled={!dirty || saving} onClick={() => void saveInstructions(draft)}>
-            {saving ? "保存中…" : "保存指令"}
+            {saving ? tr("Saving…") : tr("Save instructions")}
           </Button>
         </div>
       </div>

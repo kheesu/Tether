@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Hint } from "~/components/ui/hint";
 import { DEFAULT_SETTINGS, isDefault, setSetting, useSetting, type DeviceSettings } from "~/lib/settings";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 /** A titled block of rows on a settings page. */
 export function SettingsSection({
@@ -81,12 +82,12 @@ function ResetButton({ setting }: { setting: keyof DeviceSettings }) {
   useSetting(setting);
   if (isDefault(setting)) return null;
   return (
-    <Hint label="恢复默认">
+    <Hint label={tr("Restore default")}>
       <Button
         variant="ghost"
         size="icon-xs"
         className="size-5 text-muted-foreground sm:size-5"
-        aria-label="恢复默认"
+        aria-label={tr("Restore default")}
         onClick={() => setSetting(setting, DEFAULT_SETTINGS[setting])}
       >
         <Undo2Icon className="size-3" />

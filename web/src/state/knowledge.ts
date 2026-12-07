@@ -17,6 +17,7 @@ import { wsKey } from "~/state/panes";
 import { onAppStoreReset, storeEpoch } from "~/state/store";
 import { putSession } from "~/state/sync";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export const UNDO_DELETE_MS = 5_000;
 
@@ -220,7 +221,7 @@ export function scheduleKnowledgeDelete(
         : kind === "todo"
           ? () => api.deleteTodo({ name })
           : () => api.deletePlan({ name });
-    void attempt("删除失败", rpc).then((res) => {
+    void attempt(tr("Delete failed"), rpc).then((res) => {
       if (!res) void refreshKnowledge(nodeId, workspace);
     });
   }, UNDO_DELETE_MS);
@@ -252,7 +253,7 @@ export async function toggleSessionPin(nodeId: string, session: Session, targetN
       ? currentValid
       : [...currentValid, targetName]
     : currentValid.filter((n) => n !== targetName);
-  const res = await attempt(pinned ? "挂接失败" : "取消挂接失败", () =>
+  const res = await attempt(pinned ? tr("Couldn't attach") : tr("Couldn't detach"), () =>
     nodeApi(nodeId).sessions.updateSession({ name: session.name, knowledgePins: { names: next } }),
   );
   if (res?.session) putSession(nodeId, res.session);

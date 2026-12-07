@@ -24,6 +24,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -221,7 +223,7 @@ func (n *Node) run(ctx context.Context) {
 func (n *Node) connect(ctx context.Context) error {
 	rev, isReverse := n.dialer.(*ReverseDialer)
 	if !isReverse {
-		n.connecting("连接中")
+		n.connecting(l10n.T("Connecting"))
 	}
 	link, err := n.dialer.Dial(ctx, n.connecting)
 	if err != nil {
@@ -369,7 +371,7 @@ func running(ctx context.Context, client *connect.Client) (bool, error) {
 // replace asks a daemon of another build to exit and returns errReplaced
 // once it has, so the next dial starts the current one.
 func (n *Node) replace(ctx context.Context, client *connect.Client, current string) error {
-	n.connecting("更新节点程序 " + current)
+	n.connecting(l10n.T("Updating node program ") + current)
 	// The watch ends when the daemon exits, which is when the next dial can
 	// start the current build.
 	gone, err := nodev1connect.NewEventServiceClient(client).Watch(ctx, &nodev1.WatchRequest{})
@@ -396,7 +398,7 @@ func (n *Node) installBuild(ctx context.Context, system nodev1connect.SystemServ
 	}
 	sum := sha256.Sum256(data)
 	build := hex.EncodeToString(sum[:])[:12]
-	n.connecting("更新节点程序 " + build)
+	n.connecting(l10n.T("Updating node program ") + build)
 	ctx, cancel := context.WithTimeout(ctx, installTimeout)
 	defer cancel()
 	stream, err := system.InstallBuild(ctx)
@@ -485,7 +487,7 @@ func (n *Node) serveBridgeOnce(ctx context.Context, system nodev1connect.SystemS
 		go func(call *nodev1.OpenControlBridgeResponse) {
 			handler := n.onBridge()
 			if handler == nil {
-				reply(&nodev1.BridgeReply{CallId: call.CallId, ErrorCode: "unavailable", ErrorMessage: "hub 未启用编排桥"})
+				reply(&nodev1.BridgeReply{CallId: call.CallId, ErrorCode: "unavailable", ErrorMessage: l10n.T("The hub's orchestration bridge isn't enabled")})
 				return
 			}
 			callCtx, cancel := context.WithTimeout(ctx, 45*time.Second)

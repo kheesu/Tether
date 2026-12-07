@@ -22,6 +22,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -70,7 +72,7 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 	agent := strings.TrimSpace(req.Agent)
 	nativeID := strings.TrimSpace(req.NativeId)
 	if nativeID == "" {
-		return nil, 0, connect.NewError(connect.CodeInvalidArgument, "缺少要导入的原生会话")
+		return nil, 0, connect.NewError(connect.CodeInvalidArgument, l10n.T("No native session given to import"))
 	}
 
 	imported := m.importedHandles()
@@ -89,7 +91,7 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 		return nil, 0, err
 	}
 	if title == "" {
-		title = agent + " 原生会话"
+		title = agent + l10n.T(" native session")
 	}
 
 	// If already imported, either return existing or refresh its timeline when idle.
@@ -105,7 +107,7 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 		var snap *nodev1.Session
 		if err := sess.do(ctx, func() error {
 			if sess.data.State == nodev1.SessionState_SESSION_STATE_RUNNING {
-				return connect.NewError(connect.CodeFailedPrecondition, "会话正在运行中，无法刷新原生记录")
+				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The session is running, so its native record can't be refreshed"))
 			}
 			var upserts []*nodev1.Item
 			for _, it := range items {
@@ -180,7 +182,7 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 func (m *Manager) readTranscript(agent, wsDir, nativeID string, imported map[string]string) ([]*nodev1.Item, string, *timestamppb.Timestamp, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return nil, "", nil, connect.NewError(connect.CodeFailedPrecondition, "无法定位用户主目录")
+		return nil, "", nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Can't find the home directory"))
 	}
 	var target *nodev1.NativeSession
 	for _, c := range discoverNativeInHome(home, wsDir, imported) {
@@ -190,11 +192,11 @@ func (m *Manager) readTranscript(agent, wsDir, nativeID string, imported map[str
 		}
 	}
 	if target == nil {
-		return nil, "", nil, connect.Errorf(connect.CodeNotFound, "未在该工作区找到原生 %s 会话 %s", agent, nativeID)
+		return nil, "", nil, connect.Errorf(connect.CodeNotFound, l10n.T("Native %s session %s not found in this workspace"), agent, nativeID)
 	}
 	items, title, err := parseNativeTranscript(agent, target.FilePath)
 	if err != nil {
-		return nil, "", nil, connect.Errorf(connect.CodeInternal, "解析原生会话记录失败：%v", err)
+		return nil, "", nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't parse the native session record: %v"), err)
 	}
 	return items, cmp.Or(title, target.Title), target.UpdateTime, nil
 }
@@ -225,7 +227,7 @@ func (m *Manager) importers() []importer {
 func (imp importer) conversations(ctx context.Context, dir string) ([]driver.Conversation, error) {
 	all, err := imp.Conversations(ctx, dir)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeUnavailable, "无法列出 %s 的会话：%v", imp.title, err)
+		return nil, connect.Errorf(connect.CodeUnavailable, l10n.T("Couldn't list %s's sessions: %v"), imp.title, err)
 	}
 	return slices.DeleteFunc(all, func(c driver.Conversation) bool { return !sameWorkspace(c.Cwd, dir) }), nil
 }
@@ -269,7 +271,7 @@ func (m *Manager) readKept(ctx context.Context, agent, dir, handle string) ([]*n
 	importers := m.importers()
 	i := slices.IndexFunc(importers, func(imp importer) bool { return imp.id == agent })
 	if i < 0 {
-		return nil, "", nil, connect.Errorf(connect.CodeInvalidArgument, "不能导入 %s 的会话", agent)
+		return nil, "", nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Can't import %s's sessions"), agent)
 	}
 	imp := importers[i]
 	convs, err := imp.conversations(ctx, dir)
@@ -278,11 +280,11 @@ func (m *Manager) readKept(ctx context.Context, agent, dir, handle string) ([]*n
 	}
 	j := slices.IndexFunc(convs, func(c driver.Conversation) bool { return c.Handle == handle })
 	if j < 0 {
-		return nil, "", nil, connect.Errorf(connect.CodeNotFound, "未在该工作区找到 %s 会话 %s", imp.title, handle)
+		return nil, "", nil, connect.Errorf(connect.CodeNotFound, l10n.T("%s session %s not found in this workspace"), imp.title, handle)
 	}
 	told, err := imp.Read(ctx, dir, handle)
 	if err != nil {
-		return nil, "", nil, connect.Errorf(connect.CodeUnavailable, "读取 %s 的会话失败：%v", imp.title, err)
+		return nil, "", nil, connect.Errorf(connect.CodeUnavailable, l10n.T("Couldn't read %s's session: %v"), imp.title, err)
 	}
 	at := timestamppb.Now()
 	if t := convs[j].UpdateTime; !t.IsZero() {

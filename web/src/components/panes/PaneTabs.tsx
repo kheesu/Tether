@@ -2,6 +2,7 @@ import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 export interface PaneTab {
   id: string;
@@ -91,7 +92,7 @@ export function PaneTabs(props: {
             {props.onClose && (
               <button
                 type="button"
-                aria-label={`关闭 ${typeof tab.label === "string" ? tab.label : tab.id}`}
+                aria-label={tr("Close {0}", typeof tab.label === "string" ? tab.label : tab.id)}
                 onClick={() => props.onClose!(tab.id)}
                 className="flex size-5 items-center justify-center rounded-md opacity-70 hover:bg-accent hover:opacity-100 [&_svg]:size-3.5"
               >

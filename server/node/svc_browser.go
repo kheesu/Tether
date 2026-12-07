@@ -9,6 +9,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type browserService struct{ n *Node }
@@ -40,7 +42,7 @@ func (s browserService) AttachTab(ctx context.Context, stream nodev1connect.Brow
 	}
 	startTab := first.GetStartTab()
 	if startTab == "" {
-		return connect.NewError(connect.CodeInvalidArgument, "首条消息必须指定标签名")
+		return connect.NewError(connect.CodeInvalidArgument, l10n.T("The first message must give a tab name"))
 	}
 	viewer, err := s.n.browser.Attach(ctx, startTab)
 	if err != nil {

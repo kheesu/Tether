@@ -51,24 +51,25 @@ import { nodeApi } from "~/rpc/client";
 import { sessionIdOf, useAppStore } from "~/state/store";
 import { putSession } from "~/state/sync";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 const paletteKeys = keysLabel(BINDINGS.find((b) => b.command === "palette.toggle")!.keys);
 
 function greeting(): string {
   const hour = new Date().getHours();
-  if (hour < 6) return "夜深了，想构建点什么？";
-  if (hour < 12) return "早上好，想构建点什么？";
-  if (hour < 18) return "下午好，想构建点什么？";
-  return "晚上好，想构建点什么？";
+  if (hour < 6) return tr("It's late. What do you want to build?");
+  if (hour < 12) return tr("Good morning. What do you want to build?");
+  if (hour < 18) return tr("Good afternoon. What do you want to build?");
+  return tr("Good evening. What do you want to build?");
 }
 
 function shortAgo(ms: number): string {
   const mins = Math.floor((Date.now() - ms) / 60_000);
-  if (mins < 1) return "刚刚";
-  if (mins < 60) return `${mins}分前`;
+  if (mins < 1) return tr("just now");
+  if (mins < 60) return tr("{0}m ago", mins);
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}时前`;
-  return `${Math.floor(hrs / 24)}天前`;
+  if (hrs < 24) return tr("{0}h ago", hrs);
+  return tr("{0}d ago", Math.floor(hrs / 24));
 }
 
 /**
@@ -162,7 +163,7 @@ export function NewSession({
       setDiscussionDraft(null);
     }
     setModesLoading(true);
-    void attempt("无法加载讨论模式", () =>
+    void attempt(tr("Couldn't load discussion modes"), () =>
       nodeApi(nodeId).sessions.listDiscussionModes({ workspace: workspace.name }),
     ).then((res) => {
       if (cancelled) return;
@@ -241,7 +242,7 @@ export function NewSession({
     if (!nodeId || !workspace) return false;
     if (sessionKind === "discussion") {
       if (!discussionDraft) return false;
-      const res = await attempt("无法创建讨论室", () =>
+      const res = await attempt(tr("Couldn't create the discussion room"), () =>
         nodeApi(nodeId).sessions.createSession({
           workspace: workspace.name,
           agent: DISCUSSION_AGENT_ID,
@@ -259,7 +260,7 @@ export function NewSession({
       return true;
     }
     if (!choice) return false;
-    const res = await attempt("无法创建会话", () =>
+    const res = await attempt(tr("Couldn't create the session"), () =>
       nodeApi(nodeId).sessions.createSession({
         workspace: workspace.name,
         ...choice,
@@ -279,34 +280,34 @@ export function NewSession({
   /** Opens a plain shell terminal in the selected workspace. */
   const openTerminal = async () => {
     if (!nodeId || !workspace) return;
-    const res = await attempt("无法打开终端", () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name }));
+    const res = await attempt(tr("Couldn't open a terminal"), () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name }));
     if (res) void navigate({ to: "/t/$node/$terminal", params: { node: nodeId, terminal: res.terminal!.name.slice("terminals/".length) } });
   };
 
   /** Runs the agent's own CLI in a terminal instead of a structured session. */
   const openNative = async (agentId: string) => {
     if (!nodeId || !workspace) return;
-    const res = await attempt("无法打开终端", () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name, agent: agentId }));
+    const res = await attempt(tr("Couldn't open a terminal"), () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name, agent: agentId }));
     if (res) void navigate({ to: "/t/$node/$terminal", params: { node: nodeId, terminal: res.terminal!.name.slice("terminals/".length) } });
   };
 
   const discussionError =
     !selectedMode || !discussionDraft
       ? modesLoading
-        ? "正在加载讨论模式…"
-        : "没有可用的讨论模式"
+        ? tr("Loading discussion modes…")
+        : tr("No discussion modes available")
       : validateDiscussionParticipants(selectedMode, discussionDraft.participants);
   const discussionReady = Boolean(node && workspace && selectedMode && discussionDraft) && discussionError === null;
   const ready = sessionKind === "discussion" ? discussionReady : Boolean(node && workspace && agent);
   const hint = !node
-    ? "等待机器上线…"
+    ? tr("Waiting for the machine to come online…")
     : workspaces.length === 0
-      ? "先给这台机器添加一个工作区"
+      ? tr("Add a workspace to this machine first")
       : sessionKind === "discussion"
-        ? discussionError ?? `输入讨论议题，发起「${selectedMode!.title}」…`
+        ? discussionError ?? tr("Enter a discussion topic to start \"{0}\"…", selectedMode!.title)
         : !agent
-          ? "这台机器上没有可用的智能体"
-          : `向 ${agent.title} 描述你的任务…（# 跨机委派 · @ 文件 · / 命令与 Skill）`;
+          ? tr("No agents available on this machine")
+          : tr("Describe your task to {0}… (# cross-machine delegation · @ files · / commands and Skills)", agent.title);
 
   const sidebarAway = pane.atTopLeft && (isMobile || !sidebarOpen);
   const titleBar = hasCustomTitleBar();
@@ -326,7 +327,7 @@ export function NewSession({
         {sidebarAway && <SidebarTrigger className="size-7 text-muted-foreground hover:text-foreground" />}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
           <FolderIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate font-medium text-foreground">{workspace?.title ?? "新会话"}</span>
+          <span className="truncate font-medium text-foreground">{workspace?.title ?? tr("New session")}</span>
           {node && (
             <span className={cn("hidden truncate text-muted-foreground text-xs", embedded ? "@lg/header:inline" : "sm:inline")}>
               · {node.node.title}
@@ -337,18 +338,18 @@ export function NewSession({
         {!embedded && (ready || (node && workspace)) && (
           <div className="flex shrink-0 items-center gap-1">
             {ready && (
-              <Hint label="只读扫描并导入 ~/.claude 与 ~/.codex 下的原生 CLI 会话" side="bottom">
+              <Hint label={tr("Scan (read-only) and import native CLI sessions under ~/.claude and ~/.codex")} side="bottom">
                 <Button variant="ghost" size="chip" className="text-muted-foreground hover:text-foreground" onClick={() => setImporting(true)}>
                   <DownloadIcon />
-                  <span className="hidden sm:inline">导入本机会话</span>
+                  <span className="hidden sm:inline">{tr("Import local sessions")}</span>
                 </Button>
               </Hint>
             )}
             {node && workspace && (
-              <Hint label="在当前工作区打开终端" side="bottom">
+              <Hint label={tr("Open a terminal in the current workspace")} side="bottom">
                 <Button variant="ghost" size="chip" className="text-muted-foreground hover:text-foreground" onClick={() => void openTerminal()}>
                   <SquareTerminalIcon />
-                  <span className="hidden sm:inline">终端</span>
+                  <span className="hidden sm:inline">{tr("Terminal")}</span>
                 </Button>
               </Hint>
             )}
@@ -378,7 +379,7 @@ export function NewSession({
             <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-full border border-border/75 bg-card/70 px-1.5 py-0.5 text-xs">
               <Chip
                 icon={<ServerIcon />}
-                label="选择机器"
+                label={tr("Choose machine")}
                 value={nodeId}
                 options={onlineIds.map((id) => ({ id, title: nodes[id]!.node.title }))}
                 onChange={(id) => {
@@ -390,7 +391,7 @@ export function NewSession({
               <span aria-hidden className="text-muted-foreground/40">/</span>
               <Chip
                 icon={<FolderIcon />}
-                label="选择工作区"
+                label={tr("Choose workspace")}
                 value={workspace?.name}
                 options={workspaces.map((w) => ({ id: w.name, title: w.title }))}
                 onChange={(w) => {
@@ -399,11 +400,11 @@ export function NewSession({
                 }}
               />
               {node && (
-                <Hint label="添加新的工作区目录">
+                <Hint label={tr("Add a new workspace directory")}>
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="添加工作区"
+                    aria-label={tr("Add workspace")}
                     className="size-6 rounded-full text-muted-foreground hover:text-foreground"
                     onClick={() => setAdding(true)}
                   >
@@ -418,11 +419,11 @@ export function NewSession({
                 title={worktreePath}
               >
                 <GitBranchIcon className="size-3.5 shrink-0 text-primary" />
-                <span className="shrink-0 text-muted-foreground">将在 Worktree 中新建：</span>
+                <span className="shrink-0 text-muted-foreground">{tr("Will create in a worktree:")}</span>
                 <span className="min-w-0 max-w-[min(28rem,65vw)] truncate font-mono text-[11px]">{worktreePath}</span>
                 <button
                   type="button"
-                  aria-label="取消指定 Worktree"
+                  aria-label={tr("Don't use a worktree")}
                   onClick={() => setWorktreePath("")}
                   className="-me-1 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
@@ -443,7 +444,7 @@ export function NewSession({
                 )}
               >
                 <MessageSquareIcon className="size-3.5" />
-                <span>单智能体</span>
+                <span>{tr("Single agent")}</span>
               </button>
               <button
                 type="button"
@@ -456,7 +457,7 @@ export function NewSession({
                 )}
               >
                 <UsersIcon className="size-3.5" />
-                <span>讨论室</span>
+                <span>{tr("Discussion room")}</span>
               </button>
             </div>
           </div>
@@ -494,10 +495,7 @@ export function NewSession({
                 discussionDraft && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-clay/30 bg-clay/10 px-2.5 py-0.5 text-[11px] text-clay">
                     <UsersIcon className="size-3" />
-                    <span>
-                      {selectedMode.title} · {discussionDraft.participants.length} 位
-                      {modeHasEditableRole(selectedMode) ? "参与者（可写）" : "只读参与者"} · 最多 {discussionDraft.maxRounds} 轮
-                    </span>
+                    <span>{trx("{0} · {1} {2} · at most {3} rounds", selectedMode.title, discussionDraft.participants.length, modeHasEditableRole(selectedMode) ? tr("Participants (can write)") : tr("Read-only participants"), discussionDraft.maxRounds)}</span>
                   </span>
                 )
               ) : (
@@ -526,18 +524,14 @@ export function NewSession({
 
           {!embedded && (
             <p className="mt-3 text-center text-[11px] text-muted-foreground/70">
-              <kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">#</kbd> 跨机委派 ·{" "}
-              <kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">@</kbd> 文件引用 ·{" "}
-              <kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">/</kbd> 命令与 Skill ·{" "}
-              <kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">{paletteKeys}</kbd> 命令面板
-            </p>
+              <kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">#</kbd>{" "}{tr("Cross-machine delegation ·")}{" "}<kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">@</kbd>{" "}{tr("File references ·")}{" "}<kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">/</kbd>{" "}{tr("Commands and Skills ·")}{" "}<kbd className="rounded bg-accent px-1 py-0.5 font-mono text-[10px]">{paletteKeys}</kbd>{" "}{tr("Command palette")}</p>
           )}
 
           {/* Clean recent sessions quick-resume strip */}
           {!embedded && recentSessions.length > 0 && (
             <div className="mt-9">
               <div className="mb-2 flex items-center justify-between px-1">
-                <span className="font-medium text-xs text-muted-foreground">最近会话</span>
+                <span className="font-medium text-xs text-muted-foreground">{tr("Recent sessions")}</span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {recentSessions.map(({ nodeId: nid, nodeTitle, wsTitle, session: s, updatedMs }) => {

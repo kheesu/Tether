@@ -10,6 +10,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // NormalizeAndValidateConfig validates a user-supplied DiscussionConfig at the
@@ -22,22 +24,22 @@ func NormalizeAndValidateConfig(raw *nodev1.DiscussionConfig, mode *nodev1.Discu
 	cfg.ModeSnapshot = proto.Clone(mode).(*nodev1.DiscussionMode)
 
 	if len(cfg.Participants) < 2 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "讨论室至少需要 2 名参与者")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("A discussion room needs at least 2 participants"))
 	}
 	if cfg.MaxRounds < 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "max_rounds 不能为负数")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("max_rounds can't be negative"))
 	}
 	if cfg.MaxRounds == 0 {
 		cfg.MaxRounds = mode.GetDefaults().GetMaxRounds()
 	}
 	if cfg.MaxWallSeconds < 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "max_wall_seconds 不能为负数")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("max_wall_seconds can't be negative"))
 	}
 	if cfg.MaxWallSeconds == 0 {
 		cfg.MaxWallSeconds = mode.GetDefaults().GetMaxWallSeconds()
 	}
 	if cfg.MaxCostUsd < 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "max_cost_usd 不能为负数")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("max_cost_usd can't be negative"))
 	}
 	if cfg.MaxCostUsd == 0 {
 		cfg.MaxCostUsd = mode.GetDefaults().GetMaxCostUsd()
@@ -49,7 +51,7 @@ func NormalizeAndValidateConfig(raw *nodev1.DiscussionConfig, mode *nodev1.Discu
 
 	for i, p := range cfg.Participants {
 		if p == nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "参与者 #%d 不能为空", i+1)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Participant #%d can't be empty"), i+1)
 		}
 		// Server-owned binding fields must never be accepted from clients at creation time.
 		p.Session = ""
@@ -57,13 +59,13 @@ func NormalizeAndValidateConfig(raw *nodev1.DiscussionConfig, mode *nodev1.Discu
 		p.SeenEntryIds = nil
 		p.Agent = strings.TrimSpace(p.Agent)
 		if p.Agent == "" {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "参与者 #%d 缺少智能体", i+1)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Participant #%d has no agent"), i+1)
 		}
 		if p.Agent == "discussion" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "讨论室不能嵌套另一个讨论室作为参与者")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("A discussion room can't have another discussion room as a participant"))
 		}
 		if p.NodeId != "" && p.NodeId != localNodeID {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "当前版本仅支持与讨论室同节点的参与者（收到节点 %q）", p.NodeId)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("This version only supports participants on the discussion room's node (got node %q)"), p.NodeId)
 		}
 		agentTitle, err := resolveAgentTitle(p.Agent)
 		if err != nil {
@@ -75,7 +77,7 @@ func NormalizeAndValidateConfig(raw *nodev1.DiscussionConfig, mode *nodev1.Discu
 			p.Id = fmt.Sprintf("p%d", i+1)
 		}
 		if seenIDs[p.Id] {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "参与者 ID %q 重复", p.Id)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Duplicate participant ID %q"), p.Id)
 		}
 		seenIDs[p.Id] = true
 
@@ -83,7 +85,7 @@ func NormalizeAndValidateConfig(raw *nodev1.DiscussionConfig, mode *nodev1.Discu
 		if p.Role != "" {
 			roleSpec, ok := ModeRole(mode, p.Role)
 			if !ok {
-				return nil, connect.Errorf(connect.CodeInvalidArgument, "模式 %s 不支持角色 %q", mode.Id, p.Role)
+				return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Mode %s doesn't support the role %q"), mode.Id, p.Role)
 			}
 			roleCounts[roleSpec.Id]++
 		}
@@ -119,17 +121,17 @@ func NormalizeAndValidateConfig(raw *nodev1.DiscussionConfig, mode *nodev1.Discu
 			label = r.Id
 		}
 		if cnt < int(r.MinCount) {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "模式 %s 的「%s」角色至少需要 %d 名参与者（当前 %d 名）", mode.Title, label, r.MinCount, cnt)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Mode %s's \"%s\" role needs at least %d participants (currently %d)"), mode.Title, label, r.MinCount, cnt)
 		}
 		if r.MaxCount > 0 && cnt > int(r.MaxCount) {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "模式 %s 的「%s」角色最多允许 %d 名参与者（当前 %d 名）", mode.Title, label, r.MaxCount, cnt)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Mode %s's \"%s\" role allows at most %d participants (currently %d)"), mode.Title, label, r.MaxCount, cnt)
 		}
 	}
 
 	cfg.ChairParticipantId = strings.TrimSpace(cfg.ChairParticipantId)
 	if cfg.ChairParticipantId != "" {
 		if !seenIDs[cfg.ChairParticipantId] {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "指定的主席参与者 %q 不存在", cfg.ChairParticipantId)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("The chosen chair participant %q doesn't exist"), cfg.ChairParticipantId)
 		}
 	} else {
 		for _, p := range cfg.Participants {

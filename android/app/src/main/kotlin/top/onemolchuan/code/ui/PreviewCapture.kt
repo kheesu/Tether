@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 private const val MAX_SCREENSHOT_SIDE = 1024
 
@@ -116,7 +117,7 @@ private suspend fun captureAnnotation(
 ): CaptureOutcome {
     val raw = evalJs(webView, js)
     if (raw.isNullOrBlank() || raw == "null") {
-        return CaptureOutcome.Empty("未命中可批注内容或当前页面未注入批注脚本")
+        return CaptureOutcome.Empty(tr("Nothing annotatable was hit, or the annotation script isn't injected in this page"))
     }
     val parsed = parseJsCapture(
         rawJson = raw,
@@ -126,7 +127,7 @@ private suspend fun captureAnnotation(
         viewH = webView.height.toFloat(),
         fallbackScale = webViewScale,
         fallbackDpr = density.toDouble(),
-    ) ?: return CaptureOutcome.Empty("未命中页面元素")
+    ) ?: return CaptureOutcome.Empty(tr("No page element hit"))
 
     val croppedBmp = captureWebViewBitmap(webView, parsed.highlightPx, density)
     val encoded = croppedBmp?.let { bmp ->

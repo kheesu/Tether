@@ -17,6 +17,8 @@ import (
 	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
 	"github.com/1molchuan/trizano/server/hub"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // admin runs an owner's command against the running hub's admin socket.
@@ -56,7 +58,7 @@ func admin(defaultData, cmd string, args []string) error {
 			return err
 		}
 		if len(res.Pairings) == 0 && len(enrollRes.Enrollments) == 0 {
-			fmt.Println("没有等待批准的设备或节点")
+			fmt.Println(l10n.T("No devices or nodes are waiting for approval"))
 			return nil
 		}
 		if len(res.Pairings) > 0 {
@@ -94,16 +96,16 @@ func admin(defaultData, cmd string, args []string) error {
 				return enrollErr
 			}
 			if approve && res.Node != nil {
-				fmt.Printf("已批准节点 %s (%s)\n", res.Node.Title, strings.TrimPrefix(res.Node.Name, "nodes/"))
+				fmt.Printf(l10n.T("Approved node %s (%s)\n"), res.Node.Title, strings.TrimPrefix(res.Node.Name, "nodes/"))
 			} else {
-				fmt.Println(map[string]string{"approve": "已批准", "deny": "已拒绝"}[cmd])
+				fmt.Println(map[string]string{"approve": l10n.T("Approved"), "deny": l10n.T("Denied")}[cmd])
 			}
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		fmt.Println(map[string]string{"approve": "已批准", "deny": "已拒绝"}[cmd])
+		fmt.Println(map[string]string{"approve": l10n.T("Approved"), "deny": l10n.T("Denied")}[cmd])
 	case "devices":
 		res, err := devices.ListDevices(ctx, &hubv1.ListDevicesRequest{})
 		if err != nil {
@@ -122,7 +124,7 @@ func admin(defaultData, cmd string, args []string) error {
 		if _, err := devices.RevokeDevice(ctx, &hubv1.RevokeDeviceRequest{Name: name}); err != nil {
 			return err
 		}
-		fmt.Println("已移除", name)
+		fmt.Println(l10n.T("Removed"), name)
 	}
 	return nil
 }

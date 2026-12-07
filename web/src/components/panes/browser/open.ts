@@ -5,6 +5,7 @@ import { panes } from "~/state/panes";
 import { attempt } from "~/state/toast";
 
 import { parseLoopbackPort } from "./url";
+import { tr } from "~/lib/i18n";
 
 /**
  * Opens a URL in the browser pane. On desktop, http loopback URLs start a local
@@ -21,7 +22,7 @@ export async function openBrowserUrl(
   if (isDesktop()) {
     const loopback = parseLoopbackPort(rawUrl);
     if (loopback) {
-      const started = await attempt("无法启动端口转发", () => desktopStartForward(nodeId, loopback.port));
+      const started = await attempt(tr("Couldn't start port forwarding"), () => desktopStartForward(nodeId, loopback.port));
       if (!started) return null;
       const id = forwardTabsStore.open(nodeId, loopback.port, loopback.url, {
         title: opts?.title,
@@ -31,7 +32,7 @@ export async function openBrowserUrl(
       return id;
     }
   }
-  const res = await attempt("无法打开浏览器标签", () =>
+  const res = await attempt(tr("Couldn't open the browser tab"), () =>
     nodeApi(nodeId).browser.createTab({
       workspace: workspaceName,
       url: rawUrl,

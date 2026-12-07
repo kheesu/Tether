@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"connectrpc.com/connect/v2"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // ShellKind chooses how script path variables are quoted before typing them
@@ -48,7 +50,7 @@ func ExpandScriptCommand(command, workspaceDir, relFile string, line int32, shel
 	if relFile == "" {
 		for _, v := range fileScriptVars {
 			if strings.Contains(command, v) {
-				return "", connect.Errorf(connect.CodeInvalidArgument, "脚本包含文件变量 %s，需要指定文件", v)
+				return "", connect.Errorf(connect.CodeInvalidArgument, l10n.T("The script uses the file variable %s, so a file must be given"), v)
 			}
 		}
 	}

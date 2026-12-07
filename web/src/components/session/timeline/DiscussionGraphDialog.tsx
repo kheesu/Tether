@@ -9,6 +9,7 @@ import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogBackdrop, DialogPortal, DialogTitle } from "~/components/ui/dialog";
 import { sessionIdOf } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 const CANVAS_PAD = 24;
 const MIN_SCALE = 0.25;
@@ -221,7 +222,7 @@ function nodeVisualStyle(node: GraphNode): NodeStyle {
       strokeWidth = 1.8;
       strokeDash = undefined;
       badge = {
-        text: "失败",
+        text: tr("Failed"),
         fill: "color-mix(in srgb, var(--destructive) 16%, var(--card))",
         stroke: "color-mix(in srgb, var(--destructive) 45%, transparent)",
         textColor: "var(--destructive-foreground)",
@@ -233,7 +234,7 @@ function nodeVisualStyle(node: GraphNode): NodeStyle {
       strokeWidth = 2.2;
       strokeDash = undefined;
       badge = {
-        text: "胜出",
+        text: tr("Winner"),
         fill: "color-mix(in srgb, var(--success) 16%, var(--card))",
         stroke: "color-mix(in srgb, var(--success) 45%, transparent)",
         textColor: "var(--success-foreground)",
@@ -274,7 +275,7 @@ export function DiscussionGraphDialog({
   open,
   onOpenChange,
   graph,
-  title = "讨论树",
+  title = tr("Discussion tree"),
   nodeId,
   onJumpToItem,
 }: {
@@ -511,16 +512,14 @@ export function DiscussionGraphDialog({
             <div className="flex min-w-0 items-center gap-2">
               <GitForkIcon className="size-4 shrink-0 text-clay" />
               <DialogTitle className="truncate font-medium text-sm">{title}</DialogTitle>
-              <span className="hidden text-muted-foreground text-xs tabular-nums sm:inline">
-                {graph.stages.length} 个阶段 · {graph.entryCount} 条发言
-              </span>
+              <span className="hidden text-muted-foreground text-xs tabular-nums sm:inline">{trx("{0} stages · {1} messages", graph.stages.length, graph.entryCount)}</span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label="缩小"
+                aria-label={tr("Zoom out")}
                 onClick={() => zoomAtCenter(1 / 1.25)}
               >
                 <MinusIcon className="size-3.5" />
@@ -529,7 +528,7 @@ export function DiscussionGraphDialog({
                 type="button"
                 variant="ghost"
                 size="xs"
-                aria-label="适配画布"
+                aria-label={tr("Fit to canvas")}
                 onClick={resetFit}
                 className="gap-1 px-2 text-xs tabular-nums"
               >
@@ -540,7 +539,7 @@ export function DiscussionGraphDialog({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label="放大"
+                aria-label={tr("Zoom in")}
                 onClick={() => zoomAtCenter(1.25)}
               >
                 <PlusIcon className="size-3.5" />
@@ -549,7 +548,7 @@ export function DiscussionGraphDialog({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label="关闭"
+                aria-label={tr("Close")}
                 onClick={() => onOpenChange(false)}
                 className="ms-1"
               >
@@ -776,9 +775,7 @@ export function DiscussionGraphDialog({
                             textAnchor="middle"
                             fontSize={9.5}
                             fill="var(--muted-foreground)"
-                          >
-                            子会话 ↗
-                          </text>
+                          >{tr("Child session ↗")}</text>
                         </g>
                       )}
                     </g>
@@ -852,7 +849,7 @@ export function DiscussionGraphDialog({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="取消选中"
+                    aria-label={tr("Deselect")}
                     onClick={() => setSelectedNodeId(null)}
                     className="shrink-0"
                   >
@@ -869,7 +866,7 @@ export function DiscussionGraphDialog({
                         className="flex-1 gap-1.5"
                       >
                         <LocateFixedIcon className="size-3.5" />
-                        <span>跳到发言</span>
+                        <span>{tr("Go to message")}</span>
                       </Button>
                     )}
                     {canOpenSession && (
@@ -880,7 +877,7 @@ export function DiscussionGraphDialog({
                         onClick={() => openChildSession(selectedNode.session)}
                         className="flex-1 gap-1.5"
                       >
-                        <span>打开子会话</span>
+                        <span>{tr("Open child session")}</span>
                         <ArrowUpRightIcon className="size-3.5" />
                       </Button>
                     )}
@@ -894,26 +891,22 @@ export function DiscussionGraphDialog({
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-divider border-t bg-card/70 px-4 py-2 text-[11px] text-muted-foreground">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1">
-                <span className="size-2 rounded-full bg-clay" /> 进行中 / 高亮
-              </span>
+                <span className="size-2 rounded-full bg-clay" />{" "}{tr("In progress / highlighted")}</span>
               <span className="inline-flex items-center gap-1">
-                <span className="size-2 rounded-full bg-success" /> 胜出
-              </span>
+                <span className="size-2 rounded-full bg-success" />{" "}{tr("Winner")}</span>
               <span className="inline-flex items-center gap-1">
-                <span className="size-2 rounded-full bg-destructive" /> 失败
-              </span>
+                <span className="size-2 rounded-full bg-destructive" />{" "}{tr("Failed")}</span>
               <span className="inline-flex items-center gap-1 opacity-55">
-                <span className="size-2 rounded-full bg-muted-foreground" /> 淘汰
-              </span>
+                <span className="size-2 rounded-full bg-muted-foreground" />{" "}{tr("Eliminated")}</span>
             </div>
             <span className="hidden sm:inline">
               {coarse
                 ? hasNavigableNode
-                  ? "点击节点查看操作 · 拖动平移 · 双指缩放"
-                  : "点击节点查看完整标题 · 拖动平移 · 双指缩放"
+                  ? tr("Click a node for actions · drag to pan · pinch to zoom")
+                  : tr("Click a node for its full title · drag to pan · pinch to zoom")
                 : hasNavigableNode
-                  ? "点击节点跳转发言 · 滚轮/拖动平移 · Ctrl/⌘+滚轮缩放"
-                  : "滚轮/拖动平移 · Ctrl/⌘+滚轮缩放"}
+                  ? tr("Click a node to go to its message · wheel/drag to pan · Ctrl/⌘+wheel to zoom")
+                  : tr("Wheel/drag to pan · Ctrl/⌘+wheel to zoom")}
             </span>
           </div>
         </DialogPrimitive.Popup>

@@ -23,6 +23,7 @@ import { nodeApi } from "~/rpc/client";
 import { updateDraft } from "~/state/drafts";
 import { wsKey } from "~/state/panes";
 import { acceptUnreviewedPaths, pendingReviewPaths } from "~/state/review";
+import { tr } from "~/lib/i18n";
 
 export type CreateModeTab = "agent" | "manual";
 
@@ -59,7 +60,7 @@ export function DiscussionModeCreateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>新建讨论模式</DialogTitle>
+          <DialogTitle>{tr("New discussion mode")}</DialogTitle>
         </DialogHeader>
         {open && (
           <CreateModeForm
@@ -179,7 +180,7 @@ function CreateModeForm({
             )}
           >
             <SparklesIcon className="size-3.5 text-clay" />
-            <span>让智能体帮我写</span>
+            <span>{tr("Have an agent write it")}</span>
           </button>
           <button
             type="button"
@@ -192,19 +193,19 @@ function CreateModeForm({
             )}
           >
             <FileCode2Icon className="size-3.5" />
-            <span>手动从模板创建</span>
+            <span>{tr("Create from a template")}</span>
           </button>
         </div>
 
         {tab === "agent" ? (
           <label className="flex flex-col gap-1.5">
-            <span className="font-medium text-foreground text-xs">讨论流程描述</span>
+            <span className="font-medium text-foreground text-xs">{tr("Discussion flow description")}</span>
             <textarea
               rows={4}
               autoFocus
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="描述你想要的讨论流程，例如：安全红蓝对抗、三轮方案评审…"
+              placeholder={tr("Describe the discussion flow you want, e.g. a red/blue security exercise, a three-round design review…")}
               className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-foreground text-sm outline-none placeholder:text-muted-foreground focus:border-ring dark:bg-input/32"
             />
           </label>
@@ -218,13 +219,13 @@ function CreateModeForm({
             }}
           >
             <label className="flex flex-col gap-1.5">
-              <span className="font-medium text-foreground text-xs">模板</span>
+              <span className="font-medium text-foreground text-xs">{tr("Template")}</span>
               <select
                 value={template}
                 onChange={(e) => handleTemplateChange(e.target.value)}
                 className="h-9 rounded-lg border border-input bg-background px-2.5 text-foreground text-sm outline-none focus:border-ring dark:bg-input/32"
               >
-                <option value="">空白骨架</option>
+                <option value="">{tr("Blank skeleton")}</option>
                 {validModes.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.title}
@@ -234,7 +235,7 @@ function CreateModeForm({
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-medium text-foreground text-xs">模式名称</span>
+              <span className="font-medium text-foreground text-xs">{tr("Mode name")}</span>
               <Input
                 autoFocus
                 value={title}
@@ -242,12 +243,12 @@ function CreateModeForm({
                   setTitle(e.target.value);
                   setError(null);
                 }}
-                placeholder="例如：安全红蓝对抗"
+                placeholder={tr("e.g. Red/blue security exercise")}
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-medium text-foreground text-xs">模式 ID</span>
+              <span className="font-medium text-foreground text-xs">{tr("Mode ID")}</span>
               <Input
                 value={modeId}
                 onChange={(e) => {
@@ -260,7 +261,7 @@ function CreateModeForm({
               />
             </label>
 
-            <p className="text-muted-foreground text-xs">文件将写入当前仓库 .trizano/</p>
+            <p className="text-muted-foreground text-xs">{tr("Files are written to this repo's .trizano/")}</p>
 
             {error && <p className="text-destructive text-xs">{error}</p>}
           </form>
@@ -268,20 +269,16 @@ function CreateModeForm({
       </DialogPanel>
 
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          取消
-        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>{tr("Cancel")}</Button>
         {tab === "agent" ? (
-          <Button type="button" disabled={description.trim() === ""} onClick={startWithAgent}>
-            打开 IDE 开始编写
-          </Button>
+          <Button type="button" disabled={description.trim() === ""} onClick={startWithAgent}>{tr("Open the IDE to write it")}</Button>
         ) : (
           <Button
             type="submit"
             form="create-discussion-mode-form"
             disabled={creating || title.trim() === "" || modeId.trim() === ""}
           >
-            {creating ? "正在创建…" : "创建并在 IDE 中打开"}
+            {creating ? tr("Creating…") : tr("Create and open in IDE")}
           </Button>
         )}
       </DialogFooter>

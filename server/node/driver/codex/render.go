@@ -11,6 +11,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/driver/diff"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // renderItem maps a ThreadItem to a timeline item, or nil for kinds the
@@ -63,7 +65,7 @@ func renderItem(t *threadItem, completed bool) *nodev1.Item {
 		if len(t.Changes) > 0 {
 			title = t.Changes[0].Path
 			if n := len(t.Changes) - 1; n > 0 {
-				title += fmt.Sprintf(" 等 %d 个文件", n+1)
+				title += fmt.Sprintf(l10n.T(" and %d more files"), n+1)
 			}
 		}
 		it.Body = &nodev1.Item_Tool{Tool: &nodev1.ToolCall{
@@ -129,11 +131,11 @@ func renderItem(t *threadItem, completed bool) *nodev1.Item {
 		}
 		it.Body = &nodev1.Item_Tool{Tool: &nodev1.ToolCall{Name: t.Type, Kind: nodev1.ToolKind_TOOL_KIND_FETCH, Title: t.Query, Status: status}}
 	case "enteredReviewMode":
-		it.Body = &nodev1.Item_Notice{Notice: &nodev1.Notice{Level: nodev1.NoticeLevel_NOTICE_LEVEL_INFO, Text: "正在审阅：" + t.Review}}
+		it.Body = &nodev1.Item_Notice{Notice: &nodev1.Notice{Level: nodev1.NoticeLevel_NOTICE_LEVEL_INFO, Text: l10n.T("Reviewing:") + t.Review}}
 	case "exitedReviewMode":
 		it.Body = &nodev1.Item_Text{Text: &nodev1.AssistantText{Text: t.Review}}
 	case "contextCompaction":
-		it.Body = &nodev1.Item_Notice{Notice: &nodev1.Notice{Level: nodev1.NoticeLevel_NOTICE_LEVEL_INFO, Text: "上下文已压缩"}}
+		it.Body = &nodev1.Item_Notice{Notice: &nodev1.Notice{Level: nodev1.NoticeLevel_NOTICE_LEVEL_INFO, Text: l10n.T("Context compacted")}}
 	default:
 		return nil
 	}

@@ -24,6 +24,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/service"
 	"github.com/1molchuan/trizano/server/internal/version"
 	"github.com/1molchuan/trizano/server/node"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func runSetup(ctx context.Context, args []string) error {
@@ -48,26 +50,26 @@ func runSetup(ctx context.Context, args []string) error {
 		}
 	}
 
-	cliui.Intro("Trizano 反向节点配置向导", version.Version)
+	cliui.Intro(l10n.T("Trizano reverse node setup"), version.Version)
 
 	existing, err := node.ReadEntries(layout)
 	if err != nil {
-		return fmt.Errorf("读取已有入口配置失败: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't read the existing entry configuration: %w"), err)
 	}
 
 	// Handle already-bound node.
 	if existing.Bootstrap.Origin != "" {
 		fp := nodeauth.KeyFingerprint(existing.Bootstrap.PublicKey)
-		cliui.Step("检测到已有节点绑定")
-		cliui.Info("已钉住 Hub: %s %s", existing.Bootstrap.Origin, cliui.Dim("("+fp+")"))
-		cliui.Info("节点 ID:    %s %s", existing.Bootstrap.NodeID, cliui.Dim("("+layout.Entries()+")"))
+		cliui.Step(l10n.T("This node is already bound"))
+		cliui.Info(l10n.T("Pinned hub: %s %s"), existing.Bootstrap.Origin, cliui.Dim("("+fp+")"))
+		cliui.Info(l10n.T("Node ID:    %s %s"), existing.Bootstrap.NodeID, cliui.Dim("("+layout.Entries()+")"))
 		cliui.Blank()
 
 		if interactive {
-			choice, err := cliui.Select("检测到已绑定 Hub，选择操作：", []cliui.Option{
-				{Label: "保持绑定，仅修复并重启服务（默认）"},
-				{Label: "更换 Hub（解除旧绑定并重新接入）"},
-				{Label: "退出"},
+			choice, err := cliui.Select(l10n.T("This machine is bound to a hub. Choose:"), []cliui.Option{
+				{Label: l10n.T("Keep the binding; just repair and restart the service (default)")},
+				{Label: l10n.T("Switch hubs (drop the old binding and connect again)")},
+				{Label: l10n.T("Quit")},
 			}, 0)
 			if err != nil {
 				return err
@@ -76,19 +78,19 @@ func runSetup(ctx context.Context, args []string) error {
 			case 0:
 				return installAndWaitNode(ctx, layout, defLayout.Root)
 			case 1:
-				ok, err := cliui.Confirm("确认删除 "+layout.Entries()+" 并重新接入另一个 Hub？", false)
+				ok, err := cliui.Confirm(l10n.T("Delete ")+layout.Entries()+l10n.T(" and connect to another hub?"), false)
 				if err != nil {
 					return err
 				}
 				if !ok {
-					cliui.Outro("已退出")
+					cliui.Outro(l10n.T("Exited"))
 					return nil
 				}
 				if err := os.Remove(layout.Entries()); err != nil && !errors.Is(err, os.ErrNotExist) {
 					return err
 				}
 			case 2:
-				cliui.Outro("已退出")
+				cliui.Outro(l10n.T("Exited"))
 				return nil
 			}
 		} else {
@@ -102,7 +104,7 @@ func runSetup(ctx context.Context, args []string) error {
 			if wantOrigin == existing.Bootstrap.Origin {
 				return installAndWaitNode(ctx, layout, defLayout.Root)
 			}
-			return fmt.Errorf("本机已绑定 Hub %s（%s）；如需更换 Hub，请先删除 %s", existing.Bootstrap.Origin, fp, layout.Entries())
+			return fmt.Errorf(l10n.T("This machine is bound to hub %s (%s); to switch hubs, delete %s first"), existing.Bootstrap.Origin, fp, layout.Entries())
 		}
 	}
 
@@ -115,12 +117,12 @@ func runSetup(ctx context.Context, args []string) error {
 	// Step 2: Node title.
 	hostname, err := os.Hostname()
 	if err != nil {
-		return fmt.Errorf("获取主机名失败: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't get the host name: %w"), err)
 	}
 	title := strings.TrimSpace(*titleFlag)
 	if title == "" {
 		if interactive {
-			title, err = cliui.Input("节点显示名称", hostname, hostname, nil)
+			title, err = cliui.Input(l10n.T("Node display name"), hostname, hostname, nil)
 			if err != nil {
 				return err
 			}
@@ -136,7 +138,7 @@ func runSetup(ctx context.Context, args []string) error {
 
 	// Step 3: Enroll with Hub (retrying on Enter if expired or denied).
 	for {
-		cliui.Step("正在等待 Hub 批准节点接入…")
+		cliui.Step(l10n.T("Waiting for the hub to approve this node…"))
 		var spin *cliui.Spinner
 		joinOut := io.Writer(os.Stdout)
 		var onCode func(code, hubFP string)
@@ -144,15 +146,15 @@ func runSetup(ctx context.Context, args []string) error {
 			joinOut = io.Discard
 			onCode = func(code, hubFP string) {
 				cliui.Info("Hub:      %s", origin)
-				cliui.Info("Hub 指纹: %s", cliui.Yellow(hubFP))
-				cliui.Info("节点名:   %s", title)
-				cliui.Info("系统:     %s/%s (%s@%s)", runtime.GOOS, runtime.GOARCH, username, hostname)
-				cliui.Info("验证码:   %s", cliui.Code(code))
+				cliui.Info(l10n.T("Hub fingerprint: %s"), cliui.Yellow(hubFP))
+				cliui.Info(l10n.T("Node name: %s"), title)
+				cliui.Info(l10n.T("System:    %s/%s (%s@%s)"), runtime.GOOS, runtime.GOARCH, username, hostname)
+				cliui.Info(l10n.T("Code:      %s"), cliui.Code(code))
 				cliui.Blank()
-				cliui.Info("请在 Web / 安卓端输入此 6 位验证码批准，或在 Hub 机器上运行：")
+				cliui.Info("%s", l10n.T("Enter this 6-digit code in the web or Android app to approve it, or run on the hub's machine:"))
 				cliui.Info("  %s", cliui.Bold("trizano-carbon approve "+code))
 				cliui.Blank()
-				spin = cliui.StartSpinner("正在等待 Hub 批准节点接入…")
+				spin = cliui.StartSpinner(l10n.T("Waiting for the hub to approve this node…"))
 			}
 		}
 
@@ -170,7 +172,7 @@ func runSetup(ctx context.Context, args []string) error {
 			if interactive && (errors.Is(err, node.ErrEnrollmentExpired) || errors.Is(err, node.ErrEnrollmentDenied)) {
 				cliui.Fail("%s", err.Error())
 				cliui.Blank()
-				retry, werr := cliui.WaitEnterOrEsc("按 Enter 重新生成 6 位验证码，或按 Esc 退出")
+				retry, werr := cliui.WaitEnterOrEsc(l10n.T("Press Enter for a new 6-digit code, or Esc to quit"))
 				if werr != nil {
 					return werr
 				}
@@ -178,15 +180,15 @@ func runSetup(ctx context.Context, args []string) error {
 					cliui.Blank()
 					continue
 				}
-				cliui.Outro("已退出")
+				cliui.Outro(l10n.T("Exited"))
 				return nil
 			}
 			return err
 		}
 
 		if interactive {
-			cliui.Done("注册成功！节点 ID: %s", entries.Bootstrap.NodeID)
-			cliui.Done("配置已写入: %s", layout.Entries())
+			cliui.Done(l10n.T("Registered! Node ID: %s"), entries.Bootstrap.NodeID)
+			cliui.Done(l10n.T("Configuration written to: %s"), layout.Entries())
 		}
 		cliui.Blank()
 		break
@@ -196,15 +198,15 @@ func runSetup(ctx context.Context, args []string) error {
 }
 
 func resolveAndProbeHub(ctx context.Context, flagURL string, allowInsecureHTTP, interactive bool) (string, error) {
-	cliui.Step("Hub 地址")
+	cliui.Step(l10n.T("Hub address"))
 	raw := strings.TrimSpace(flagURL)
 	for {
 		if raw == "" {
 			if !interactive {
-				return "", errors.New("非交互模式必须通过 --hub 指定 Hub 地址")
+				return "", errors.New(l10n.T("When not interactive, give the hub address with --hub"))
 			}
 			var err error
-			raw, err = cliui.Input("输入 Hub 地址", "", "https://code.example.com", func(s string) error {
+			raw, err = cliui.Input(l10n.T("Enter the hub address"), "", "https://code.example.com", func(s string) error {
 				_, err := node.ValidateHubURL(s, allowInsecureHTTP)
 				return err
 			})
@@ -226,15 +228,15 @@ func resolveAndProbeHub(ctx context.Context, flagURL string, allowInsecureHTTP, 
 		lat, err := probeHubHello(ctx, origin)
 		if err != nil {
 			if !interactive {
-				return "", fmt.Errorf("无法连接 Hub %s: %w", origin, err)
+				return "", fmt.Errorf(l10n.T("Can't connect to hub %s: %w"), origin, err)
 			}
-			cliui.Fail("无法连接 Hub %s: %v", origin, err)
+			cliui.Fail(l10n.T("Can't connect to hub %s: %v"), origin, err)
 			cliui.Blank()
 			raw = ""
 			continue
 		}
 		cliui.Info("%s", origin)
-		cliui.Done("Hub 可达 %s", cliui.Dim(fmt.Sprintf("(%d ms)", lat.Milliseconds())))
+		cliui.Done(l10n.T("Hub reachable %s"), cliui.Dim(fmt.Sprintf("(%d ms)", lat.Milliseconds())))
 		cliui.Blank()
 		return origin, nil
 	}
@@ -255,13 +257,13 @@ func probeHubHello(ctx context.Context, origin string) (time.Duration, error) {
 		return 0, err
 	}
 	if !nodeauth.Verify(pub, nodeauth.HelloMessage(nonce, res.Timestamp), res.Signature) {
-		return 0, errors.New("Hub 身份签名验证失败")
+		return 0, errors.New(l10n.T("The hub's identity signature didn't verify"))
 	}
 	return time.Since(start), nil
 }
 
 func installAndWaitNode(ctx context.Context, layout node.Layout, defaultRoot string) error {
-	cliui.Step("注册常驻服务并验证连回")
+	cliui.Step(l10n.T("Registering the background service and checking it connects back"))
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -273,18 +275,18 @@ func installAndWaitNode(ctx context.Context, layout node.Layout, defaultRoot str
 	if err := service.Install(service.Unit{Name: "trizano-h3", Exe: exe, Args: svcArgs}); err != nil {
 		return err
 	}
-	cliui.Done("常驻服务已注册并启动")
+	cliui.Done("%s", l10n.T("Background service registered and started"))
 
-	spin := cliui.StartSpinner("正在等待首次连回 Hub…")
+	spin := cliui.StartSpinner(l10n.T("Waiting for the first connection back to the hub…"))
 	st, err := node.WaitConnected(ctx, layout, 30*time.Second)
 	spin.Stop("")
 	if err != nil {
-		return fmt.Errorf("首次连回 Hub 失败: %w（可运行 trizano-h3 logs 排查）", err)
+		return fmt.Errorf(l10n.T("The first connection back to the hub failed: %w (run trizano-h3 logs to investigate)"), err)
 	}
-	cliui.Done("首次连回 Hub 成功 %s", cliui.Dim("("+st.Origin+" · 节点 "+st.NodeID+")"))
+	cliui.Done(l10n.T("Connected back to the hub %s"), cliui.Dim("("+st.Origin+l10n.T(" · node ")+st.NodeID+")"))
 	cliui.Blank()
 
-	cliui.Outro(cliui.Green("节点已就绪！"))
-	fmt.Printf("     查看日志  %s · 卸载服务  %s\n", cliui.Bold("trizano-h3 logs"), cliui.Bold("trizano-h3 service uninstall"))
+	cliui.Outro(cliui.Green(l10n.T("Node ready!")))
+	fmt.Printf(l10n.T("     Logs %s · uninstall %s\n"), cliui.Bold("trizano-h3 logs"), cliui.Bold("trizano-h3 service uninstall"))
 	return nil
 }

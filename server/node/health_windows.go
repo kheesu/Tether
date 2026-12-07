@@ -25,8 +25,8 @@ var (
 	procGlobalMemoryStatusEx = kernel32.NewProc("GlobalMemoryStatusEx")
 	procGetSystemTimes       = kernel32.NewProc("GetSystemTimes")
 
-	ntdll                       = windows.NewLazySystemDLL("ntdll.dll")
-	procNtQuerySystemInfo       = ntdll.NewProc("NtQuerySystemInformation")
+	ntdll                 = windows.NewLazySystemDLL("ntdll.dll")
+	procNtQuerySystemInfo = ntdll.NewProc("NtQuerySystemInformation")
 
 	psapi                    = windows.NewLazySystemDLL("psapi.dll")
 	procGetProcessMemoryInfo = psapi.NewProc("GetProcessMemoryInfo")

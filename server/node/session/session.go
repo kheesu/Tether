@@ -23,6 +23,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/pricing"
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/session/discussion"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 var errStopped = connect.NewError(connect.CodeNotFound, "session was deleted")
@@ -201,7 +203,7 @@ func (s *Session) recover() error {
 			})
 			s.turn = ""
 		}
-		s.upsert(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, "节点重启，上一轮对话已中断"))
+		s.upsert(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("The node restarted; the previous turn was interrupted")))
 		s.data.LastTurnOutcome = nodev1.TurnOutcome_TURN_OUTCOME_INTERRUPTED
 		s.setState(nodev1.SessionState_SESSION_STATE_IDLE, "")
 	}
@@ -494,7 +496,7 @@ func (s *Session) Send(ctx context.Context, text string, attachmentIDs []string)
 
 func (s *Session) SendWithMode(ctx context.Context, text string, attachmentIDs []string, mode nodev1.SendMode) (int64, error) {
 	if text == "" && len(attachmentIDs) == 0 {
-		return 0, connect.NewError(connect.CodeInvalidArgument, "消息不能为空")
+		return 0, connect.NewError(connect.CodeInvalidArgument, l10n.T("The message can't be empty"))
 	}
 	resolved, err := s.mgr.resolveAttachments(attachmentIDs)
 	if err != nil {
@@ -555,7 +557,7 @@ func (s *Session) sendExclusiveTurn(ctx context.Context, text string, resolved [
 	var turnSeq int64
 	err := s.do(ctx, func() error {
 		if s.data.State == nodev1.SessionState_SESSION_STATE_RUNNING || s.pendingPrompt() || len(s.data.QueuedMessages) > 0 || s.pendingSteer != nil {
-			return connect.NewError(connect.CodeFailedPrecondition, "参与者会话当前正忙，无法派发新轮次")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The participant session is busy and can't take a new round"))
 		}
 		if err := s.beginTurnLocked(ctx, text, resolved, nil, skipMentionRewrite); err != nil {
 			return err
@@ -611,7 +613,7 @@ func (s *Session) sendTurnWithMode(ctx context.Context, text string, resolved []
 // UpdateQueued edits a queued message's text or promotes it to SEND_MODE_STEER.
 func (s *Session) UpdateQueued(ctx context.Context, id string, text *string, mode nodev1.SendMode) (*nodev1.Session, error) {
 	if id == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "排队消息 ID 不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The queued message ID can't be empty"))
 	}
 	var out *nodev1.Session
 	err := s.do(ctx, func() error {
@@ -622,7 +624,7 @@ func (s *Session) UpdateQueued(ctx context.Context, id string, text *string, mod
 		q := s.data.QueuedMessages[idx]
 		if text != nil {
 			if strings.TrimSpace(*text) == "" && len(q.Attachments) == 0 {
-				return connect.NewError(connect.CodeInvalidArgument, "消息不能为空")
+				return connect.NewError(connect.CodeInvalidArgument, l10n.T("The message can't be empty"))
 			}
 			q.Text = *text
 		}
@@ -641,7 +643,7 @@ func (s *Session) UpdateQueued(ctx context.Context, id string, text *string, mod
 			if s.data.State == nodev1.SessionState_SESSION_STATE_RUNNING {
 				serr = s.steerLocked(q.Text, resolved)
 				if errors.Is(serr, driver.ErrSteerQueue) {
-					serr = connect.NewError(connect.CodeFailedPrecondition, "当前讨论阶段暂不支持插话，消息已保留在队列中")
+					serr = connect.NewError(connect.CodeFailedPrecondition, l10n.T("This discussion stage doesn't take interjections yet; the message stays in the queue"))
 				}
 			} else {
 				serr = s.beginTurnLocked(ctx, q.Text, resolved, nil, false)
@@ -663,7 +665,7 @@ func (s *Session) UpdateQueued(ctx context.Context, id string, text *string, mod
 // DeleteQueued removes a pending server-side queued message.
 func (s *Session) DeleteQueued(ctx context.Context, id string) (*nodev1.Session, error) {
 	if id == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "排队消息 ID 不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The queued message ID can't be empty"))
 	}
 	var out *nodev1.Session
 	err := s.do(ctx, func() error {
@@ -725,7 +727,7 @@ func (s *Session) steerLocked(text string, resolved []driver.Attachment) error {
 		}
 	}
 	if s.conn == nil {
-		return connect.NewError(connect.CodeFailedPrecondition, "智能体进程未运行")
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The agent process isn't running"))
 	}
 	s.lastProgress = s.mgr.now()
 	s.pendingSteer = &pendingSteerMsg{
@@ -842,7 +844,7 @@ func (s *Session) beginTurnLocked(ctx context.Context, text string, resolved []d
 	s.commitPinsLocked(nextPins)
 	if !s.titleLocked && !s.titleAutoRan && len(callbacks) == 0 && !isSlashOnlyMessage(text) {
 		s.titleAutoRan = true
-		if strings.TrimSpace(s.data.Title) == "" || s.data.Title == "新会话" {
+		if strings.TrimSpace(s.data.Title) == "" || s.data.Title == "新会话" || s.data.Title == "New session" { // i18n-ignore: either language's default
 			s.data.Title = titleFrom(text, resolved)
 		}
 		s.scheduleAutoTitleLocked(false, text, resolved, false)
@@ -1030,7 +1032,7 @@ func sameSettings(a, b *nodev1.Session) bool {
 func (s *Session) Interrupt(ctx context.Context) error {
 	return s.do(ctx, func() error {
 		if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING {
-			return connect.NewError(connect.CodeFailedPrecondition, "没有正在进行的对话")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("No conversation in progress"))
 		}
 		s.pendingSteer = nil
 		s.interrupting = true
@@ -1051,7 +1053,7 @@ func (s *Session) Answer(ctx context.Context, itemID, option, text string, answe
 		case prompt == nil:
 			return connect.Errorf(connect.CodeInvalidArgument, "item %s is not a prompt", itemID)
 		case prompt.State != nodev1.PromptState_PROMPT_STATE_PENDING:
-			return connect.NewError(connect.CodeFailedPrecondition, "这个请求已经处理过了")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This request was already handled"))
 		}
 		if option == "" {
 			option = defaultAllowOption(prompt)
@@ -1076,13 +1078,13 @@ func (s *Session) Answer(ctx context.Context, itemID, option, text string, answe
 		if s.conn == nil {
 			p.State = nodev1.PromptState_PROMPT_STATE_CANCELED
 			s.upsert(answered)
-			return connect.NewError(connect.CodeFailedPrecondition, "这个请求已经处理过了")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This request was already handled"))
 		}
 		if err := s.conn.Answer(forDriver, option, text); err != nil {
 			if errors.Is(err, driver.ErrPromptNotPending) {
 				p.State = nodev1.PromptState_PROMPT_STATE_CANCELED
 				s.upsert(answered)
-				return connect.NewError(connect.CodeFailedPrecondition, "这个请求已经处理过了")
+				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This request was already handled"))
 			}
 			return err
 		}
@@ -1141,7 +1143,7 @@ func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) 
 	}
 	if s.data.Agent == DiscussionAgentID {
 		if req.Model != nil || req.Mode != nil || req.Plan != nil || len(req.Options) > 0 {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "讨论室不支持修改模型或模式")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Discussion rooms can't change model or mode"))
 		}
 		var out *nodev1.Session
 		err := s.look(ctx, func() error {
@@ -1199,7 +1201,7 @@ func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) 
 		from = s.data.Model
 		next = withChanges(s.data, agent, from, req)
 		if s.data.ReadOnly && req.Mode != nil && isWriteOrAutoMode(agent, next.Mode) {
-			return connect.NewError(connect.CodeFailedPrecondition, "只读会话不允许切换到可写或自动放行模式")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Read-only sessions can't switch to a writable or auto-approve mode"))
 		}
 		if err := validate(agent, settings(s.data), settings(next)); err != nil {
 			return err
@@ -1214,7 +1216,7 @@ func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) 
 	}
 	var restart bool
 	if applied != nil {
-		refused, err := await(ctx, applied, "智能体没有确认新设置")
+		refused, err := await(ctx, applied, l10n.T("The agent didn't confirm the new settings"))
 		if err != nil {
 			return nil, err
 		}
@@ -1313,7 +1315,7 @@ func await[T any](ctx context.Context, reply <-chan T, what string) (T, error) {
 		return v, nil
 	case <-ctx.Done():
 		var none T
-		return none, fmt.Errorf("%s：%w", what, ctx.Err())
+		return none, fmt.Errorf(l10n.T("%s: %w"), what, ctx.Err())
 	}
 }
 
@@ -1582,9 +1584,9 @@ func (s *Session) connExited() {
 		}
 		return
 	}
-	msg := "智能体进程退出了"
+	msg := l10n.T("The agent process exited")
 	if err != nil {
-		msg += "：" + err.Error()
+		msg += l10n.T(": ") + err.Error()
 	}
 	s.turnEnded(errors.New(msg), driver.Usage{}, nil)
 }
@@ -2010,7 +2012,7 @@ func (s *Session) RegenerateTitle(ctx context.Context) (*nodev1.Session, error) 
 	err := s.do(ctx, func() error {
 		transcript := FormatConversationForTitle(ExtractTurns(s.items), titleRegenContextCap)
 		if transcript == "" {
-			return connect.NewError(connect.CodeFailedPrecondition, "会话还没有可总结的对话内容")
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The session has no conversation to summarize yet"))
 		}
 		cwd := s.sessionCwdLocked()
 		projectTitle := ""
@@ -2072,7 +2074,7 @@ func (s *Session) RegenerateTitle(ctx context.Context) (*nodev1.Session, error) 
 		if errors.Is(genErr, errNoTitleProvider) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, genErr.Error())
 		}
-		return nil, connect.Errorf(connect.CodeInternal, "自动生成标题失败：%v", genErr)
+		return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't generate a title: %v"), genErr)
 	}
 	if doErr != nil {
 		return nil, doErr

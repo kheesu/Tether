@@ -45,6 +45,7 @@ import { isComposing } from "~/lib/utils";
 import { nodeApi } from "~/rpc/client";
 import { useAppStore } from "~/state/store";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 /** Picks a directory on a node, or makes one, and adds it as a workspace. */
 export function WorkspaceDialog({
@@ -66,8 +67,8 @@ export function WorkspaceDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg" initialFocus={list}>
         <DialogHeader>
-          <DialogTitle>添加工作区</DialogTitle>
-          <DialogDescription>选择 {nodeTitle} 上的一个目录，智能体会在这里工作。</DialogDescription>
+          <DialogTitle>{tr("Add workspace")}</DialogTitle>
+          <DialogDescription>{trx("Choose a directory on {0}; the agent will work there.", nodeTitle)}</DialogDescription>
         </DialogHeader>
         {/* Inside the popup, it is mounted while the dialog is open: each opening starts afresh at home. */}
         <DirectoryBrowser
@@ -119,7 +120,7 @@ function DirectoryBrowser({
    */
   const go = async (target: string, at?: number) => {
     const seq = ++request.current;
-    const res = await attempt("无法打开目录", () => nodeApi(nodeId).workspaces.browseDirectory({ path: target }));
+    const res = await attempt(tr("Couldn't open the directory"), () => nodeApi(nodeId).workspaces.browseDirectory({ path: target }));
     // Only the last request counts: over ssh, answers can come back in another order.
     if (!res || seq !== request.current) return false;
     setHistory((h) => (at === undefined ? visit(h, res.path) : { ...h, at }));
@@ -160,7 +161,7 @@ function DirectoryBrowser({
   const use = async () => {
     if (!listing || atDrives) return;
     if (existing) return onDone(existing.name);
-    const res = await attempt("无法添加工作区", () =>
+    const res = await attempt(tr("Couldn't add the workspace"), () =>
       nodeApi(nodeId).workspaces.createWorkspace({ path: listing.path, title: title.trim() }),
     );
     if (res) onDone(res.workspace!.name);
@@ -168,7 +169,7 @@ function DirectoryBrowser({
 
   const makeFolder = async (name: string) => {
     if (!listing) return;
-    const res = await attempt("无法新建文件夹", () => nodeApi(nodeId).workspaces.createDirectory({ parent: listing.path, name }));
+    const res = await attempt(tr("Couldn't create the folder"), () => nodeApi(nodeId).workspaces.createDirectory({ parent: listing.path, name }));
     if (res && (await go(res.entry!.path))) list.current?.focus();
   };
 
@@ -236,33 +237,33 @@ function DirectoryBrowser({
       <DialogPanel className="flex flex-col gap-3">
         <div className="group/browser flex flex-col gap-2">
           <div className="flex items-center gap-1">
-            <Hint label="后退">
+            <Hint label={tr("Go back")}>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="后退"
+                aria-label={tr("Go back")}
                 disabled={history.at <= 0}
                 onClick={() => void go(history.paths[history.at - 1]!, history.at - 1)}
               >
                 <ArrowLeftIcon />
               </Button>
             </Hint>
-            <Hint label="前进">
+            <Hint label={tr("Forward")}>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="前进"
+                aria-label={tr("Forward")}
                 disabled={history.at >= history.paths.length - 1}
                 onClick={() => void go(history.paths[history.at + 1]!, history.at + 1)}
               >
                 <ArrowRightIcon />
               </Button>
             </Hint>
-            <Hint label="上一级">
+            <Hint label={tr("Parent folder")}>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="上一级"
+                aria-label={tr("Parent folder")}
                 disabled={!listing?.parent}
                 onClick={() => listing && void go(listing.parent)}
               >
@@ -288,8 +289,8 @@ function DirectoryBrowser({
                 </div>
                 {/* Clicking past the folders edits the path, as in Explorer. */}
                 <div className="h-full min-w-4 flex-1 cursor-text" onClick={editPath} />
-                <Hint label={`编辑路径（${keysLabel("mod+l")}）`}>
-                  <Button variant="ghost" size="icon-xs" aria-label="编辑路径" onClick={editPath}>
+                <Hint label={tr("Edit path ({0})", keysLabel("mod+l"))}>
+                  <Button variant="ghost" size="icon-xs" aria-label={tr("Edit path")} onClick={editPath}>
                     <PencilIcon />
                   </Button>
                 </Hint>
@@ -315,8 +316,8 @@ function DirectoryBrowser({
                     setTyping(null);
                     list.current?.focus();
                   }}
-                  aria-label="路径"
-                  placeholder="绝对路径或 ~/…，回车前往"
+                  aria-label={tr("Path")}
+                  placeholder={tr("Absolute path or ~/…, Enter to go")}
                   className="font-mono text-xs"
                 />
               </form>
@@ -337,16 +338,14 @@ function DirectoryBrowser({
                 }}
                 role="combobox"
                 aria-expanded
-                aria-label="筛选子目录"
+                aria-label={tr("Filter subdirectories")}
                 aria-controls={`${id}-list`}
                 aria-activedescendant={highlighted ? `${id}-${current}` : undefined}
-                placeholder="筛选子目录"
+                placeholder={tr("Filter subdirectories")}
               />
             </InputGroup>
             <Button variant="outline" size="sm" disabled={!listing || atDrives || folder !== null} onClick={() => setFolder("")}>
-              <FolderPlusIcon />
-              新建文件夹
-            </Button>
+              <FolderPlusIcon />{tr("New folder")}</Button>
           </div>
           {folder !== null && (
             <form
@@ -367,22 +366,18 @@ function DirectoryBrowser({
                   setFolder(null);
                   list.current?.focus();
                 }}
-                aria-label="新文件夹名称"
-                placeholder="新文件夹名称"
+                aria-label={tr("New folder name")}
+                placeholder={tr("New folder name")}
               />
-              <Button type="submit" size="sm" disabled={folder.trim() === ""}>
-                创建
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setFolder(null)}>
-                取消
-              </Button>
+              <Button type="submit" size="sm" disabled={folder.trim() === ""}>{tr("Create")}</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setFolder(null)}>{tr("Cancel")}</Button>
             </form>
           )}
           <div
             ref={list}
             id={`${id}-list`}
             role="listbox"
-            aria-label="子目录"
+            aria-label={tr("Subdirectories")}
             tabIndex={0}
             aria-activedescendant={highlighted ? `${id}-${current}` : undefined}
             className="pane-scroll h-64 overflow-y-auto rounded-lg border border-border p-1 outline-none focus-visible:border-ring"
@@ -408,12 +403,12 @@ function DirectoryBrowser({
               </div>
             ))}
             {listing && ranked.length === 0 && (
-              <p className="px-2 py-6 text-center text-muted-foreground text-xs">{query === "" ? "没有子目录" : "没有匹配的子目录"}</p>
+              <p className="px-2 py-6 text-center text-muted-foreground text-xs">{query === "" ? tr("No subdirectories") : tr("No matching subdirectories")}</p>
             )}
           </div>
         </div>
         <label className="flex flex-col gap-1.5">
-          <span className="font-medium text-sm">工作区名称</span>
+          <span className="font-medium text-sm">{tr("Workspace name")}</span>
           <Input
             value={existing ? existing.title : title}
             onChange={(e) => setTitle(e.target.value)}
@@ -425,19 +420,16 @@ function DirectoryBrowser({
             disabled={!listing || atDrives || !!existing}
             placeholder={crumbs.at(-1)?.label}
           />
-          {existing && <span className="text-muted-foreground text-xs">这个目录已是工作区「{existing.title}」</span>}
+          {existing && <span className="text-muted-foreground text-xs">{trx("This directory is already the workspace \"{0}\"", existing.title)}</span>}
         </label>
       </DialogPanel>
       <DialogFooter>
         <p className="me-auto flex items-center gap-1 self-center text-muted-foreground text-xs max-sm:hidden">
-          <Kbd>\</Kbd>上一级 <Kbd>/</Kbd>进入 · 在列表里输入字母定位
-        </p>
-        <Button variant="ghost" onClick={onCancel}>
-          取消
-        </Button>
+          <Kbd>\</Kbd>{tr("Parent folder")}{" "}<Kbd>/</Kbd>{tr("Enter · type letters in the list to jump")}</p>
+        <Button variant="ghost" onClick={onCancel}>{tr("Cancel")}</Button>
         <Hint label={keysLabel("mod+enter")}>
           <Button onClick={() => void use()} disabled={!listing || atDrives}>
-            {existing ? "打开该工作区" : "使用这个目录"}
+            {existing ? tr("Open this workspace") : tr("Use this directory")}
           </Button>
         </Hint>
       </DialogFooter>

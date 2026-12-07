@@ -44,6 +44,7 @@ import { attempt } from "~/state/toast";
 
 import { notePreview, noteTitle } from "./logic";
 import { HighlightText, KnowledgeComposer } from "./shared";
+import { tr } from "~/lib/i18n";
 
 const AUTOSAVE_MS = 600;
 
@@ -79,14 +80,14 @@ export function NotesTab({
   const selected = selectedName ? (notes.find((n) => n.name === selectedName) ?? null) : null;
 
   const createNote = async (body: string) => {
-    const res = await attempt("添加笔记失败", () =>
+    const res = await attempt(tr("Couldn't add the note"), () =>
       nodeApi(nodeId).knowledge.createNote({ workspace: workspaceName, body, source: NoteSource.MANUAL }),
     );
     return res !== undefined;
   };
 
   const linkPlan = (noteName: string, planName: string) => {
-    void attempt("更新关联计划失败", () =>
+    void attempt(tr("Couldn't update the linked plan"), () =>
       nodeApi(nodeId).knowledge.updateNote({ name: noteName, plan: planName }),
     );
   };
@@ -105,13 +106,13 @@ export function NotesTab({
     >
       <KnowledgeComposer
         draftScope={`knowledge:note:${key}`}
-        placeholder="添加笔记…（Shift+Enter 换行）"
+        placeholder={tr("Add a note… (Shift+Enter for a new line)")}
         multiline
         readOnly={readOnly}
         onSubmit={createNote}
       />
       {notes.length === 0 && query.trim() !== "" ? (
-        <p className="py-8 text-center text-muted-foreground text-xs">没有匹配的笔记</p>
+        <p className="py-8 text-center text-muted-foreground text-xs">{tr("No matching notes")}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {notes.map((n) => {
@@ -149,8 +150,8 @@ export function NotesTab({
                     {session && !readOnly && (
                       <button
                         type="button"
-                        title={pinned ? "取消挂接" : "挂到本会话"}
-                        aria-label={pinned ? "取消挂接" : "挂到本会话"}
+                        title={pinned ? tr("Detach") : tr("Attach to this session")}
+                        aria-label={pinned ? tr("Detach") : tr("Attach to this session")}
                         onClick={() => void toggleSessionPin(nodeId, session, n.name, !pinned)}
                         className={cn(
                           "flex size-5 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground",
@@ -179,7 +180,7 @@ export function NotesTab({
                     maskImage: "linear-gradient(to bottom, #000 38%, transparent 100%)",
                   }}
                 >
-                  {preview ? <HighlightText text={preview} query={query} /> : <span className="opacity-60">无正文</span>}
+                  {preview ? <HighlightText text={preview} query={query} /> : <span className="opacity-60">{tr("No body")}</span>}
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 pt-1 text-[10.5px] text-muted-foreground">
                   {n.originSession && (
@@ -194,9 +195,7 @@ export function NotesTab({
                           });
                         }}
                         className="cursor-pointer text-info-foreground hover:underline"
-                      >
-                        来自会话 ↗
-                      </button>
+                      >{tr("From session ↗")}</button>
                       <span>·</span>
                     </>
                   )}
@@ -216,9 +215,7 @@ export function NotesTab({
                   <span className="flex-1" />
                   {pinned && (
                     <span className="inline-flex items-center gap-0.5 text-foreground/80">
-                      <PinIcon className="size-2.5" />
-                      已挂到本会话
-                    </span>
+                      <PinIcon className="size-2.5" />{tr("Attached to this session")}</span>
                   )}
                 </div>
               </div>
@@ -248,9 +245,7 @@ export function NotesTab({
         />
       ) : (
         wide && (
-          <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground text-xs">
-            选择一条笔记查看或编辑
-          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground text-xs">{tr("Choose a note to view or edit")}</div>
         )
       )}
     </div>
@@ -302,7 +297,7 @@ function NoteDetail({
     if (readOnly || next === savedBodyRef.current || !next.trim()) return;
     setSaving(true);
     try {
-      const res = await attempt("保存笔记失败", () =>
+      const res = await attempt(tr("Couldn't save the note"), () =>
         nodeApi(nodeId).knowledge.updateNote({ name: note.name, body: next }),
       );
       if (res?.note) savedBodyRef.current = res.note.body;
@@ -333,9 +328,7 @@ function NoteDetail({
               onBack();
             }}
           >
-            <ArrowLeftIcon className="size-3.5" />
-            返回
-          </Button>
+            <ArrowLeftIcon className="size-3.5" />{tr("Back")}</Button>
         )}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 text-muted-foreground text-xs">
           {note.originSession && (
@@ -349,19 +342,17 @@ function NoteDetail({
                   })
                 }
                 className="shrink-0 cursor-pointer text-info-foreground hover:underline"
-              >
-                来自会话 ↗
-              </button>
+              >{tr("From session ↗")}</button>
               <span>·</span>
             </>
           )}
           {time && <span className="truncate tabular-nums">{time}</span>}
           {saving ? (
-            <span className="shrink-0">· 保存中…</span>
+            <span className="shrink-0">{tr("· Saving…")}</span>
           ) : dirty ? (
-            <span className="shrink-0 text-warning-foreground">· 未保存</span>
+            <span className="shrink-0 text-warning-foreground">{tr("· Unsaved")}</span>
           ) : (
-            editing && <span className="shrink-0">· 自动保存</span>
+            editing && <span className="shrink-0">{tr("· Autosave")}</span>
           )}
         </div>
         {session && !readOnly && (
@@ -372,7 +363,7 @@ function NoteDetail({
             onClick={() => void toggleSessionPin(nodeId, session, note.name, !pinned)}
           >
             <PinIcon className="size-3" />
-            {pinned ? "已挂到本会话" : "挂到本会话"}
+            {pinned ? tr("Attached to this session") : tr("Attach to this session")}
           </Button>
         )}
         {!readOnly && (
@@ -380,8 +371,8 @@ function NoteDetail({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={editing ? "预览笔记" : "编辑笔记"}
-            title={editing ? "预览" : "编辑"}
+            aria-label={editing ? tr("Preview note") : tr("Edit note")}
+            title={editing ? tr("Preview") : tr("Edit")}
             onClick={() => {
               if (editing) void flushSave();
               setEditing((v) => !v);
@@ -419,7 +410,7 @@ function NoteDetail({
             }
           }}
           spellCheck={false}
-          aria-label="编辑笔记内容"
+          aria-label={tr("Edit note content")}
           className="pane-scroll min-h-0 flex-1 resize-none bg-transparent px-4 py-3 font-mono text-[12.5px] text-foreground leading-relaxed outline-none"
         />
       ) : (
@@ -458,7 +449,7 @@ function NoteMenu({
   return (
     <Menu>
       <MenuTrigger
-        aria-label="更多操作"
+        aria-label={tr("More actions")}
         className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground data-popup-open:bg-accent"
       >
         <EllipsisIcon className="size-3.5" />
@@ -467,22 +458,18 @@ function NoteMenu({
         {session && !readOnly && (
           <MenuItem onClick={onTogglePin}>
             {pinned ? <PinOffIcon /> : <PinIcon />}
-            {pinned ? "取消挂接" : "挂到本会话"}
+            {pinned ? tr("Detach") : tr("Attach to this session")}
           </MenuItem>
         )}
-        <MenuItem onClick={() => void copyText(note.body, "已复制笔记内容")}>
-          <CopyIcon />
-          复制内容
-        </MenuItem>
+        <MenuItem onClick={() => void copyText(note.body, tr("Note content copied"))}>
+          <CopyIcon />{tr("Copy content")}</MenuItem>
         {!readOnly && plans.length > 0 && (
           <MenuSub>
             <MenuSubTrigger>
-              <FileTextIcon />
-              关联计划
-            </MenuSubTrigger>
+              <FileTextIcon />{tr("Linked plan")}</MenuSubTrigger>
             <MenuSubPopup className="w-48">
               <MenuRadioGroup value={note.plan} onValueChange={onLinkPlan}>
-                <MenuRadioItem value="">不关联计划</MenuRadioItem>
+                <MenuRadioItem value="">{tr("No linked plan")}</MenuRadioItem>
                 {plans.map((p) => (
                   <MenuRadioItem key={p.name} value={p.name}>
                     <span className="truncate">{p.title}</span>
@@ -496,9 +483,7 @@ function NoteMenu({
           <>
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={onDelete}>
-              <Trash2Icon />
-              删除
-            </MenuItem>
+              <Trash2Icon />{tr("Delete")}</MenuItem>
           </>
         )}
       </MenuPopup>

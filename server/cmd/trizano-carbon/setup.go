@@ -29,6 +29,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/service"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type setupConfig struct {
@@ -80,55 +82,55 @@ func runSetup(defaultData string, args []string) error {
 	defer stop()
 
 	if _, _, err := net.SplitHostPort(*listenFlag); err != nil {
-		return fmt.Errorf("无效的 --listen 地址 %q: %w", *listenFlag, err)
+		return fmt.Errorf(l10n.T("Invalid --listen address %q: %w"), *listenFlag, err)
 	}
 
-	cliui.Intro("Trizano Hub 配置向导", version.Version)
+	cliui.Intro(l10n.T("Trizano Hub setup"), version.Version)
 
 	// 1. Environment detection.
-	cliui.Step("探测环境")
+	cliui.Step(l10n.T("Checking the environment"))
 	hostname, _ := os.Hostname()
-	cliui.Info("系统:     %s (%s/%s) · 主机 %s", osPrettyName(), runtime.GOOS, runtime.GOARCH, hostname)
+	cliui.Info(l10n.T("System:   %s (%s/%s) · host %s"), osPrettyName(), runtime.GOOS, runtime.GOARCH, hostname)
 
 	svcSt, svcErr := service.Query("trizano-carbon")
 	if svcErr == nil {
-		stateText := "未安装"
+		stateText := l10n.T("not installed")
 		if svcSt.Running {
-			stateText = cliui.Green("运行中")
+			stateText = cliui.Green(l10n.T("running"))
 		} else if svcSt.Installed {
-			stateText = "已安装（未运行）"
+			stateText = l10n.T("installed (not running)")
 		}
-		cliui.Info("服务管理: %s", stateText)
+		cliui.Info(l10n.T("Service manager: %s"), stateText)
 		if runtime.GOOS == "linux" && !svcSt.Linger {
-			cliui.Warn("loginctl linger 未开启：退出 SSH 后后台服务可能停止")
-			cliui.Warn("  建议安装后执行: sudo loginctl enable-linger %s", currentUsername())
+			cliui.Warn("%s", l10n.T("loginctl linger is off: the background service may stop when you leave SSH"))
+			cliui.Warn(l10n.T("  After installing, run: sudo loginctl enable-linger %s"), currentUsername())
 		}
 	} else {
-		cliui.Warn("服务管理暂不可用: %v", svcErr)
+		cliui.Warn(l10n.T("Service manager unavailable: %v"), svcErr)
 	}
 
 	tsDNS := detectTailscaleDNS(ctx)
 	if tsDNS != "" {
-		cliui.Info("Tailscale: %s %s", cliui.Green("已登录"), cliui.Dim("("+tsDNS+")"))
+		cliui.Info("Tailscale: %s %s", cliui.Green(l10n.T("signed in")), cliui.Dim("("+tsDNS+")"))
 	} else {
-		cliui.Info("Tailscale: %s", cliui.Dim("未登录或未安装"))
+		cliui.Info("Tailscale: %s", cliui.Dim(l10n.T("not signed in or not installed")))
 	}
 
 	prevCfg, hasPrevCfg := loadSetupConfig(*dataDir)
 	hasDB := fileExists(filepath.Join(*dataDir, "hub.db"))
 	existing := hasPrevCfg || hasDB || (svcErr == nil && svcSt.Installed)
 	if existing {
-		cliui.Info("已有安装: %s", *dataDir)
+		cliui.Info(l10n.T("Existing install: %s"), *dataDir)
 	} else {
-		cliui.Info("已有安装: %s", cliui.Dim("未检测到 "+*dataDir))
+		cliui.Info(l10n.T("Existing install: %s"), cliui.Dim(l10n.T("Not found: ")+*dataDir))
 	}
 	cliui.Blank()
 
 	if existing && interactive {
-		choice, err := cliui.Select("检测到已有安装，如何处理？", []cliui.Option{
-			{Label: "更新并保留配置（默认）", Hint: "升级程序并重启服务，不改动域名、设备与节点"},
-			{Label: "重新配置", Hint: "重新选择角色和 HTTPS 入口"},
-			{Label: "退出"},
+		choice, err := cliui.Select(l10n.T("An existing install was found. What should happen to it?"), []cliui.Option{
+			{Label: l10n.T("Update and keep the configuration (default)"), Hint: l10n.T("Upgrade the program and restart the service without changing the domain, devices or nodes")},
+			{Label: l10n.T("Reconfigure"), Hint: l10n.T("Choose the role and HTTPS entry again")},
+			{Label: l10n.T("Quit")},
 		}, 0)
 		if err != nil {
 			return err
@@ -144,7 +146,7 @@ func runSetup(defaultData string, args []string) error {
 			}
 			return installAndVerifyHub(ctx, defaultData, *dataDir, cfg, interactive)
 		case 2:
-			cliui.Outro("已退出")
+			cliui.Outro(l10n.T("Exited"))
 			return nil
 		}
 	}
@@ -153,10 +155,10 @@ func runSetup(defaultData string, args []string) error {
 	roleVal := strings.TrimSpace(*roleFlag)
 	if roleVal == "" {
 		if interactive {
-			idx, err := cliui.Select("这台机器要承担什么角色？", []cliui.Option{
-				{Label: "Hub + 本机节点（推荐）", Hint: "管理网页与所有机器，本机也作为节点"},
-				{Label: "纯入口", Hint: "仅运行管理入口，不启用本机节点"},
-				{Label: "加入已有 Hub 作为备用入口", Hint: "多入口高可用，接入现有名册"},
+			idx, err := cliui.Select(l10n.T("What role does this machine play?"), []cliui.Option{
+				{Label: l10n.T("Hub + local node (recommended)"), Hint: l10n.T("Manages the web app and all machines; this machine is a node too")},
+				{Label: l10n.T("Entry only"), Hint: l10n.T("Runs only the management entry, without a local node")},
+				{Label: l10n.T("Join an existing hub as a backup entry"), Hint: l10n.T("Multiple entries for high availability, joining the existing roster")},
 			}, 0)
 			if err != nil {
 				return err
@@ -167,7 +169,7 @@ func runSetup(defaultData string, args []string) error {
 		}
 	}
 	if roleVal != "hub" && roleVal != "entry" && roleVal != "join" {
-		return fmt.Errorf("无效的角色 %q（可选: hub、entry、join）", roleVal)
+		return fmt.Errorf(l10n.T("Invalid role %q (choose hub, entry or join)"), roleVal)
 	}
 
 	// 3. HTTPS / origin configuration.
@@ -182,9 +184,9 @@ func runSetup(defaultData string, args []string) error {
 		joinURL := strings.TrimSpace(*joinURLFlag)
 		if joinURL == "" {
 			if !interactive {
-				return errors.New("--role join 必须指定 --join-url")
+				return errors.New(l10n.T("--role join needs --join-url"))
 			}
-			joinURL, err = cliui.Input("输入已有 Hub 的地址", "", "https://hub.example.com", func(s string) error {
+			joinURL, err = cliui.Input(l10n.T("Enter the existing hub's address"), "", "https://hub.example.com", func(s string) error {
 				_, err := nodeauth.NormalizeOrigin(s, false)
 				return err
 			})
@@ -192,7 +194,7 @@ func runSetup(defaultData string, args []string) error {
 				return err
 			}
 		}
-		cliui.Step("加入已有 Hub 名册")
+		cliui.Step(l10n.T("Joining the existing hub's roster"))
 		if err := hub.JoinEntry(ctx, *dataDir, joinURL, originVal, os.Stdout); err != nil {
 			return err
 		}
@@ -204,18 +206,18 @@ func runSetup(defaultData string, args []string) error {
 }
 
 func resolveOrigin(ctx context.Context, flagOrigin, port, tsDNS string, interactive bool) (string, error) {
-	cliui.Step("HTTPS 入口配置")
+	cliui.Step(l10n.T("HTTPS entry"))
 	if strings.TrimSpace(flagOrigin) != "" {
 		norm, err := nodeauth.NormalizeOrigin(flagOrigin, false)
 		if err != nil {
 			return "", err
 		}
-		cliui.Info("入口地址: %s", cliui.URL(norm))
+		cliui.Info(l10n.T("Entry address: %s"), cliui.URL(norm))
 		cliui.Blank()
 		return norm, nil
 	}
 	if !interactive {
-		cliui.Info("入口地址: http://localhost:%s %s", port, cliui.Dim("(未指定 --origin，仅本机访问)"))
+		cliui.Info(l10n.T("Entry address: http://localhost:%s %s"), port, cliui.Dim(l10n.T("(no --origin given; this machine only)")))
 		cliui.Blank()
 		return "", nil
 	}
@@ -223,13 +225,13 @@ func resolveOrigin(ctx context.Context, flagOrigin, port, tsDNS string, interact
 	for {
 		var opts []cliui.Option
 		if tsDNS != "" {
-			opts = append(opts, cliui.Option{Label: "自动配置 Tailscale Serve（推荐）", Hint: "https://" + tsDNS})
+			opts = append(opts, cliui.Option{Label: l10n.T("Set up Tailscale Serve automatically (recommended)"), Hint: "https://" + tsDNS})
 		}
 		opts = append(opts,
-			cliui.Option{Label: "手动填写已有 HTTPS 域名"},
-			cliui.Option{Label: fmt.Sprintf("稍后再配（仅本机 http://localhost:%s）", port)},
+			cliui.Option{Label: l10n.T("Enter an existing HTTPS domain")},
+			cliui.Option{Label: fmt.Sprintf(l10n.T("Later (this machine only, http://localhost:%s)"), port)},
 		)
-		idx, err := cliui.Select("选择 HTTPS 配置方式", opts, 0)
+		idx, err := cliui.Select(l10n.T("Choose how to set up HTTPS"), opts, 0)
 		if err != nil {
 			return "", err
 		}
@@ -237,18 +239,18 @@ func resolveOrigin(ctx context.Context, flagOrigin, port, tsDNS string, interact
 			cmd := exec.CommandContext(ctx, "tailscale", "serve", "--bg", "http://127.0.0.1:"+port)
 			out, err := cmd.CombinedOutput()
 			if err != nil {
-				cliui.Fail("tailscale serve --bg http://127.0.0.1:%s 执行失败", port)
+				cliui.Fail(l10n.T("tailscale serve --bg http://127.0.0.1:%s failed"), port)
 				if msg := strings.TrimSpace(string(out)); msg != "" {
 					cliui.Info("%s", cliui.Dim(msg))
 				}
-				cliui.Warn("可在另一终端授权后重试: sudo tailscale set --operator=%s", currentUsername())
-				cliui.Info("若 Tailnet 尚未开启 Serve: %s", cliui.URL("https://login.tailscale.com/f/serve"))
+				cliui.Warn(l10n.T("Authorize in another terminal and try again: sudo tailscale set --operator=%s"), currentUsername())
+				cliui.Info(l10n.T("If the tailnet hasn't enabled Serve: %s"), cliui.URL("https://login.tailscale.com/f/serve"))
 				cliui.Blank()
 				continue
 			}
 			origin := "https://" + tsDNS
-			cliui.Done("已执行 %s", cliui.Dim("tailscale serve --bg http://127.0.0.1:"+port))
-			cliui.Info("入口地址: %s", cliui.URL(origin))
+			cliui.Done(l10n.T("Ran %s"), cliui.Dim("tailscale serve --bg http://127.0.0.1:"+port))
+			cliui.Info(l10n.T("Entry address: %s"), cliui.URL(origin))
 			cliui.Blank()
 			return origin, nil
 		}
@@ -257,16 +259,16 @@ func resolveOrigin(ctx context.Context, flagOrigin, port, tsDNS string, interact
 			manualIdx = 1
 		}
 		if idx == manualIdx {
-			raw, err := cliui.Input("输入对外 HTTPS 地址", "", "https://code.example.com", validateHTTPSOrigin)
+			raw, err := cliui.Input(l10n.T("Enter the public HTTPS address"), "", "https://code.example.com", validateHTTPSOrigin)
 			if err != nil {
 				return "", err
 			}
 			norm, _ := nodeauth.NormalizeOrigin(raw, false)
-			cliui.Info("入口地址: %s", cliui.URL(norm))
+			cliui.Info(l10n.T("Entry address: %s"), cliui.URL(norm))
 			cliui.Blank()
 			return norm, nil
 		}
-		cliui.Info("入口地址: http://localhost:%s %s", port, cliui.Dim("(仅本机)"))
+		cliui.Info(l10n.T("Entry address: http://localhost:%s %s"), port, cliui.Dim(l10n.T("(this machine only)")))
 		cliui.Blank()
 		return "", nil
 	}
@@ -278,17 +280,17 @@ func validateHTTPSOrigin(raw string) error {
 		return err
 	}
 	if !strings.HasPrefix(norm, "https://") {
-		return errors.New("必须为 https:// 开头的来源地址（不含路径，不支持明文 http）")
+		return errors.New(l10n.T("Must be an origin starting with https:// (no path; plain http isn't supported)"))
 	}
 	return nil
 }
 
 func installAndVerifyHub(ctx context.Context, defaultData, dataDir string, cfg setupConfig, interactive bool) error {
-	cliui.Step("注册常驻服务")
+	cliui.Step(l10n.T("Registering the background service"))
 	if err := saveSetupConfig(dataDir, cfg); err != nil {
-		return fmt.Errorf("写入配置失败: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't write the configuration: %w"), err)
 	}
-	cliui.Done("配置已写入 %s", setupConfigPath(dataDir))
+	cliui.Done(l10n.T("Configuration written to %s"), setupConfigPath(dataDir))
 
 	exe, err := os.Executable()
 	if err != nil {
@@ -307,25 +309,25 @@ func installAndVerifyHub(ctx context.Context, defaultData, dataDir string, cfg s
 	if err := service.Install(service.Unit{Name: "trizano-carbon", Exe: exe, Args: svcArgs}); err != nil {
 		return err
 	}
-	cliui.Done("常驻服务已注册并启动")
+	cliui.Done("%s", l10n.T("Background service registered and started"))
 	cliui.Blank()
 
 	// Health checks.
-	cliui.Step("健康检查")
+	cliui.Step(l10n.T("Health check"))
 	localURL := "http://" + cfg.Listen
 	lat, _, err := waitProbeHub(ctx, localURL, 10*time.Second)
 	if err != nil {
-		return fmt.Errorf("本机端口 %s 健康检查失败: %w", localURL, err)
+		return fmt.Errorf(l10n.T("Health check on local port %s failed: %w"), localURL, err)
 	}
-	cliui.Done("本机监听  %s  %s %s", localURL, cliui.Green("200 OK"), cliui.Dim(fmt.Sprintf("(%d ms)", lat.Milliseconds())))
+	cliui.Done(l10n.T("Local      %s  %s %s"), localURL, cliui.Green("200 OK"), cliui.Dim(fmt.Sprintf("(%d ms)", lat.Milliseconds())))
 
 	_, port, _ := net.SplitHostPort(cfg.Listen)
 	if cfg.Origin != "" && cfg.Origin != localURL && cfg.Origin != "http://localhost:"+port {
 		lat, _, err := probeHub(ctx, cfg.Origin)
 		if err != nil {
-			cliui.Warn("外部入口 %s 暂不可达: %v", cfg.Origin, err)
+			cliui.Warn(l10n.T("Public entry %s isn't reachable yet: %v"), cfg.Origin, err)
 		} else {
-			cliui.Done("外部入口  %s  %s %s", cfg.Origin, cliui.Green("200 OK"), cliui.Dim(fmt.Sprintf("(%d ms)", lat.Milliseconds())))
+			cliui.Done(l10n.T("Public     %s  %s %s"), cfg.Origin, cliui.Green("200 OK"), cliui.Dim(fmt.Sprintf("(%d ms)", lat.Milliseconds())))
 		}
 	}
 	cliui.Blank()
@@ -334,7 +336,7 @@ func installAndVerifyHub(ctx context.Context, defaultData, dataDir string, cfg s
 	devices, _ := adminClients(dataDir)
 	list, err := waitListDevices(ctx, devices, 5*time.Second)
 	if err != nil {
-		return fmt.Errorf("读取设备列表失败: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't read the device list: %w"), err)
 	}
 	if len(list.Devices) == 0 {
 		if err := bootstrapFirstDevice(ctx, devices, port, interactive); err != nil {
@@ -342,11 +344,11 @@ func installAndVerifyHub(ctx context.Context, defaultData, dataDir string, cfg s
 		}
 	}
 
-	cliui.Outro(cliui.Green("Hub 安装完成！") + "常用命令：")
-	fmt.Printf("     查看巡检  %s\n", cliui.Bold("trizano-carbon status"))
-	fmt.Printf("     查看日志  %s\n", cliui.Bold("trizano-carbon logs"))
-	fmt.Printf("     卸载服务  %s %s\n", cliui.Bold("trizano-carbon service uninstall"), cliui.Dim("(保留 "+dataDir+" 数据)"))
-	fmt.Printf("     %s\n", cliui.Dim("提示：之后配对新设备也可以走 6 位码批准。"))
+	cliui.Outro(cliui.Green(l10n.T("Hub installed!")) + l10n.T("Useful commands:"))
+	fmt.Printf(l10n.T("     Check     %s\n"), cliui.Bold("trizano-carbon status"))
+	fmt.Printf(l10n.T("     Logs      %s\n"), cliui.Bold("trizano-carbon logs"))
+	fmt.Printf(l10n.T("     Uninstall %s %s\n"), cliui.Bold("trizano-carbon service uninstall"), cliui.Dim(l10n.T("(keeps ")+dataDir+l10n.T(" data)")))
+	fmt.Printf("     %s\n", cliui.Dim(l10n.T("Tip: later, new devices can also be paired by approving a 6-digit code.")))
 	return nil
 }
 

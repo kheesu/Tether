@@ -1,6 +1,7 @@
 import type { AgentMemoryFile, Note, Plan, PlanProgress, ProjectTodo } from "@trizano/proto/node/v1/knowledge";
 
 import { isWithin, slashPath } from "~/lib/paths";
+import { tr } from "~/lib/i18n";
 
 export type KnowledgeTab = "notes" | "todos" | "plans" | "memory";
 
@@ -14,7 +15,7 @@ export function noteTitle(body: string): string {
     const stripped = line.replace(/^#{1,6}[ \t]+/, "").trim();
     return stripped || line;
   }
-  return "未命名笔记";
+  return tr("Untitled note");
 }
 
 /** Extracts the preview text of a note below its title line. */

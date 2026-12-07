@@ -3,6 +3,7 @@ import { useTimelineCtx } from "~/components/session/timeline/context";
 import { cn } from "~/lib/utils";
 import { panes, wsKey } from "~/state/panes";
 import { timelineKey, useAppStore } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 /**
  * A file path in the timeline that opens the file in the files pane, at line
@@ -18,7 +19,7 @@ export function FileLink({ path, line, className }: { path: string; line?: numbe
   return (
     <button
       type="button"
-      title="在文件窗格中打开"
+      title={tr("Open in the Files pane")}
       onClick={open}
       className={cn("min-w-0 cursor-pointer truncate text-start underline decoration-dotted underline-offset-4 hover:text-foreground", className)}
     >

@@ -20,6 +20,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/
 import { cn } from "~/lib/utils";
 import { panes, useTasksClearedAt } from "~/state/panes";
 import { useTasks, useTimeline } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 /** Finished tasks shown before "显示全部". */
 const RECENT = 20;
@@ -58,18 +59,18 @@ export function TasksPane({ scope, nodeId, session }: PaneProps) {
     <PaneFrame
       scope={scope}
       kind="tasks"
-      title="后台任务"
+      title={tr("Background tasks")}
       actions={
         <PaneButton
           icon={Trash2Icon}
-          label="清除已完成的任务"
+          label={tr("Clear finished tasks")}
           disabled={finished.length === 0}
           onClick={() => panes.clearCompletedTasks(scope, clearedThrough(finished))}
         />
       }
     >
       {todos?.case !== "todos" && running.length === 0 && finished.length === 0 ? (
-        <PaneEmpty icon={ListIcon}>后台任务会显示在这里</PaneEmpty>
+        <PaneEmpty icon={ListIcon}>{tr("Background tasks show up here")}</PaneEmpty>
       ) : (
         <TimelineContext value={ctx}>
           <div className="absolute inset-0 overflow-y-auto px-3 py-2 pane-scroll">
@@ -78,14 +79,12 @@ export function TasksPane({ scope, nodeId, session }: PaneProps) {
                 <TodosCard todos={todos.value.todos} />
               </div>
             )}
-            {running.length > 0 && <Group title="正在运行" count={running.length}>{running.map(row)}</Group>}
+            {running.length > 0 && <Group title={tr("In progress")} count={running.length}>{running.map(row)}</Group>}
             {finished.length > 0 && (
-              <Group title="已完成" count={finished.length}>
+              <Group title={tr("Done")} count={finished.length}>
                 {shown.map(row)}
                 {shown.length < finished.length && (
-                  <Button size="xs" variant="ghost" className="mb-2 text-subtle" onClick={() => setAll(true)}>
-                    显示全部
-                  </Button>
+                  <Button size="xs" variant="ghost" className="mb-2 text-subtle" onClick={() => setAll(true)}>{tr("Show all")}</Button>
                 )}
               </Group>
             )}

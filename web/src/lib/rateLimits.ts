@@ -3,6 +3,7 @@ import { timestampMs, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { RateLimitStatus, type AgentRateLimits, type RateLimitWindow } from "@trizano/proto/node/v1/usage";
 
 import type { NodeData } from "~/state/store";
+import { tr } from "~/lib/i18n";
 
 const STALE_AFTER_MS = 72 * 3600_000;
 const WARN_PERCENT = 80;
@@ -151,11 +152,11 @@ export function formatResetsIn(resetTime: Timestamp | undefined, nowMs = Date.no
 
 function formatWindowDuration(mins: number): string {
   if (mins <= 0) return "";
-  if (Math.abs(mins - 300) <= 1) return "5 小时";
-  if (Math.abs(mins - 10080) <= 1) return "每周";
-  if (mins >= 1440 && mins % 1440 === 0) return mins === 1440 ? "每日" : `${mins / 1440} 天`;
-  if (mins >= 60 && mins % 60 === 0) return `${mins / 60} 小时`;
-  return `${mins} 分钟`;
+  if (Math.abs(mins - 300) <= 1) return tr("5 hours");
+  if (Math.abs(mins - 10080) <= 1) return tr("Weekly");
+  if (mins >= 1440 && mins % 1440 === 0) return mins === 1440 ? tr("Daily") : tr("{0} days", mins / 1440);
+  if (mins >= 60 && mins % 60 === 0) return tr("{0} hours", mins / 60);
+  return tr("{0} minutes", mins);
 }
 
 /** Human label for a rate-limit window: combines name and duration when both are set. */

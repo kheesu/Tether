@@ -11,6 +11,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver/elicitation"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Request handles Codex asking the client: approvals, questions and MCP
@@ -24,13 +26,13 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 		if err := json.Unmarshal(params, &p); err != nil {
 			return c.peer.ReplyError(id, -32602, err.Error())
 		}
-		title := "允许执行这条命令？"
+		title := l10n.T("Allow running this command?")
 		detail := ""
 		if p.Command != "" {
 			detail = fmt.Sprintf("```sh\n%s\n```", p.Command)
 		} else if p.NetworkApprovalContext != nil {
-			title = "允许网络访问？"
-			detail = fmt.Sprintf("访问 `%s`（%s）", p.NetworkApprovalContext.Host, cmpOr(p.NetworkApprovalContext.Protocol, "network"))
+			title = l10n.T("Allow network access?")
+			detail = fmt.Sprintf(l10n.T("Access `%s` (%s)"), p.NetworkApprovalContext.Host, cmpOr(p.NetworkApprovalContext.Protocol, "network"))
 		}
 		decisions := p.AvailableDecisions
 		if decisions == nil && (len(p.ProposedExecpolicyAmendment) > 0 || len(p.ProposedNetworkPolicyAmendments) > 0) {
@@ -55,9 +57,9 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 		}
 		grant := ""
 		if p.GrantRoot != "" {
-			grant = "目录授权：`" + p.GrantRoot + "`"
+			grant = l10n.T("Directory access: `") + p.GrantRoot + "`"
 		}
-		prompt = approvalPrompt("允许这些文件改动？", p.ItemID, joinParagraphs(p.Reason, grant, c.changedPaths(p.ItemID)), nil)
+		prompt = approvalPrompt(l10n.T("Allow these file changes?"), p.ItemID, joinParagraphs(p.Reason, grant, c.changedPaths(p.ItemID)), nil)
 	case "item/permissions/requestApproval":
 		var p permissionsApprovalParams
 		if err := json.Unmarshal(params, &p); err != nil {
@@ -70,7 +72,7 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 				detail = "```json\n" + pretty.String() + "\n```"
 			}
 		}
-		prompt = approvalPrompt("允许授予这些权限？", p.ItemID, joinParagraphs(p.Reason, detail), defaultDecisions)
+		prompt = approvalPrompt(l10n.T("Grant these permissions?"), p.ItemID, joinParagraphs(p.Reason, detail), defaultDecisions)
 		granted := p.Permissions
 		reply = func(_ *nodev1.Prompt, option string) (any, error) {
 			switch option {
@@ -91,7 +93,7 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 		prompt, questionIDs = questionPrompt(&p)
 		reply = answerWith(questionIDs)
 	case "mcpServer/elicitation/request":
-		if form, err := elicitation.Parse(params, "Codex 想问你"); err == nil {
+		if form, err := elicitation.Parse(params, l10n.T("Codex has a question")); err == nil {
 			prompt = form.Prompt
 			reply = func(p *nodev1.Prompt, option string) (any, error) {
 				return form.Reply(p, option)
@@ -198,10 +200,10 @@ func (c *conn) changedPaths(itemID string) string {
 // decisionOptions are the plain decisions of an approval. Codex offers
 // accept, acceptForSession and decline when it does not list its own.
 var decisionOptions = map[string]*nodev1.PromptOption{
-	"accept":           {Id: "accept", Label: "仅允许本次", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
-	"acceptForSession": {Id: "acceptForSession", Label: "本会话内总是允许", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS},
-	"decline":          {Id: "decline", Label: "拒绝", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
-	"cancel":           {Id: "cancel", Label: "拒绝并停止", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+	"accept":           {Id: "accept", Label: l10n.T("Allow once"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+	"acceptForSession": {Id: "acceptForSession", Label: l10n.T("Always allow in this session"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS},
+	"decline":          {Id: "decline", Label: l10n.T("Deny"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+	"cancel":           {Id: "cancel", Label: l10n.T("Deny and stop"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
 }
 
 var defaultDecisions = []json.RawMessage{
@@ -237,7 +239,7 @@ func decisionOption(raw json.RawMessage) *nodev1.PromptOption {
 	}
 	var compact bytes.Buffer
 	json.Compact(&compact, raw)
-	o := &nodev1.PromptOption{Id: compact.String(), Label: "总是允许这类命令", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS}
+	o := &nodev1.PromptOption{Id: compact.String(), Label: l10n.T("Always allow commands like this"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS}
 	var execPolicy struct {
 		Amendment *struct {
 			Prefix []string `json:"execpolicy_amendment"`
@@ -248,7 +250,7 @@ func decisionOption(raw json.RawMessage) *nodev1.PromptOption {
 		if r := []rune(prefix); len(r) > 36 {
 			prefix = string(r[:35]) + "…"
 		}
-		o.Label = "总是允许同类命令（" + prefix + " …）"
+		o.Label = l10n.T("Always allow similar commands (") + prefix + l10n.T(" …)")
 	}
 	var network struct {
 		Amendment *struct {
@@ -262,9 +264,9 @@ func decisionOption(raw json.RawMessage) *nodev1.PromptOption {
 	switch {
 	case network.Amendment == nil:
 	case network.Amendment.Rule.Action == "deny":
-		o.Label, o.Kind = "总是拒绝访问 "+network.Amendment.Rule.Host, nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY
+		o.Label, o.Kind = l10n.T("Always deny access to ")+network.Amendment.Rule.Host, nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY
 	default:
-		o.Label = "总是允许访问 " + network.Amendment.Rule.Host
+		o.Label = l10n.T("Always allow access to ") + network.Amendment.Rule.Host
 	}
 	return o
 }
@@ -288,11 +290,11 @@ func questionPrompt(p *userInputParams) (*nodev1.Prompt, []string) {
 	prompt := &nodev1.Prompt{
 		Kind:     nodev1.PromptKind_PROMPT_KIND_QUESTION,
 		State:    nodev1.PromptState_PROMPT_STATE_PENDING,
-		Title:    "Codex 想问你",
+		Title:    l10n.T("Codex has a question"),
 		ToolItem: p.ItemID,
 		Options: []*nodev1.PromptOption{
-			{Id: optionAnswer, Label: "提交回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
-			{Id: optionDecline, Label: "不回答", Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+			{Id: optionAnswer, Label: l10n.T("Submit answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+			{Id: optionDecline, Label: l10n.T("Don't answer"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
 		},
 	}
 	var ids []string
@@ -316,7 +318,7 @@ func answerWith(questionIDs []string) func(*nodev1.Prompt, string) (any, error) 
 			return res, nil
 		}
 		if prompt == nil || len(prompt.Questions) != len(questionIDs) {
-			return nil, fmt.Errorf("回答数量不匹配（期望 %d，收到 %d）", len(questionIDs), len(prompt.GetQuestions()))
+			return nil, fmt.Errorf(l10n.T("Wrong number of answers (expected %d, got %d)"), len(questionIDs), len(prompt.GetQuestions()))
 		}
 		for i, q := range prompt.Questions {
 			res.Answers[questionIDs[i]] = userInputAnswer{Answers: append([]string{}, q.Answer...)}
@@ -344,9 +346,9 @@ func parseMcpApproval(params json.RawMessage) *nodev1.Prompt {
 	if in.Meta.ApprovalKind != "mcp_tool_call" && strings.TrimSpace(in.Message) == "" {
 		return nil
 	}
-	title := "允许调用 MCP 工具？"
+	title := l10n.T("Allow calling the MCP tool?")
 	if in.ServerName != "" {
-		title = "允许调用 " + in.ServerName + "？"
+		title = l10n.T("Allow calling ") + in.ServerName + l10n.T("?")
 	}
 	return approvalPrompt(title, in.ToolCallID, strings.TrimSpace(in.Message), defaultDecisions)
 }

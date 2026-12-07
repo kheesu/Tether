@@ -19,6 +19,7 @@ import { attempt } from "~/state/toast";
 
 import { AddNodeForm } from "./AddNodeForm";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 export function MachineSettings() {
   const order = useAppStore((s) => s.nodeOrder);
@@ -26,12 +27,10 @@ export function MachineSettings() {
   return (
     <SettingsSection
       id="machines"
-      title="机器"
+      title={tr("Machine")}
       action={
         <Button size="xs" variant="outline" onClick={() => setAdding(true)}>
-          <PlusIcon />
-          添加机器
-        </Button>
+          <PlusIcon />{tr("Add machine")}</Button>
       }
     >
       {order.map((id) => (
@@ -49,14 +48,14 @@ export function MachineSettings() {
 function nodeKindLabel(node: NodeData["node"]): string {
   switch (node.kind) {
     case NodeKind.LOCAL:
-      return "本机";
+      return tr("This machine");
     case NodeKind.REVERSE:
-      return "主动接入";
+      return tr("Connects in");
     case NodeKind.SSH:
       return "SSH";
     default:
-      if (node.entryHost) return "本机";
-      return node.transport === "reverse" ? "主动接入" : "SSH";
+      if (node.entryHost) return tr("This machine");
+      return node.transport === "reverse" ? tr("Connects in") : "SSH";
   }
 }
 
@@ -68,14 +67,14 @@ function MachineRow({ nodeId }: { nodeId: string }) {
     const yes =
       !getSetting("confirmDelete") ||
       (await confirm({
-        title: `移除「${node.title}」？`,
+        title: tr("Remove \"{0}\"?", node.title),
         description: isReverse
-          ? "将吊销该节点的连接密钥并立即断开连接；机器上的节点程序和会话会保留，之后可重新 join 接入。"
-          : "机器上的节点程序和会话会保留，之后可以重新添加。",
-        action: "移除",
+          ? tr("Revokes the node's connection key and disconnects it now; the node program and sessions on the machine are kept, and it can join again later.")
+          : tr("The node program and sessions on the machine are kept; you can add it again later."),
+        action: tr("Remove"),
         destructive: true,
       }));
-    if (yes) void attempt("无法移除机器", () => hub.nodes.removeNode({ name: node.name }));
+    if (yes) void attempt(tr("Couldn't remove the machine"), () => hub.nodes.removeNode({ name: node.name }));
   };
 
   return (
@@ -95,9 +94,7 @@ function MachineRow({ nodeId }: { nodeId: string }) {
       description={<MachineState node={node} />}
       control={
         !node.entryHost && (
-          <Button size="xs" variant="ghost" className="text-destructive-foreground" onClick={() => void remove()}>
-            移除
-          </Button>
+          <Button size="xs" variant="ghost" className="text-destructive-foreground" onClick={() => void remove()}>{tr("Remove")}</Button>
         )
       }
     />
@@ -108,7 +105,7 @@ function MachineState({ node }: { node: NodeData["node"] }) {
   switch (node.state) {
     case NodeState.ONLINE: {
       const i = node.info!;
-      const parts = [`${i.os}/${i.arch}`, `节点 ${i.version}`, `${i.user}@${i.hostname}`];
+      const parts = [`${i.os}/${i.arch}`, tr("Node {0}", i.version), `${i.user}@${i.hostname}`];
       if (node.keyFingerprint) parts.push(node.keyFingerprint);
       else if (node.transport) parts.push(node.transport);
       const update = pendingUpdate(node);
@@ -123,14 +120,14 @@ function MachineState({ node }: { node: NodeData["node"] }) {
       return `${node.phase}…`;
     default: {
       const meta: string[] = [];
-      if (node.lastSeenTime) meta.push(`上次在线于 ${formatClock(timestampDate(node.lastSeenTime))}`);
+      if (node.lastSeenTime) meta.push(tr("Last online {0}", formatClock(timestampDate(node.lastSeenTime))));
       if (node.keyFingerprint) meta.push(node.keyFingerprint);
       return (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {node.error ? (
             <span className="text-destructive-foreground">{node.error}</span>
           ) : (
-            <span>离线</span>
+            <span>{tr("Offline")}</span>
           )}
           {meta.length > 0 && <span className="font-mono text-muted-foreground text-xs">{meta.join(" · ")}</span>}
         </span>

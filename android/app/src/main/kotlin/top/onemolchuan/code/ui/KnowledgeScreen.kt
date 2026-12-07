@@ -48,16 +48,17 @@ import kotlinx.coroutines.*
 import trizano.node.v1.*
 import top.onemolchuan.code.net.Hub
 import top.onemolchuan.code.state.*
+import top.onemolchuan.code.tr
 
 enum class KnowledgeTab(val label: String, val icon: ImageVector) {
-    NOTES("笔记", Icons.Outlined.Description),
-    TODOS("项目待办", Icons.Outlined.CheckBox),
-    PLANS("计划", Icons.AutoMirrored.Outlined.Assignment),
-    MEMORY("记忆与规则", Icons.Outlined.Psychology),
+    NOTES(tr("Notes"), Icons.Outlined.Description),
+    TODOS(tr("Project to-dos"), Icons.Outlined.CheckBox),
+    PLANS(tr("Plan"), Icons.AutoMirrored.Outlined.Assignment),
+    MEMORY(tr("Memory and rules"), Icons.Outlined.Psychology),
 }
 
-private enum class DetailMode(val label: String) { PREVIEW("预览"), EDIT("编辑") }
-private enum class MemoryScopeTab(val label: String) { PROJECT("当前项目"), GLOBAL("全局") }
+private enum class DetailMode(val label: String) { PREVIEW(tr("Preview")), EDIT(tr("Edit")) }
+private enum class MemoryScopeTab(val label: String) { PROJECT(tr("Current project")), GLOBAL(tr("Global")) }
 
 private sealed interface KnowledgeDetail {
     data class NoteItem(val name: String, val startInEdit: Boolean = false) : KnowledgeDetail
@@ -84,8 +85,8 @@ private class KnowledgeHost(
     val scheduleDelete: (name: String, message: String, commit: suspend () -> Unit) -> Unit,
 ) {
     val canPin: Boolean get() = boundSession != null
-    fun implementPlan(plan: Plan) = startSession("请按计划文件 ${plan.path} 实施。", "", plan.name)
-    fun implementPlanWorktree(plan: Plan) = askWorktree(WorktreePrompt("在新 worktree 中实施计划", "请按计划文件 ${plan.path} 实施。", plan.name))
+    fun implementPlan(plan: Plan) = startSession(tr("Carry out the plan in {0}.", plan.path), "", plan.name)
+    fun implementPlanWorktree(plan: Plan) = askWorktree(WorktreePrompt(tr("Carry out the plan in a new worktree"), tr("Carry out the plan in {0}.", plan.path), plan.name))
 }
 
 /** Fullscreen mobile Project Knowledge screen: Notes, Project Todos, Plans, and Native Agent Memory & Rules. */
@@ -139,7 +140,7 @@ fun KnowledgeScreen(
             pendingCommits.clear()
             pendingDeletes.values.forEach { it.cancel() }
             pendingDeletes.clear()
-            remaining.forEach { commit -> appScope.attempt(snackbar, "删除失败") { commit() } }
+            remaining.forEach { commit -> appScope.attempt(snackbar, tr("Delete failed")) { commit() } }
         }
     }
 
@@ -188,23 +189,23 @@ fun KnowledgeScreen(
         openSession = { nav.push(Route.Session(route.nodeId, it)) },
         togglePin = { name ->
             boundSession?.let { sess ->
-                attempt(if (name in sessionPins) "无法取消钉选" else "无法钉选到会话") { actions.togglePin(sess, name) }
+                attempt(if (name in sessionPins) tr("Couldn't unpin") else tr("Couldn't pin to the session")) { actions.togglePin(sess, name) }
             }
         },
         sendCurrent = { text ->
             boundSession?.let { sess ->
-                attempt("发送失败") {
+                attempt(tr("Couldn't send")) {
                     actions.sendToSession(sess, text)
-                    snackbar.showSnackbar("已发送到当前会话")
+                    snackbar.showSnackbar(tr("Sent to the current session"))
                 }
             }
         },
         startSession = { text, branch, linkPlan ->
             val agent = pickAvailableAgent(nodeData?.agents.orEmpty(), boundSession?.agent)
             if (agent == null) {
-                scope.launch { snackbar.showSnackbar("当前机器没有可用的智能体") }
+                scope.launch { snackbar.showSnackbar(tr("No agents available on this machine")) }
             } else {
-                attempt("无法新建会话") {
+                attempt(tr("Couldn't create a session")) {
                     val created = actions.startSession(agent.id, text, branch, linkPlan)
                     nav.push(Route.Session(route.nodeId, created.name))
                 }
@@ -216,13 +217,13 @@ fun KnowledgeScreen(
                 pendingCommits[name] = commit
                 pendingDeletes[name] = scope.launch {
                     val res = withTimeoutOrNull(5_000L) {
-                        snackbar.showSnackbar(message, actionLabel = "撤销", duration = SnackbarDuration.Indefinite)
+                        snackbar.showSnackbar(message, actionLabel = tr("Undo"), duration = SnackbarDuration.Indefinite)
                     }
                     pendingCommits.remove(name)
                     if (res == SnackbarResult.ActionPerformed) {
                         pendingDeletes.remove(name)
                     } else {
-                        attempt("删除失败") {
+                        attempt(tr("Delete failed")) {
                             try {
                                 commit()
                             } finally {
@@ -278,13 +279,13 @@ fun KnowledgeScreen(
 
             Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, "返回", nav::back, size = 38.dp, iconSize = 18.dp)
+                    RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"), nav::back, size = 38.dp, iconSize = 18.dp)
                     Column(Modifier.weight(1f)) {
                         Text("${route.workspaceTitle} · ${activeTab.label}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (activeTab == KnowledgeTab.MEMORY) "$nodeTitle · 原生文件直读直写" else "$nodeTitle · 项目知识", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (activeTab == KnowledgeTab.MEMORY) tr("{0} · native files, read and written directly", nodeTitle) else tr("{0} · project knowledge", nodeTitle), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    RoundIconBtn(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search, if (searchOpen) "关闭搜索" else "跨标签搜索", onClick = { searchOpen = !searchOpen; if (!searchOpen) searchQuery = "" }, size = 36.dp, iconSize = 18.dp)
-                    RoundIconBtn(Icons.Filled.Refresh, "刷新", { reloadKnowledge(); memoryNonce++ }, size = 36.dp, iconSize = 18.dp)
+                    RoundIconBtn(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search, if (searchOpen) tr("Close search") else tr("Search across tabs"), onClick = { searchOpen = !searchOpen; if (!searchOpen) searchQuery = "" }, size = 36.dp, iconSize = 18.dp)
+                    RoundIconBtn(Icons.Filled.Refresh, tr("Refresh"), { reloadKnowledge(); memoryNonce++ }, size = 36.dp, iconSize = 18.dp)
                 }
 
                 KnowledgeTabBar(activeTab, tabCounts) { activeTab = it }
@@ -360,12 +361,12 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("搜索笔记、项目待办、计划或记忆文件…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
+                    if (query.isEmpty()) Text(tr("Search notes, project to-dos, plans or memory files…"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                     inner()
                 }
             },
         )
-        if (query.isNotEmpty()) Icon(Icons.Filled.Close, contentDescription = "清除搜索", modifier = Modifier.size(16.dp).clickable { onQueryChange("") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (query.isNotEmpty()) Icon(Icons.Filled.Close, contentDescription = tr("Clear search"), modifier = Modifier.size(16.dp).clickable { onQueryChange("") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -379,26 +380,26 @@ private fun NotesTabContent(host: KnowledgeHost, notes: List<Note>, loading: Boo
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp, 4.dp, 14.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "add-note") {
-            QuickAddBar(draft, "快速记一条项目笔记…", "添加", { draft = it }) {
+            QuickAddBar(draft, tr("Jot down a project note…"), tr("Add"), { draft = it }) {
                 val body = draft.trim()
                 if (body.isNotEmpty()) {
                     draft = ""
-                    attempt("无法新建笔记") { host.actions.createNote(body) }
+                    attempt(tr("Couldn't create the note")) { host.actions.createNote(body) }
                 }
             }
         }
         when {
             loading -> item(key = "loading") { LoadingPlaceholder() }
-            notes.isEmpty() -> item(key = "empty") { Muted(if (searching) "没有匹配的笔记" else "还没有项目笔记，记录约定、排查结论或设计要点。", Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
+            notes.isEmpty() -> item(key = "empty") { Muted(if (searching) tr("No matching notes") else tr("No project notes yet. Record conventions, debugging findings or design points."), Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
             else -> items(notes, key = { it.name }) { note ->
-                val title = remember(note.body) { noteTitle(note.body).ifBlank { "无标题笔记" } }
+                val title = remember(note.body) { noteTitle(note.body).ifBlank { tr("Untitled note") } }
                 val excerpt = remember(note.body) { noteExcerpt(note.body) }
                 val pinned = note.name in host.sessionPins
                 val menu = buildList {
-                    add(MenuEntry("打开详情") { host.openDetail(KnowledgeDetail.NoteItem(note.name)) })
-                    add(MenuEntry("编辑") { host.openDetail(KnowledgeDetail.NoteItem(note.name, startInEdit = true)) })
-                    if (host.canPin) add(MenuEntry(if (pinned) "取消钉选" else "钉选到当前会话") { host.togglePin(note.name) })
-                    add(MenuEntry("删除", danger = true, dividerBefore = true) { host.scheduleDelete(note.name, "已删除笔记「$title」") { host.actions.deleteNote(note.name) } })
+                    add(MenuEntry(tr("Open details")) { host.openDetail(KnowledgeDetail.NoteItem(note.name)) })
+                    add(MenuEntry(tr("Edit")) { host.openDetail(KnowledgeDetail.NoteItem(note.name, startInEdit = true)) })
+                    if (host.canPin) add(MenuEntry(if (pinned) tr("Unpin") else tr("Pin to current session")) { host.togglePin(note.name) })
+                    add(MenuEntry(tr("Delete"), danger = true, dividerBefore = true) { host.scheduleDelete(note.name, tr("Deleted note \"{0}\"", title)) { host.actions.deleteNote(note.name) } })
                 }
                 Column(
                     Modifier.fillMaxWidth().raisedSurface(RoundedCornerShape(14.dp), lift = 2.dp).clickable { host.openDetail(KnowledgeDetail.NoteItem(note.name)) }.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -406,23 +407,23 @@ private fun NotesTabContent(host: KnowledgeHost, notes: List<Note>, loading: Boo
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (host.canPin && pinned) PinPill("当前会话")
+                        if (host.canPin && pinned) PinPill(tr("Current session"))
                         if (host.canPin) {
-                            SmallActionBtn(Icons.Outlined.PushPin, if (pinned) "取消钉选" else "钉选到当前会话", if (pinned) extra.clayEmphasized else MaterialTheme.colorScheme.onSurfaceVariant, if (pinned) extra.clay.copy(alpha = 0.14f) else extra.chip) { host.togglePin(note.name) }
+                            SmallActionBtn(Icons.Outlined.PushPin, if (pinned) tr("Unpin") else tr("Pin to current session"), if (pinned) extra.clayEmphasized else MaterialTheme.colorScheme.onSurfaceVariant, if (pinned) extra.clay.copy(alpha = 0.14f) else extra.chip) { host.togglePin(note.name) }
                         } else {
-                            SmallActionBtn(Icons.Filled.Edit, "编辑笔记", MaterialTheme.colorScheme.onSurfaceVariant, extra.chip) { host.openDetail(KnowledgeDetail.NoteItem(note.name, startInEdit = true)) }
+                            SmallActionBtn(Icons.Filled.Edit, tr("Edit note"), MaterialTheme.colorScheme.onSurfaceVariant, extra.chip) { host.openDetail(KnowledgeDetail.NoteItem(note.name, startInEdit = true)) }
                         }
                         OverflowMenuButton(menu)
                     }
                     if (excerpt.isNotBlank()) Text(excerpt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val source = when (note.source) {
-                            NoteSource.NOTE_SOURCE_SELECTION -> "会话摘录"
-                            NoteSource.NOTE_SOURCE_AGENT -> "智能体写入"
-                            else -> "手动记录"
+                            NoteSource.NOTE_SOURCE_SELECTION -> tr("Session excerpt")
+                            NoteSource.NOTE_SOURCE_AGENT -> tr("Written by agent")
+                            else -> tr("Written by hand")
                         }
                         Text(listOf(ago(note.updateTime), source).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${note.body.length} 字 ›", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("{0} chars ›", note.body.length), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -456,22 +457,22 @@ private fun TodosTabContent(
         if (idx < 0 || target !in names.indices) return
         names.removeAt(idx)
         names.add(target, todo.name)
-        attempt("无法调整顺序") { host.actions.reorderTodos(names) }
+        attempt(tr("Couldn't reorder")) { host.actions.reorderTodos(names) }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp, 4.dp, 14.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "add-todo") {
-            QuickAddBar(draft, "添加项目待办，回车即存…", "+", { draft = it }) {
+            QuickAddBar(draft, tr("Add a project to-do; Enter saves…"), "+", { draft = it }) {
                 val text = draft.trim()
                 if (text.isNotEmpty()) {
                     draft = ""
-                    attempt("无法添加待办") { host.actions.createTodo(text) }
+                    attempt(tr("Couldn't add the to-do")) { host.actions.createTodo(text) }
                 }
             }
         }
         when {
             loading -> item(key = "loading") { LoadingPlaceholder() }
-            todos.isEmpty() -> item(key = "empty") { Muted(if (searching) "没有匹配的项目待办" else "还没有项目待办，添加后可一键发给智能体执行。", Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
+            todos.isEmpty() -> item(key = "empty") { Muted(if (searching) tr("No matching project to-dos") else tr("No project to-dos yet. Once added, send them to an agent with one tap."), Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
             else -> {
                 if (undone.isNotEmpty()) {
                     item(key = "undone") {
@@ -484,16 +485,16 @@ private fun TodosTabContent(
                                     planTitle = todo.plan.takeIf { it.isNotEmpty() }?.let { plansByName[it]?.title },
                                     hasBoundSession = host.canPin,
                                     menu = buildList {
-                                        if (host.canPin) add(MenuEntry("发到当前会话") { host.sendCurrent(todo.text) })
-                                        add(MenuEntry("发到新会话") { host.startSession(todo.text, "", null) })
-                                        add(MenuEntry("发到新 worktree") { host.askWorktree(WorktreePrompt("发到新 worktree 会话", todo.text)) })
-                                        if (!searching && idx > 0) add(MenuEntry("上移", dividerBefore = true) { moveTodo(todo, -1) })
-                                        if (!searching && idx < undone.lastIndex) add(MenuEntry("下移", dividerBefore = searching || idx == 0) { moveTodo(todo, 1) })
-                                        add(MenuEntry("编辑文字", dividerBefore = searching || undone.size == 1) { editingTodo = todo })
-                                        if (plans.isNotEmpty()) add(MenuEntry("关联计划") { linkingTodo = todo })
-                                        add(MenuEntry("删除", danger = true, dividerBefore = true) { host.scheduleDelete(todo.name, "已删除待办「${todo.text}」") { host.actions.deleteTodo(todo.name) } })
+                                        if (host.canPin) add(MenuEntry(tr("Send to current session")) { host.sendCurrent(todo.text) })
+                                        add(MenuEntry(tr("Send to new session")) { host.startSession(todo.text, "", null) })
+                                        add(MenuEntry(tr("Send to new worktree")) { host.askWorktree(WorktreePrompt(tr("Send to new worktree session"), todo.text)) })
+                                        if (!searching && idx > 0) add(MenuEntry(tr("Move up"), dividerBefore = true) { moveTodo(todo, -1) })
+                                        if (!searching && idx < undone.lastIndex) add(MenuEntry(tr("Move down"), dividerBefore = searching || idx == 0) { moveTodo(todo, 1) })
+                                        add(MenuEntry(tr("Edit text"), dividerBefore = searching || undone.size == 1) { editingTodo = todo })
+                                        if (plans.isNotEmpty()) add(MenuEntry(tr("Linked plan")) { linkingTodo = todo })
+                                        add(MenuEntry(tr("Delete"), danger = true, dividerBefore = true) { host.scheduleDelete(todo.name, tr("Deleted to-do \"{0}\"", todo.text)) { host.actions.deleteTodo(todo.name) } })
                                     },
-                                    onToggleDone = { attempt("无法更新待办") { host.actions.toggleTodo(todo) } },
+                                    onToggleDone = { attempt(tr("Couldn't update the to-do")) { host.actions.toggleTodo(todo) } },
                                     onPrimarySend = { if (host.canPin) host.sendCurrent(todo.text) else host.startSession(todo.text, "", null) },
                                 )
                             }
@@ -503,8 +504,8 @@ private fun TodosTabContent(
                 if (done.isNotEmpty()) {
                     item(key = "done-hdr") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("已完成 · ${done.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("清除已完成", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { attempt("无法清除已完成待办") { host.actions.clearDoneTodos() } }.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text(tr("Done · {0}", done.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("Clear finished"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { attempt(tr("Couldn't clear finished to-dos")) { host.actions.clearDoneTodos() } }.padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                     }
                     item(key = "done") {
@@ -517,12 +518,12 @@ private fun TodosTabContent(
                                     planTitle = todo.plan.takeIf { it.isNotEmpty() }?.let { plansByName[it]?.title },
                                     hasBoundSession = host.canPin,
                                     menu = buildList {
-                                        add(MenuEntry("编辑文字") { editingTodo = todo })
-                                        if (plans.isNotEmpty()) add(MenuEntry("关联计划") { linkingTodo = todo })
-                                        add(MenuEntry("清除已完成") { attempt("无法清除已完成待办") { host.actions.clearDoneTodos() } })
-                                        add(MenuEntry("删除", danger = true, dividerBefore = true) { host.scheduleDelete(todo.name, "已删除待办「${todo.text}」") { host.actions.deleteTodo(todo.name) } })
+                                        add(MenuEntry(tr("Edit text")) { editingTodo = todo })
+                                        if (plans.isNotEmpty()) add(MenuEntry(tr("Linked plan")) { linkingTodo = todo })
+                                        add(MenuEntry(tr("Clear finished")) { attempt(tr("Couldn't clear finished to-dos")) { host.actions.clearDoneTodos() } })
+                                        add(MenuEntry(tr("Delete"), danger = true, dividerBefore = true) { host.scheduleDelete(todo.name, tr("Deleted to-do \"{0}\"", todo.text)) { host.actions.deleteTodo(todo.name) } })
                                     },
-                                    onToggleDone = { attempt("无法更新待办") { host.actions.toggleTodo(todo) } },
+                                    onToggleDone = { attempt(tr("Couldn't update the to-do")) { host.actions.toggleTodo(todo) } },
                                     onPrimarySend = {},
                                 )
                             }
@@ -537,27 +538,27 @@ private fun TodosTabContent(
         var text by remember(target.name) { mutableStateOf(target.text) }
         AlertDialog(
             onDismissRequest = { editingTodo = null },
-            title = { Text("编辑项目待办") },
+            title = { Text(tr("Edit project to-do")) },
             text = { OutlinedTextField(text, { text = it }, singleLine = true, shape = ControlShape, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { editingTodo = null; attempt("无法编辑待办") { host.actions.updateTodoText(target.name, text.trim()) } }) { Text("保存") } },
-            dismissButton = { TextButton(onClick = { editingTodo = null }) { Text("取消") } },
+            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { editingTodo = null; attempt(tr("Couldn't edit the to-do")) { host.actions.updateTodoText(target.name, text.trim()) } }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { editingTodo = null }) { Text(tr("Cancel")) } },
         )
     }
 
     linkingTodo?.let { target ->
         AlertDialog(
             onDismissRequest = { linkingTodo = null },
-            title = { Text("关联到计划") },
+            title = { Text(tr("Link to plan")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    GroupRow("不关联计划", trailing = { TickMark(target.plan.isEmpty()) }) { linkingTodo = null; attempt("无法更新计划关联") { host.actions.setTodoPlan(target.name, "") } }
+                    GroupRow(tr("No linked plan"), trailing = { TickMark(target.plan.isEmpty()) }) { linkingTodo = null; attempt(tr("Couldn't update the plan link")) { host.actions.setTodoPlan(target.name, "") } }
                     for (plan in plans) {
                         GroupDivider(8.dp)
-                        GroupRow(plan.title, trailing = { TickMark(target.plan == plan.name) }) { linkingTodo = null; attempt("无法更新计划关联") { host.actions.setTodoPlan(target.name, plan.name) } }
+                        GroupRow(plan.title, trailing = { TickMark(target.plan == plan.name) }) { linkingTodo = null; attempt(tr("Couldn't update the plan link")) { host.actions.setTodoPlan(target.name, plan.name) } }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { linkingTodo = null }) { Text("关闭") } },
+            confirmButton = { TextButton(onClick = { linkingTodo = null }) { Text(tr("Close")) } },
         )
     }
 }
@@ -573,13 +574,13 @@ private fun TodoRow(todo: ProjectTodo, blocked: Boolean, planTitle: String?, has
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (planTitle != null) Text(planTitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 6.dp, vertical = 1.dp))
                     if (blocked) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Filled.Lock, contentDescription = "依赖未完成", modifier = Modifier.size(11.dp), tint = extra.warning)
-                        Text("等待前置待办", style = MaterialTheme.typography.labelSmall, color = extra.warning)
+                        Icon(Icons.Filled.Lock, contentDescription = tr("Prerequisites unfinished"), modifier = Modifier.size(11.dp), tint = extra.warning)
+                        Text(tr("Waiting for prerequisites"), style = MaterialTheme.typography.labelSmall, color = extra.warning)
                     }
                 }
             }
         }
-        if (!todo.done) SmallActionBtn(Icons.AutoMirrored.Filled.Send, if (hasBoundSession) "发到当前会话" else "发到新会话", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, onPrimarySend)
+        if (!todo.done) SmallActionBtn(Icons.AutoMirrored.Filled.Send, if (hasBoundSession) tr("Send to current session") else tr("Send to new session"), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, onPrimarySend)
         OverflowMenuButton(menu)
     }
 }
@@ -592,26 +593,26 @@ private fun PlansTabContent(host: KnowledgeHost, plans: List<Plan>, loading: Boo
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp, 4.dp, 14.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "add-plan") {
-            QuickAddBar(titleDraft, "新建计划标题（写入 .trizano/plans/）…", "新建", { titleDraft = it }) {
+            QuickAddBar(titleDraft, tr("New plan title (written to .trizano/plans/)…"), tr("New"), { titleDraft = it }) {
                 val title = titleDraft.trim()
                 if (title.isNotEmpty()) {
                     titleDraft = ""
-                    attempt("无法新建计划") { host.openDetail(KnowledgeDetail.PlanItem(host.actions.createPlan(title).name, startInEdit = true)) }
+                    attempt(tr("Couldn't create the plan")) { host.openDetail(KnowledgeDetail.PlanItem(host.actions.createPlan(title).name, startInEdit = true)) }
                 }
             }
         }
         when {
             loading -> item(key = "loading") { LoadingPlaceholder() }
-            plans.isEmpty() -> item(key = "empty") { Muted(if (searching) "没有匹配的计划" else "还没有项目计划。计划以 Markdown 保存在 .trizano/plans/，进度按 ## Steps 勾选框统计。", Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
+            plans.isEmpty() -> item(key = "empty") { Muted(if (searching) tr("No matching plans") else tr("No project plans yet. Plans are saved as Markdown in .trizano/plans/; progress counts the ## Steps checkboxes."), Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
             else -> items(plans, key = { it.name }) { plan ->
                 val pinned = plan.name in host.sessionPins
                 val menu = buildList {
-                    add(MenuEntry("打开详情") { host.openDetail(KnowledgeDetail.PlanItem(plan.name)) })
-                    add(MenuEntry("在新会话中实施") { host.implementPlan(plan) })
-                    add(MenuEntry("在新 worktree 中实施") { host.implementPlanWorktree(plan) })
-                    if (host.canPin) add(MenuEntry(if (pinned) "取消钉选" else "钉选到当前会话") { host.togglePin(plan.name) })
-                    if (plan.session.isNotBlank()) add(MenuEntry("打开关联会话") { host.openSession(plan.session) })
-                    add(MenuEntry("删除", danger = true, dividerBefore = true) { host.scheduleDelete(plan.name, "已删除计划「${plan.title}」") { host.actions.deletePlan(plan.name) } })
+                    add(MenuEntry(tr("Open details")) { host.openDetail(KnowledgeDetail.PlanItem(plan.name)) })
+                    add(MenuEntry(tr("Carry out in a new session")) { host.implementPlan(plan) })
+                    add(MenuEntry(tr("Carry out in a new worktree")) { host.implementPlanWorktree(plan) })
+                    if (host.canPin) add(MenuEntry(if (pinned) tr("Unpin") else tr("Pin to current session")) { host.togglePin(plan.name) })
+                    if (plan.session.isNotBlank()) add(MenuEntry(tr("Open linked session")) { host.openSession(plan.session) })
+                    add(MenuEntry(tr("Delete"), danger = true, dividerBefore = true) { host.scheduleDelete(plan.name, tr("Deleted plan \"{0}\"", plan.title)) { host.actions.deletePlan(plan.name) } })
                 }
                 Column(
                     Modifier.fillMaxWidth().raisedSurface(RoundedCornerShape(14.dp), lift = 2.dp).clickable { host.openDetail(KnowledgeDetail.PlanItem(plan.name)) }.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -619,14 +620,14 @@ private fun PlansTabContent(host: KnowledgeHost, plans: List<Plan>, loading: Boo
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(plan.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (host.canPin && pinned) PinPill("当前会话")
+                        if (host.canPin && pinned) PinPill(tr("Current session"))
                         if (plan.hasProgress() && plan.progress.total > 0) {
                             Text("${plan.progress.done}/${plan.progress.total}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = extra.success, modifier = Modifier.clip(CircleShape).background(extra.success.copy(alpha = 0.14f)).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
                         if (host.canPin) {
-                            SmallActionBtn(Icons.Outlined.PushPin, if (pinned) "取消钉选" else "钉选到当前会话", if (pinned) extra.clayEmphasized else MaterialTheme.colorScheme.onSurfaceVariant, if (pinned) extra.clay.copy(alpha = 0.14f) else extra.chip) { host.togglePin(plan.name) }
+                            SmallActionBtn(Icons.Outlined.PushPin, if (pinned) tr("Unpin") else tr("Pin to current session"), if (pinned) extra.clayEmphasized else MaterialTheme.colorScheme.onSurfaceVariant, if (pinned) extra.clay.copy(alpha = 0.14f) else extra.chip) { host.togglePin(plan.name) }
                         } else {
-                            SmallActionBtn(Icons.Filled.PlayArrow, "在新会话中实施", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer) { host.implementPlan(plan) }
+                            SmallActionBtn(Icons.Filled.PlayArrow, tr("Carry out in a new session"), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer) { host.implementPlan(plan) }
                         }
                         OverflowMenuButton(menu)
                     }
@@ -635,7 +636,7 @@ private fun PlansTabContent(host: KnowledgeHost, plans: List<Plan>, loading: Boo
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(ago(plan.updateTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (plan.session.isNotBlank()) Text("查看关联会话 ›", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { host.openSession(plan.session) }.padding(horizontal = 4.dp, vertical = 1.dp))
+                        if (plan.session.isNotBlank()) Text(tr("View linked session ›"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { host.openSession(plan.session) }.padding(horizontal = 4.dp, vertical = 1.dp))
                     }
                 }
             }
@@ -662,22 +663,22 @@ private fun MemoryTabContent(
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp, 4.dp, 14.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "scope-seg") {
-            SegmentedPill(listOf(MemoryScopeTab.PROJECT to "当前项目 (${projectFiles.size})", MemoryScopeTab.GLOBAL to "全局 (${globalFiles.size})"), scopeTab, onSelectScope, Modifier.fillMaxWidth(), 36.dp)
+            SegmentedPill(listOf(MemoryScopeTab.PROJECT to tr("Current project ({0})", projectFiles.size), MemoryScopeTab.GLOBAL to tr("Global ({0})", globalFiles.size)), scopeTab, onSelectScope, Modifier.fillMaxWidth(), 36.dp)
         }
         if (scopeTab == MemoryScopeTab.GLOBAL) {
             item(key = "global-note") {
-                Text("全局文件位于 $nodeTitle 主目录下，对该机器上所有工作区的对应智能体生效。保存时校验 sha256 防冲突。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(extra.chip).padding(horizontal = 10.dp, vertical = 8.dp))
+                Text(tr("Global files live in {0}'s home directory and apply to that agent in every workspace on the machine. Saving checks sha256 to avoid conflicts.", nodeTitle), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(extra.chip).padding(horizontal = 10.dp, vertical = 8.dp))
             }
         }
         when {
             loading -> item(key = "loading") { LoadingPlaceholder() }
-            grouped.isEmpty() -> item(key = "empty") { Muted(if (scopeTab == MemoryScopeTab.PROJECT) "当前项目没有探测到智能体的指令或记忆文件。" else "该节点没有探测到智能体的全局指令文件。", Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
+            grouped.isEmpty() -> item(key = "empty") { Muted(if (scopeTab == MemoryScopeTab.PROJECT) tr("No agent instruction or memory files detected in this project.") else tr("No global agent instruction files detected on this node."), Modifier.padding(vertical = 28.dp, horizontal = 8.dp)) }
             else -> for ((agentId, agentFiles) in grouped) {
                 item(key = "hdr:$scopeTab:$agentId") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         AgentBrandIcon(agentId, size = 16.dp)
                         Text(agentProductName(agentId), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("${agentFiles.size} 个文件", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("{0} files", agentFiles.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 item(key = "grp:$scopeTab:$agentId") {
@@ -686,18 +687,18 @@ private fun MemoryTabContent(
                             if (idx > 0) GroupDivider(14.dp)
                             val shownPath = remember(file.path, workspacePath) { displayMemoryPath(file.path, workspacePath) }
                             val kindText = when (file.kind) {
-                                AgentMemoryKind.AGENT_MEMORY_KIND_RULE -> "规则"
-                                AgentMemoryKind.AGENT_MEMORY_KIND_MEMORY -> "自动记忆"
-                                else -> if (file.scope == AgentMemoryScope.AGENT_MEMORY_SCOPE_GLOBAL) "用户级指令" else "项目指令"
+                                AgentMemoryKind.AGENT_MEMORY_KIND_RULE -> tr("Rules")
+                                AgentMemoryKind.AGENT_MEMORY_KIND_MEMORY -> tr("Auto memory")
+                                else -> if (file.scope == AgentMemoryScope.AGENT_MEMORY_SCOPE_GLOBAL) tr("User instructions") else tr("Project instructions")
                             }
-                            val meta = if (file.exists) listOf(kindText, formatBytes(file.size), ago(file.modifyTime)).filter { it.isNotBlank() }.joinToString(" · ") else "$kindText · 尚未创建 · 点击新建"
+                            val meta = if (file.exists) listOf(kindText, formatBytes(file.size), ago(file.modifyTime)).filter { it.isNotBlank() }.joinToString(" · ") else tr("{0} · not created yet · tap to create", kindText)
                             Row(Modifier.fillMaxWidth().clickable { host.openDetail(KnowledgeDetail.MemoryFileItem(file)) }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(shownPath, style = Mono, fontWeight = FontWeight.SemiBold, color = if (file.exists) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                if (file.exists) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "打开文件", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                else Text("新建", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clip(CircleShape).background(extra.chip).padding(horizontal = 8.dp, vertical = 2.dp))
+                                if (file.exists) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Open file"), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                else Text(tr("New"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clip(CircleShape).background(extra.chip).padding(horizontal = 8.dp, vertical = 2.dp))
                             }
                         }
                     }
@@ -715,11 +716,11 @@ private fun NoteDetail(host: KnowledgeHost, note: Note, startInEdit: Boolean, on
     KnowledgeEditorScreen(
         host = host,
         docKey = note.name,
-        title = { noteTitle(it).ifBlank { "无标题笔记" } },
-        subtitle = { dirty, _, _ -> if (dirty) "正在编辑 · 未保存" else "笔记 · 已保存" },
+        title = { noteTitle(it).ifBlank { tr("Untitled note") } },
+        subtitle = { dirty, _, _ -> if (dirty) tr("Editing · unsaved") else tr("Note · saved") },
         initialMode = if (startInEdit) DetailMode.EDIT else DetailMode.PREVIEW,
-        emptyPreviewHint = "笔记为空，切换到「编辑」写点内容。",
-        savedToast = "已保存笔记",
+        emptyPreviewHint = tr("The note is empty; switch to \"Edit\" to write something."),
+        savedToast = tr("Note saved"),
         canSaveEmpty = false,
         initialDoc = EditableDoc(note.body),
         saveDoc = { text, _, _ -> EditableDoc(host.actions.updateNote(note.name, text).body) },
@@ -728,9 +729,9 @@ private fun NoteDetail(host: KnowledgeHost, note: Note, startInEdit: Boolean, on
             { _, _, _ ->
                 SurfaceGroup(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        if (pinned) PinPill("已钉到当前会话") else Muted("未钉选到当前会话")
+                        if (pinned) PinPill(tr("Pinned to the current session")) else Muted(tr("Not pinned to the current session"))
                         OutlinedButton(onClick = { host.togglePin(note.name) }, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(30.dp)) {
-                            Text(if (pinned) "取消钉选" else "钉选到会话", style = MaterialTheme.typography.labelMedium)
+                            Text(if (pinned) tr("Unpin") else tr("Pin to session"), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -752,11 +753,11 @@ private fun PlanDetail(host: KnowledgeHost, planName: String, summary: Plan?, pl
     KnowledgeEditorScreen(
         host = host,
         docKey = planName,
-        title = { plan?.title ?: "计划" },
-        subtitle = { dirty, conflict, _ -> if (conflict) "磁盘文件已变动" else if (dirty) "计划 · 未保存" else "计划 · 已保存" },
+        title = { plan?.title ?: tr("Plan") },
+        subtitle = { dirty, conflict, _ -> if (conflict) tr("The file on disk changed") else if (dirty) tr("Plan · unsaved") else tr("Plan · saved") },
         initialMode = if (startInEdit) DetailMode.EDIT else DetailMode.PREVIEW,
-        emptyPreviewHint = "计划正文为空，切换到「编辑」编写步骤。",
-        savedToast = "已保存计划",
+        emptyPreviewHint = tr("The plan is empty; switch to \"Edit\" to write its steps."),
+        savedToast = tr("Plan saved"),
         loadDoc = {
             val res = host.actions.readPlan(planName)
             loadedPlan = res.plan
@@ -774,25 +775,25 @@ private fun PlanDetail(host: KnowledgeHost, planName: String, summary: Plan?, pl
             SurfaceGroup(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (host.canPin && pinned) PinPill("已钉到当前会话")
-                        if (steps.isNotEmpty()) Text("进度 $doneSteps / ${steps.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (host.canPin && pinned) PinPill(tr("Pinned to the current session"))
+                        if (steps.isNotEmpty()) Text(tr("Progress {0} / {1}", doneSteps, steps.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.weight(1f))
                         if (host.canPin) {
                             OutlinedButton(onClick = { host.togglePin(planName) }, shape = CircleShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp), modifier = Modifier.height(28.dp)) {
-                                Text(if (pinned) "取消钉选" else "钉选", style = MaterialTheme.typography.labelSmall)
+                                Text(if (pinned) tr("Unpin") else tr("Pin"), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         if (plan != null) {
                             Box {
                                 Button(onClick = { implMenuOpen = true }, shape = CircleShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp), modifier = Modifier.height(28.dp)) {
-                                    Text("实施 ▾", style = MaterialTheme.typography.labelSmall)
+                                    Text(tr("Carry out ▾"), style = MaterialTheme.typography.labelSmall)
                                 }
                                 DropdownMenu(expanded = implMenuOpen, onDismissRequest = { implMenuOpen = false }) {
-                                    DropdownMenuItem(text = { Text("在新会话中实施") }, onClick = { implMenuOpen = false; host.implementPlan(plan) })
-                                    DropdownMenuItem(text = { Text("在新 worktree 中实施") }, onClick = { implMenuOpen = false; host.implementPlanWorktree(plan) })
+                                    DropdownMenuItem(text = { Text(tr("Carry out in a new session")) }, onClick = { implMenuOpen = false; host.implementPlan(plan) })
+                                    DropdownMenuItem(text = { Text(tr("Carry out in a new worktree")) }, onClick = { implMenuOpen = false; host.implementPlanWorktree(plan) })
                                     if (plan.session.isNotBlank()) {
                                         HorizontalDivider()
-                                        DropdownMenuItem(text = { Text("打开关联会话") }, onClick = { implMenuOpen = false; host.openSession(plan.session) })
+                                        DropdownMenuItem(text = { Text(tr("Open linked session")) }, onClick = { implMenuOpen = false; host.openSession(plan.session) })
                                     }
                                 }
                             }
@@ -809,7 +810,7 @@ private fun PlanDetail(host: KnowledgeHost, planName: String, summary: Plan?, pl
             if (steps.isNotEmpty()) {
                 SurfaceGroup {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("## Steps（${steps.count { it.checked }}/${steps.size}）", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(tr("## Steps ({0}/{1})", steps.count { it.checked }, steps.size), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         for (step in steps) {
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = !saving) { writeNow(togglePlanStep(draft, step.lineIndex)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CheckSquare(step.checked, 17.dp, Modifier.padding(top = 2.dp))
@@ -822,19 +823,19 @@ private fun PlanDetail(host: KnowledgeHost, planName: String, summary: Plan?, pl
         },
         previewBottomSlot = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("关联的项目待办（${planTodos.size}）", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                QuickAddBar(todoDraft, "为本计划添加一条待办…", "+", { todoDraft = it }) {
+                Text(tr("Linked project to-dos ({0})", planTodos.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                QuickAddBar(todoDraft, tr("Add a to-do to this plan…"), "+", { todoDraft = it }) {
                     val t = todoDraft.trim()
                     if (t.isNotEmpty()) {
                         todoDraft = ""
-                        attempt("无法添加待办") { host.actions.createTodo(t, planName) }
+                        attempt(tr("Couldn't add the to-do")) { host.actions.createTodo(t, planName) }
                     }
                 }
                 if (planTodos.isNotEmpty()) {
                     SurfaceGroup {
                         planTodos.forEachIndexed { idx, t ->
                             if (idx > 0) GroupDivider(14.dp)
-                            Row(Modifier.fillMaxWidth().clickable { attempt("无法更新待办") { host.actions.toggleTodo(t) } }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().clickable { attempt(tr("Couldn't update the to-do")) { host.actions.toggleTodo(t) } }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CheckSquare(t.done, 17.dp)
                                 Text(t.text, style = MaterialTheme.typography.bodySmall, color = if (t.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, textDecoration = if (t.done) TextDecoration.LineThrough else TextDecoration.None)
                             }
@@ -854,11 +855,11 @@ private fun MemoryFileDetail(host: KnowledgeHost, workspacePath: String, file: A
         docKey = file.path,
         title = { displayPath },
         subtitle = { dirty, conflict, exists ->
-            "${agentProductName(file.agent)} · ${when { conflict -> "磁盘文件已变动"; !exists -> "新建文件"; dirty -> "未保存"; else -> "已保存" }}"
+            "${agentProductName(file.agent)} · ${when { conflict -> tr("The file on disk changed"); !exists -> tr("New file"); dirty -> tr("Unsaved"); else -> tr("Saved") }}"
         },
         initialMode = if (file.exists) DetailMode.PREVIEW else DetailMode.EDIT,
-        emptyPreviewHint = "文件为空，切换到「编辑」编写内容。",
-        savedToast = "已保存 $displayPath",
+        emptyPreviewHint = tr("The file is empty; switch to \"Edit\" to write it."),
+        savedToast = tr("Saved {0}", displayPath),
         initialDoc = if (file.exists) null else EditableDoc("", "", exists = false),
         loadDoc = if (file.exists) { { val c = host.actions.readMemoryFile(file, workspacePath); EditableDoc(c.text, c.sha256, c.exists) } } else null,
         saveDoc = { text, sha, force ->
@@ -934,7 +935,7 @@ private fun KnowledgeEditorScreen(
 
     fun write(text: String, force: Boolean) {
         saving = true
-        attempt("保存失败") {
+        attempt(tr("Save failed")) {
             try {
                 val updated = saveDoc(text, serverDoc.sha256, force)
                 serverDoc = updated
@@ -953,7 +954,7 @@ private fun KnowledgeEditorScreen(
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, "返回列表", onBack, size = 38.dp, iconSize = 18.dp)
+            RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, tr("Back to list"), onBack, size = 38.dp, iconSize = 18.dp)
             Column(Modifier.weight(1f)) {
                 Text(title(draft), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle(dirty, conflict, serverDoc.exists), style = MaterialTheme.typography.labelSmall, color = if (dirty || conflict) extra.warning else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -963,9 +964,9 @@ private fun KnowledgeEditorScreen(
 
         if (conflict) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(extra.warning.copy(alpha = 0.14f)).border(1.dp, extra.warning.copy(alpha = 0.35f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("磁盘上的文件已被别处修改", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = extra.warning)
-                TextButton(onClick = ::reload, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("重新载入", style = MaterialTheme.typography.labelSmall) }
-                TextButton(onClick = { write(draft, force = true) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("仍然覆盖", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+                Text(tr("The file on disk was changed elsewhere"), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = extra.warning)
+                TextButton(onClick = ::reload, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(tr("Reload from disk"), style = MaterialTheme.typography.labelSmall) }
+                TextButton(onClick = { write(draft, force = true) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(tr("Overwrite anyway"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
             }
         }
         loadError?.let { KnowledgeErrorBanner(it, ::reload) }
@@ -994,17 +995,17 @@ private fun KnowledgeEditorScreen(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
                         decorationBox = { inner ->
                             Box {
-                                if (draft.isEmpty()) Text("输入 Markdown 内容…", style = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f))
+                                if (draft.isEmpty()) Text(tr("Write Markdown…"), style = Mono, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f))
                                 inner()
                             }
                         },
                     )
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(if (saving) "正在保存…" else "Markdown 纯文本", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (saving) tr("Saving…") else tr("Plain Markdown"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { draft = serverDoc.text; conflict = false }, enabled = dirty && !saving, shape = CircleShape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) { Text("放弃", style = MaterialTheme.typography.labelMedium) }
-                        Button(onClick = { write(draft, force = false) }, enabled = canSave && !saving, shape = CircleShape, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) { Text(if (saving) "保存中…" else "保存", style = MaterialTheme.typography.labelMedium) }
+                        OutlinedButton(onClick = { draft = serverDoc.text; conflict = false }, enabled = dirty && !saving, shape = CircleShape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) { Text(tr("Discard"), style = MaterialTheme.typography.labelMedium) }
+                        Button(onClick = { write(draft, force = false) }, enabled = canSave && !saving, shape = CircleShape, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) { Text(if (saving) tr("Saving changes…") else tr("Save"), style = MaterialTheme.typography.labelMedium) }
                     }
                 }
             }
@@ -1018,7 +1019,7 @@ private fun KnowledgeEditorScreen(
 private fun KnowledgeErrorBanner(message: String, onRetry: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)).border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(message, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("重试", style = MaterialTheme.typography.labelMedium) }
+        TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(tr("Retry"), style = MaterialTheme.typography.labelMedium) }
     }
 }
 
@@ -1058,7 +1059,7 @@ private fun CheckSquare(checked: Boolean, size: Dp, modifier: Modifier = Modifie
 private fun OverflowMenuButton(entries: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
     Box {
-        SmallActionBtn(Icons.Filled.MoreVert, "更多操作", MaterialTheme.colorScheme.onSurfaceVariant, LocalExtra.current.chip) { open = true }
+        SmallActionBtn(Icons.Filled.MoreVert, tr("More actions"), MaterialTheme.colorScheme.onSurfaceVariant, LocalExtra.current.chip) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (entry in entries) {
                 if (entry.dividerBefore) HorizontalDivider()
@@ -1076,12 +1077,12 @@ private fun WorktreeBranchDialog(title: String, onDismiss: () -> Unit, onConfirm
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Muted("输入新的 Git worktree 分支名：")
-                OutlinedTextField(branch, { branch = it }, placeholder = { Text("例如 feat/todo-task") }, singleLine = true, shape = ControlShape, modifier = Modifier.fillMaxWidth())
+                Muted(tr("New Git worktree branch name:"))
+                OutlinedTextField(branch, { branch = it }, placeholder = { Text(tr("e.g. feat/todo-task")) }, singleLine = true, shape = ControlShape, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(enabled = branch.isNotBlank(), onClick = { onConfirm(branch.trim()) }) { Text("创建并发送") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(enabled = branch.isNotBlank(), onClick = { onConfirm(branch.trim()) }) { Text(tr("Create and send")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 

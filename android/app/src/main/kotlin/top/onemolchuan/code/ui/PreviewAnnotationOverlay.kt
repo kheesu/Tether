@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 /**
  * Transparent gesture & highlight layer placed above the preview WebView when
@@ -185,7 +186,7 @@ internal fun PreviewAnnotationOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.6.dp)
-                Text("正在截取批注…", style = MaterialTheme.typography.labelMedium)
+                Text(tr("Capturing the annotation…"), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -206,7 +207,7 @@ internal fun AnnotationCommentSheet(
 
     val title = capture.element?.let { el ->
         "<${el.tag}>${if (el.text.isNotEmpty()) " \"${el.text}\"" else ""}"
-    } ?: "框选区域 ${capture.bounds.width.roundToInt()}×${capture.bounds.height.roundToInt()}"
+    } ?: tr("Selected area {0}×{1}", capture.bounds.width.roundToInt(), capture.bounds.height.roundToInt())
 
     val detail = capture.element?.let { el ->
         el.source.ifEmpty { el.selector }
@@ -216,7 +217,7 @@ internal fun AnnotationCommentSheet(
     ) {
         capture.ancestorSelector
     } else {
-        "${capture.items.size} 个命中元素"
+        tr("{0} matching elements", capture.items.size)
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -242,7 +243,7 @@ internal fun AnnotationCommentSheet(
                     ) {
                         Image(
                             bitmap = capture.thumbnail,
-                            contentDescription = "批注截图预览",
+                            contentDescription = tr("Annotation screenshot preview"),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -258,7 +259,7 @@ internal fun AnnotationCommentSheet(
                         ) {
                             Icon(
                                 Icons.Outlined.HideImage,
-                                contentDescription = "不附截图",
+                                contentDescription = tr("No screenshot"),
                                 modifier = Modifier.size(11.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -283,14 +284,14 @@ internal fun AnnotationCommentSheet(
                     }
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "取消", modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Close, contentDescription = tr("Cancel"), modifier = Modifier.size(16.dp))
                 }
             }
 
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
-                placeholder = { Text("写下修改意见…") },
+                placeholder = { Text(tr("Write what to change…")) },
                 minLines = 2,
                 maxLines = 4,
                 shape = ControlShape,
@@ -305,7 +306,7 @@ internal fun AnnotationCommentSheet(
                     onClick = onDismiss,
                     enabled = !submitting,
                     shape = CircleShape,
-                ) { Text("取消") }
+                ) { Text(tr("Cancel")) }
                 Button(
                     onClick = {
                         submitting = true
@@ -324,7 +325,7 @@ internal fun AnnotationCommentSheet(
                         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.6.dp)
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text("添加批注")
+                    Text(tr("Add annotation"))
                 }
             }
             Spacer(Modifier.height(6.dp))

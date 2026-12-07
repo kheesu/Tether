@@ -7,6 +7,7 @@ import {
   type AttachTerminalRequest,
   type TerminalSize,
 } from "@trizano/proto/node/v1/terminal";
+import { tr } from "~/lib/i18n";
 
 const MIN_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 8_000;
@@ -93,7 +94,7 @@ export function attachTerminal(nodeId: string, name: string, sink: TerminalSink,
       if (closed || exited) return;
       if (closedForGood(e.code)) {
         closed = true;
-        sink.status({ kind: "closed", reason: e.reason || "终端连接已结束" });
+        sink.status({ kind: "closed", reason: e.reason || tr("Terminal connection ended") });
         return;
       }
       sink.status({ kind: "reconnecting" });

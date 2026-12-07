@@ -18,6 +18,7 @@ import { openTimeline } from "~/state/sync";
 import { attempt } from "~/state/toast";
 
 import { useTimelineCtx } from "./context";
+import { tr } from "~/lib/i18n";
 
 const NONE: Item[] = [];
 
@@ -38,7 +39,7 @@ function NativeRow({ item, call }: { item: Item; call: ToolCall }) {
   const status = subagentStatusLine(state, childrenByParent.get(item.id) ?? NONE, false, task?.summary || sub?.progress || "");
   const stop =
     state === "running" && task?.stoppable
-      ? () => attempt("无法停止子代理", () => nodeApi(nodeId).sessions.stopTask({ name: task.name }))
+      ? () => attempt(tr("Couldn't stop the subagent"), () => nodeApi(nodeId).sessions.stopTask({ name: task.name }))
       : undefined;
   return (
     <SubagentRow
@@ -61,13 +62,13 @@ function DelegatedRow({ call, nodeId, sessionName }: { call: ToolCall; nodeId: s
   // A running child's timeline is followed for the step it takes now.
   const timeline = useTimeline(nodeId, running ? sessionName : "");
   useEffect(() => {
-    if (running && live) void attempt("无法加载子代理时间线", () => openTimeline(nodeId, sessionName));
+    if (running && live) void attempt(tr("Couldn't load the subagent timeline"), () => openTimeline(nodeId, sessionName));
   }, [running, live, nodeId, sessionName]);
   const status = subagentStatusLine(state, latestTurnSteps(timeline?.items ?? NONE), session?.attention ?? false, "");
   const stop = running
     ? () => {
         markInterrupted(timelineKey(nodeId, sessionName));
-        return attempt("无法停止子代理", () => nodeApi(nodeId).sessions.interrupt({ session: sessionName }));
+        return attempt(tr("Couldn't stop the subagent"), () => nodeApi(nodeId).sessions.interrupt({ session: sessionName }));
       }
     : undefined;
   return (
@@ -128,9 +129,7 @@ function SubagentRow({
             void stop().finally(() => setStopping(false));
           }}
           className="mt-0.5 shrink-0 cursor-pointer rounded-full border border-border/80 bg-accent/80 px-2.5 py-0.5 text-foreground text-xs opacity-0 transition-opacity hover:bg-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 group-hover/subagent-row:opacity-100 group-focus-within/subagent-row:opacity-100 pointer-coarse:opacity-100"
-        >
-          停止
-        </button>
+        >{tr("Stop")}</button>
       )}
     </div>
   );

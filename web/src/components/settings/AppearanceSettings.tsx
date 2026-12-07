@@ -11,6 +11,7 @@ import { cn, isComposing } from "~/lib/utils";
 
 import { SettingInput, SettingNumber, SettingSelect, SettingSwitch } from "./controls";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 interface Palette {
   background: string;
@@ -23,74 +24,74 @@ interface Palette {
 const VARIANTS: { id: ThemeVariant; title: string; light: Palette; dark: Palette }[] = [
   {
     id: "codex",
-    title: "星曜（Codex）",
+    title: tr("Starlight (Codex)"),
     light: { background: "#ffffff", sidebar: "#f6f7f9", bubble: "#e9f1ff", accent: "#2563eb" },
     dark: { background: "#141518", sidebar: "#0e0f12", bubble: "#22304a", accent: "#5b8ef4" },
   },
   {
     id: "oled",
-    title: "极夜（纯黑）",
+    title: tr("Polar night (pure black)"),
     light: { background: "#ffffff", sidebar: "#f5f5f7", bubble: "#eceef3", accent: "#1d4ed8" },
     dark: { background: "#000000", sidebar: "#070709", bubble: "#182338", accent: "#60a5fa" },
   },
   {
     id: "claude",
-    title: "暖纸（Claude）",
+    title: tr("Warm paper (Claude)"),
     light: { background: "#faf9f5", sidebar: "#f0eee6", bubble: "#e8e6dc", accent: "#d97757" },
     dark: { background: "#262624", sidebar: "#1f1e1d", bubble: "#141413", accent: "#d97757" },
   },
   {
     id: "claude-code",
-    title: "清灰（Code）",
+    title: tr("Clear gray (Code)"),
     light: { background: "#ffffff", sidebar: "#f5f5f5", bubble: "#ececec", accent: "#191919" },
     dark: { background: "#191919", sidebar: "#1f1f1f", bubble: "#2b2b2b", accent: "#efefef" },
   },
   {
     id: "ocean",
-    title: "深海（Ocean）",
+    title: tr("Deep sea (Ocean)"),
     light: { background: "#f5f9ff", sidebar: "#eaf2fd", bubble: "#dcebff", accent: "#0284c7" },
     dark: { background: "#0b1220", sidebar: "#070d18", bubble: "#143252", accent: "#38bdf8" },
   },
   {
     id: "grove",
-    title: "森影（Grove）",
+    title: tr("Forest shade (Grove)"),
     light: { background: "#f4f9f6", sidebar: "#e9f3ed", bubble: "#d9f2e4", accent: "#059669" },
     dark: { background: "#0d1612", sidebar: "#08100d", bubble: "#143628", accent: "#34d399" },
   },
   {
     id: "iris",
-    title: "鸢尾（Iris）",
+    title: tr("Iris (Iris)"),
     light: { background: "#f7f5fc", sidebar: "#efeaf9", bubble: "#e8dfff", accent: "#7c3aed" },
     dark: { background: "#13101d", sidebar: "#0d0a15", bubble: "#2d214f", accent: "#a78bfa" },
   },
   {
     id: "ember",
-    title: "余烬（Ember）",
+    title: tr("Ember (Ember)"),
     light: { background: "#fdf7f3", sidebar: "#f6ebe3", bubble: "#fde4d4", accent: "#ea580c" },
     dark: { background: "#18110e", sidebar: "#110c09", bubble: "#3f2214", accent: "#fb923c" },
   },
 ];
 
 const ACCENT_SWATCHES = [
-  { label: "钴蓝", hex: "#2563eb" },
-  { label: "陶土", hex: "#d97757" },
-  { label: "翠绿", hex: "#10b981" },
-  { label: "紫罗兰", hex: "#8b5cf6" },
-  { label: "天青", hex: "#0ea5e9" },
-  { label: "玫瑰", hex: "#e11d48" },
-  { label: "琥珀", hex: "#d97706" },
-  { label: "纯黑", hex: "#18181b" },
+  { label: tr("Cobalt"), hex: "#2563eb" },
+  { label: tr("Terracotta"), hex: "#d97757" },
+  { label: tr("Emerald"), hex: "#10b981" },
+  { label: tr("Violet"), hex: "#8b5cf6" },
+  { label: tr("Azure"), hex: "#0ea5e9" },
+  { label: tr("Rose"), hex: "#e11d48" },
+  { label: tr("Amber"), hex: "#d97706" },
+  { label: tr("Black"), hex: "#18181b" },
 ];
 
 const BACKGROUND_SWATCHES = [
-  { label: "纯黑 OLED", hex: "#000000" },
-  { label: "星曜黑", hex: "#141518" },
-  { label: "深海蓝", hex: "#0b1220" },
-  { label: "暗森林", hex: "#0d1612" },
-  { label: "暗陶炭", hex: "#1f1e1d" },
-  { label: "纯白", hex: "#ffffff" },
-  { label: "暖纸白", hex: "#faf9f5" },
-  { label: "冰蓝白", hex: "#f4f8ff" },
+  { label: tr("OLED black"), hex: "#000000" },
+  { label: tr("Starlight black"), hex: "#141518" },
+  { label: tr("Deep sea blue"), hex: "#0b1220" },
+  { label: tr("Dark forest"), hex: "#0d1612" },
+  { label: tr("Dark clay"), hex: "#1f1e1d" },
+  { label: tr("White"), hex: "#ffffff" },
+  { label: tr("Warm paper white"), hex: "#faf9f5" },
+  { label: tr("Ice white"), hex: "#f4f8ff" },
 ];
 
 function Swatch({ palette }: { palette: Palette }) {
@@ -143,7 +144,7 @@ function ColorControl({
               key={s.hex}
               type="button"
               title={`${s.label} (${s.hex})`}
-              aria-label={`${label}：${s.label}`}
+              aria-label={tr("{0}: {1}", label, s.label)}
               aria-pressed={picked}
               onClick={() => onChange(s.hex)}
               className={cn(
@@ -157,21 +158,21 @@ function ColorControl({
 
         <label
           className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground hover:bg-accent/50"
-          title={`自由拾取${label}`}
+          title={tr("Custom {0}", label)}
         >
           <input
             type="color"
-            aria-label={`自由拾取${label}`}
+            aria-label={tr("Custom {0}", label)}
             value={activeHex}
             onChange={(e) => onChange(e.currentTarget.value)}
             className="size-4 cursor-pointer border-0 bg-transparent p-0"
           />
-          <span>自由拾色</span>
+          <span>{tr("Custom color")}</span>
         </label>
 
         <input
           type="text"
-          aria-label={`${label}十六进制色值`}
+          aria-label={tr("{0} hex value", label)}
           value={draft}
           placeholder={fallback}
           onChange={(e) => {
@@ -187,9 +188,7 @@ function ColorControl({
 
         {value ? (
           <Button type="button" variant="ghost" size="xs" onClick={onClear} className="gap-1 text-muted-foreground">
-            <RotateCcwIcon className="size-3" />
-            恢复默认
-          </Button>
+            <RotateCcwIcon className="size-3" />{tr("Restore default")}</Button>
         ) : null}
       </div>
     </div>
@@ -204,24 +203,24 @@ export function AppearanceSettings() {
   const effectiveDark = custom.background ? isDarkColor(custom.background) : resolvedTheme === "dark";
 
   return (
-    <SettingsSection title="外观">
+    <SettingsSection title={tr("Appearance")}>
       <SettingsRow
         id="color-scheme"
-        title="配色方案"
-        description="浅色、深色，或跟随系统。"
+        title={tr("Color scheme")}
+        description={tr("Light, dark, or follow the system.")}
         control={
-          <Segmented<Theme> value={theme} onValueChange={setTheme} aria-label="配色方案">
-            <SegmentedItem value="light">浅色</SegmentedItem>
-            <SegmentedItem value="dark">深色</SegmentedItem>
-            <SegmentedItem value="system">跟随系统</SegmentedItem>
+          <Segmented<Theme> value={theme} onValueChange={setTheme} aria-label={tr("Color scheme")}>
+            <SegmentedItem value="light">{tr("Light")}</SegmentedItem>
+            <SegmentedItem value="dark">{tr("Dark")}</SegmentedItem>
+            <SegmentedItem value="system">{tr("System")}</SegmentedItem>
           </Segmented>
         }
       />
 
       <SettingsRow
         id="theme"
-        title="主题预设"
-        description="内置星曜、纯黑极夜、Claude 暖纸、深海、森影、鸢尾等主题，切换后自动适配明暗高对比文字。"
+        title={tr("Theme preset")}
+        description={tr("Built-in Starlight, pure-black Polar night, Claude's Warm paper, Deep sea, Forest shade, Iris and more; text contrast adapts to light and dark automatically.")}
       >
         <RadioGroup
           value={variant}
@@ -231,7 +230,7 @@ export function AppearanceSettings() {
               setCustomColors({ background: null, accent: null });
             }
           }}
-          aria-label="主题预设"
+          aria-label={tr("Theme preset")}
           className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
         >
           {VARIANTS.map((v) => (
@@ -252,11 +251,11 @@ export function AppearanceSettings() {
 
       <SettingsRow
         id="system-accent-color"
-        title="系统强调色"
-        description="像 T3code 一样自由指定按钮、焦点环与消息气泡主题色，按钮文字自动保持高对比度。"
+        title={tr("Accent color")}
+        description={tr("Pick the color of buttons, focus rings and message bubbles freely, like T3code; button text keeps high contrast automatically.")}
       >
         <ColorControl
-          label="系统强调色"
+          label={tr("Accent color")}
           value={custom.accent}
           fallback={fallbackAccent}
           swatches={ACCENT_SWATCHES}
@@ -267,15 +266,15 @@ export function AppearanceSettings() {
 
       <SettingsRow
         id="system-background-color"
-        title="背景底色"
+        title={tr("Background")}
         description={
           effectiveDark
-            ? "当前为深色底色：所有正文、卡片与侧栏文字自动切换为纯白高对比显示。"
-            : "当前为浅色底色：所有正文与卡片文字自动切换为深墨色显示；选纯黑或深色将自动翻白。"
+            ? tr("Dark background: all body, card and sidebar text switches to high-contrast white.")
+            : tr("Light background: all body and card text switches to dark ink; picking black or a dark color flips it to white.")
         }
       >
         <ColorControl
-          label="背景底色"
+          label={tr("Background")}
           value={custom.background}
           fallback={fallbackBg}
           swatches={BACKGROUND_SWATCHES}
@@ -286,47 +285,47 @@ export function AppearanceSettings() {
 
       <SettingsRow
         id="chat-width"
-        title="对话宽度"
-        description="时间线和输入框的最大宽度。"
+        title={tr("Chat width")}
+        description={tr("Maximum width of the timeline and the input.")}
         setting="chatWidth"
         control={
           <SettingSelect
             setting="chatWidth"
             options={[
-              { value: "comfortable", label: "舒适" },
-              { value: "wide", label: "宽" },
-              { value: "full", label: "全宽" },
+              { value: "comfortable", label: tr("Comfortable") },
+              { value: "wide", label: tr("Wide") },
+              { value: "full", label: tr("Full width") },
             ]}
           />
         }
       />
       <SettingsRow
         id="ui-font-size"
-        title="界面字号"
-        description="整个界面等比缩放。"
+        title={tr("Interface font size")}
+        description={tr("Scales the whole interface.")}
         setting="uiFontSize"
         control={<SettingNumber setting="uiFontSize" min={12} max={18} />}
       />
       <SettingsRow
         id="code-font-size"
-        title="代码字号"
-        description="代码块、文件预览和差异。"
+        title={tr("Code font size")}
+        description={tr("Code blocks, file previews and diffs.")}
         setting="codeFontSize"
         control={<SettingNumber setting="codeFontSize" min={11} max={16} />}
       />
       <SettingsRow
         id="code-font-family"
-        title="代码字体"
-        description="这台设备上装了的等宽字体名，留空用默认。"
+        title={tr("Code font")}
+        description={tr("Name of a monospace font installed on this device; leave empty for the default.")}
         setting="codeFontFamily"
-        control={<SettingInput setting="codeFontFamily" placeholder="默认（Maple Mono）" />}
+        control={<SettingInput setting="codeFontFamily" placeholder={tr("Default (Maple Mono)")} />}
       />
       <SettingsRow
         id="code-wrap"
-        title="代码自动换行"
-        description="代码块、文件预览和差异里的长行折到下一行，而不是横向滚动。"
+        title={tr("Wrap code")}
+        description={tr("Long lines in code blocks, file previews and diffs wrap to the next line instead of scrolling sideways.")}
         setting="codeWrap"
-        control={<SettingSwitch setting="codeWrap" aria-label="代码自动换行" />}
+        control={<SettingSwitch setting="codeWrap" aria-label={tr("Wrap code")} />}
       />
     </SettingsSection>
   );

@@ -15,6 +15,7 @@ import { hub } from "~/rpc/client";
 import { sessionIdOf, useAppStore } from "~/state/store";
 import { putSession } from "~/state/sync";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export function HandoffDialog({
   open,
@@ -85,7 +86,7 @@ export function HandoffDialog({
   const submit = async () => {
     if (!chosenAgent || !targetWorkspace) return;
     setSubmitting(true);
-    const res = await attempt("无法交接上下文", () =>
+    const res = await attempt(tr("Couldn't hand off the context"), () =>
       hub.orchestration.handoffSession({
         sourceNode: sourceNodeId,
         sourceSession: session.name,
@@ -109,20 +110,18 @@ export function HandoffDialog({
       <DialogPopup className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowRightLeftIcon className="size-4 text-primary" />
-            上下文交接（Context Handoff）
-          </DialogTitle>
+            <ArrowRightLeftIcon className="size-4 text-primary" />{tr("Context handoff")}</DialogTitle>
           <DialogDescription>
             {cutoffTurn > 0
-              ? `按确定性规则无损打包截至第 ${cutoffTurn} 轮的上下文（0 额外 Token），在新会话中继续执行，原会话保持不变。`
-              : "按确定性规则无损打包当前会话上下文（0 额外 Token），在新会话中继续执行，原会话保持不变。"}
+              ? tr("Packs the context up to turn {0} losslessly by fixed rules (0 extra tokens) and continues in a new session; the original session stays unchanged.", cutoffTurn)
+              : tr("Packs the current session's context losslessly by fixed rules (0 extra tokens) and continues in a new session; the original session stays unchanged.")}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <span className="font-medium text-muted-foreground text-xs">目标智能体</span>
+            <span className="font-medium text-muted-foreground text-xs">{tr("Target agent")}</span>
             {targetAgents.length === 0 ? (
-              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-xs">该节点没有可用的智能体</p>
+              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-xs">{tr("No agents available on this node")}</p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {targetAgents.map((a) => {
@@ -151,7 +150,7 @@ export function HandoffDialog({
 
           {models.length > 0 && (
             <div className="flex flex-col gap-2">
-              <span className="font-medium text-muted-foreground text-xs">模型</span>
+              <span className="font-medium text-muted-foreground text-xs">{tr("Model")}</span>
               <div className="pane-scroll max-h-44 overflow-y-auto rounded-lg border border-border bg-card p-1">
                 {models.map((m) => {
                   const active = (targetModel || chosenAgent?.defaultModel) === m.id;
@@ -167,7 +166,7 @@ export function HandoffDialog({
                     >
                       <span className="min-w-0 flex-1 truncate">{shortModelTitle(m)}</span>
                       {m.id === chosenAgent?.defaultModel && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">默认</span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tr("Default")}</span>
                       )}
                       {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
                     </button>
@@ -182,8 +181,8 @@ export function HandoffDialog({
               <CollapsibleTrigger className="flex cursor-pointer items-center gap-1 text-muted-foreground text-xs hover:text-foreground [&[data-panel-open]>svg]:rotate-90">
                 <ChevronRightIcon className="size-3.5 transition-transform" />
                 {onlineNodeIds.length > 1
-                  ? `高级选项：切换目标机器与工作区（当前：${targetNode?.node.title ?? targetNodeId}）`
-                  : "高级选项：切换目标工作区"}
+                  ? tr("Advanced: change the target machine and workspace (current: {0})", targetNode?.node.title ?? targetNodeId)
+                  : tr("Advanced: change the target workspace")}
               </CollapsibleTrigger>
               <CollapsiblePanel>
                 <div className="mt-2.5 flex flex-col gap-2.5 rounded-lg border border-border bg-muted/25 p-3">
@@ -210,7 +209,7 @@ export function HandoffDialog({
                     </div>
                   )}
                   <label className="flex flex-col gap-1">
-                    <span className="text-muted-foreground text-xs">目标工作区</span>
+                    <span className="text-muted-foreground text-xs">{tr("Target workspace")}</span>
                     <select
                       value={targetWorkspace}
                       onChange={(e) => setTargetWorkspace(e.target.value)}
@@ -229,11 +228,9 @@ export function HandoffDialog({
           )}
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("Cancel")}</Button>
           <Button disabled={!chosenAgent || !targetWorkspace || submitting} onClick={() => void submit()}>
-            {submitting ? "正在交接…" : "开始交接"}
+            {submitting ? tr("Handing off…") : tr("Start handoff")}
           </Button>
         </DialogFooter>
       </DialogPopup>

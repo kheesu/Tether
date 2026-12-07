@@ -12,6 +12,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/orch"
 	"github.com/1molchuan/trizano/server/node/session"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const maxOrchBodyBytes = 2 << 20
@@ -29,12 +31,12 @@ func (h orchHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok {
-		writeOrchError(w, connect.NewError(connect.CodeUnauthenticated, "缺少会话编排令牌"))
+		writeOrchError(w, connect.NewError(connect.CodeUnauthenticated, l10n.T("Missing session orchestration token")))
 		return
 	}
 	claims, ok := h.n.sessions.VerifyToken(tok)
 	if !ok {
-		writeOrchError(w, connect.NewError(connect.CodeUnauthenticated, "无效的会话编排令牌"))
+		writeOrchError(w, connect.NewError(connect.CodeUnauthenticated, l10n.T("Invalid session orchestration token")))
 		return
 	}
 
@@ -78,12 +80,12 @@ func (h orchHandler) forbidOrchMutation(ctx context.Context, callerSession strin
 		return err
 	}
 	if caller.ReadOnly {
-		return connect.NewError(connect.CodePermissionDenied, "讨论室参与者或只读会话不能委派、监听或控制其他会话，请在当前轮次直接完成分析")
+		return connect.NewError(connect.CodePermissionDenied, l10n.T("Discussion participants and read-only sessions can't delegate to, watch or control other sessions; finish the analysis in this turn"))
 	}
 	if p := caller.GetParent(); p != nil && p.Session != "" && (p.NodeId == "" || p.NodeId == h.n.sessions.LocalNodeID()) {
 		if parentSess, err := h.n.sessions.Get(p.Session); err == nil {
 			if parentSnap, err := parentSess.Snapshot(ctx); err == nil && parentSnap.Agent == session.DiscussionAgentID {
-				return connect.NewError(connect.CodePermissionDenied, "讨论室参与者或只读会话不能委派、监听或控制其他会话，请在当前轮次直接完成分析")
+				return connect.NewError(connect.CodePermissionDenied, l10n.T("Discussion participants and read-only sessions can't delegate to, watch or control other sessions; finish the analysis in this turn"))
 			}
 		}
 	}
@@ -117,10 +119,10 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodDelegateStart:
 		var req orch.DelegateStartRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if strings.TrimSpace(req.Agent) == "" || strings.TrimSpace(req.Task) == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "agent 和 task 不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("agent and task can't be empty"))
 		}
 		parentSess, err := h.n.sessions.Get(claims.Session)
 		if err != nil {
@@ -134,7 +136,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 
 		if isRemote(req.TargetNode) {
 			if claims.HopCount >= orch.MaxCrossNodeHops {
-				return nil, connect.NewError(connect.CodePermissionDenied, "跨节点委派最多允许 1 跳，禁止远程子会话继续跨机委派")
+				return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Cross-node delegation allows at most 1 hop; remote child sessions can't delegate across machines again"))
 			}
 			req.CallerNodeID = localID
 			req.CallerSession = claims.Session
@@ -259,7 +261,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadRead:
 		var req orch.ThreadReadRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if isRemote(req.TargetNode) {
 			var res orch.ThreadReadResponse
@@ -282,7 +284,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadSend:
 		var req orch.ThreadSendRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if isRemote(req.TargetNode) {
 			req.CallerNodeID = localID
@@ -327,7 +329,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadAnswer:
 		var req orch.ThreadAnswerRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if isRemote(req.TargetNode) {
 			var res orch.ThreadAnswerResponse
@@ -352,7 +354,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadCancel:
 		var req orch.ThreadCancelRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if isRemote(req.TargetNode) {
 			var res orch.ThreadCancelResponse
@@ -373,10 +375,10 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadArchive:
 		var req orch.ThreadArchiveRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if strings.TrimSpace(req.Session) == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "session 不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("session can't be empty"))
 		}
 		if isRemote(req.TargetNode) {
 			req.CallerNodeID = localID
@@ -397,10 +399,10 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 		}
 		p := snap.GetParent()
 		if p == nil || p.Session != claims.Session || (p.NodeId != "" && p.NodeId != localID) {
-			return nil, connect.NewError(connect.CodePermissionDenied, "只能归档当前会话派生的子会话")
+			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Only child sessions spawned by this session can be archived"))
 		}
 		if snap.State == nodev1.SessionState_SESSION_STATE_RUNNING {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "子会话仍在运行，请先等待完成或使用 thread cancel 停止后再归档")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The child session is still running; wait for it to finish or stop it with thread cancel before archiving"))
 		}
 		if _, err := h.n.sessions.Unwatch(&nodev1.UnwatchSessionRequest{
 			Session:       req.Session,
@@ -423,7 +425,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadWatch:
 		var req orch.ThreadWatchRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if isRemote(req.TargetNode) {
 			req.CallerNodeID = localID
@@ -453,7 +455,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodThreadUnwatch:
 		var req orch.ThreadUnwatchRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if isRemote(req.TargetNode) {
 			req.CallerNodeID = localID
@@ -502,10 +504,10 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodDiscussStart:
 		var req orch.DiscussStartRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if strings.TrimSpace(req.Topic) == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "topic 不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("topic can't be empty"))
 		}
 		parentSess, err := h.n.sessions.Get(claims.Session)
 		if err != nil {
@@ -590,7 +592,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodDiscussPost:
 		var req orch.DiscussPostRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		s, err := h.n.sessions.Get(req.Session)
 		if err != nil {
@@ -601,7 +603,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 			return nil, err
 		}
 		if snap.Agent != session.DiscussionAgentID {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "目标会话不是讨论室")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The target session isn't a discussion room"))
 		}
 		text := req.Text
 		mode := nodev1.SendMode_SEND_MODE_UNSPECIFIED
@@ -637,7 +639,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodDiscussRead:
 		var req orch.DiscussReadRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		s, err := h.n.sessions.Get(req.Session)
 		if err != nil {
@@ -648,7 +650,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 			return nil, err
 		}
 		if view.Session.Agent != session.DiscussionAgentID {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "目标会话不是讨论室")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The target session isn't a discussion room"))
 		}
 		sum, err := s.Summary(ctx, &nodev1.ReadSessionSummaryRequest{Session: req.Session})
 		if err != nil {
@@ -693,7 +695,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 	case orch.MethodDiscussStop:
 		var req orch.DiscussStopRequest
 		if err := json.NewDecoder(body).Decode(&req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		s, err := h.n.sessions.Get(req.Session)
 		if err != nil {
@@ -704,7 +706,7 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 			return nil, err
 		}
 		if snap.Agent != session.DiscussionAgentID {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "目标会话不是讨论室")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The target session isn't a discussion room"))
 		}
 		if err := s.Interrupt(ctx); err != nil {
 			return nil, err
@@ -767,7 +769,7 @@ func waitSessionIdle(ctx context.Context, s *session.Session, timeout time.Durat
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return connect.NewError(connect.CodeDeadlineExceeded, "等待子会话中断超时")
+			return connect.NewError(connect.CodeDeadlineExceeded, l10n.T("Timed out waiting for the child session to stop"))
 		}
 		select {
 		case <-time.After(50 * time.Millisecond):

@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"filippo.io/age"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const backupHeader = "trizano-backup-v1\n"
@@ -32,7 +34,7 @@ func Backup(dataDir, outPath, passphrase string) error {
 	defer os.RemoveAll(snapDir)
 	snap := filepath.Join(snapDir, "hub.db")
 	if err := snapshotDB(filepath.Join(dataDir, "hub.db"), snap); err != nil {
-		return fmt.Errorf("快照数据库失败: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't snapshot the database: %w"), err)
 	}
 	db, err := os.ReadFile(snap)
 	if err != nil {
@@ -95,14 +97,14 @@ func snapshotDB(src, dst string) error {
 func Restore(dataDir, inPath, passphrase string, force bool) error {
 	if conn, err := net.Dial("unix", AdminSocket(dataDir)); err == nil {
 		conn.Close()
-		return fmt.Errorf("hub 正在运行（%s 可连接），请先停止 hub 再恢复", AdminSocket(dataDir))
+		return fmt.Errorf(l10n.T("The hub is running (%s answers); stop the hub before restoring"), AdminSocket(dataDir))
 	}
 	entries, err := os.ReadDir(dataDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	if len(entries) > 0 && !force {
-		return fmt.Errorf("数据目录 %s 非空，如需覆盖请加上 --force", dataDir)
+		return fmt.Errorf(l10n.T("The data directory %s isn't empty; add --force to overwrite it"), dataDir)
 	}
 
 	f, err := os.Open(inPath)
@@ -112,10 +114,10 @@ func Restore(dataDir, inPath, passphrase string, force bool) error {
 	defer f.Close()
 	header := make([]byte, len(backupHeader))
 	if _, err := io.ReadFull(f, header); err != nil {
-		return fmt.Errorf("读取备份文件头失败: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't read the backup file header: %w"), err)
 	}
 	if string(header) != backupHeader {
-		return fmt.Errorf("%s 不是 trizano-backup-v1 格式的备份", inPath)
+		return fmt.Errorf(l10n.T("%s isn't a trizano-backup-v1 backup"), inPath)
 	}
 	id, err := age.NewScryptIdentity(passphrase)
 	if err != nil {
@@ -123,7 +125,7 @@ func Restore(dataDir, inPath, passphrase string, force bool) error {
 	}
 	dec, err := age.Decrypt(f, id)
 	if err != nil {
-		return fmt.Errorf("解密备份失败（口令错误或文件已损坏）: %w", err)
+		return fmt.Errorf(l10n.T("Couldn't decrypt the backup (wrong passphrase or damaged file): %w"), err)
 	}
 
 	if len(entries) > 0 {
@@ -149,7 +151,7 @@ func Restore(dataDir, inPath, passphrase string, force bool) error {
 			return err
 		}
 		if h.Typeflag != tar.TypeReg {
-			return fmt.Errorf("备份中的 %s 不是普通文件", h.Name)
+			return fmt.Errorf(l10n.T("%s in the backup isn't a regular file"), h.Name)
 		}
 		out, err := root.OpenFile(h.Name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err != nil {

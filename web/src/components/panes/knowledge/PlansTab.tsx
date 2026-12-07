@@ -44,6 +44,7 @@ import { sortTodos, stripLeadingPlanTitle } from "./logic";
 import { createKnowledgeSession, implementPlanPrompt, improvePlanPrompt } from "./sessionLaunch";
 import { ConflictBanner, HighlightText, KnowledgeComposer } from "./shared";
 import { TodoRow } from "./TodosTab";
+import { tr } from "~/lib/i18n";
 
 export function PlansTab({
   nodeId,
@@ -76,7 +77,7 @@ export function PlansTab({
   const selected = selectedName ? (plans.find((p) => p.name === selectedName) ?? null) : null;
 
   const createPlan = async (title: string) => {
-    const res = await attempt("创建计划失败", () =>
+    const res = await attempt(tr("Couldn't create the plan"), () =>
       nodeApi(nodeId).knowledge.createPlan({ workspace: workspaceName, title, body: "" }),
     );
     if (!res?.plan) return false;
@@ -98,12 +99,12 @@ export function PlansTab({
     >
       <KnowledgeComposer
         draftScope={`knowledge:plan:${key}`}
-        placeholder="输入计划标题并创建…"
+        placeholder={tr("Enter a plan title to create it…")}
         readOnly={readOnly}
         onSubmit={createPlan}
       />
       {plans.length === 0 && query.trim() !== "" ? (
-        <p className="py-8 text-center text-muted-foreground text-xs">没有匹配的计划</p>
+        <p className="py-8 text-center text-muted-foreground text-xs">{tr("No matching plans")}</p>
       ) : (
         <div className="flex flex-col">
           {plans.map((p) => {
@@ -151,8 +152,8 @@ export function PlansTab({
                     {session && !readOnly && (
                       <button
                         type="button"
-                        title={pinned ? "取消挂接" : "挂到本会话"}
-                        aria-label={pinned ? "取消挂接" : "挂到本会话"}
+                        title={pinned ? tr("Detach") : tr("Attach to this session")}
+                        aria-label={pinned ? tr("Detach") : tr("Attach to this session")}
                         onClick={() => void toggleSessionPin(nodeId, session, p.name, !pinned)}
                         className="flex size-5 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-selected hover:text-foreground"
                       >
@@ -205,9 +206,7 @@ export function PlansTab({
         />
       ) : (
         wide && (
-          <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground text-xs">
-            选择一个计划查看预览或实施
-          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground text-xs">{tr("Choose a plan to preview or carry out")}</div>
         )
       )}
     </div>
@@ -305,13 +304,13 @@ function PlanDetail({
       setSavedText(text);
       setSha256(res.sha256);
       setConflict(false);
-      toast("计划已保存", undefined, { tone: "success", duration: 1800 });
+      toast(tr("Plan saved"), undefined, { tone: "success", duration: 1800 });
     } catch (err) {
       const ce = ConnectError.from(err);
       if (ce.code === Code.FailedPrecondition) {
         setConflict(true);
       } else {
-        toast("保存计划失败", ce.rawMessage, { tone: "error" });
+        toast(tr("Couldn't save the plan"), ce.rawMessage, { tone: "error" });
       }
     } finally {
       setSaving(false);
@@ -330,7 +329,7 @@ function PlanDetail({
         worktree ? { worktreePrefix: "plan", worktreeTitle: plan.title } : {},
       );
       if (!created) return;
-      await attempt("记录计划关联会话失败", () =>
+      await attempt(tr("Couldn't record the plan's linked session"), () =>
         nodeApi(nodeId).knowledge.setPlanSession({ name: plan.name, session: created.name }),
       );
       void navigate({ to: "/s/$node/$session", params: { node: nodeId, session: sessionIdOf(created.name) } });
@@ -343,18 +342,18 @@ function PlanDetail({
     const trimmed = newTodoText.trim();
     if (!trimmed || readOnly) return;
     const sent = newTodoText;
-    const res = await attempt("添加计划待办失败", () =>
+    const res = await attempt(tr("Couldn't add the plan to-do"), () =>
       nodeApi(nodeId).knowledge.createTodo({ workspace: workspaceName, text: trimmed, plan: plan.name }),
     );
     if (res) setNewTodoText((now) => (now === sent ? "" : now));
   };
 
   const clearDone = async () => {
-    const res = await attempt("清除已完成待办失败", () =>
+    const res = await attempt(tr("Couldn't clear finished to-dos"), () =>
       nodeApi(nodeId).knowledge.clearDoneTodos({ workspace: workspaceName }),
     );
     if (res && res.removed > 0) {
-      toast(`已清除 ${res.removed} 条已完成待办`, undefined, { tone: "success", duration: 2200 });
+      toast(tr("Cleared {0} finished to-dos", res.removed), undefined, { tone: "success", duration: 2200 });
     }
   };
 
@@ -362,7 +361,7 @@ function PlanDetail({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-1.5 border-divider border-b px-3 py-2">
         {!wide && (
-          <Button type="button" variant="ghost" size="icon-xs" aria-label="返回计划列表" onClick={onBack}>
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={tr("Back to plan list")} onClick={onBack}>
             <ArrowLeftIcon className="size-3.5" />
           </Button>
         )}
@@ -383,18 +382,14 @@ function PlanDetail({
             <MenuTrigger
               render={<Button type="button" size="xs" disabled={launching} className="shrink-0 gap-1" />}
             >
-              <span>{launching ? "启动中…" : "实施"}</span>
+              <span>{launching ? tr("Starting…") : tr("Carry out")}</span>
               <ChevronDownIcon className="size-3" />
             </MenuTrigger>
             <MenuPopup align="end" className="w-48">
               <MenuItem onClick={() => void launchPlan("implement", false)}>
-                <PlusIcon />
-                在新会话中实施
-              </MenuItem>
+                <PlusIcon />{tr("Carry out in a new session")}</MenuItem>
               <MenuItem onClick={() => void launchPlan("implement", true)}>
-                <GitBranchIcon />
-                在新 worktree 中实施
-              </MenuItem>
+                <GitBranchIcon />{tr("Carry out in a new worktree")}</MenuItem>
             </MenuPopup>
           </Menu>
         )}
@@ -406,7 +401,7 @@ function PlanDetail({
             onClick={() => void savePlan(false)}
             className="shrink-0"
           >
-            {saving ? "保存中…" : "保存"}
+            {saving ? tr("Saving…") : tr("Save")}
           </Button>
         )}
         {!readOnly && (
@@ -414,8 +409,8 @@ function PlanDetail({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={editing ? "预览计划" : "编辑计划"}
-            title={editing ? "预览" : "编辑"}
+            aria-label={editing ? tr("Preview plan") : tr("Edit plan")}
+            title={editing ? tr("Preview") : tr("Edit")}
             onClick={() => setEditing((v) => !v)}
           >
             {editing ? <EyeIcon className="size-3.5" /> : <PencilIcon className="size-3.5" />}
@@ -455,9 +450,7 @@ function PlanDetail({
       ) : loadError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-xs">
           <p className="text-destructive-foreground">{loadError}</p>
-          <Button type="button" variant="outline" size="xs" onClick={() => void loadPlan(false)}>
-            重试
-          </Button>
+          <Button type="button" variant="outline" size="xs" onClick={() => void loadPlan(false)}>{tr("Retry")}</Button>
         </div>
       ) : editing ? (
         <textarea
@@ -472,7 +465,7 @@ function PlanDetail({
             }
           }}
           spellCheck={false}
-          aria-label="编辑计划 Markdown"
+          aria-label={tr("Edit plan Markdown")}
           className="pane-scroll min-h-0 flex-1 resize-none bg-transparent px-4 py-3 font-mono text-[12.5px] text-foreground leading-relaxed outline-none"
         />
       ) : (
@@ -481,13 +474,13 @@ function PlanDetail({
             {stripLeadingPlanTitle(text).trim() ? (
               <Markdown text={stripLeadingPlanTitle(text)} className="text-[13px]" />
             ) : (
-              <p className="text-muted-foreground text-xs">尚无正文，点击右上角编辑按钮开始编写计划和 ## Steps。</p>
+              <p className="text-muted-foreground text-xs">{tr("No body yet. Click the edit button at the top right to write the plan and its ## Steps.")}</p>
             )}
           </div>
 
           <div className="border-divider border-t px-4 py-3">
             <div className="mb-2 flex items-center gap-2 text-xs">
-              <span className="font-semibold text-foreground">此计划下的项目待办</span>
+              <span className="font-semibold text-foreground">{tr("Project to-dos under this plan")}</span>
               <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {doneInPlan}/{planTodos.length}
               </span>
@@ -505,13 +498,11 @@ function PlanDetail({
                       void addPlanTodo();
                     }
                   }}
-                  placeholder="为此计划添加待办…"
-                  aria-label="为此计划添加待办"
+                  placeholder={tr("Add a to-do to this plan…")}
+                  aria-label={tr("Add a to-do to this plan")}
                   className="h-6 min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
                 />
-                <Button type="button" size="xs" variant="ghost" disabled={!newTodoText.trim()} onClick={() => void addPlanTodo()}>
-                  添加
-                </Button>
+                <Button type="button" size="xs" variant="ghost" disabled={!newTodoText.trim()} onClick={() => void addPlanTodo()}>{tr("Add")}</Button>
               </div>
             )}
             <div className="flex flex-col">
@@ -561,7 +552,7 @@ function PlanMenu({
   return (
     <Menu>
       <MenuTrigger
-        aria-label="计划更多操作"
+        aria-label={tr("More plan actions")}
         className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground data-popup-open:bg-accent"
       >
         <EllipsisIcon className="size-3.5" />
@@ -570,38 +561,28 @@ function PlanMenu({
         {session && !readOnly && (
           <MenuItem onClick={onTogglePin}>
             {pinned ? <PinOffIcon /> : <PinIcon />}
-            {pinned ? "取消挂接" : "挂到本会话"}
+            {pinned ? tr("Detach") : tr("Attach to this session")}
           </MenuItem>
         )}
         {onImprove && !readOnly && (
           <MenuItem onClick={onImprove}>
-            <SparklesIcon />
-            在新会话中改进
-          </MenuItem>
+            <SparklesIcon />{tr("Improve in a new session")}</MenuItem>
         )}
         {plan.session && (
           <MenuItem onClick={onOpenSession}>
-            <ArrowUpRightIcon />
-            查看关联会话
-          </MenuItem>
+            <ArrowUpRightIcon />{tr("View linked session")}</MenuItem>
         )}
-        <MenuItem onClick={() => void copyText(plan.path, "已复制计划文件路径")}>
-          <CopyIcon />
-          复制路径
-        </MenuItem>
+        <MenuItem onClick={() => void copyText(plan.path, tr("Plan file path copied"))}>
+          <CopyIcon />{tr("Copy path")}</MenuItem>
         {text !== undefined && (
-          <MenuItem onClick={() => void copyText(text, "已复制计划内容")}>
-            <CopyIcon />
-            复制内容
-          </MenuItem>
+          <MenuItem onClick={() => void copyText(text, tr("Plan content copied"))}>
+            <CopyIcon />{tr("Copy content")}</MenuItem>
         )}
         {!readOnly && (
           <>
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={onDelete}>
-              <Trash2Icon />
-              删除
-            </MenuItem>
+              <Trash2Icon />{tr("Delete")}</MenuItem>
           </>
         )}
       </MenuPopup>

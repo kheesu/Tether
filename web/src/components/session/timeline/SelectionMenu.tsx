@@ -1,5 +1,6 @@
 import { MessageCircleIcon, QuoteIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { tr } from "~/lib/i18n";
 
 interface SelectionTarget {
   itemId: string;
@@ -115,7 +116,7 @@ export function SelectionMenu({
     <div
       ref={menuRef}
       role="toolbar"
-      aria-label="划词操作"
+      aria-label={tr("Selection actions")}
       style={{ left: clampedX, top: target.y }}
       // Keep the selection intact when clicking the buttons.
       onPointerDown={(e) => e.preventDefault()}
@@ -127,7 +128,7 @@ export function SelectionMenu({
         className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-foreground text-xs font-medium transition-colors hover:bg-accent"
       >
         <QuoteIcon className="size-3.5 text-clay" />
-        <span>加入对话</span>
+        <span>{tr("Add to conversation")}</span>
       </button>
       {onAskSide && (
         <>
@@ -138,7 +139,7 @@ export function SelectionMenu({
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-foreground text-xs font-medium transition-colors hover:bg-accent"
           >
             <MessageCircleIcon className="size-3.5 text-info-foreground" />
-            <span>在侧栏对话中提问</span>
+            <span>{tr("Ask in the side chat")}</span>
           </button>
         </>
       )}

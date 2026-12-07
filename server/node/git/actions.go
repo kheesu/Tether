@@ -12,6 +12,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // runWrite executes a mutating git command in dir (allowing index locks).
@@ -41,16 +43,16 @@ func validateRelPaths(root string, paths []string) ([]string, error) {
 			continue
 		}
 		if filepath.IsAbs(p) || strings.HasPrefix(p, "-") {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "非法路径 %q", p)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid path %q"), p)
 		}
 		cleaned := filepath.Clean(p)
 		if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "路径越界 %q", p)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Path outside the allowed area %q"), p)
 		}
 		joined := filepath.Join(cleanRoot, cleaned)
 		rel, err := filepath.Rel(cleanRoot, joined)
 		if err != nil || !filepath.IsLocal(rel) {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "路径越界 %q", p)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Path outside the allowed area %q"), p)
 		}
 		out = append(out, filepath.ToSlash(cleaned))
 	}
@@ -64,7 +66,7 @@ func Stage(ctx context.Context, dir string, paths []string, all bool, patch stri
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "目录不在 git 仓库内")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The directory isn't in a git repository"))
 	}
 	switch {
 	case patch != "":
@@ -81,7 +83,7 @@ func Stage(ctx context.Context, dir string, paths []string, all bool, patch stri
 			return nil, err
 		}
 		if len(clean) == 0 {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "未指定要暂存的文件")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("No files given to stage"))
 		}
 		args := append([]string{"add", "-A", "--"}, clean...)
 		if _, err := runWrite(ctx, wt.root, nil, args...); err != nil {
@@ -98,7 +100,7 @@ func Unstage(ctx context.Context, dir string, paths []string, all bool, patch st
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "目录不在 git 仓库内")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The directory isn't in a git repository"))
 	}
 	switch {
 	case patch != "":
@@ -121,7 +123,7 @@ func Unstage(ctx context.Context, dir string, paths []string, all bool, patch st
 			return nil, err
 		}
 		if len(clean) == 0 {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "未指定要取消暂存的文件")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("No files given to unstage"))
 		}
 		if wt.head == "" {
 			args := append([]string{"rm", "-r", "--cached", "--ignore-unmatch", "--"}, clean...)
@@ -145,14 +147,14 @@ func Discard(ctx context.Context, dir string, paths []string) (*nodev1.GitStatus
 		return nil, err
 	}
 	if !ok {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "目录不在 git 仓库内")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The directory isn't in a git repository"))
 	}
 	clean, err := validateRelPaths(wt.root, paths)
 	if err != nil {
 		return nil, err
 	}
 	if len(clean) == 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "未指定要放弃改动的文件")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("No files given to discard changes to"))
 	}
 	st, err := Status(ctx, dir)
 	if err != nil {
@@ -168,7 +170,7 @@ func Discard(ctx context.Context, dir string, paths []string) (*nodev1.GitStatus
 	for _, p := range clean {
 		if untracked[p] {
 			if err := os.RemoveAll(filepath.Join(wt.root, filepath.FromSlash(p))); err != nil {
-				return nil, connect.Errorf(connect.CodeInternal, "删除未跟踪文件 %s 失败：%v", p, err)
+				return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't delete the untracked file %s: %v"), p, err)
 			}
 		} else {
 			tracked = append(tracked, p)
@@ -197,11 +199,11 @@ func Commit(ctx context.Context, dir, message string, amend bool) (*nodev1.Commi
 		return nil, nil, err
 	}
 	if !ok {
-		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, "目录不在 git 仓库内")
+		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The directory isn't in a git repository"))
 	}
 	msg := strings.TrimSpace(message)
 	if msg == "" && !amend {
-		return nil, nil, connect.NewError(connect.CodeInvalidArgument, "提交说明不能为空")
+		return nil, nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The commit message can't be empty"))
 	}
 	args := []string{"commit"}
 	if amend {
@@ -239,7 +241,7 @@ func Push(ctx context.Context, dir string, setUpstream bool) (string, *nodev1.Gi
 		return "", nil, err
 	}
 	if !ok {
-		return "", nil, connect.NewError(connect.CodeFailedPrecondition, "目录不在 git 仓库内")
+		return "", nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The directory isn't in a git repository"))
 	}
 	args := []string{"push"}
 	if setUpstream {

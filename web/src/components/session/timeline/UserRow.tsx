@@ -19,6 +19,7 @@ import { sessionIdOf } from "~/state/store";
 
 import { CopyButton } from "./CopyButton";
 import { hoverReveal, RowTime } from "./WorkLog";
+import { tr, trx } from "~/lib/i18n";
 
 const LONG_CHARS = 240;
 const LONG_LINES = 4;
@@ -59,7 +60,7 @@ export function UserRow({
   const files = attachments.filter((a) => !isImageMime(a.mimeType));
   const attachedPins = pinned.filter((p) => p.attached);
   const detachedPins = pinned.filter((p) => !p.attached);
-  const pinLabel = (p: PinnedKnowledge) => `${p.name.includes("/plans/") ? "计划" : "笔记"} ${p.title}`;
+  const pinLabel = (p: PinnedKnowledge) => `${p.name.includes("/plans/") ? tr("Plan") : tr("Notes")} ${p.title}`;
   const segments = text ? parseDelegationSegments(text) : [];
   const plainCopyText = segments
     .map((seg) => (seg.kind === "text" ? seg.text : seg.kind === "delegate" ? `#${seg.label}` : `@${seg.label}`))
@@ -83,14 +84,13 @@ export function UserRow({
           {attachedPins.length > 0 && (
             <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] text-muted-foreground">
               <PinIcon className="size-3 shrink-0" />
-              <span className="truncate">附上了 {attachedPins.map(pinLabel).join("、")}</span>
+              <span className="truncate">{trx("Attached {0}", attachedPins.map(pinLabel).join(tr(",")))}</span>
             </span>
           )}
           {detachedPins.length > 0 && (
             <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground">
               <PinOffIcon className="size-3 shrink-0" />
-              <span className="truncate">
-                已取消挂接 <span className="line-through">{detachedPins.map(pinLabel).join("、")}</span>
+              <span className="truncate">{tr("Detached")}{" "}<span className="line-through">{detachedPins.map(pinLabel).join(tr(","))}</span>
               </span>
             </span>
           )}
@@ -133,12 +133,12 @@ export function UserRow({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              aria-label="展开图片"
-              title="展开图片"
+              aria-label={tr("Expand images")}
+              title={tr("Expand images")}
               className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronDownIcon className="size-3.5 shrink-0" />
-              <span>展开</span>
+              <span>{tr("Expand")}</span>
             </button>
           )}
         </div>
@@ -172,12 +172,12 @@ export function UserRow({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              aria-label="展开附件"
-              title="展开附件"
+              aria-label={tr("Expand attachments")}
+              title={tr("Expand attachments")}
               className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronDownIcon className="size-3.5 shrink-0" />
-              <span>展开</span>
+              <span>{tr("Expand")}</span>
             </button>
           )}
         </div>
@@ -227,7 +227,7 @@ export function UserRow({
       )}
       {(long || expanded) && (
         <Button variant="ghost" size="xs" onClick={() => setExpanded(!expanded)}>
-          {expanded ? "收起" : "展开"}
+          {expanded ? tr("Collapse") : tr("Expand")}
         </Button>
       )}
       <ImageLightbox target={preview} onClose={() => setPreview(null)} />

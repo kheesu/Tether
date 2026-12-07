@@ -14,6 +14,7 @@ import { keysOf } from "~/lib/keybindings";
 import { cn } from "~/lib/utils";
 import { currentPane, panes, useLayout, usePaneViewOf } from "~/state/panes";
 import { useTasks } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 /**
  * Compact "+N −M" and "↑ahead ↓behind" git pill shown in ChatHeader once the workspace
@@ -29,23 +30,22 @@ export function GitChangesChip({ scope, nodeId, workspace, worktree }: { scope: 
 
   const hasLines = status.insertions > 0 || status.deletions > 0;
   const summaryParts: string[] = [];
-  if (hasChanges) summaryParts.push(`${status.files.length} 个变更文件`);
-  if (status.ahead > 0) summaryParts.push(`领先上游 ${status.ahead} 个提交`);
-  if (status.behind > 0) summaryParts.push(`落后上游 ${status.behind} 个提交`);
+  if (hasChanges) summaryParts.push(tr("{0} changed files", status.files.length));
+  if (status.ahead > 0) summaryParts.push(tr("{0} commits ahead of upstream", status.ahead));
+  if (status.behind > 0) summaryParts.push(tr("{0} commits behind upstream", status.behind));
   const summary = summaryParts.join(" · ");
 
   return (
     <Hint
       label={
-        <span className="flex items-center gap-2">
-          查看 {summary} <Kbd keys={keysOf("pane.diff")} />
+        <span className="flex items-center gap-2">{trx("View {0}", summary)}{" "}<Kbd keys={keysOf("pane.diff")} />
         </span>
       }
       side="bottom"
     >
       <button
         type="button"
-        aria-label={`查看变更（${summary}）`}
+        aria-label={tr("View changes ({0})", summary)}
         onClick={() => panes.open(scope, "diff")}
         className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border/80 bg-card/80 px-2.5 font-mono text-[11px] tabular-nums outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
       >
@@ -56,7 +56,7 @@ export function GitChangesChip({ scope, nodeId, workspace, worktree }: { scope: 
               {status.deletions > 0 && <span className="text-diff-deletion-foreground">−{status.deletions}</span>}
             </>
           ) : (
-            <span className="text-warning-foreground">{status.files.length} 处变更</span>
+            <span className="text-warning-foreground">{trx("{0} changes", status.files.length)}</span>
           ))}
         {hasChanges && hasDivergence && <span className="h-3 w-px bg-border" aria-hidden />}
         {hasDivergence && (
@@ -91,7 +91,7 @@ export function PaneAreaToggle({
   const layout = useLayout(scope);
   const running = useTasks(nodeId, session.name).some((t) => t.state === TaskState.RUNNING);
   const empty = layout.columns.length === 0;
-  const label = expanded ? "收起右侧面板" : empty ? "打开右侧面板" : "展开右侧面板";
+  const label = expanded ? tr("Collapse right panel") : empty ? tr("Open right panel") : tr("Expand right panel");
 
   return (
     <Hint
@@ -131,7 +131,7 @@ export function PaneMenu({ scope }: { scope: string }) {
   return (
     <Menu>
       <MenuTrigger
-        aria-label="窗格"
+        aria-label={tr("Pane")}
         className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-foreground/75 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent md:hidden [&_svg]:size-4"
       >
         <PanelRightIcon />

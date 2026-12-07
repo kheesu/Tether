@@ -6,6 +6,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const maxSlugLen = 40
@@ -14,7 +16,7 @@ const maxSlugLen = 40
 func parseResource(name, kind string) (workspace, id string, err error) {
 	parts := strings.Split(name, "/")
 	if len(parts) != 4 || parts[0] != "workspaces" || parts[1] == "" || parts[2] != kind || parts[3] == "" {
-		return "", "", connect.Errorf(connect.CodeInvalidArgument, "无效的资源名：%q", name)
+		return "", "", connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid resource name: %q"), name)
 	}
 	return "workspaces/" + parts[1], parts[3], nil
 }
@@ -23,7 +25,7 @@ func parseResource(name, kind string) (workspace, id string, err error) {
 func parsePin(name string) (workspace, kind, id string, err error) {
 	parts := strings.Split(name, "/")
 	if len(parts) != 4 || parts[0] != "workspaces" || parts[1] == "" || (parts[2] != "notes" && parts[2] != "plans") || parts[3] == "" {
-		return "", "", "", connect.Errorf(connect.CodeInvalidArgument, "挂接项必须是笔记或计划：%q", name)
+		return "", "", "", connect.Errorf(connect.CodeInvalidArgument, l10n.T("An attachment must be a note or a plan: %q"), name)
 	}
 	return "workspaces/" + parts[1], parts[2], parts[3], nil
 }

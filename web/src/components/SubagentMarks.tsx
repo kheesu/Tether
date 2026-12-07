@@ -1,9 +1,10 @@
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 /** The dot matrix that turns while a subagent runs. */
 export function SubagentSpinner({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 12 12" role="status" aria-label="子代理运行中" className={cn("size-3.5 shrink-0", className)} fill="currentColor">
+    <svg viewBox="0 0 12 12" role="status" aria-label={tr("Subagent running")} className={cn("size-3.5 shrink-0", className)} fill="currentColor">
       {[
         [4, 2.5],
         [8, 2.5],

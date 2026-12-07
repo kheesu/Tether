@@ -14,6 +14,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/store"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // taskID is the agent's own id of a task named "sessions/{s}/tasks/{t}".
@@ -85,7 +87,7 @@ func (s *Session) taskList() []*nodev1.Task {
 func (s *Session) StopTask(ctx context.Context, id string) error {
 	var stopped <-chan error
 	err := s.do(ctx, func() error {
-		tasks, err := s.taskConn(id, "这个智能体不能停止任务")
+		tasks, err := s.taskConn(id, l10n.T("This agent can't stop tasks"))
 		if err != nil {
 			return err
 		}
@@ -95,7 +97,7 @@ func (s *Session) StopTask(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	refused, err := await(ctx, stopped, "智能体没有回应停止请求")
+	refused, err := await(ctx, stopped, l10n.T("The agent didn't answer the stop request"))
 	if err != nil {
 		return err
 	}
@@ -106,7 +108,7 @@ func (s *Session) StopTask(ctx context.Context, id string) error {
 func (s *Session) TaskOutput(ctx context.Context, id string) (string, error) {
 	var output <-chan driver.TaskOutput
 	err := s.do(ctx, func() error {
-		tasks, err := s.taskConn(id, "这个智能体不能读取任务输出")
+		tasks, err := s.taskConn(id, l10n.T("This agent can't read task output"))
 		if err != nil {
 			return err
 		}
@@ -116,7 +118,7 @@ func (s *Session) TaskOutput(ctx context.Context, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	out, err := await(ctx, output, "智能体没有给出任务输出")
+	out, err := await(ctx, output, l10n.T("The agent gave no task output"))
 	if err != nil {
 		return "", err
 	}
@@ -130,7 +132,7 @@ func (s *Session) taskConn(id, unable string) (driver.Tasks, error) {
 		return nil, connect.Errorf(connect.CodeNotFound, "%s/tasks/%s not found", s.data.Name, id)
 	}
 	if s.conn == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "智能体进程没在运行")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The agent process is not running"))
 	}
 	tasks, ok := s.conn.(driver.Tasks)
 	if !ok {

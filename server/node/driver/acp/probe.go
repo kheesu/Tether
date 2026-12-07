@@ -12,6 +12,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver/proc"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -67,7 +69,7 @@ func (d *Driver) Probe(ctx context.Context) (*nodev1.Agent, error) {
 	raw, err := pr.peer.CallContext(ctx, "session/new", newSessionParams{Cwd: d.probeDir, McpServers: []any{}})
 	var rpcErr *rpc.Error
 	if errors.As(err, &rpcErr) && rpcErr.Code == authRequired {
-		agent.Warning = fmt.Sprintf("%s 需要登录：在终端运行 %s", d.agent.Title, d.agent.Command)
+		agent.Warning = fmt.Sprintf(l10n.T("%s needs sign-in: run %s in a terminal"), d.agent.Title, d.agent.Command)
 		return agent, nil
 	}
 	if err != nil {

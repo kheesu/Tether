@@ -33,6 +33,8 @@ import (
 	"github.com/1molchuan/trizano/server/hub/store"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -57,16 +59,16 @@ const (
 	// Proven pending enrollments cap what appears in approval queues and global
 	// enrollment rate; unproven starts are bounded separately in memory so
 	// unauthenticated spam cannot starve real nodes.
-	maxPendingEnrollments    = 5
-	maxUnprovenEnrollments   = 64
-	enrollRateWindow         = 10 * time.Minute
-	maxPerIPEnrollStarts     = 10
-	maxGlobalProvenEnrolls   = 20
-	connectRateWindow        = time.Minute
-	maxPerIPConnectStarts    = 60
-	maxChallengesPerNode     = 8
-	maxGlobalChallenges      = 1024
-	enrollmentReadMaxBytes   = 8 << 10
+	maxPendingEnrollments  = 5
+	maxUnprovenEnrollments = 64
+	enrollRateWindow       = 10 * time.Minute
+	maxPerIPEnrollStarts   = 10
+	maxGlobalProvenEnrolls = 20
+	connectRateWindow      = time.Minute
+	maxPerIPConnectStarts  = 60
+	maxChallengesPerNode   = 8
+	maxGlobalChallenges    = 1024
+	enrollmentReadMaxBytes = 8 << 10
 )
 
 type pendingEnrollment struct {
@@ -144,17 +146,17 @@ var _ hubv1connect.NodeEnrollmentServiceHandler = nodeEnrollmentService{}
 
 func (s nodeEnrollmentService) StartNodeEnrollment(ctx context.Context, req *hubv1.StartNodeEnrollmentRequest) (*hubv1.StartNodeEnrollmentResponse, error) {
 	if strings.TrimSpace(req.JoinKey) != "" {
-		return nil, connect.NewError(connect.CodeUnimplemented, "当前版本暂不支持预授权密钥，请使用交互式注册")
+		return nil, connect.NewError(connect.CodeUnimplemented, l10n.T("Pre-authorized keys aren't supported in this version; register interactively"))
 	}
 	if len(req.Title) > maxTitleBytes {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "title 长度不能超过 %d 字节", maxTitleBytes)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("title can be at most %d bytes"), maxTitleBytes)
 	}
 	if len(req.ClientNonce) < minNonceBytes || len(req.ClientNonce) > maxNonceBytes {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "client_nonce 长度必须在 %d 到 %d 字节之间", minNonceBytes, maxNonceBytes)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("client_nonce must be from %d to %d bytes long"), minNonceBytes, maxNonceBytes)
 	}
 	pub, err := nodeauth.ParseP256PublicKey(req.PublicKey)
 	if err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "节点公钥无效: %v", err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid node public key: %v"), err)
 	}
 	meta, err := validateMetadata(req.Metadata)
 	if err != nil {
@@ -165,13 +167,13 @@ func (s nodeEnrollmentService) StartNodeEnrollment(ctx context.Context, req *hub
 	switch {
 	case role == hubv1.EnrollmentRole_ENROLLMENT_ROLE_ENTRY && req.Origin != "":
 		if origin, err = nodeauth.NormalizeOrigin(req.Origin, false); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "入口地址无效: %v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid entry address: %v"), err)
 		}
 	case role != hubv1.EnrollmentRole_ENROLLMENT_ROLE_NODE && role != hubv1.EnrollmentRole_ENROLLMENT_ROLE_ENTRY:
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "未知的注册角色 %v", req.Role)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Unknown registration role %v"), req.Role)
 	}
 	if meta.InstanceHash != "" && meta.InstanceHash == s.m.h.localInstanceHash {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "不能将 hub 本机节点再次注册到同一个 hub（本机已通过 local 节点接入）")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The hub's local node can't register with the same hub again (it's already connected as the local node)"))
 	}
 
 	remoteAddr := auth.ClientAddr(ctx)
@@ -184,7 +186,7 @@ func (s nodeEnrollmentService) StartNodeEnrollment(ctx context.Context, req *hub
 		len(s.m.globalProven) >= maxGlobalProvenEnrolls ||
 		s.m.unprovenCountLocked() >= maxUnprovenEnrollments {
 		s.m.mu.Unlock()
-		return nil, connect.NewError(connect.CodeResourceExhausted, "节点注册请求太多，请稍后再试")
+		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Too many node registration requests; try again later"))
 	}
 	hello, err := s.m.h.auth.Hello(req.ClientNonce)
 	if err != nil {
@@ -227,10 +229,10 @@ func (s nodeEnrollmentService) StartNodeEnrollment(ctx context.Context, req *hub
 
 func (s nodeEnrollmentService) FinishNodeEnrollment(ctx context.Context, req *hubv1.FinishNodeEnrollmentRequest) (*hubv1.FinishNodeEnrollmentResponse, error) {
 	if req.Enrollment == "" || len(req.Enrollment) > maxIDBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "无效的 enrollment id")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Invalid enrollment id"))
 	}
 	if len(req.Signature) == 0 || len(req.Signature) > nodeauth.MaxSignatureBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "无效的签名长度")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Invalid signature length"))
 	}
 
 	s.m.mu.Lock()
@@ -239,11 +241,11 @@ func (s nodeEnrollmentService) FinishNodeEnrollment(ctx context.Context, req *hu
 	s.m.pruneLocked(now)
 	e, ok := s.m.enrollments[req.Enrollment]
 	if !ok || e.state != hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_PENDING {
-		return nil, connect.NewError(connect.CodeNotFound, "注册请求已过期，请重新开始")
+		return nil, connect.NewError(connect.CodeNotFound, l10n.T("The registration request expired; start again"))
 	}
 	msg := nodeauth.EnrollNodeMessage(e.id, e.challenge, s.m.h.auth.PublicKeySPKI())
 	if !nodeauth.Verify(e.publicKey, msg, req.Signature) {
-		return nil, connect.NewError(connect.CodePermissionDenied, "节点签名验证失败")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("The node's signature didn't verify"))
 	}
 
 	// Already proven: return current state idempotently without re-broadcasting
@@ -277,7 +279,7 @@ func (s nodeEnrollmentService) FinishNodeEnrollment(ctx context.Context, req *hu
 
 	// Proven pending slots and global enrollment rate count only proven nodes.
 	if len(s.m.provenPendingLocked()) >= maxPendingEnrollments || len(s.m.globalProven) >= maxGlobalProvenEnrolls {
-		return nil, connect.NewError(connect.CodeResourceExhausted, "待审批节点过多，请稍后再试")
+		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Too many nodes awaiting approval; try again later"))
 	}
 	s.m.globalProven = append(s.m.globalProven, now)
 	e.proven = true
@@ -292,7 +294,7 @@ func (s nodeEnrollmentService) FinishNodeEnrollment(ctx context.Context, req *hu
 
 func (s nodeEnrollmentService) AwaitNodeEnrollment(ctx context.Context, req *hubv1.AwaitNodeEnrollmentRequest) (*hubv1.AwaitNodeEnrollmentResponse, error) {
 	if req.Enrollment == "" || len(req.Enrollment) > maxIDBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "无效的 enrollment id")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Invalid enrollment id"))
 	}
 	s.m.mu.Lock()
 	s.m.pruneLocked(time.Now())
@@ -341,15 +343,15 @@ func (s nodeEnrollmentService) AwaitNodeEnrollment(ctx context.Context, req *hub
 // over its owner's channel, the local socket or ssh (decentralization-spec
 // S9.2): one link to it is enough.
 func ownerChannel() error {
-	return connect.NewError(connect.CodeFailedPrecondition, "本入口经本机或 SSH 通道直接管理该节点，不接受它的反向连接")
+	return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This entry manages the node directly through this machine or SSH and doesn't accept its reverse connection"))
 }
 
 func (s nodeEnrollmentService) StartNodeConnect(ctx context.Context, req *hubv1.StartNodeConnectRequest) (*hubv1.StartNodeConnectResponse, error) {
 	if req.NodeId == "" || len(req.NodeId) > maxIDBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "无效的 node_id")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Invalid node_id"))
 	}
 	if len(req.ClientNonce) < minNonceBytes || len(req.ClientNonce) > maxNonceBytes {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "client_nonce 长度必须在 %d 到 %d 字节之间", minNonceBytes, maxNonceBytes)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("client_nonce must be from %d to %d bytes long"), minNonceBytes, maxNonceBytes)
 	}
 	remoteAddr := auth.ClientAddr(ctx)
 	now := time.Now()
@@ -359,7 +361,7 @@ func (s nodeEnrollmentService) StartNodeConnect(ctx context.Context, req *hubv1.
 		len(s.m.challenges) >= maxGlobalChallenges ||
 		s.m.nodeChallengeCountLocked(req.NodeId) >= maxChallengesPerNode {
 		s.m.mu.Unlock()
-		return nil, connect.NewError(connect.CodeResourceExhausted, "节点连接握手过于频繁，请稍后再试")
+		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Node connection handshakes are too frequent; try again later"))
 	}
 	s.m.connectByIP[remoteAddr] = append(s.m.connectByIP[remoteAddr], now)
 	s.m.mu.Unlock()
@@ -377,7 +379,7 @@ func (s nodeEnrollmentService) StartNodeConnect(ctx context.Context, req *hubv1.
 			n, listed = s.m.h.listedNode(req.NodeId)
 		}
 		if !listed {
-			return nil, connect.NewError(connect.CodeNotFound, "本入口的名册中没有该节点")
+			return nil, connect.NewError(connect.CodeNotFound, l10n.T("The node isn't in this entry's roster"))
 		}
 	} else if err != nil {
 		return nil, err
@@ -401,7 +403,7 @@ func (s nodeEnrollmentService) StartNodeConnect(ctx context.Context, req *hubv1.
 	s.m.pruneLocked(now)
 	if len(s.m.challenges) >= maxGlobalChallenges || s.m.nodeChallengeCountLocked(n.ID) >= maxChallengesPerNode {
 		s.m.mu.Unlock()
-		return nil, connect.NewError(connect.CodeResourceExhausted, "节点连接握手过于频繁，请稍后再试")
+		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Node connection handshakes are too frequent; try again later"))
 	}
 	s.m.challenges[connectID] = &connectChallenge{
 		nodeID:    n.ID,
@@ -464,7 +466,7 @@ func (m *enrollmentManager) List(includeCode bool) []*hubv1.NodeEnrollment {
 // exact 6-digit verification code displayed on the node's terminal.
 func (m *enrollmentManager) Decide(ref, code string, approve bool) (*hubv1.Node, error) {
 	if len(ref) > maxIDBytes || len(code) > maxIDBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "无效的节点注册参数")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Invalid node registration parameters"))
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -478,7 +480,7 @@ func (m *enrollmentManager) Decide(ref, code string, approve bool) (*hubv1.Node,
 		}
 	}
 	if e == nil {
-		return nil, connect.NewError(connect.CodeNotFound, "没有这个节点注册请求，可能已经过期")
+		return nil, connect.NewError(connect.CodeNotFound, l10n.T("No such node registration request; it may have expired"))
 	}
 	if !approve {
 		e.state = hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_DENIED
@@ -487,11 +489,11 @@ func (m *enrollmentManager) Decide(ref, code string, approve bool) (*hubv1.Node,
 		return nil, nil
 	}
 	if !e.proven {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "这台节点还没有完成验证，不能批准")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("This node hasn't finished verifying, so it can't be approved"))
 	}
 	gotCode := strings.TrimSpace(code)
 	if gotCode == "" {
-		return nil, connect.NewError(connect.CodePermissionDenied, "请输入节点终端显示的 6 位验证码")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Enter the 6-digit code shown in the node's terminal"))
 	}
 	if subtle.ConstantTimeCompare([]byte(gotCode), []byte(e.code)) != 1 {
 		e.wrongCodes++
@@ -499,9 +501,9 @@ func (m *enrollmentManager) Decide(ref, code string, approve bool) (*hubv1.Node,
 			e.state = hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_DENIED
 			close(e.decided)
 			m.publishEnrollmentsLocked()
-			return nil, connect.NewError(connect.CodePermissionDenied, "验证码连续错误次数过多，本次注册请求已作废")
+			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Too many wrong codes in a row; this registration request is void"))
 		}
-		return nil, connect.NewError(connect.CodePermissionDenied, "验证码不正确，请核对节点终端输出")
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Wrong code; check the node's terminal output"))
 	}
 
 	if e.role == hubv1.EnrollmentRole_ENROLLMENT_ROLE_ENTRY {
@@ -847,7 +849,7 @@ func validateMetadata(in *hubv1.NodeIdentityMetadata) (*hubv1.NodeIdentityMetada
 	}
 	check := func(field, v string) (string, error) {
 		if len(v) > maxMetaBytes {
-			return "", connect.Errorf(connect.CodeInvalidArgument, "metadata.%s 长度不能超过 %d 字节", field, maxMetaBytes)
+			return "", connect.Errorf(connect.CodeInvalidArgument, l10n.T("metadata.%s can be at most %d bytes"), field, maxMetaBytes)
 		}
 		return strings.TrimSpace(strings.ToValidUTF8(v, "\uFFFD")), nil
 	}

@@ -112,6 +112,7 @@ import top.onemolchuan.code.state.resolveSubagentState
 import top.onemolchuan.code.state.subagentRoleOf
 import top.onemolchuan.code.state.taskEndMs
 import top.onemolchuan.code.state.timestampMs
+import top.onemolchuan.code.tr
 
 /** Groups consecutive tool calls into one collapsible block while keeping other items individual. */
 sealed interface TimelineEntry {
@@ -180,7 +181,7 @@ fun TimelineItem(
             workspace = workspace,
         )
         Item.BodyCase.REASONING -> if (showThinking) {
-            Disclosure("思考过程", item.reasoning.streaming) {
+            Disclosure(tr("Reasoning process"), item.reasoning.streaming) {
                 Text(item.reasoning.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -209,7 +210,7 @@ fun TimelineItem(
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Text(
-                    "本轮步骤（$done/${todos.size}）",
+                    tr("Steps this turn ({0}/{1})", done, todos.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -274,7 +275,7 @@ fun SubagentCard(
     val visualState = resolveSubagentState(call, task)
     val running = visualState == SubagentVisualState.RUNNING
     val role = subagentRoleOf(call)
-    val title = call.title.ifBlank { task?.title.orEmpty() }.ifBlank { role.ifBlank { "子代理" } }
+    val title = call.title.ifBlank { task?.title.orEmpty() }.ifBlank { role.ifBlank { tr("Subagent") } }
     val childToolCount = children.count { it.bodyCase == Item.BodyCase.TOOL }
     val toolUses = maxOf(sub?.toolUses ?: 0, task?.toolUses ?: 0, childToolCount)
     val tokens = maxOf(sub?.tokens ?: 0L, task?.tokens ?: 0L)
@@ -331,19 +332,19 @@ fun SubagentCard(
                 )
                 SubagentVisualState.COMPLETED -> Icon(
                     Icons.Filled.CheckCircle,
-                    contentDescription = "已完成",
+                    contentDescription = tr("Done"),
                     modifier = Modifier.size(16.dp),
                     tint = extra.success,
                 )
                 SubagentVisualState.FAILED -> Icon(
                     Icons.Outlined.Cancel,
-                    contentDescription = "失败",
+                    contentDescription = tr("Failed"),
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.error,
                 )
                 SubagentVisualState.CANCELED -> Icon(
                     Icons.Outlined.DoNotDisturbOn,
-                    contentDescription = "已停止",
+                    contentDescription = tr("Stopped"),
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -369,7 +370,7 @@ fun SubagentCard(
             )
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "查看子代理详情",
+                contentDescription = tr("View subagent details"),
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -409,10 +410,10 @@ fun SubagentCard(
         }
 
         val stats = buildList {
-            if (toolUses > 0) add("$toolUses 次工具调用")
+            if (toolUses > 0) add(tr("{0} tool calls", toolUses))
             if (tokens > 0L) add("${formatTokens(tokens)} tokens")
             if (elapsed.isNotEmpty()) add(elapsed)
-            if (background) add("后台")
+            if (background) add(tr("Background"))
         }
         if (stats.isNotEmpty()) {
             Text(
@@ -470,7 +471,7 @@ fun ToolGroupCard(tools: List<ToolCall>, onInspect: (ToolCall) -> Unit) {
                 else -> Icon(Icons.Filled.Check, null, Modifier.size(14.dp), tint = extra.success)
             }
             Text(
-                "${tools.size} 次工具调用",
+                tr("{0} tool calls", tools.size),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Medium,
@@ -540,7 +541,7 @@ private fun CompactToolRow(tool: ToolCall, onClick: () -> Unit) {
         }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = "查看详情",
+            contentDescription = tr("View details"),
             modifier = Modifier.size(15.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -603,15 +604,15 @@ fun ToolDetailSheet(
             }
             for (change in tool.fileChanges.changesList) {
                 val label = when (change.kind) {
-                    FileChangeKind.FILE_CHANGE_KIND_ADD -> "新增"
-                    FileChangeKind.FILE_CHANGE_KIND_DELETE -> "删除"
-                    else -> "修改"
+                    FileChangeKind.FILE_CHANGE_KIND_ADD -> tr("Added")
+                    FileChangeKind.FILE_CHANGE_KIND_DELETE -> tr("Delete")
+                    else -> tr("Change")
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("$label ${change.path}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (onPreviewFile != null && change.kind != FileChangeKind.FILE_CHANGE_KIND_DELETE) {
-                            PillChip(label = "预览文件", onClick = { onPreviewFile(change.path) })
+                            PillChip(label = tr("Preview file"), onClick = { onPreviewFile(change.path) })
                         }
                     }
                     if (change.unifiedDiff.isNotBlank()) {
@@ -633,7 +634,7 @@ fun ToolDetailSheet(
                 CodeBlockCard(language = "input", code = inputText.take(6_000), wrap = true)
             }
             if (tool.output.isNotEmpty()) {
-                Text("输出", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Output"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 CodeBlockCard(language = "output", code = tool.output.takeLast(12_000))
             }
             Spacer(Modifier.height(12.dp))
@@ -667,17 +668,17 @@ fun HandoffBannerCard(
         }
         Muted(
             buildString {
-                append("已交接第 ${handoff.cutoffTurn}/${handoff.sourceTotalTurns} 轮上下文（携带 ${handoff.includedTurns} 轮")
-                if (handoff.omittedTurns > 0) append("，索引省略 ${handoff.omittedTurns} 轮")
-                append("）")
+                append(tr("Handed off context of turn {0}/{1} (carrying {2} turns", handoff.cutoffTurn, handoff.sourceTotalTurns, handoff.includedTurns))
+                if (handoff.omittedTurns > 0) append(tr(", index omits {0} turns", handoff.omittedTurns))
+                append(tr(")"))
             },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (handoff.sourceSession.isNotBlank() && onOpenSource != null) {
-                TextButton(onClick = { onOpenSource(srcNode, handoff.sourceSession) }) { Text("打开源会话") }
+                TextButton(onClick = { onOpenSource(srcNode, handoff.sourceSession) }) { Text(tr("Open source session")) }
             }
             if (handoff.preview.isNotBlank()) {
-                TextButton(onClick = { open = !open }) { Text(if (open) "收起预览" else "预览上下文") }
+                TextButton(onClick = { open = !open }) { Text(if (open) tr("Collapse preview") else tr("Preview context")) }
             }
         }
         if (open && handoff.preview.isNotBlank()) {
@@ -766,7 +767,7 @@ private fun UserBubble(
                 )
                 if (overflowed || expanded) {
                     Text(
-                        if (expanded) "收起" else "展开",
+                        if (expanded) tr("Collapse") else tr("Expand"),
                         Modifier.align(Alignment.End)
                             .clip(RoundedCornerShape(6.dp))
                             .clickable { expanded = !expanded }
@@ -789,13 +790,13 @@ private fun WatchCallbackCard(
 ) {
     val targetNode = cb.nodeId.ifBlank { nodeId }
     val statusLabel = when (cb.outcome) {
-        WatchOutcome.WATCH_OUTCOME_COMPLETED -> "已完成"
-        WatchOutcome.WATCH_OUTCOME_FAILED -> "失败"
-        WatchOutcome.WATCH_OUTCOME_INTERRUPTED -> "已中断"
-        WatchOutcome.WATCH_OUTCOME_NEEDS_INPUT -> "等待回答"
-        WatchOutcome.WATCH_OUTCOME_TIMED_OUT -> "超时"
-        WatchOutcome.WATCH_OUTCOME_STALLED -> "长时间无进展"
-        else -> "已更新"
+        WatchOutcome.WATCH_OUTCOME_COMPLETED -> tr("Done")
+        WatchOutcome.WATCH_OUTCOME_FAILED -> tr("Failed")
+        WatchOutcome.WATCH_OUTCOME_INTERRUPTED -> tr("Interrupted")
+        WatchOutcome.WATCH_OUTCOME_NEEDS_INPUT -> tr("Waiting for an answer")
+        WatchOutcome.WATCH_OUTCOME_TIMED_OUT -> tr("Timed out")
+        WatchOutcome.WATCH_OUTCOME_STALLED -> tr("No progress for a long time")
+        else -> tr("Updated")
     }
     Row(
         Modifier.fillMaxWidth()
@@ -816,7 +817,7 @@ private fun WatchCallbackCard(
             Muted(sub)
         }
         if (cb.session.isNotBlank() && onOpenSession != null) {
-            Text("打开", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(tr("Open"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -982,11 +983,11 @@ private fun PromptCard(prompt: Prompt, answer: (PromptOption, List<List<String>>
             pending -> ApprovalActions(prompt) { opt -> answer(opt, emptyList(), "") }
             else -> {
                 val chosen = prompt.optionsList.firstOrNull { it.id == prompt.answerOption }?.label ?: prompt.answerText
-                Muted(if (prompt.state == PromptState.PROMPT_STATE_CANCELED) "已取消" else "已回应：$chosen")
+                Muted(if (prompt.state == PromptState.PROMPT_STATE_CANCELED) tr("Cancelled") else tr("Replied: {0}", chosen))
                 if (prompt.answerText.isNotBlank() && prompt.answerText != chosen) {
-                    Muted("反馈：${prompt.answerText}")
+                    Muted(tr("Feedback: {0}", prompt.answerText))
                 }
-                for (q in prompt.questionsList.filter { it.answerCount > 0 }) Muted("${q.question}  ${q.answerList.joinToString("、")}")
+                for (q in prompt.questionsList.filter { it.answerCount > 0 }) Muted("${q.question}  ${q.answerList.joinToString(tr(","))}")
             }
         }
     }
@@ -1011,7 +1012,7 @@ private fun PlanApprovalForm(
     OutlinedTextField(
         value = feedback,
         onValueChange = { feedback = it },
-        placeholder = { Text("计划反馈（选填，填写后可要求智能体按意见修改）") },
+        placeholder = { Text(tr("Plan feedback (optional; fill in to have the agent revise accordingly)")) },
         minLines = 1,
         maxLines = 3,
         modifier = Modifier.fillMaxWidth(),
@@ -1026,7 +1027,7 @@ private fun PlanApprovalForm(
                 onClick = { answer(deny, emptyList(), feedback.trim()) },
                 modifier = Modifier.weight(1f),
             ) {
-                Text(if (feedback.isNotBlank()) "要求修改…" else deny.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (feedback.isNotBlank()) tr("Ask for changes…") else deny.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (allowOnce != null) {
@@ -1130,7 +1131,7 @@ private fun SplitPrimaryButton(
             ),
             modifier = Modifier.width(38.dp).fillMaxHeight(),
         ) {
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = "更多选项", modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = tr("More options"), modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -1147,7 +1148,7 @@ private fun MoreChoicesCard(options: List<PromptOption>, onPick: (PromptOption) 
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("持久授权或更多方式", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Persistent permission or other ways"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         for (option in options) {
             FilledTonalButton(
                 onClick = { onPick(option) },
@@ -1181,8 +1182,8 @@ private fun QuestionForm(prompt: Prompt, answer: (PromptOption, List<List<String
                 buildString {
                     if (q.header.isNotBlank()) append("${q.header} · ")
                     append(q.question)
-                    if (q.multiSelect) append("（可多选）")
-                    if (q.optional) append("（选填）")
+                    if (q.multiSelect) append(tr(" (choose any)"))
+                    if (q.optional) append(tr(" (optional)"))
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -1216,7 +1217,7 @@ private fun QuestionForm(prompt: Prompt, answer: (PromptOption, List<List<String
             OutlinedTextField(
                 value = own[i].value,
                 onValueChange = { own[i].value = it },
-                placeholder = { Text(if (q.choicesCount > 0) "或者用自己的话回答" else "输入回答") },
+                placeholder = { Text(if (q.choicesCount > 0) tr("Or answer in your own words") else tr("Type an answer")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1253,16 +1254,16 @@ private fun formatDelegationText(raw: String): String = raw
 private fun TurnEndLine(end: TurnEnd) {
     val secs = if (end.hasDuration()) end.duration.seconds else 0L
     val durText = when {
-        secs >= 3600 -> "${secs / 3600}小时${(secs % 3600) / 60}分"
-        secs >= 60 -> "${secs / 60}分${secs % 60}秒"
-        secs > 0 -> "${secs}秒"
+        secs >= 3600 -> tr("{0}h {1}m", secs / 3600, (secs % 3600) / 60)
+        secs >= 60 -> tr("{0}m {1}s", secs / 60, secs % 60)
+        secs > 0 -> tr("{0}s", secs)
         else -> ""
     }
     val parts = buildList {
         when (end.outcome) {
-            TurnOutcome.TURN_OUTCOME_INTERRUPTED -> add(if (durText.isNotEmpty()) "已在 $durText 后停止" else "已停止")
-            TurnOutcome.TURN_OUTCOME_FAILED -> add(if (durText.isNotEmpty()) "失败（$durText）" else "失败")
-            else -> if (durText.isNotEmpty()) add("已工作 $durText")
+            TurnOutcome.TURN_OUTCOME_INTERRUPTED -> add(if (durText.isNotEmpty()) tr("Stopped after {0}", durText) else tr("Stopped"))
+            TurnOutcome.TURN_OUTCOME_FAILED -> add(if (durText.isNotEmpty()) tr("Failed ({0})", durText) else tr("Failed"))
+            else -> if (durText.isNotEmpty()) add(tr("Worked {0}", durText))
         }
         if (end.outputTokensPerSec > 0) add("%.1f tok/s".format(end.outputTokensPerSec))
         if (end.costUsd > 0) add(if (end.costUsd < 0.01) "$%.4f".format(end.costUsd) else "$%.2f".format(end.costUsd))

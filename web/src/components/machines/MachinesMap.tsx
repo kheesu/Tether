@@ -42,17 +42,18 @@ import {
   type TopoNode,
 } from "./machinesLayout";
 import { UsageBar } from "./TelemetryCharts";
+import { tr, trx } from "~/lib/i18n";
 
 const LINKS: Record<LinkState, { title: string; wire: string; width: number; dash?: string; pill: string; dot: string }> = {
   online: {
-    title: "在线",
+    title: tr("Online"),
     wire: "text-chart-usage",
     width: 1.75,
     pill: "border-chart-usage/70 font-medium text-foreground",
     dot: "bg-chart-usage",
   },
   connecting: {
-    title: "连接中",
+    title: tr("Connecting"),
     wire: "text-warning",
     width: 1.25,
     dash: "1 4",
@@ -60,7 +61,7 @@ const LINKS: Record<LinkState, { title: string; wire: string; width: number; das
     dot: "bg-warning",
   },
   offline: {
-    title: "离线",
+    title: tr("Offline"),
     wire: "text-muted-foreground/60",
     width: 1.25,
     dash: "4 4",
@@ -89,14 +90,14 @@ export function MachinesMap({ selectedId, onSelect }: { selectedId: string | nul
     if (!desktopState) return { currentOrigin: "", route: null };
     const active = desktopState.mode === "remote" ? desktopState.hubs.find((h) => h.id === desktopState.activeId) : undefined;
     if (desktopState.mode === "standalone" || !active) {
-      return { currentOrigin: desktopState.standalone.url, route: "本机" };
+      return { currentOrigin: desktopState.standalone.url, route: tr("This machine") };
     }
     return { currentOrigin: active.currentOrigin, route: routeLabel(new URL(active.currentOrigin)) };
   }, [desktopState]);
 
   const entryRoot = useMemo<EntryRoot>(() => {
     const matched = entries.find((e) => e.origin === currentOrigin);
-    return { title: matched?.title || "入口", origin: currentOrigin };
+    return { title: matched?.title || tr("Entry"), origin: currentOrigin };
   }, [entries, currentOrigin]);
 
   const nodesById = useMemo(() => {
@@ -124,7 +125,7 @@ export function MachinesMap({ selectedId, onSelect }: { selectedId: string | nul
     return (
       <section ref={containerRef} className="flex items-center justify-center gap-2 rounded-card border border-border bg-card py-12 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        <span>正在同步节点拓扑…</span>
+        <span>{tr("Syncing the node topology…")}</span>
       </section>
     );
   }
@@ -258,13 +259,13 @@ function WideTopologyCanvas({
           ))}
         </ul>
         <div className="flex shrink-0 items-center gap-1 rounded-lg border border-border/60 bg-popover/90 p-0.5 shadow-xs/5">
-          <Button size="icon-xs" variant="ghost" aria-label="缩小" disabled={scale <= ZOOM_MIN} onClick={() => zoomBy(0.85)}>
+          <Button size="icon-xs" variant="ghost" aria-label={tr("Zoom out")} disabled={scale <= ZOOM_MIN} onClick={() => zoomBy(0.85)}>
             <MinusIcon />
           </Button>
-          <Button size="icon-xs" variant="ghost" aria-label="放大" disabled={scale >= ZOOM_MAX} onClick={() => zoomBy(1.2)}>
+          <Button size="icon-xs" variant="ghost" aria-label={tr("Zoom in")} disabled={scale >= ZOOM_MAX} onClick={() => zoomBy(1.2)}>
             <PlusIcon />
           </Button>
-          <Button size="icon-xs" variant="ghost" aria-label="适应宽度" disabled={zoom === null} onClick={() => setZoom(null)}>
+          <Button size="icon-xs" variant="ghost" aria-label={tr("Fit width")} disabled={zoom === null} onClick={() => setZoom(null)}>
             <MaximizeIcon />
           </Button>
         </div>
@@ -290,7 +291,7 @@ function NarrowTopologyList({
       {route && (
         <div className="flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
           <span className="size-1.5 rounded-full bg-chart-usage" />
-          <span>此设备通过 {route} 连接 Hub</span>
+          <span>{trx("This device reaches the hub through {0}", route)}</span>
         </div>
       )}
       {rows.map((row) =>
@@ -310,7 +311,7 @@ function NarrowEntryRow({ entry }: { entry: EntryRoot }) {
       <div className="flex items-center gap-2">
         <span className={cn("size-2 shrink-0 rounded-full", LINKS.online.dot)} />
         <span className="min-w-0 flex-1 truncate font-medium text-foreground text-sm">{entry.title}</span>
-        <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">入口</span>
+        <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tr("Entry")}</span>
       </div>
       {entry.origin && <p className="truncate font-mono text-muted-foreground text-xs">{entry.origin}</p>}
     </div>
@@ -369,11 +370,11 @@ function NarrowMachineRow({
           current && current.memTotalBytes > 0n ? (
             <CardMeters health={current} />
           ) : (
-            <p className="text-[11px] text-muted-foreground">正在采集遥测…</p>
+            <p className="text-[11px] text-muted-foreground">{tr("Collecting telemetry…")}</p>
           )
         ) : (
           <p className="truncate text-muted-foreground text-xs">
-            {row.state === "connecting" ? `${node.phase || "连接中"}…` : node.error || "离线"}
+            {row.state === "connecting" ? `${node.phase || tr("Connecting")}…` : node.error || tr("Offline")}
           </p>
         )}
       </button>
@@ -384,7 +385,7 @@ function NarrowMachineRow({
 function ClientCard({ at }: { at: Box }) {
   const me = useAuth((s) => s.me);
   const desktop = isDesktop();
-  const title = me?.title ?? (desktop ? desktopDeviceTitle() : "此浏览器");
+  const title = me?.title ?? (desktop ? desktopDeviceTitle() : tr("This browser"));
   const Icon: LucideIcon = desktop ? AppWindowIcon : GlobeIcon;
   return (
     <div
@@ -399,7 +400,7 @@ function ClientCard({ at }: { at: Box }) {
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium text-foreground text-xs">{title}</div>
         <div className="truncate text-[11px] text-muted-foreground">
-          {desktop ? `桌面端 ${desktopVersion() ?? ""}` : "浏览器"}
+          {desktop ? tr("Desktop {0}", desktopVersion() ?? "") : tr("Browser")}
         </div>
       </div>
     </div>
@@ -421,7 +422,7 @@ function EntryCanvasCard({ entry, at }: { entry: EntryRoot; at: Box }) {
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate font-medium text-foreground text-xs">{entry.title}</span>
-            <span className="shrink-0 rounded-sm bg-accent px-1 text-[10px] text-muted-foreground leading-4">入口</span>
+            <span className="shrink-0 rounded-sm bg-accent px-1 text-[10px] text-muted-foreground leading-4">{tr("Entry")}</span>
           </div>
           {entry.origin && <div className="truncate font-mono text-[10px] text-muted-foreground">{entry.origin}</div>}
         </div>
@@ -454,11 +455,11 @@ function MachineCanvasCard({
 
   let sub: ReactNode;
   if (online) {
-    sub = current && current.uptimeSeconds > 0n ? `运行 ${formatCompactUptime(current.uptimeSeconds)}` : `${info?.os ?? ""}/${info?.arch ?? ""}`;
+    sub = current && current.uptimeSeconds > 0n ? tr("Run {0}", formatCompactUptime(current.uptimeSeconds)) : `${info?.os ?? ""}/${info?.arch ?? ""}`;
   } else if (state === "connecting") {
-    sub = `${node.phase || "连接中"}…`;
+    sub = `${node.phase || tr("Connecting")}…`;
   } else {
-    sub = <span className="text-destructive-foreground">{node.error || "离线"}</span>;
+    sub = <span className="text-destructive-foreground">{node.error || tr("Offline")}</span>;
   }
 
   return (
@@ -488,7 +489,7 @@ function MachineCanvasCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate font-medium text-foreground text-xs">{node.title}</span>
-            {hub && <span className="shrink-0 rounded-sm bg-accent px-1 text-[10px] text-muted-foreground leading-4">本机</span>}
+            {hub && <span className="shrink-0 rounded-sm bg-accent px-1 text-[10px] text-muted-foreground leading-4">{tr("This machine")}</span>}
             <PendingUpdateBadge node={node} />
           </div>
           <div className="truncate font-mono text-[10px] text-muted-foreground tabular-nums">{sub}</div>
@@ -499,7 +500,7 @@ function MachineCanvasCard({
         <CardMeters health={current} compact />
       ) : (
         <div className="truncate text-[10px] text-muted-foreground">
-          {online ? "正在采集遥测…" : node.transport}
+          {online ? tr("Collecting telemetry…") : node.transport}
         </div>
       )}
     </button>
@@ -516,8 +517,8 @@ function CardMeters({ health, compact = false }: { health: NodeHealth; compact?:
     <div className="flex flex-col gap-1.5 font-mono tabular-nums">
       <div className="grid grid-cols-3 gap-2">
         <MiniMeter label="CPU" pct={cpuPct} />
-        <MiniMeter label="内存" pct={memPct} />
-        <MiniMeter label="磁盘" pct={diskPct} />
+        <MiniMeter label={tr("RAM")} pct={memPct} />
+        <MiniMeter label={tr("Disk")} pct={diskPct} />
       </div>
       {!compact && hasNet && (
         <div className="flex items-center gap-3 text-[10px] text-muted-foreground">

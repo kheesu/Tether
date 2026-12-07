@@ -160,7 +160,7 @@ var (
 	chipSessionRe = regexp.MustCompile(`\[@([^\]]+)\]\(trizano-session://([^/\s)]+)/(sessions/[^\s)]+)\)`)
 	// Matches plain #agent or ＃agent (also directly after CJK characters without requiring a space,
 	// while avoiding URL/identifier fragments like foo#claude or example.com#codex).
-	plainAgentRe = regexp.MustCompile(`(^|[^a-zA-Z0-9_/.:])[#＃]([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)?)`)
+	plainAgentRe = regexp.MustCompile(`(^|[^a-zA-Z0-9_/.:])[#＃]([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)?)`) // i18n-ignore
 )
 
 // RewriteDelegationMentions translates UI delegation chips and plain #agent /

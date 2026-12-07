@@ -14,6 +14,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // LockExclusive acquires a non-blocking exclusive lock on f.
@@ -194,7 +196,7 @@ func CheckBatchArgs(cmd *exec.Cmd) error {
 			case c == '"':
 				quoted = !quoted
 			case c == '%' || c == '\r' || c == '\n' || !quoted && strings.ContainsRune("&|<>^", c):
-				return fmt.Errorf("%s 是批处理文件，Windows 经 cmd.exe 运行它，参数 %q 会被 cmd.exe 改写；请安装它的原生 .exe 版本", filepath.Base(cmd.Path), arg)
+				return fmt.Errorf(l10n.T("%s is a batch file; Windows runs it through cmd.exe, which rewrites the argument %q. Install its native .exe version"), filepath.Base(cmd.Path), arg)
 			}
 		}
 	}
@@ -243,5 +245,5 @@ func breakaway(inJob bool, limits uint32) (uint32, error) {
 	case limits&windows.JOB_OBJECT_LIMIT_BREAKAWAY_OK != 0:
 		return windows.CREATE_BREAKAWAY_FROM_JOB, nil
 	}
-	return 0, errors.New("节点守护进程会随启动它的会话一起结束：会话所在的作业对象关闭时会结束其中的进程，又不允许进程脱离（没有 JOB_OBJECT_LIMIT_BREAKAWAY_OK）")
+	return 0, errors.New(l10n.T("The node daemon would end with the session that started it: closing the session's job object ends the processes in it, and breaking away isn't allowed (no JOB_OBJECT_LIMIT_BREAKAWAY_OK)"))
 }

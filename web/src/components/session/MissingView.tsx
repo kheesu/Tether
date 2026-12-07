@@ -6,6 +6,7 @@ import { SidebarTrigger, useSidebar } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
 import { hasCustomTitleBar, onDesktopDragMouseDown } from "~/lib/desktop";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 /**
  * A page whose thing is not there (yet): a spinner while the store loads,
@@ -36,9 +37,7 @@ export function MissingView({ loading, message }: { loading: boolean; message: s
           <>
             <p>{message}</p>
             <Button size="sm" variant="outline" render={<Link to="/" />}>
-              <HouseIcon />
-              返回首页
-            </Button>
+              <HouseIcon />{tr("Back to home")}</Button>
           </>
         )}
       </div>

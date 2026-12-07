@@ -8,6 +8,7 @@ import type { Session } from "@trizano/proto/node/v1/session";
 
 import { resolveVisiblePins } from "~/components/panes/knowledge/logic";
 import { toggleSessionPin, useKnowledge } from "~/state/knowledge";
+import { tr } from "~/lib/i18n";
 
 export function PinnedKnowledgeBar({
   nodeId,
@@ -26,7 +27,7 @@ export function PinnedKnowledgeBar({
   if (pins.length === 0) return null;
 
   return (
-    <div className="mb-1.5 flex flex-wrap items-center gap-1.5" aria-label="本会话挂接的项目知识">
+    <div className="mb-1.5 flex flex-wrap items-center gap-1.5" aria-label={tr("Project knowledge attached to this session")}>
       {pins.map((pin) => {
         const progress = pin.progress ? ` (${pin.progress.done}/${pin.progress.total})` : "";
         return (
@@ -38,17 +39,17 @@ export function PinnedKnowledgeBar({
               type="button"
               onClick={() => onOpen?.(pin.kind, pin.name)}
               className="inline-flex min-w-0 cursor-pointer items-center gap-1 truncate outline-none hover:text-foreground focus-visible:underline"
-              title={`${pin.kind === "note" ? "笔记" : "计划"}：${pin.title}${progress}`}
+              title={tr("{0}: {1}{2}", pin.kind === "note" ? tr("Notes") : tr("Plan"), pin.title, progress)}
             >
               <PinIcon className="size-3 shrink-0 text-muted-foreground" />
-              <span className="shrink-0 text-muted-foreground">{pin.kind === "note" ? "笔记" : "计划"}</span>
+              <span className="shrink-0 text-muted-foreground">{pin.kind === "note" ? tr("Notes") : tr("Plan")}</span>
               <span className="truncate">{pin.title}</span>
               {progress && <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">{progress}</span>}
             </button>
             <button
               type="button"
-              aria-label={`从本会话移除${pin.title}`}
-              title="从本会话移除"
+              aria-label={tr("Remove {0} from this session", pin.title)}
+              title={tr("Remove from this session")}
               onClick={() => void toggleSessionPin(nodeId, session, pin.name, false)}
               className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >

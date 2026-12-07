@@ -4,6 +4,7 @@ import { Hint } from "~/components/ui/hint";
 import { SidebarHeader as SidebarHeaderSlot, SidebarTrigger } from "~/components/ui/sidebar";
 import { hasCustomTitleBar, onDesktopDragMouseDown } from "~/lib/desktop";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 export function SidebarHeader() {
   const titleBar = hasCustomTitleBar();
@@ -23,7 +24,7 @@ export function SidebarHeader() {
         <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
         <span className="truncate font-semibold text-[15px] tracking-tight text-sidebar-foreground">Trizano</span>
       </Link>
-      <Hint label="收起侧边栏 (⌘B)" side="bottom">
+      <Hint label={tr("Collapse sidebar (⌘B)")} side="bottom">
         <SidebarTrigger className="size-7 text-sidebar-muted-foreground hover:text-sidebar-foreground" />
       </Hint>
     </SidebarHeaderSlot>

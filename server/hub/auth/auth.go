@@ -35,6 +35,8 @@ import (
 	"github.com/1molchuan/trizano/server/hub/store"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/roster"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -49,8 +51,8 @@ const (
 )
 
 var (
-	errUnauthenticated = connect.NewError(connect.CodeUnauthenticated, "需要登录")
-	errLoggedOut       = connect.NewError(connect.CodeUnauthenticated, "已在这个入口退出登录，请重新登录")
+	errUnauthenticated = connect.NewError(connect.CodeUnauthenticated, l10n.T("Sign-in required"))
+	errLoggedOut       = connect.NewError(connect.CodeUnauthenticated, l10n.T("Signed out at this entry; sign in again"))
 )
 
 // Roster lists the devices that may sign in (decentralization-spec S8.7).

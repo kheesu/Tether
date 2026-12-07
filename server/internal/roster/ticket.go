@@ -13,6 +13,8 @@ import (
 
 	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -57,27 +59,27 @@ func IssueTicket(key *ecdsa.PrivateKey, device string, now time.Time) (string, *
 func ParseTicket(s string) (*rosterv1.Ticket, error) {
 	rest, ok := strings.CutPrefix(s, TicketPrefix)
 	if !ok {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "票据格式不对")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("Malformed ticket"))
 	}
 	b64Body, b64Sig, ok := strings.Cut(rest, ".")
 	if !ok {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "票据格式不对")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("Malformed ticket"))
 	}
 	body, err := base64.RawURLEncoding.DecodeString(b64Body)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "票据格式不对")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("Malformed ticket"))
 	}
 	sig, err := base64.RawURLEncoding.DecodeString(b64Sig)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "票据格式不对")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("Malformed ticket"))
 	}
 	t := &rosterv1.Ticket{}
 	if err := proto.Unmarshal(body, t); err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "票据无法解码")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("Couldn't decode the ticket"))
 	}
 	issuer, err := nodeauth.ParseP256PublicKey(t.Issuer)
 	if err != nil || !nodeauth.Verify(issuer, ticketContext+string(body), sig) {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "票据的签名不对")
+		return nil, connect.NewError(connect.CodeUnauthenticated, l10n.T("The ticket's signature is wrong"))
 	}
 	return t, nil
 }
@@ -89,11 +91,11 @@ func ParseTicket(s string) (*rosterv1.Ticket, error) {
 func (r *Roster) CheckTicket(t *rosterv1.Ticket, now time.Time) error {
 	switch {
 	case !r.IsEntry(t.Issuer):
-		return connect.NewError(connect.CodeUnauthenticated, "签发票据的入口已不在名册里，请重新登录")
+		return connect.NewError(connect.CodeUnauthenticated, l10n.T("The entry that issued the ticket is no longer in the roster; sign in again"))
 	case r.FindID(rosterv1.Role_ROLE_DEVICE, t.Device) == nil:
-		return connect.NewError(connect.CodeUnauthenticated, "这台设备已被移除，请重新配对")
+		return connect.NewError(connect.CodeUnauthenticated, l10n.T("This device was removed; pair again"))
 	case !now.Before(t.ExpireTime.AsTime()):
-		return connect.NewError(connect.CodeUnauthenticated, "票据已过期，请重新登录")
+		return connect.NewError(connect.CodeUnauthenticated, l10n.T("The ticket expired; sign in again"))
 	}
 	return nil
 }

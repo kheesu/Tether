@@ -17,6 +17,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/session/discussion"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // DiscussionAgentID is the virtual session agent identifier for multi-agent
@@ -180,7 +182,7 @@ func (b *localDiscussionBackend) WaitIdle(ctx context.Context, _, sessionName st
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return connect.NewError(connect.CodeDeadlineExceeded, "等待参与者停止超时")
+			return connect.NewError(connect.CodeDeadlineExceeded, l10n.T("Timed out waiting for participants to stop"))
 		}
 		select {
 		case <-time.After(30 * time.Millisecond):
@@ -196,7 +198,7 @@ func (m *Manager) normalizeDiscussionConfig(workspace string, raw *nodev1.Discus
 		return nil, nil, err
 	}
 	if raw == nil {
-		return nil, nil, connect.NewError(connect.CodeInvalidArgument, "创建讨论室必须提供 discussion 配置")
+		return nil, nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Creating a discussion room needs a discussion config"))
 	}
 	modeID := strings.TrimSpace(raw.Preset)
 	if modeID == "" {
@@ -212,7 +214,7 @@ func (m *Manager) normalizeDiscussionConfig(workspace string, raw *nodev1.Discus
 			return "", err
 		}
 		if a.UnavailableReason != "" {
-			return "", connect.Errorf(connect.CodeFailedPrecondition, "参与者智能体 %s 不可用：%s", a.Title, a.UnavailableReason)
+			return "", connect.Errorf(connect.CodeFailedPrecondition, l10n.T("Participant agent %s is unavailable: %s"), a.Title, a.UnavailableReason)
 		}
 		return a.Title, nil
 	})
@@ -229,12 +231,12 @@ func (m *Manager) PreviewDiscussion(req *nodev1.PreviewDiscussionRequest) (*node
 	if err != nil {
 		return nil, err
 	}
-	res, err := discussion.DryRunConfig(cfg, 1, "（讨论议题）")
+	res, err := discussion.DryRunConfig(cfg, 1, l10n.T("(discussion topic)"))
 	if err != nil {
 		return nil, err
 	}
 	if res.Err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "模式脚本执行失败：%v", res.Err)
+		return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("The mode script failed: %v"), res.Err)
 	}
 	for _, n := range res.Graph.Nodes {
 		n.ItemId = ""
@@ -263,7 +265,7 @@ func (m *Manager) DeleteDiscussionMode(req *nodev1.DeleteDiscussionModeRequest) 
 
 func (m *Manager) createDiscussion(ctx context.Context, req *nodev1.CreateSessionRequest) (*nodev1.Session, error) {
 	if req.Model != "" || req.Mode != "" || req.Plan || len(req.Options) > 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "讨论室不支持设置单个模型或模式")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Discussion rooms don't support setting a single model or mode"))
 	}
 	cfg, mode, err := m.normalizeDiscussionConfig(req.Workspace, req.Discussion)
 	if err != nil {

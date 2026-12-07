@@ -14,6 +14,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // maxDiff is how long a patch gets; it is cut after the last whole file
@@ -132,7 +134,7 @@ func DiffSummary(ctx context.Context, dir string, req *nodev1.GetGitDiffSummaryR
 func requireWorkTree(ctx context.Context, dir string) (workTree, error) {
 	t, ok, err := find(ctx, dir)
 	if err == nil && !ok {
-		err = connect.Errorf(connect.CodeFailedPrecondition, "%s 不在 git 工作树内", dir)
+		err = connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't in a git work tree"), dir)
 	}
 	return t, err
 }
@@ -156,18 +158,18 @@ func resolveDiffTarget(ctx context.Context, t workTree, commit string, scope nod
 		return diffTarget{includeUntracked: true}, nil
 	case nodev1.GitDiffScope_GIT_DIFF_SCOPE_BRANCH:
 		if baseRef == "" {
-			return diffTarget{}, connect.NewError(connect.CodeInvalidArgument, "分支对比必须指定 base_ref")
+			return diffTarget{}, connect.NewError(connect.CodeInvalidArgument, l10n.T("Comparing branches needs base_ref"))
 		}
 		out, err := run(ctx, t.root, "merge-base", "--end-of-options", baseRef, "HEAD")
 		if exitCode(err) == 1 {
-			return diffTarget{}, connect.Errorf(connect.CodeFailedPrecondition, "当前分支与 %s 没有共同祖先", baseRef)
+			return diffTarget{}, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("This branch has no common ancestor with %s"), baseRef)
 		}
 		if err != nil {
 			return diffTarget{}, err
 		}
 		return diffTarget{scopeArgs: []string{strings.TrimSpace(string(out))}, includeUntracked: true}, nil
 	default:
-		return diffTarget{}, connect.Errorf(connect.CodeInvalidArgument, "不支持的 diff 范围：%v", scope)
+		return diffTarget{}, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Unsupported diff range: %v"), scope)
 	}
 }
 

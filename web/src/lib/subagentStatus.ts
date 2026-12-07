@@ -6,15 +6,16 @@ import { PromptState, ToolStatus, TurnOutcome, type Item, type ToolCall } from "
 import { SessionState, TaskState, type Session, type Task } from "@trizano/proto/node/v1/session";
 
 import { entryLabel } from "./workLog";
+import { tr } from "~/lib/i18n";
 
 /** "gone": the delegated child session is not among the sessions the client knows. */
 export type SubagentState = "running" | "completed" | "stopped" | "failed" | "gone";
 
 const ENDED: Record<Exclude<SubagentState, "running">, string> = {
-  completed: "已完成",
-  stopped: "已停止",
-  failed: "失败",
-  gone: "会话不可用",
+  completed: tr("Done"),
+  stopped: tr("Stopped"),
+  failed: tr("Failed"),
+  gone: tr("Session unavailable"),
 };
 
 /** A native subagent's state: its Task's when the agent reports tasks, else its spawning call's. */
@@ -65,12 +66,12 @@ export function latestTurnSteps(items: Item[]): Item[] {
  */
 export function subagentStatusLine(state: SubagentState, steps: Item[], attention: boolean, progress: string): string {
   if (state !== "running") return ENDED[state];
-  if (attention || steps.some((it) => it.body.case === "prompt" && it.body.value.state === PromptState.PENDING)) return "等待确认";
+  if (attention || steps.some((it) => it.body.case === "prompt" && it.body.value.state === PromptState.PENDING)) return tr("Awaiting confirmation");
   const step = steps.findLast((it) => it.body.case === "tool" && it.body.value.status === ToolStatus.RUNNING);
   if (step) {
     const l = entryLabel(step);
     return l.target ? `${l.verb} ${l.target}` : l.verb;
   }
-  if (steps.length > 0) return "正在规划下一步";
-  return progress.split("\n", 1)[0]!.trim() || "启动中";
+  if (steps.length > 0) return tr("Planning the next step");
+  return progress.split("\n", 1)[0]!.trim() || tr("Starting");
 }

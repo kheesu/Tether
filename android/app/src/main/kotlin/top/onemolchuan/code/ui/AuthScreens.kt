@@ -40,6 +40,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.onemolchuan.code.auth.Account
 import java.net.URLDecoder
+import top.onemolchuan.code.tr
 
 /** Splits a pasted Hub URL (optionally carrying `#bootstrap=<token>`) into base URL and bootstrap token. */
 internal fun parseHubBootstrapInput(raw: String): Pair<String, String> {
@@ -107,19 +108,19 @@ fun SetupScreen(account: Account) {
     }
 
     AuthFrame(
-        title = if (pairing is Pairing.Code) "等待批准" else "连接 Hub",
-        subtitle = if (pairing is Pairing.Code) "让 Hub 的主人核对下面的验证码。" else "手机会生成专属设备密钥，每次登录需通过指纹或锁屏验证。",
+        title = if (pairing is Pairing.Code) tr("Waiting for approval") else tr("Connect to hub"),
+        subtitle = if (pairing is Pairing.Code) tr("Have the hub's owner check the code below.") else tr("The phone creates its own device key; each sign-in needs your fingerprint or screen lock."),
     ) {
         when (val p = pairing) {
             is Pairing.Code -> {
                 Text(
                     p.code.chunked(1).joinToString(" "),
                     style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 2.sp),
-                    modifier = Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = "验证码 ${p.code}" },
+                    modifier = Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = tr("Code {0}", p.code) },
                 )
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
-                    Text(if (p.proven) "等待主人批准…" else "请验证指纹或锁屏…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (p.proven) tr("Waiting for the owner to approve…") else tr("Verify with fingerprint or screen lock…"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(
                     Modifier
@@ -129,16 +130,16 @@ fun SetupScreen(account: Account) {
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text("在已登录的浏览器里点「批准」，或在 Hub 机器上运行：", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Click \"Approve\" in a signed-in browser, or run on the hub's machine:"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("trizano-carbon approve ${p.code}", style = Mono)
                 }
-                TextButton(onClick = { job?.cancel() }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("取消") }
+                TextButton(onClick = { job?.cancel() }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Cancel")) }
             }
             else -> {
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Hub 地址") },
+                    label = { Text(tr("Hub address")) },
                     placeholder = { Text("https://code.example.com") },
                     singleLine = true,
                     shape = ControlShape,
@@ -147,7 +148,7 @@ fun SetupScreen(account: Account) {
                 )
                 if (bootstrapToken.isNotEmpty()) {
                     Text(
-                        "首台设备：验证通过后自动批准",
+                        tr("First device: approved automatically once verified"),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -155,7 +156,7 @@ fun SetupScreen(account: Account) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("设备名称（审批时显示）") },
+                    label = { Text(tr("Device name (shown when approving)")) },
                     singleLine = true,
                     shape = ControlShape,
                     modifier = Modifier.fillMaxWidth(),
@@ -166,7 +167,7 @@ fun SetupScreen(account: Account) {
                     enabled = pairing == Pairing.Idle && cleanUrl.length > "https://".length && title.isNotBlank(),
                     shape = CircleShape,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (pairing == Pairing.Starting) "正在连接…" else "配对设备") }
+                ) { Text(if (pairing == Pairing.Starting) tr("Connecting…") else tr("Pair device")) }
             }
         }
     }
@@ -178,7 +179,7 @@ fun LockedScreen(account: Account, hubUrl: String) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AuthFrame(title = "重新验证登录", subtitle = "使用设备密钥快速登录 $hubUrl。") {
+    AuthFrame(title = tr("Verify and sign in again"), subtitle = tr("Sign in to {0} quickly with the device key.", hubUrl)) {
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Button(
             onClick = {
@@ -198,8 +199,8 @@ fun LockedScreen(account: Account, hubUrl: String) {
             enabled = !busy,
             shape = CircleShape,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (busy) "正在登录…" else "验证指纹并登录") }
-        TextButton(onClick = account::forget, modifier = Modifier.fillMaxWidth()) { Text("忘记这个 Hub，重新配对") }
+        ) { Text(if (busy) tr("Signing in…") else tr("Verify fingerprint and sign in")) }
+        TextButton(onClick = account::forget, modifier = Modifier.fillMaxWidth()) { Text(tr("Forget this hub and pair again")) }
     }
 }
 

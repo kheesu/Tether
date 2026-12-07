@@ -12,6 +12,7 @@ import {
   startDesktopStandalone,
   type DesktopState,
 } from "~/lib/desktop";
+import { tr } from "~/lib/i18n";
 
 // The desktop's own sign-in calls go without the app's sign-out-on-refusal: a
 // refusal while it starts or switches hubs is an answer for these flows, not a
@@ -103,7 +104,7 @@ export async function bootAndConnectStandalone(opts?: {
   // 3. First-time setup (or the device record was reset): pair with our P-256
   // DeviceKey and auto-approve via the local admin socket.
   const spki = await desktopPublicKeyBytes();
-  const title = (opts?.deviceTitle ?? state.deviceTitle ?? desktopDeviceTitle()).trim() || "本机桌面端";
+  const title = (opts?.deviceTitle ?? state.deviceTitle ?? desktopDeviceTitle()).trim() || tr("This desktop");
   const start = await auth.startPairing({ title, credential: { case: "deviceKey", value: spki } });
   const challenge = start.proofRequest.case === "challenge" ? start.proofRequest.value : new Uint8Array();
   const msg = new TextEncoder().encode(`trizano-pair-v1\n${start.pairing}\n${bytesToBase64Url(challenge)}`);
@@ -112,6 +113,6 @@ export async function bootAndConnectStandalone(opts?: {
   await autoApproveStandalonePairing(start.code);
 
   const res = await auth.awaitPairing({ pairing: start.pairing });
-  if (res.state !== PairingState.APPROVED) throw new Error("本机端点自动初始化未完成，请重试");
+  if (res.state !== PairingState.APPROVED) throw new Error(tr("The local endpoint didn't finish initializing; try again"));
   return keep("standalone", res.signIn!);
 }

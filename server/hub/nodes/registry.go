@@ -18,6 +18,8 @@ import (
 	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/hub/auth"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // BridgeHandler handles a cross-node orchestration call sent by a node over
@@ -129,10 +131,10 @@ func (r *Registry) Client(id string) (*connect.Client, error) {
 	n, ok := r.nodes[id]
 	r.mu.Unlock()
 	if !ok {
-		return nil, connect.Errorf(connect.CodeNotFound, "找不到节点 %q", id)
+		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Node %q not found"), id)
 	}
 	if !n.online() {
-		return nil, connect.Errorf(connect.CodeUnavailable, "%s 不在线", n.title)
+		return nil, connect.Errorf(connect.CodeUnavailable, l10n.T("%s is offline"), n.title)
 	}
 	return connect.NewClient(connecthttp.NewTransport(&http.Client{Transport: n}, "http://node")), nil
 }
@@ -337,7 +339,7 @@ func newProxy(n *Node) *httputil.ReverseProxy {
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			if errors.Is(err, ErrOffline) {
-				writeError(w, http.StatusServiceUnavailable, "unavailable", n.title+" 不在线")
+				writeError(w, http.StatusServiceUnavailable, "unavailable", n.title+l10n.T(" is offline"))
 				return
 			}
 			writeError(w, http.StatusBadGateway, "unavailable", err.Error())

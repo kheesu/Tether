@@ -12,6 +12,7 @@ import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";
 import { onAppStoreReset, storeEpoch, useAppStore } from "~/state/store";
 import { toast } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export interface ScriptsEntry {
   scripts: ProjectScript[];
@@ -40,7 +41,7 @@ export async function loadWorkspaceScripts(nodeId: string, workspace: string): P
   } catch (err) {
     if (epoch !== storeEpoch() || requestSeq.get(key) !== gen) return;
     const message = ConnectError.from(err).rawMessage;
-    toast("无法加载脚本清单", message, { tone: "error" });
+    toast(tr("Couldn't load the script list"), message, { tone: "error" });
     useScriptsStore.setState((s) => ({ byWs: { ...s.byWs, [key]: { scripts: [], error: message } } }));
   }
 }

@@ -25,6 +25,8 @@ import (
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/internal/sockpath"
 	"github.com/1molchuan/trizano/server/internal/sysproc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Layout is where a node keeps its files.
@@ -135,7 +137,7 @@ func Serve(ctx context.Context, layout Layout) error {
 		pruneBuilds(exe)
 	}
 	if err := copyOrchCLI(layout.OrchCLI()); err != nil {
-		return fmt.Errorf("复制编排 CLI 到 %s 失败: %w", layout.OrchCLI(), err)
+		return fmt.Errorf(l10n.T("Couldn't copy the orchestration CLI to %s: %w"), layout.OrchCLI(), err)
 	}
 	// The lock makes any socket file left behind stale.
 	if err := os.Remove(layout.Socket()); err != nil && !errors.Is(err, os.ErrNotExist) {

@@ -21,6 +21,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -148,7 +150,7 @@ func (c *conn) applySubagentMeta(it *nodev1.Item, call *nodev1.ToolCall, u *tool
 		}
 		c.mu.Unlock()
 		if genericTaskID != "" {
-			c.upsertACPSubagentTask(genericTaskID, u.ToolCallID, cmp.Or(call.Title, sub.SubagentType, "子代理"), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
+			c.upsertACPSubagentTask(genericTaskID, u.ToolCallID, cmp.Or(call.Title, sub.SubagentType, l10n.T("Subagent")), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
 		}
 	} else {
 		c.finishChildSessionTask(u.ToolCallID, sub.SubagentId, call.Status)
@@ -186,7 +188,7 @@ func (c *conn) applySubagentMeta(it *nodev1.Item, call *nodev1.ToolCall, u *tool
 
 	// Start Antigravity local transcript + status watcher once we know the child UUID.
 	if isAgySpawn {
-		c.startAntigravitySubagentWatcher(u.ToolCallID, sub.SubagentId, cmp.Or(call.Title, sub.SubagentType, "子代理"), logURI)
+		c.startAntigravitySubagentWatcher(u.ToolCallID, sub.SubagentId, cmp.Or(call.Title, sub.SubagentType, l10n.T("Subagent")), logURI)
 	}
 }
 
@@ -263,7 +265,7 @@ func (c *conn) bindChildSessionToTool(toolCallID, childSessionID string) {
 		sub.SubagentId = childSessionID
 		c.emitItem(pit)
 	}
-	c.upsertACPSubagentTask(childSessionID, toolCallID, cmp.Or(pcall.Title, sub.SubagentType, "子代理"), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
+	c.upsertACPSubagentTask(childSessionID, toolCallID, cmp.Or(pcall.Title, sub.SubagentType, l10n.T("Subagent")), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
 }
 
 func (c *conn) handleChildSessionUpdate(childSessionID, parentToolID string, rawUpdate json.RawMessage) {
@@ -317,7 +319,7 @@ func (c *conn) handleChildSessionUpdate(childSessionID, parentToolID string, raw
 					sub.Progress = label
 				}
 				c.emitItem(pit)
-				c.upsertACPSubagentTask(childSessionID, parentToolID, cmp.Or(pcall.Title, sub.SubagentType, "子代理"), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
+				c.upsertACPSubagentTask(childSessionID, parentToolID, cmp.Or(pcall.Title, sub.SubagentType, l10n.T("Subagent")), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
 			}
 		}
 	case "usage_update":
@@ -331,7 +333,7 @@ func (c *conn) handleChildSessionUpdate(childSessionID, parentToolID string, raw
 				if u.Used > sub.Tokens {
 					sub.Tokens = u.Used
 					c.emitItem(pit)
-					c.upsertACPSubagentTask(childSessionID, parentToolID, cmp.Or(pcall.Title, sub.SubagentType, "子代理"), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
+					c.upsertACPSubagentTask(childSessionID, parentToolID, cmp.Or(pcall.Title, sub.SubagentType, l10n.T("Subagent")), nodev1.TaskState_TASK_STATE_RUNNING, sub.Progress, sub.Tokens, sub.ToolUses, sub.Background)
 				}
 			}
 		}
@@ -429,7 +431,7 @@ func (c *conn) finishChildSessionTask(toolCallID, childSessionID string, status 
 					summary = sub.Progress
 				}
 			}
-			c.upsertACPSubagentTask(taskID, toolCallID, cmp.Or(pcall.Title, role, "子代理"), state, summary, tokens, toolUses, bg)
+			c.upsertACPSubagentTask(taskID, toolCallID, cmp.Or(pcall.Title, role, l10n.T("Subagent")), state, summary, tokens, toolUses, bg)
 		}
 	}
 }
@@ -687,7 +689,7 @@ func (c *conn) pollAntigravityTranscript(toolCallID, childID, title, path string
 					for !utf8.RuneStart(out[n]) {
 						n--
 					}
-					out = out[:n] + "\n…（输出已截断）"
+					out = out[:n] + l10n.T("\n… (output truncated)")
 				}
 				call.Output = out
 				c.emitItem(toolIt)

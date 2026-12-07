@@ -23,6 +23,8 @@ import (
 	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Entries is what <root>/entries.json (0600) holds (decentralization-spec
@@ -57,9 +59,9 @@ type JoinOptions struct {
 
 var (
 	// ErrEnrollmentDenied is returned by Join when the hub owner denies the request.
-	ErrEnrollmentDenied = errors.New("节点注册请求已被拒绝")
+	ErrEnrollmentDenied = errors.New(l10n.T("The node registration request was denied"))
 	// ErrEnrollmentExpired is returned by Join when the 6-digit code expires before approval.
-	ErrEnrollmentExpired = errors.New("节点注册请求已过期，请重新运行 trizano-h3 join")
+	ErrEnrollmentExpired = errors.New(l10n.T("The node registration request expired; run trizano-h3 join again"))
 )
 
 // ValidateHubURL normalizes a hub URL to its canonical origin and enforces
@@ -157,7 +159,7 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 	// Never ignore errors from entries.json (e.g. corrupt file or EACCES).
 	prev, err := loadEntries(layout)
 	if err != nil {
-		return Entries{}, fmt.Errorf("读取已有入口配置 %s 失败: %w", layout.Entries(), err)
+		return Entries{}, fmt.Errorf(l10n.T("Couldn't read the existing entry configuration %s: %w"), layout.Entries(), err)
 	}
 
 	key, spki, err := LoadOrCreateNodeKey(layout.Key())
@@ -167,11 +169,11 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 
 	hostname, err := os.Hostname()
 	if err != nil {
-		return Entries{}, fmt.Errorf("获取主机名失败: %w", err)
+		return Entries{}, fmt.Errorf(l10n.T("Couldn't get the host name: %w"), err)
 	}
 	instHash, err := nodeauth.InstanceHash(hostname, layout.Root)
 	if err != nil {
-		return Entries{}, fmt.Errorf("计算本机节点标识失败: %w", err)
+		return Entries{}, fmt.Errorf(l10n.T("Couldn't compute this node's identity: %w"), err)
 	}
 	username := ""
 	if u, err := user.Current(); err == nil {
@@ -205,10 +207,10 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 
 	hubPub, err := nodeauth.ParseP256PublicKey(startRes.HubPublicKey)
 	if err != nil {
-		return Entries{}, fmt.Errorf("hub 公钥无效: %w", err)
+		return Entries{}, fmt.Errorf(l10n.T("Invalid hub public key: %w"), err)
 	}
 	if !nodeauth.Verify(hubPub, nodeauth.HelloMessage(clientNonce, startRes.HubTimestamp), startRes.HubSignature) {
-		return Entries{}, errors.New("Hub 身份签名验证失败，拒绝注册")
+		return Entries{}, errors.New(l10n.T("The hub's identity signature didn't verify; refusing to register"))
 	}
 
 	hubFP := nodeauth.KeyFingerprint(startRes.HubPublicKey)
@@ -216,7 +218,7 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 	// through a different entry requires explicitly removing entries.json first.
 	if prev.Bootstrap.PublicKey != nil && !bytes.Equal(prev.Bootstrap.PublicKey, startRes.HubPublicKey) {
 		return Entries{}, fmt.Errorf(
-			"本地 %s 已钉住另一个 Hub（指纹 %s，地址 %s），当前目标 Hub 指纹为 %s；如确认更换 Hub，请先删除 %s 后再重新运行 join",
+			l10n.T("The local %s is pinned to another hub (fingerprint %s, address %s), while the target hub's fingerprint is %s. To switch hubs, delete %s and run join again"),
 			layout.Entries(), nodeauth.KeyFingerprint(prev.Bootstrap.PublicKey), prev.Bootstrap.Origin, hubFP, layout.Entries(),
 		)
 	}
@@ -238,15 +240,15 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 	var root []byte
 	if finRes.State == hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_APPROVED && finRes.NodeId != "" {
 		nodeID, root = finRes.NodeId, finRes.Root
-		fmt.Fprintf(out, "已识别为已注册节点 %s（Hub 指纹: %s）\n", nodeID, hubFP)
+		fmt.Fprintf(out, l10n.T("Recognized as the registered node %s (hub fingerprint: %s)\n"), nodeID, hubFP)
 	} else {
-		fmt.Fprintf(out, "正在等待 Hub 批准节点接入…\n")
+		fmt.Fprintf(out, "%s", l10n.T("Waiting for the hub to approve this node…\n"))
 		fmt.Fprintf(out, "  Hub:      %s\n", origin)
-		fmt.Fprintf(out, "  Hub 指纹: %s\n", hubFP)
-		fmt.Fprintf(out, "  节点名:   %s\n", title)
-		fmt.Fprintf(out, "  系统:     %s/%s (%s@%s)\n", runtime.GOOS, runtime.GOARCH, username, hostname)
-		fmt.Fprintf(out, "  验证码:   %s\n", startRes.Code)
-		fmt.Fprintf(out, "请在 Web / 安卓端输入此 6 位验证码批准，或在 Hub 机器上运行：\n  trizano-carbon approve %s\n", startRes.Code)
+		fmt.Fprintf(out, l10n.T("  Hub fingerprint: %s\n"), hubFP)
+		fmt.Fprintf(out, l10n.T("  Node name:       %s\n"), title)
+		fmt.Fprintf(out, l10n.T("  System:          %s/%s (%s@%s)\n"), runtime.GOOS, runtime.GOARCH, username, hostname)
+		fmt.Fprintf(out, l10n.T("  Code:              %s\n"), startRes.Code)
+		fmt.Fprintf(out, l10n.T("Enter this 6-digit code in the web or Android app to approve it, or run on the hub's machine:\n  trizano-carbon approve %s\n"), startRes.Code)
 		if opts.OnCode != nil {
 			opts.OnCode(startRes.Code, hubFP)
 		}
@@ -279,11 +281,11 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 	if err := saveEntries(layout.Entries(), e); err != nil {
 		return Entries{}, err
 	}
-	fmt.Fprintf(out, "注册成功！节点 ID: %s\n配置已写入: %s\n", nodeID, layout.Entries())
+	fmt.Fprintf(out, l10n.T("Registered! Node ID: %s\nConfiguration written to: %s\n"), nodeID, layout.Entries())
 	if def, err := DefaultLayout(); err == nil && def.Root == layout.Root {
-		fmt.Fprintf(out, "运行以下命令启动节点并连接到 Hub：\n  trizano-h3 serve\n")
+		fmt.Fprintf(out, "%s", l10n.T("Run this to start the node and connect to the hub:\n  trizano-h3 serve\n"))
 	} else {
-		fmt.Fprintf(out, "运行以下命令启动节点并连接到 Hub：\n  trizano-h3 serve --root %s\n", layout.Root)
+		fmt.Fprintf(out, l10n.T("Run this to start the node and connect to the hub:\n  trizano-h3 serve --root %s\n"), layout.Root)
 	}
 	return e, nil
 }

@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import { cn, isComposing } from "~/lib/utils";
 import { unsentText, updateDraft, useDraft } from "~/state/drafts";
 import { UNDO_DELETE_MS, undoKnowledgeDelete, type PendingDelete } from "~/state/knowledge";
+import { tr, trx } from "~/lib/i18n";
 
 /** Highlights all case-insensitive occurrences of `query` inside `text`. */
 export function HighlightText({ text, query }: { text: string; query: string }) {
@@ -41,7 +42,7 @@ export function KnowledgeComposer({
   draftScope,
   placeholder,
   multiline = false,
-  buttonLabel = "添加",
+  buttonLabel = tr("Add"),
   readOnly = false,
   onSubmit,
 }: {
@@ -117,7 +118,7 @@ export function KnowledgeComposer({
         onClick={() => void submit()}
         className="shrink-0"
       >
-        {saving ? "保存中…" : buttonLabel}
+        {saving ? tr("Saving…") : buttonLabel}
       </Button>
     </div>
   );
@@ -140,18 +141,12 @@ export function ConflictBanner({
     >
       <div className="flex items-center gap-1.5 font-medium">
         <AlertTriangleIcon className="size-3.5 shrink-0" />
-        <span>磁盘上的文件已被别处修改</span>
+        <span>{tr("The file on disk was changed elsewhere")}</span>
       </div>
-      <p className="text-warning-foreground/90 leading-relaxed">
-        当前编辑区内容尚未落盘。请选择拉取最新磁盘版本，或用你的修改覆盖。
-      </p>
+      <p className="text-warning-foreground/90 leading-relaxed">{tr("The editor content isn't saved to disk yet. Pull the latest version from disk, or overwrite it with your changes.")}</p>
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="xs" disabled={busy} onClick={onReload}>
-          重新载入
-        </Button>
-        <Button type="button" variant="destructive" size="xs" disabled={busy} onClick={onOverwrite}>
-          仍然覆盖
-        </Button>
+        <Button type="button" variant="outline" size="xs" disabled={busy} onClick={onReload}>{tr("Reload from disk")}</Button>
+        <Button type="button" variant="destructive" size="xs" disabled={busy} onClick={onOverwrite}>{tr("Overwrite anyway")}</Button>
       </div>
     </div>
   );
@@ -178,10 +173,8 @@ export function UndoDeleteDock({ items }: { items: PendingDelete[] }) {
             className="pointer-events-auto rounded-xl border border-border-strong bg-popover px-3 py-2 text-popover-foreground shadow-panel"
           >
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-xs">已删除「{item.label}」</span>
-              <Button type="button" size="xs" onClick={() => undoKnowledgeDelete(item.id)}>
-                撤销
-              </Button>
+              <span className="min-w-0 flex-1 truncate text-xs">{trx("Deleted \"{0}\"", item.label)}</span>
+              <Button type="button" size="xs" onClick={() => undoKnowledgeDelete(item.id)}>{tr("Undo")}</Button>
             </div>
             <div className="mt-1.5 h-0.5 overflow-hidden rounded-full bg-accent">
               <div className={cn("h-full bg-clay transition-[width] duration-100 ease-linear")} style={{ width: `${pct}%` }} />

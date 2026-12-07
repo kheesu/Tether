@@ -6,6 +6,7 @@ import type { Node } from "@trizano/proto/hub/v1/node";
 import type { NodeHealth, NodeHealthDetail } from "@trizano/proto/node/v1/system";
 
 import { nodeApi } from "~/rpc/client";
+import { tr } from "~/lib/i18n";
 
 const POLL_MS = 30_000;
 const MAX_HISTORY = 150;
@@ -215,9 +216,9 @@ export function formatUptime(seconds: bigint): string {
   const days = Math.floor(s / 86400);
   const hours = Math.floor((s % 86400) / 3600);
   const mins = Math.floor((s % 3600) / 60);
-  if (days > 0) return `${days}天 ${hours}小时`;
-  if (hours > 0) return `${hours}小时 ${mins}分`;
-  return `${Math.max(1, mins)}分钟`;
+  if (days > 0) return tr("{0}d {1}h", days, hours);
+  if (hours > 0) return tr("{0}h {1}m", hours, mins);
+  return tr("{0} min", Math.max(1, mins));
 }
 
 /** Compact Moshi-style uptime: "21d 22h 39m". */
@@ -256,5 +257,5 @@ export function formatBinaryRate(bytesPerSec: number): string {
 
 /** " · 负载 0.42", or nothing for a Windows machine, which keeps no load average. */
 export function loadNote(node: Node, health: NodeHealth): string {
-  return node.info?.os === "windows" ? "" : ` · 负载 ${health.load1m.toFixed(2)}`;
+  return node.info?.os === "windows" ? "" : tr(" · load {0}", health.load1m.toFixed(2));
 }

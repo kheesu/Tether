@@ -17,6 +17,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const adminUsage = `usage:
@@ -68,11 +70,11 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		if len(res.Sessions) == 0 {
-			fmt.Fprintln(out, "没有会话")
+			fmt.Fprintln(out, l10n.T("No sessions"))
 			return nil
 		}
 		tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(tw, "ID\t状态\t智能体\t标题")
+		fmt.Fprintln(tw, l10n.T("ID\tStatus\tAgent\tTitle"))
 		for _, s := range res.Sessions {
 			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", s.Name, adminSessionState(s), s.Agent, s.Title)
 		}
@@ -122,11 +124,11 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 			}
 		}
 		if len(rows) == 0 {
-			fmt.Fprintln(out, "没有等待处理的请求")
+			fmt.Fprintln(out, l10n.T("No pending requests"))
 			return nil
 		}
 		tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(tw, "会话\t条目 ID\t标题\t选项")
+		fmt.Fprintln(tw, l10n.T("Session\tItem ID\tTitle\tOptions"))
 		for _, r := range rows {
 			fmt.Fprintln(tw, r)
 		}
@@ -149,7 +151,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 		}); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "已回答 %s %s\n", name, itemID)
+		fmt.Fprintf(out, l10n.T("Answered %s %s\n"), name, itemID)
 		return nil
 
 	case "send":
@@ -164,7 +166,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "已发送到 %s (turn %d)\n", name, res.TurnSeq)
+		fmt.Fprintf(out, l10n.T("Sent to %s (turn %d)\n"), name, res.TurnSeq)
 		return nil
 
 	case "cancel":
@@ -175,18 +177,18 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 		if _, err := sessions.Interrupt(ctx, &nodev1.InterruptRequest{Session: name}); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "已取消 %s 的当前轮次\n", name)
+		fmt.Fprintf(out, l10n.T("Cancelled the current turn of %s\n"), name)
 		return nil
 
 	default:
-		return fmt.Errorf("未知的 admin 子命令 %q\n%s", sub, adminUsage)
+		return fmt.Errorf(l10n.T("Unknown admin subcommand %q\n%s"), sub, adminUsage)
 	}
 }
 
 func dialOwnerClient(layout Layout) (*connect.Client, func(), error) {
 	conn, err := dial(layout)
 	if err != nil {
-		return nil, nil, fmt.Errorf("节点守护进程未运行（无法连接 %s）: %w", layout.Socket(), err)
+		return nil, nil, fmt.Errorf(l10n.T("The node daemon isn't running (can't connect to %s): %w"), layout.Socket(), err)
 	}
 	cc, err := (&http2.Transport{AllowHTTP: true}).NewClientConn(conn)
 	if err != nil {
@@ -210,15 +212,15 @@ func normalizeAdminSession(s string) string {
 
 func adminSessionState(s *nodev1.Session) string {
 	if s.Attention {
-		return "等待输入"
+		return l10n.T("waiting for input")
 	}
 	switch s.State {
 	case nodev1.SessionState_SESSION_STATE_RUNNING:
-		return "运行中"
+		return l10n.T("running")
 	case nodev1.SessionState_SESSION_STATE_IDLE:
-		return "空闲"
+		return l10n.T("idle")
 	case nodev1.SessionState_SESSION_STATE_FAILED:
-		return "失败"
+		return l10n.T("failed")
 	default:
 		return s.State.String()
 	}
@@ -239,34 +241,34 @@ func formatPromptOptions(opts []*nodev1.PromptOption) string {
 func summarizeItem(it *nodev1.Item) string {
 	switch b := it.Body.(type) {
 	case *nodev1.Item_User:
-		return "[用户] " + singleLine(b.User.Text, 120)
+		return l10n.T("[user] ") + singleLine(b.User.Text, 120)
 	case *nodev1.Item_Text:
-		return "[助手] " + singleLine(b.Text.Text, 120)
+		return l10n.T("[assistant] ") + singleLine(b.Text.Text, 120)
 	case *nodev1.Item_Reasoning:
-		return "[思考] " + singleLine(b.Reasoning.Text, 120)
+		return l10n.T("[thinking] ") + singleLine(b.Reasoning.Text, 120)
 	case *nodev1.Item_Tool:
 		name := b.Tool.Title
 		if name == "" {
 			name = b.Tool.Name
 		}
-		return fmt.Sprintf("[工具 %s] %s (%s)", it.Id, singleLine(name, 100), b.Tool.Status.String())
+		return fmt.Sprintf(l10n.T("[tool %s] %s (%s)"), it.Id, singleLine(name, 100), b.Tool.Status.String())
 	case *nodev1.Item_Prompt:
-		state := "待处理"
+		state := l10n.T("pending")
 		switch b.Prompt.State {
 		case nodev1.PromptState_PROMPT_STATE_ANSWERED:
-			state = "已回答"
+			state = l10n.T("answered")
 		case nodev1.PromptState_PROMPT_STATE_CANCELED:
-			state = "已取消"
+			state = l10n.T("Cancelled")
 		}
 		return fmt.Sprintf("[%s %s] %s [%s]", state, it.Id, singleLine(b.Prompt.Title, 100), formatPromptOptions(b.Prompt.Options))
 	case *nodev1.Item_Notice:
-		return "[通知] " + singleLine(b.Notice.Text, 120)
+		return l10n.T("[notice] ") + singleLine(b.Notice.Text, 120)
 	case *nodev1.Item_TurnEnd:
-		return "[轮次结束]"
+		return l10n.T("[turn ended]")
 	case *nodev1.Item_Todos:
-		return fmt.Sprintf("[待办] %d 项", len(b.Todos.Todos))
+		return fmt.Sprintf(l10n.T("[to-do] %d items"), len(b.Todos.Todos))
 	case *nodev1.Item_Discussion:
-		return fmt.Sprintf("[讨论 %s] %s", b.Discussion.ParticipantName, singleLine(b.Discussion.Text, 120))
+		return fmt.Sprintf(l10n.T("[discussion %s] %s"), b.Discussion.ParticipantName, singleLine(b.Discussion.Text, 120))
 	default:
 		return ""
 	}

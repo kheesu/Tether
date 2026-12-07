@@ -21,6 +21,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/node/browser"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // wsaeconnrefused is Winsock's "connection refused"; on Windows
@@ -53,7 +55,7 @@ func (previewService) Dial(ctx context.Context, stream nodev1connect.PreviewServ
 	open := first.GetOpen()
 	port := open.GetPort()
 	if port == 0 || port > 65535 {
-		return connect.NewError(connect.CodeInvalidArgument, "首条消息必须指定 1–65535 的端口")
+		return connect.NewError(connect.CodeInvalidArgument, l10n.T("The first message must give a port from 1 to 65535"))
 	}
 	if open.GetAnnotate() {
 		return serveAnnotatedPreview(ctx, stream, port)
@@ -61,10 +63,10 @@ func (previewService) Dial(ctx context.Context, stream nodev1connect.PreviewServ
 	var dialer net.Dialer
 	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(port))))
 	if errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, wsaeconnrefused) {
-		return connect.Errorf(connect.CodeFailedPrecondition, "端口 %d 没有在监听", port)
+		return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("Nothing is listening on port %d"), port)
 	}
 	if err != nil {
-		return connect.Errorf(connect.CodeUnavailable, "连接端口 %d 失败：%v", port, err)
+		return connect.Errorf(connect.CodeUnavailable, l10n.T("Couldn't connect to port %d: %v"), port, err)
 	}
 	if err := stream.SendHeaders(); err != nil {
 		conn.Close()
@@ -97,7 +99,7 @@ func relayPreviewStream(ctx context.Context, stream nodev1connect.PreviewService
 				return
 			}
 			if _, err := conn.Write(req.GetData()); err != nil {
-				toPort <- connect.Errorf(connect.CodeUnavailable, "写入端口 %d 失败：%v", port, err)
+				toPort <- connect.Errorf(connect.CodeUnavailable, l10n.T("Couldn't write to port %d: %v"), port, err)
 				return
 			}
 		}
@@ -116,7 +118,7 @@ func relayPreviewStream(ctx context.Context, stream nodev1connect.PreviewService
 			break
 		}
 		if err != nil {
-			return connect.Errorf(connect.CodeUnavailable, "读取端口 %d 失败：%v", port, err)
+			return connect.Errorf(connect.CodeUnavailable, l10n.T("Couldn't read from port %d: %v"), port, err)
 		}
 	}
 	if err := stream.Send(&nodev1.DialResponse{Kind: &nodev1.DialResponse_CloseWrite{CloseWrite: &nodev1.DialClose{}}}); err != nil {

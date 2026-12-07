@@ -14,7 +14,7 @@ import (
 // over Id on ties) using case-insensitive rune matching directly against text
 // so Unicode case-folding length changes never shift offsets.
 func ParseMentions(text string, participants []*nodev1.DiscussionParticipant) []string {
-	if !strings.ContainsAny(text, "@＠") || len(participants) == 0 {
+	if !strings.ContainsAny(text, "@＠") || len(participants) == 0 { // i18n-ignore
 		return nil
 	}
 	type alias struct {

@@ -21,6 +21,8 @@ import (
 	"github.com/1molchuan/trizano/server/internal/nodeauth"
 	"github.com/1molchuan/trizano/server/internal/roster"
 	"github.com/1molchuan/trizano/server/internal/version"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // JoinEntry has the entry on dataDir join the roster of the entry at
@@ -45,7 +47,7 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	if root, err := st.Meta(rosterRootKey); err != nil {
 		return err
 	} else if root != nil {
-		return fmt.Errorf("%s 已有名册，入口只能从新的数据目录加入", dataDir)
+		return fmt.Errorf(l10n.T("%s already has a roster; an entry can only join from a new data directory"), dataDir)
 	}
 	// The identity key, in the format auth.New loads.
 	key, spki, err := nodeauth.LoadOrCreateKey(filepath.Join(dataDir, "identity.pem"))
@@ -72,10 +74,10 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	}
 	entryKey, err := nodeauth.ParseP256PublicKey(start.HubPublicKey)
 	if err != nil {
-		return fmt.Errorf("入口公钥无效: %w", err)
+		return fmt.Errorf(l10n.T("Invalid entry public key: %w"), err)
 	}
 	if !nodeauth.Verify(entryKey, nodeauth.HelloMessage(nonce, start.HubTimestamp), start.HubSignature) {
-		return errors.New("入口身份签名验证失败，拒绝加入")
+		return errors.New(l10n.T("The entry's identity signature didn't verify; refusing to join"))
 	}
 	sig, err := nodeauth.Sign(key, nodeauth.EnrollNodeMessage(start.Enrollment, start.Challenge, start.HubPublicKey))
 	if err != nil {
@@ -84,12 +86,12 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	if _, err := client.FinishNodeEnrollment(ctx, &hubv1.FinishNodeEnrollmentRequest{Enrollment: start.Enrollment, Signature: sig}); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "正在等待入口批准本机加入…\n")
-	fmt.Fprintf(out, "  入口:     %s\n", target)
-	fmt.Fprintf(out, "  入口指纹: %s\n", nodeauth.KeyFingerprint(start.HubPublicKey))
-	fmt.Fprintf(out, "  本入口:   %s\n", hostname)
-	fmt.Fprintf(out, "  验证码:   %s\n", start.Code)
-	fmt.Fprintf(out, "请在已登录的 Web / 安卓端输入此 6 位验证码批准，或在该入口的机器上运行：\n  trizano-carbon approve %s\n", start.Code)
+	fmt.Fprintf(out, "%s", l10n.T("Waiting for the entry to approve this machine joining…\n"))
+	fmt.Fprintf(out, l10n.T("  Entry:             %s\n"), target)
+	fmt.Fprintf(out, l10n.T("  Entry fingerprint: %s\n"), nodeauth.KeyFingerprint(start.HubPublicKey))
+	fmt.Fprintf(out, l10n.T("  This entry:        %s\n"), hostname)
+	fmt.Fprintf(out, l10n.T("  Code:              %s\n"), start.Code)
+	fmt.Fprintf(out, l10n.T("Enter this 6-digit code in a signed-in web or Android app to approve it, or run on that entry's machine:\n  trizano-carbon approve %s\n"), start.Code)
 
 	var res *hubv1.AwaitNodeEnrollmentResponse
 	for res == nil || res.State == hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_PENDING {
@@ -99,9 +101,9 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	}
 	switch res.State {
 	case hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_DENIED:
-		return errors.New("加入请求已被拒绝")
+		return errors.New(l10n.T("The join request was denied"))
 	case hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_EXPIRED:
-		return errors.New("加入请求已过期，请重新运行 trizano-carbon entry join")
+		return errors.New(l10n.T("The join request expired; run trizano-carbon entry join again"))
 	}
 
 	set := roster.NewSet()
@@ -114,7 +116,7 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	}
 	me := roster.Evaluate(res.Root, set).FindKey(rosterv1.Role_ROLE_ENTRY, spki)
 	if me == nil {
-		return fmt.Errorf("%s 发来的名册里没有本入口", target)
+		return fmt.Errorf(l10n.T("The roster from %s doesn't include this entry"), target)
 	}
 	for _, v := range set.All() {
 		if err := st.AddRosterStatement(v.ID[:], v.Signed); err != nil {
@@ -125,6 +127,6 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	if err := st.SetMeta(rosterRootKey, res.Root); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "已加入，本入口在名册里的 ID 是 %s。运行 trizano-carbon 启动本入口。\n", me.ID)
+	fmt.Fprintf(out, l10n.T("Joined; this entry's roster ID is %s. Run trizano-carbon to start it.\n"), me.ID)
 	return nil
 }

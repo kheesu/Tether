@@ -16,6 +16,7 @@ import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import top.onemolchuan.code.tr
 
 /**
  * This phone's P-256 device key in the Android Keystore. It never leaves the
@@ -45,9 +46,9 @@ class DeviceKey(private val activity: () -> FragmentActivity?) : Signer {
         try {
             signature.initSign(key)
         } catch (e: KeyPermanentlyInvalidatedException) {
-            throw IllegalStateException("手机的锁屏方式变了，设备密钥已失效，需要重新配对", e)
+            throw IllegalStateException(tr("The phone's screen lock changed, so the device key is no longer valid; pair again"), e)
         }
-        val host = activity() ?: throw IllegalStateException("需要打开 App 来验证身份")
+        val host = activity() ?: throw IllegalStateException(tr("Open the app to verify your identity"))
         return suspendCancellableCoroutine { cont ->
             val prompt = BiometricPrompt(host, ContextCompat.getMainExecutor(host), object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {

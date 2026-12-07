@@ -39,6 +39,7 @@ import {
 } from "./store";
 import { applyDelta, applyItems, newerSession, type TimelineStep } from "./timeline";
 import { attempt, toast } from "./toast";
+import { tr } from "~/lib/i18n";
 
 /** The hub sends a heartbeat every 10 seconds, so a stream silent this long is dead. */
 const STALL_TIMEOUT_MS = 25_000;
@@ -162,7 +163,7 @@ async function refreshDesktopState(desktop: { lastOrigin?: string }) {
   const active = state.hubs.find((h) => h.id === state.activeId);
   if (!active) return;
   if (desktop.lastOrigin !== undefined && active.currentOrigin !== desktop.lastOrigin) {
-    toast(`已切换到入口「${active.currentTitle}」`, "原入口暂时连不上或响应较慢，会话不受影响", {
+    toast(tr("Switched to entry \"{0}\"", active.currentTitle), tr("The previous entry is unreachable or slow for now; sessions are unaffected"), {
       tone: "info",
       duration: 5_000,
     });
@@ -198,7 +199,7 @@ async function catchUp(nodeIds: string[]) {
   const reloads = await Promise.allSettled(nodeIds.map((id) => reloadNode(id)));
   reloads.forEach((r, i) => {
     if (r.status === "fulfilled") behind.delete(nodeIds[i]!);
-    else toast("无法加载节点", ConnectError.from(r.reason).rawMessage, { tone: "error" });
+    else toast(tr("Couldn't load nodes"), ConnectError.from(r.reason).rawMessage, { tone: "error" });
   });
 }
 
@@ -282,7 +283,7 @@ export async function reloadNode(nodeId: string) {
   const names = new Set(sessions.sessions.map((x) => x.name));
   // A timeline that fails to load leaves the node loaded; its view shows it missing until the node says hello again.
   const loads = await Promise.allSettled(shownSessions(nodeId).filter((name) => names.has(name)).map((name) => loadTimeline(nodeId, name)));
-  for (const r of loads) if (r.status === "rejected") toast("无法打开会话", ConnectError.from(r.reason).rawMessage, { tone: "error" });
+  for (const r of loads) if (r.status === "rejected") toast(tr("Couldn't open the session"), ConnectError.from(r.reason).rawMessage, { tone: "error" });
   const wsNames = new Set(workspaces.workspaces.map((w) => w.name));
   reloadNodeScripts(nodeId, wsNames);
   await Promise.all([reloadNodeReviews(nodeId, wsNames), reloadNodeKnowledge(nodeId, wsNames)]);
@@ -296,7 +297,7 @@ function loadMissing(nodeId: string) {
   const node = useAppStore.getState().nodes[nodeId];
   const sessions = node?.sessions ?? {};
   for (const name of shownSessions(nodeId)) {
-    if (sessions[name]) void attempt("无法打开会话", () => openTimeline(nodeId, name));
+    if (sessions[name]) void attempt(tr("Couldn't open the session"), () => openTimeline(nodeId, name));
   }
   const wsNames = new Set(Object.keys(node?.workspaces ?? {}));
   loadMissingReviews(nodeId, wsNames);
@@ -322,7 +323,7 @@ export async function refreshRateLimits() {
     }),
   );
   for (const r of results) {
-    if (r.status === "rejected") toast("无法刷新额度", ConnectError.from(r.reason).rawMessage, { tone: "error" });
+    if (r.status === "rejected") toast(tr("Couldn't refresh the quota"), ConnectError.from(r.reason).rawMessage, { tone: "error" });
   }
 }
 
@@ -409,7 +410,7 @@ async function fetchTimeline(nodeId: string, sessionName: string, f: Fetch, gaps
   for (const step of f.missed) {
     const next = step(timeline);
     if (next === "gap") {
-      if (gaps >= MAX_GAP_RETRIES) throw new ConnectError("会话的时间线总是和事件对不上，稍后再打开试试", Code.Aborted);
+      if (gaps >= MAX_GAP_RETRIES) throw new ConnectError(tr("The session's timeline keeps disagreeing with its events; try opening it again later"), Code.Aborted);
       return startFetch(nodeId, sessionName, f.all || f.upgrade, gaps + 1);
     }
     if (next !== "stale") timeline = next.timeline;
@@ -552,7 +553,7 @@ function stepTimeline(nodeId: string, sessionName: string, step: Step) {
   if (next === "stale") return;
   if (next === "gap") {
     // Not awaited: the stream goes on for every other session while this one loads, and its failure is this session's alone.
-    void attempt("无法加载会话", () => loadTimeline(nodeId, sessionName));
+    void attempt(tr("Couldn't load the session"), () => loadTimeline(nodeId, sessionName));
     return;
   }
   useAppStore.setState((s) => ({ timelines: { ...s.timelines, [key]: next.timeline } }));

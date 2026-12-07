@@ -2,6 +2,7 @@
 // entries into staged and unstaged groups and mapping GitChange to badges.
 
 import { GitChange, type GitFile } from "@trizano/proto/node/v1/git";
+import { tr } from "~/lib/i18n";
 
 export type ScmChange = Exclude<GitChange, GitChange.UNSPECIFIED>;
 
@@ -17,14 +18,14 @@ export interface ScmBadge {
 }
 
 const BADGES: Record<ScmChange, ScmBadge> = {
-  [GitChange.MODIFIED]: { letter: "M", color: "text-warning-foreground", label: "已修改" },
-  [GitChange.ADDED]: { letter: "A", color: "text-success-foreground", label: "新增" },
-  [GitChange.DELETED]: { letter: "D", color: "text-destructive-foreground", label: "已删除" },
-  [GitChange.RENAMED]: { letter: "R", color: "text-info-foreground", label: "已重命名" },
-  [GitChange.COPIED]: { letter: "C", color: "text-info-foreground", label: "已复制" },
-  [GitChange.TYPE_CHANGED]: { letter: "T", color: "text-warning-foreground", label: "类型变更" },
-  [GitChange.UNTRACKED]: { letter: "U", color: "text-success-foreground", label: "未跟踪" },
-  [GitChange.CONFLICTED]: { letter: "!", color: "text-destructive-foreground", label: "冲突" },
+  [GitChange.MODIFIED]: { letter: "M", color: "text-warning-foreground", label: tr("Modified") },
+  [GitChange.ADDED]: { letter: "A", color: "text-success-foreground", label: tr("Added") },
+  [GitChange.DELETED]: { letter: "D", color: "text-destructive-foreground", label: tr("Deleted") },
+  [GitChange.RENAMED]: { letter: "R", color: "text-info-foreground", label: tr("Renamed") },
+  [GitChange.COPIED]: { letter: "C", color: "text-info-foreground", label: tr("Copied") },
+  [GitChange.TYPE_CHANGED]: { letter: "T", color: "text-warning-foreground", label: tr("Type changed") },
+  [GitChange.UNTRACKED]: { letter: "U", color: "text-success-foreground", label: tr("Untracked") },
+  [GitChange.CONFLICTED]: { letter: "!", color: "text-destructive-foreground", label: tr("Conflict") },
 };
 
 /** Maps a non-empty GitChange to its single-letter SCM status badge, color and Chinese label. */

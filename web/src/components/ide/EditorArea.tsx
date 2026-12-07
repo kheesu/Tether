@@ -25,14 +25,15 @@ import { setSetting, useSetting } from "~/lib/settings";
 import { cn } from "~/lib/utils";
 import { panes, useFiles, useFollowAgent, wsKey } from "~/state/panes";
 import type { ReviewEntry } from "~/state/review";
+import { tr } from "~/lib/i18n";
 
 const HINTS: { title: string; keys: string }[] = [
-  { title: "跳转到文件", keys: keysOf("file.picker") },
-  { title: "命令面板", keys: keysOf("palette.toggle") },
-  { title: "切换终端", keys: keysOf("pane.terminal") },
-  { title: "显示/隐藏侧栏", keys: keysOf("sidebar.toggle") },
-  { title: "选区加入对话", keys: "mod+l" },
-  { title: "保存文件", keys: keysOf("file.save") },
+  { title: tr("Go to file"), keys: keysOf("file.picker") },
+  { title: tr("Command palette"), keys: keysOf("palette.toggle") },
+  { title: tr("Toggle terminal"), keys: keysOf("pane.terminal") },
+  { title: tr("Show/hide sidebar"), keys: keysOf("sidebar.toggle") },
+  { title: tr("Add selection to chat"), keys: "mod+l" },
+  { title: tr("Save file"), keys: keysOf("file.save") },
 ];
 
 export function EditorArea(props: {
@@ -60,7 +61,7 @@ export function EditorArea(props: {
   };
 
   return (
-    <section aria-label="编辑器" className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+    <section aria-label={tr("Editor")} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       {files.tabs.length > 0 && (
         <div className="flex h-9 shrink-0 items-center gap-1 border-divider border-b bg-sidebar ps-1 pe-1.5">
           <FileTabs
@@ -83,9 +84,7 @@ export function EditorArea(props: {
           <div className="flex h-6 shrink-0 items-center gap-1 ps-2.5 pe-1">
             {isIdeSettingsPath(files.active) ? (
               <div className="flex min-w-0 items-center gap-2" title={files.active}>
-                <span className="shrink-0 rounded-md border border-border bg-accent/60 px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                  本机设置
-                </span>
+                <span className="shrink-0 rounded-md border border-border bg-accent/60 px-1.5 py-0.5 text-[11px] text-muted-foreground">{tr("Device settings")}</span>
                 <span className="min-w-0 truncate text-[13px] text-subtle">settings.json</span>
               </div>
             ) : isExternalPath(files.active) ? (
@@ -139,7 +138,7 @@ export function EditorArea(props: {
 function FollowToggle({ scope }: { scope: string }) {
   const on = useFollowAgent(scope);
   return (
-    <Hint label={on ? "正在跟随智能体修改的文件（点击暂停）" : "已暂停跟随智能体（点击开启）"} side="bottom">
+    <Hint label={on ? tr("Following the files the agent edits (click to pause)") : tr("Paused following the agent (click to resume)")} side="bottom">
       <button
         type="button"
         aria-pressed={on}
@@ -149,9 +148,7 @@ function FollowToggle({ scope }: { scope: string }) {
           on ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
         )}
       >
-        <LocateFixedIcon className={cn("size-3.5", on && "text-primary")} />
-        跟随
-      </button>
+        <LocateFixedIcon className={cn("size-3.5", on && "text-primary")} />{tr("Follow")}</button>
     </Hint>
   );
 }
@@ -161,7 +158,7 @@ function FileMenu(props: { nodeId: string; workspace: Workspace; path: string; l
   return (
     <Menu>
       <MenuTrigger
-        aria-label="更多文件操作"
+        aria-label={tr("More file actions")}
         className="ms-auto flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground data-popup-open:bg-accent [&_svg]:size-3.5"
       >
         <EllipsisIcon />
@@ -175,9 +172,7 @@ function FileMenu(props: { nodeId: string; workspace: Workspace; path: string; l
         )}
         <MenuCheckboxItem variant="switch" checked={wrap} onCheckedChange={(on) => setSetting("codeWrap", on)}>
           <span className="flex items-center gap-2">
-            <WrapTextIcon className="-mx-0.5 size-4 opacity-80" />
-            自动换行
-          </span>
+            <WrapTextIcon className="-mx-0.5 size-4 opacity-80" />{tr("Word wrap")}</span>
         </MenuCheckboxItem>
       </MenuPopup>
     </Menu>

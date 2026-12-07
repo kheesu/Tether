@@ -55,6 +55,7 @@ import { SendButton } from "./SendButton";
 import { SubagentsDock } from "./SubagentsDock";
 import { TelemetryBar } from "./TelemetryBar";
 import { TodosDock } from "./TodosDock";
+import { tr, trx } from "~/lib/i18n";
 
 export type { DraftAttachment };
 
@@ -166,7 +167,7 @@ export function Composer({
     }
     if (stashPrompt(trimmed)) {
       setText("");
-      toast("草稿已暂存", "可在输入框左下角书签图标中随时取回", { tone: "success", duration: 2200 });
+      toast(tr("Draft stashed"), tr("Get it back any time from the bookmark icon at the bottom left of the input"), { tone: "success", duration: 2200 });
     }
   };
   useCommand("composer.stash", stashCurrent, !disabled && !onSubmit && focusedPane);
@@ -258,7 +259,7 @@ export function Composer({
         .catch((err) => {
           if (previewUrl) URL.revokeObjectURL(previewUrl);
           setAttachments((prev) => prev.filter((item) => item.key !== key));
-          toast("上传失败", err instanceof Error ? err.message : String(err), { tone: "error" });
+          toast(tr("Upload failed"), err instanceof Error ? err.message : String(err), { tone: "error" });
         });
     }
   };
@@ -327,9 +328,7 @@ export function Composer({
         <div
           role="status"
           className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-popover/95 px-3 py-1 text-popover-foreground text-xs shadow-panel-sm backdrop-blur-md"
-        >
-          再按一次 Esc 停止当前回复
-        </div>
+        >{tr("Press Esc again to stop the current reply")}</div>
       )}
       {commandMenu.popup}
       {above}
@@ -401,7 +400,7 @@ export function Composer({
       >
         {dragging && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-composer bg-background/85 text-foreground text-sm font-medium backdrop-blur-[1px]">
-            {dragging === "ref" ? "松开以引用到输入框" : "松开以添加图片或文件"}
+            {dragging === "ref" ? tr("Release to reference in the input") : tr("Release to add images or files")}
           </div>
         )}
         {attachments.length > 0 && (
@@ -428,7 +427,7 @@ export function Composer({
                 </span>
                 <button
                   type="button"
-                  aria-label={`移除 ${tok.label}`}
+                  aria-label={tr("Remove {0}", tok.label)}
                   onClick={() => setText(removeDelegationToken(text, tok))}
                   className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
@@ -487,12 +486,12 @@ export function Composer({
                   addFiles(list);
                 }}
               />
-              <Hint label="添加图片或文件">
+              <Hint label={tr("Add images or files")}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="添加图片或文件"
+                  aria-label={tr("Add images or files")}
                   className="text-muted-foreground hover:text-foreground"
                   onClick={() => fileInputRef.current?.click()}
                 >
@@ -503,14 +502,14 @@ export function Composer({
           )}
           {!disabled && !onSubmit && (
             <Popover open={stashOpen} onOpenChange={setStashOpen}>
-              <Hint label={text.trim() ? "草稿暂存箱 (⌘⇧S 暂存当前)" : `草稿暂存箱 (${stashes.length})`}>
+              <Hint label={text.trim() ? tr("Draft stash (⌘⇧S stashes the current one)") : tr("Draft stash ({0})", stashes.length)}>
                 <PopoverTrigger
                   render={
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="草稿暂存箱"
+                      aria-label={tr("Draft stash")}
                       className="relative text-muted-foreground hover:text-foreground"
                     />
                   }
@@ -523,7 +522,7 @@ export function Composer({
               </Hint>
               <PopoverPopup side="top" align="start" className="w-72 p-0">
                 <div className="flex items-center justify-between border-divider border-b px-3 py-2">
-                  <span className="font-medium text-xs">草稿暂存箱</span>
+                  <span className="font-medium text-xs">{tr("Draft stash")}</span>
                   <div className="flex items-center gap-1">
                     {text.trim() && (
                       <Button
@@ -534,21 +533,15 @@ export function Composer({
                           stashCurrent();
                           setStashOpen(false);
                         }}
-                      >
-                        暂存当前
-                      </Button>
+                      >{tr("Stash current")}</Button>
                     )}
                     {stashes.length > 0 && (
-                      <Button type="button" variant="ghost" size="xs" onClick={() => clearStashedPrompts()}>
-                        清空
-                      </Button>
+                      <Button type="button" variant="ghost" size="xs" onClick={() => clearStashedPrompts()}>{tr("Clear")}</Button>
                     )}
                   </div>
                 </div>
                 {stashes.length === 0 ? (
-                  <p className="px-3 py-4 text-center text-muted-foreground text-xs">
-                    暂无暂存草稿，按 {isMac ? "⌘⇧S" : "Ctrl+Shift+S"} 可随时暂存。
-                  </p>
+                  <p className="px-3 py-4 text-center text-muted-foreground text-xs">{trx("No stashed drafts. Press {0} to stash at any time.", isMac ? "⌘⇧S" : "Ctrl+Shift+S")}</p>
                 ) : (
                   <ul className="max-h-56 divide-y divide-divider overflow-y-auto">
                     {stashes.map((item) => (
@@ -567,7 +560,7 @@ export function Composer({
                         </button>
                         <button
                           type="button"
-                          aria-label="删除暂存草稿"
+                          aria-label={tr("Delete stashed draft")}
                           onClick={() => removeStashedPrompt(item.id)}
                           className="mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-70 hover:bg-accent hover:text-foreground hover:opacity-100"
                         >
@@ -582,17 +575,17 @@ export function Composer({
           )}
           <div className="flex min-w-0 flex-1 items-center gap-0.5">{footer}</div>
           {canSteer && (
-            <Hint label="立即插话介入当前回合 (Alt+Enter)">
+            <Hint label={tr("Interject in the current turn now (Alt+Enter)")}>
               <Button
                 type="button"
                 variant="outline"
                 size="xs"
-                aria-label="立即插话"
+                aria-label={tr("Interject now")}
                 className="shrink-0 gap-1 border-clay/40 text-clay hover:bg-clay/10 hover:text-clay"
                 onClick={() => void steerNow()}
               >
                 <ZapIcon className="size-3" />
-                <span className="@max-[30rem]/composer-footer:hidden">插话</span>
+                <span className="@max-[30rem]/composer-footer:hidden">{tr("Interject")}</span>
               </Button>
             </Hint>
           )}
@@ -628,7 +621,7 @@ function AttachmentChip({ item, nodeId, onRemove }: { item: DraftAttachment; nod
         )}
         <button
           type="button"
-          aria-label={`移除 ${item.name}`}
+          aria-label={tr("Remove {0}", item.name)}
           onClick={onRemove}
           className="absolute top-0.5 right-0.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-background/85 text-foreground shadow-xs transition-opacity hover:bg-background"
         >
@@ -644,7 +637,7 @@ function AttachmentChip({ item, nodeId, onRemove }: { item: DraftAttachment; nod
       <span className="shrink-0 text-muted-foreground tabular-nums">{formatBytes(item.size)}</span>
       <button
         type="button"
-        aria-label={`移除 ${item.name}`}
+        aria-label={tr("Remove {0}", item.name)}
         onClick={onRemove}
         className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
       >
@@ -669,21 +662,19 @@ function QueuedList({
   // The message being taken back: it is out of the queue, and in the input, once the node answers.
   const [editing, setEditing] = useState<number>();
   return (
-    <ul aria-label="排队的消息" className="mb-2 flex flex-col gap-1">
+    <ul aria-label={tr("Queued messages")} className="mb-2 flex flex-col gap-1">
       {items.map((item, i) => (
         <li key={i} className="flex items-center gap-2 rounded-lg bg-accent px-3 py-1.5 text-sm">
           <ClockIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="shrink-0 text-muted-foreground text-xs">排队中</span>
+          <span className="shrink-0 text-muted-foreground text-xs">{tr("Queued")}</span>
           <span className="min-w-0 flex-1 truncate">
-            {item.text || item.attachments?.map((a) => a.name).join("、")}
-            {item.text && item.attachments?.length ? `（+${item.attachments.length} 个附件）` : ""}
+            {item.text || item.attachments?.map((a) => a.name).join(tr(","))}
+            {item.text && item.attachments?.length ? tr(" (+{0} attachments)", item.attachments.length) : ""}
           </span>
           {onSteer && (
-            <Hint label="立即插话介入当前回合">
+            <Hint label={tr("Interject in the current turn now")}>
               <Button variant="ghost" size="xs" className="gap-1 text-clay hover:text-clay" onClick={() => onSteer(i)}>
-                <ZapIcon className="size-3" />
-                立即插话
-              </Button>
+                <ZapIcon className="size-3" />{tr("Interject now")}</Button>
             </Hint>
           )}
           <Button
@@ -695,9 +686,9 @@ function QueuedList({
               void onEdit(i).finally(() => setEditing(undefined));
             }}
           >
-            {editing === i ? <Spinner className="size-3" /> : "编辑"}
+            {editing === i ? <Spinner className="size-3" /> : tr("Edit")}
           </Button>
-          <Button variant="ghost" size="icon-xs" aria-label="移出队列" onClick={() => onRemove(i)}>
+          <Button variant="ghost" size="icon-xs" aria-label={tr("Remove from queue")} onClick={() => onRemove(i)}>
             <XIcon />
           </Button>
         </li>
@@ -821,16 +812,16 @@ export function SessionComposer({
   const [choice, setChoice, choiceBusy] = useOptimisticSetting<ModelChoice>(
     { agent: session.agent, model: session.model, options: session.options },
     (next) =>
-      update("无法切换模型", {
+      update(tr("Couldn't switch the model"), {
         ...(next.model !== session.model ? { model: next.model } : {}),
         options: optionChanges(session.options, next.options),
       }),
   );
-  const [mode, setMode, modeBusy] = useOptimisticSetting(session.mode, (next) => update("无法切换模式", { mode: next }));
-  const [plan, setPlan, planBusy] = useOptimisticSetting(session.plan, (next) => update("无法切换计划模式", { plan: next }));
+  const [mode, setMode, modeBusy] = useOptimisticSetting(session.mode, (next) => update(tr("Couldn't switch the mode"), { mode: next }));
+  const [plan, setPlan, planBusy] = useOptimisticSetting(session.plan, (next) => update(tr("Couldn't switch plan mode"), { plan: next }));
 
   const send = async (t: string, atts: UploadedAttachment[] = [], sendMode: SendMode = SendMode.UNSPECIFIED) =>
-    (await attempt("发送失败", () =>
+    (await attempt(tr("Couldn't send"), () =>
       api.sendMessage({ session: session.name, text: t, attachments: atts.map((a) => a.id), mode: sendMode }),
     )) !== undefined;
 
@@ -871,11 +862,11 @@ export function SessionComposer({
         placeholder ??
         (isDiscussion
           ? running
-            ? "输入插话（Enter 排队，Alt+Enter 注入下一轮 · @ 参与者）"
-            : "向讨论室发言（@ 参与者定向提问 · /summarize 立即总结）"
+            ? tr("Type an interjection (Enter to queue, Alt+Enter for the next round · @ participants)")
+            : tr("Speak to the room (@ a participant to ask them · /summarize to summarize now)")
           : running
-            ? "继续输入（回车排队，Alt+Enter 立即插话）"
-            : "继续对话")
+            ? tr("Keep typing (Enter to queue, Alt+Enter to interject now)")
+            : tr("Continue the conversation"))
       }
       running={running}
       text={text}
@@ -934,7 +925,7 @@ export function SessionComposer({
       onSteer={(t, atts) => sendWithAnnotations(t, atts, SendMode.STEER)}
       onStop={() => {
         markInterrupted(scope);
-        void attempt("无法中断", () => api.interrupt({ session: session.name }));
+        void attempt(tr("Couldn't interrupt"), () => api.interrupt({ session: session.name }));
       }}
       attached={slots.attached}
       primary={slots.primary}
@@ -958,7 +949,7 @@ export function SessionComposer({
         onEdit: async (i) => {
           const raw = serverQueue[i]!;
           const item = queuedItems[i]!;
-          const res = await attempt("无法取出排队消息", () => api.deleteQueuedMessage({ session: session.name, id: raw.id }));
+          const res = await attempt(tr("Couldn't take the queued message back"), () => api.deleteQueuedMessage({ session: session.name, id: raw.id }));
           if (!res) return;
           putSession(nodeId, res.session!);
           setText((now) => (now ? `${item.text}\n${now}` : item.text));
@@ -972,7 +963,7 @@ export function SessionComposer({
         onSteer: (i) => {
           const raw = serverQueue[i];
           if (!raw) return;
-          void attempt("无法立即插话", () =>
+          void attempt(tr("Couldn't interject"), () =>
             api.updateQueuedMessage({ session: session.name, id: raw.id, mode: SendMode.STEER }),
           ).then((res) => {
             if (res?.session) putSession(nodeId, res.session);
@@ -981,7 +972,7 @@ export function SessionComposer({
         onRemove: (i) => {
           const raw = serverQueue[i];
           if (!raw) return;
-          void attempt("无法移除排队消息", () => api.deleteQueuedMessage({ session: session.name, id: raw.id })).then((res) => {
+          void attempt(tr("Couldn't remove the queued message"), () => api.deleteQueuedMessage({ session: session.name, id: raw.id })).then((res) => {
             if (res?.session) putSession(nodeId, res.session);
           });
         },
@@ -991,9 +982,7 @@ export function SessionComposer({
           <>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-clay/30 bg-clay/10 px-2.5 py-0.5 text-[11px] text-clay">
               <UsersIcon className="size-3" />
-              <span>
-                {session.discussion!.modeSnapshot!.title} · {session.discussion!.participants.length} 人
-              </span>
+              <span>{trx("{0} · {1} people", session.discussion!.modeSnapshot!.title, session.discussion!.participants.length)}</span>
             </span>
             <Button
               type="button"
@@ -1004,7 +993,7 @@ export function SessionComposer({
               className="gap-1 border-clay/35 text-clay hover:bg-clay/10"
             >
               <SparklesIcon className="size-3" />
-              <span>{summarizing ? "正在触发总结…" : "立即总结"}</span>
+              <span>{summarizing ? tr("Triggering a summary…") : tr("Summarize now")}</span>
             </Button>
             <ContextRing nodeId={nodeId} session={session} items={items} commands={commands} onSend={(t) => void send(t)} className="ms-auto" paneId={paneId} />
           </>
@@ -1079,9 +1068,7 @@ export function ReadOnlySubagentComposer({
               void onStop().finally(() => setStopping(false));
             }}
             className="shrink-0"
-          >
-            停止
-          </Button>
+          >{tr("Stop")}</Button>
         )}
       </div>
     </div>

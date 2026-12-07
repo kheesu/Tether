@@ -1,6 +1,8 @@
 // Uploading chat attachments (POST /nodes/{node}/attachments) and workspace
 // files (POST /nodes/{node}/raw), and building URLs for stored attachments.
 
+import { tr } from "~/lib/i18n";
+
 export interface UploadedAttachment {
   id: string;
   name: string;
@@ -31,7 +33,7 @@ export async function uploadAttachment(nodeId: string, file: File): Promise<Uplo
     body: file,
   });
   if (!res.ok) {
-    throw new Error((await res.text()).trim() || `上传失败（${res.status}）`);
+    throw new Error((await res.text()).trim() || tr("Upload failed ({0})", res.status));
   }
   return (await res.json()) as UploadedAttachment;
 }
@@ -50,7 +52,7 @@ export async function uploadWorkspaceFile(
     body: file,
   });
   if (!res.ok) {
-    throw new Error((await res.text()).trim() || `上传失败（${res.status}）`);
+    throw new Error((await res.text()).trim() || tr("Upload failed ({0})", res.status));
   }
   return (await res.json()) as UploadedWorkspaceFile;
 }

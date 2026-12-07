@@ -81,17 +81,18 @@ import trizano.node.v1.listDirectoryRequest
 import trizano.node.v1.readFileRequest
 import trizano.node.v1.searchFilesRequest
 import top.onemolchuan.code.net.Hub
+import top.onemolchuan.code.tr
 
 enum class WorkspaceToolTab(val label: String) {
     DIFF("Diff"),
-    FILES("文件"),
+    FILES(tr("Files")),
 }
 
 private enum class DiffViewFilter(val label: String) {
-    ALL("全部改动"),
-    UNSTAGED("未暂存"),
-    STAGED("已暂存"),
-    COMMITS("提交历史"),
+    ALL(tr("All changes")),
+    UNSTAGED(tr("Unstaged")),
+    STAGED(tr("Staged")),
+    COMMITS(tr("Commit history")),
 }
 
 internal enum class DiffLineKind { HEADER, HUNK, ADD, DELETE, CONTEXT }
@@ -178,19 +179,19 @@ fun WorkspaceToolsScreen(
         ) {
             RoundIconBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
+                contentDescription = tr("Back"),
                 onClick = nav::back,
                 size = 40.dp,
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    route.workspaceTitle.ifBlank { "工作区" },
+                    route.workspaceTitle.ifBlank { tr("Workspaces") },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Muted(if (activeTab == WorkspaceToolTab.DIFF) "Git 改动与差异" else "目录浏览与文件预览")
+                Muted(if (activeTab == WorkspaceToolTab.DIFF) tr("Git changes and diffs") else tr("Browse directories and preview files"))
             }
             SegmentedPill(
                 options = WorkspaceToolTab.entries.map { it to it.label },
@@ -201,7 +202,7 @@ fun WorkspaceToolsScreen(
             )
             RoundIconBtn(
                 icon = Icons.Filled.Refresh,
-                contentDescription = "刷新",
+                contentDescription = tr("Refresh"),
                 onClick = { reloadNonce++ },
                 size = 38.dp,
             )
@@ -307,7 +308,7 @@ private fun DiffBrowserPane(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            diffText = "无法读取 Diff：${reason(e)}"
+            diffText = tr("Couldn't read the diff: {0}", reason(e))
             diffTruncated = false
         } finally {
             diffLoading = false
@@ -327,7 +328,7 @@ private fun DiffBrowserPane(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PillChip(
-                    label = "← 列表",
+                    label = tr("← List"),
                     onClick = {
                         selectedFile = null
                         selectedCommit = null
@@ -347,7 +348,7 @@ private fun DiffBrowserPane(
                     Muted(f?.path ?: "${c?.shortSha.orEmpty()} · ${c?.author.orEmpty()}")
                 }
                 PillChip(
-                    label = if (wrap) "折行" else "横滚",
+                    label = if (wrap) tr("Wrap") else tr("Scroll"),
                     onClick = { wrap = !wrap },
                 )
                 if (f != null && f.unstaged != GitChange.GIT_CHANGE_DELETED && f.staged != GitChange.GIT_CHANGE_DELETED) {
@@ -355,7 +356,7 @@ private fun DiffBrowserPane(
                         if (pfx.isNotEmpty() && f.path.startsWith(pfx)) f.path.removePrefix(pfx) else f.path
                     } ?: f.path
                     PillChip(
-                        label = "预览",
+                        label = tr("Preview"),
                         onClick = { onOpenFilePreview(wsPath) },
                         textColor = MaterialTheme.colorScheme.onPrimary,
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -372,19 +373,19 @@ private fun DiffBrowserPane(
                     if (pfx.isNotEmpty() && f.path.startsWith(pfx)) f.path.removePrefix(pfx) else f.path
                 } ?: f.path
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    Muted("二进制图片文件改动预览：", Modifier.padding(bottom = 8.dp))
+                    Muted(tr("Binary image file change preview:"), Modifier.padding(bottom = 8.dp))
                     MarkdownImageCard(src = wsPath, alt = f.path, hub = hub, nodeId = nodeId, workspace = workspace)
                 }
             } else {
                 val patch = diffText.orEmpty()
                 if (patch.isBlank()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Muted("当前范围无文本差异")
+                        Muted(tr("No text differences in this range"))
                     }
                 } else {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         if (diffTruncated) {
-                            Muted("差异较大，已按完整文件截断至 4 MiB。", Modifier.padding(bottom = 6.dp))
+                            Muted(tr("The diff is large; truncated to 4 MiB of whole files."), Modifier.padding(bottom = 6.dp))
                         }
                         UnifiedDiffView(diff = patch, wrap = wrap)
                         Spacer(Modifier.height(16.dp))
@@ -404,7 +405,7 @@ private fun DiffBrowserPane(
     }
     if (error != null && status == null) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text("读取 Git 状态失败：$error", color = MaterialTheme.colorScheme.error)
+            Text(tr("Couldn't read the Git status: {0}", error), color = MaterialTheme.colorScheme.error)
         }
         return
     }
@@ -412,8 +413,8 @@ private fun DiffBrowserPane(
     if (st == null || !st.repository) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("当前工作区不是 Git 仓库", style = MaterialTheme.typography.titleMedium)
-                Muted("可切换到右上角「文件」浏览并预览工作区文件。")
+                Text(tr("This workspace isn't a Git repository"), style = MaterialTheme.typography.titleMedium)
+                Muted(tr("Switch to \"Files\" at the top right to browse and preview workspace files."))
             }
         }
         return
@@ -457,7 +458,7 @@ private fun DiffBrowserPane(
                             if (st.upstream.isNotBlank()) add("→ ${st.upstream}")
                             if (st.ahead > 0) add("↑${st.ahead}")
                             if (st.behind > 0) add("↓${st.behind}")
-                            add("${st.filesCount} 个改动文件")
+                            add(tr("{0} changed files", st.filesCount))
                         }.joinToString(" · ")
                         Muted(meta)
                     }
@@ -481,7 +482,7 @@ private fun DiffBrowserPane(
 
         if (filter == DiffViewFilter.COMMITS) {
             if (commits.isEmpty()) {
-                item(key = "no-commits") { Muted("暂无提交记录", Modifier.padding(12.dp)) }
+                item(key = "no-commits") { Muted(tr("No commits yet"), Modifier.padding(12.dp)) }
             } else {
                 item(key = "commit-group") {
                     SurfaceGroup {
@@ -503,7 +504,7 @@ private fun DiffBrowserPane(
                     SearchPillField(
                         value = search,
                         onValueChange = { search = it },
-                        placeholder = "筛选变动文件…",
+                        placeholder = tr("Filter changed files…"),
                     )
                 }
             }
@@ -512,8 +513,8 @@ private fun DiffBrowserPane(
                 item(key = "clean") {
                     Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("工作区很干净", style = MaterialTheme.typography.titleSmall)
-                            Muted("当前筛选下没有未提交的文件改动，可切换「提交历史」查看历史 Diff。")
+                            Text(tr("The workspace is clean"), style = MaterialTheme.typography.titleSmall)
+                            Muted(tr("No uncommitted changes under this filter; switch to \"Commit history\" to see past diffs."))
                         }
                     }
                 }
@@ -563,7 +564,7 @@ private fun DiffBrowserPane(
                                     }
                                 }
                                 if (f.binary) {
-                                    Muted(if (isImagePathOrMime(f.path)) "图片" else "二进制")
+                                    Muted(if (isImagePathOrMime(f.path)) tr("Image") else tr("Binary"))
                                 } else {
                                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         if (f.insertions > 0) Text("+${f.insertions}", style = MaterialTheme.typography.labelSmall, color = extra.success)
@@ -633,7 +634,7 @@ fun UnifiedDiffView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("unified diff · ${lines.size} 行", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+            Text(tr("unified diff · {0} lines", lines.size), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             Row(
                 Modifier
                     .clip(RoundedCornerShape(6.dp))
@@ -647,7 +648,7 @@ fun UnifiedDiffView(
             ) {
                 if (copied) Icon(Icons.Filled.Check, null, Modifier.size(12.dp), tint = extra.success)
                 Text(
-                    if (copied) "已复制" else "复制补丁",
+                    if (copied) tr("Copied") else tr("Copy patch"),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (copied) extra.success else cs.onSurfaceVariant,
                 )
@@ -775,7 +776,7 @@ private fun FilesBrowserPane(
             SearchPillField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = "搜索工作区文件（支持模糊匹配）…",
+                placeholder = tr("Search workspace files (fuzzy)…"),
             )
 
             // Breadcrumbs
@@ -789,7 +790,7 @@ private fun FilesBrowserPane(
                 ) {
                     item(key = "root") {
                         PillChip(
-                            label = "根目录",
+                            label = tr("Root"),
                             onClick = { currentDir = "" },
                             containerColor = if (currentDir.isEmpty()) MaterialTheme.colorScheme.primaryContainer else LocalExtra.current.chip,
                             textColor = if (currentDir.isEmpty()) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
@@ -820,7 +821,7 @@ private fun FilesBrowserPane(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             ) {
                 if (searchMatches.isEmpty()) {
-                    item { Muted("未找到匹配的文件", Modifier.padding(16.dp)) }
+                    item { Muted(tr("No matching files"), Modifier.padding(16.dp)) }
                 } else {
                     item {
                         SurfaceGroup {
@@ -853,7 +854,7 @@ private fun FilesBrowserPane(
             }
         } else if (error != null) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("无法读取目录：$error", color = MaterialTheme.colorScheme.error)
+                Text(tr("Couldn't read the directory: {0}", error), color = MaterialTheme.colorScheme.error)
             }
         } else {
             LazyColumn(
@@ -861,7 +862,7 @@ private fun FilesBrowserPane(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             ) {
                 if (entries.isEmpty()) {
-                    item { Muted("这个目录是空的", Modifier.padding(16.dp)) }
+                    item { Muted(tr("This directory is empty"), Modifier.padding(16.dp)) }
                 } else {
                     item {
                         SurfaceGroup {
@@ -870,7 +871,7 @@ private fun FilesBrowserPane(
                                 val name = entry.path.substringAfterLast('/')
                                 FileEntryRow(
                                     name = name,
-                                    note = if (entry.symlink) "符号链接" else null,
+                                    note = if (entry.symlink) tr("Symbolic link") else null,
                                     isDir = entry.directory,
                                     isImage = !entry.directory && isImagePathOrMime(entry.path),
                                     ignored = entry.ignored,
@@ -1010,7 +1011,7 @@ private fun FilePreviewPane(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             PillChip(
-                label = "← 目录",
+                label = tr("← Directory"),
                 onClick = onBack,
                 containerColor = extra.raised,
                 borderColor = extra.ring,
@@ -1031,15 +1032,15 @@ private fun FilePreviewPane(
             }
             if (isMd && meta != null && !meta!!.binary) {
                 PillChip(
-                    label = if (renderMarkdown) "源码" else "渲染",
+                    label = if (renderMarkdown) tr("Source") else tr("Rendered"),
                     onClick = { renderMarkdown = !renderMarkdown },
                 )
             } else if (meta != null && !meta!!.binary && bitmap == null) {
-                PillChip(label = if (wrap) "折行" else "横滚", onClick = { wrap = !wrap })
+                PillChip(label = if (wrap) tr("Wrap") else tr("Scroll"), onClick = { wrap = !wrap })
             }
             if (meta != null && !meta!!.binary && meta!!.text.isNotEmpty()) {
                 PillChip(
-                    label = if (copied) "已复制" else "复制",
+                    label = if (copied) tr("Copied") else tr("Copy"),
                     onClick = {
                         clipboard.setText(AnnotatedString(meta!!.text))
                         copied = true
@@ -1054,7 +1055,7 @@ private fun FilePreviewPane(
                 CircularProgressIndicator(Modifier.size(24.dp))
             }
             error != null -> Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("无法读取文件：$error", color = cs.error)
+                Text(tr("Couldn't read the file: {0}", error), color = cs.error)
             }
             bitmap != null -> {
                 Column(
@@ -1080,16 +1081,16 @@ private fun FilePreviewPane(
                                 .clip(RoundedCornerShape(12.dp)),
                         )
                     }
-                    Muted("${bitmap!!.width}×${bitmap!!.height} · ${meta?.mimeType.orEmpty()} · 点击图片进入全屏双指缩放")
+                    Muted(tr("{0}×{1} · {2} · tap the image for full screen with pinch zoom", bitmap!!.width, bitmap!!.height, meta?.mimeType.orEmpty()))
                 }
             }
             meta?.binary == true -> {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     SurfaceGroup {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("二进制文件", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
-                            Muted("类型：${meta!!.mimeType.ifBlank { "application/octet-stream" }}")
-                            Muted("大小：${formatBytes(meta!!.file.size)}")
+                            Text(tr("Binary file"), style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                            Muted(tr("Type: {0}", meta!!.mimeType.ifBlank { "application/octet-stream" }))
+                            Muted(tr("Size: {0}", formatBytes(meta!!.file.size)))
                         }
                     }
                 }
@@ -1098,7 +1099,7 @@ private fun FilePreviewPane(
                 val content = meta!!.text
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     if (meta!!.truncated) {
-                        Muted("文件超过 1 MiB，仅预览前 1 MiB 内容。", Modifier.padding(bottom = 8.dp))
+                        Muted(tr("The file is over 1 MiB; previewing only the first 1 MiB."), Modifier.padding(bottom = 8.dp))
                     }
                     if (isMd && renderMarkdown) {
                         SurfaceGroup {
@@ -1195,7 +1196,7 @@ private fun SearchPillField(
         if (value.isNotEmpty()) {
             Icon(
                 Icons.Filled.Close,
-                contentDescription = "清除",
+                contentDescription = tr("Clear"),
                 modifier = Modifier.size(16.dp).clickable { onValueChange("") },
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

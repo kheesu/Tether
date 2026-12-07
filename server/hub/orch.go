@@ -14,6 +14,8 @@ import (
 	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
 	"github.com/1molchuan/trizano/server/internal/orch"
 	"github.com/1molchuan/trizano/server/node/session"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 type orchService struct{ h *Hub }
@@ -23,7 +25,7 @@ type orchService struct{ h *Hub }
 func (s orchService) HandoffSession(ctx context.Context, req *hubv1.HandoffSessionRequest) (*hubv1.HandoffSessionResponse, error) {
 	sourceNode := strings.TrimSpace(req.SourceNode)
 	if sourceNode == "" || req.SourceSession == "" || req.TargetAgent == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "source_node、source_session 和 target_agent 不能为空")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("source_node, source_session and target_agent can't be empty"))
 	}
 	targetNode := strings.TrimSpace(req.TargetNode)
 	if targetNode == "" {
@@ -68,14 +70,14 @@ func (s orchService) HandoffSession(ctx context.Context, req *hubv1.HandoffSessi
 			if len(wsList.Workspaces) == 1 {
 				targetWS = wsList.Workspaces[0].Name
 			} else {
-				return nil, connect.NewError(connect.CodeInvalidArgument, "跨节点交接时请指定目标工作区")
+				return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Give a target workspace for a cross-node handoff"))
 			}
 		}
 	}
 
 	title := source.Session.Title
 	if title == "" {
-		title = "交接会话"
+		title = l10n.T("Handoff session")
 	}
 	created, err := nodev1connect.NewSessionServiceClient(dstClient).CreateSession(ctx, &nodev1.CreateSessionRequest{
 		Workspace:      targetWS,
@@ -102,7 +104,7 @@ func (s orchService) HandoffSession(ctx context.Context, req *hubv1.HandoffSessi
 func (h *Hub) bridgeNodeClient(targetNode string) (*connect.Client, error) {
 	c, err := h.nodes.Client(targetNode)
 	if connect.CodeOf(err) == connect.CodeNotFound {
-		return nil, connect.Errorf(connect.CodeUnavailable, "节点 %q 暂时不可用", targetNode)
+		return nil, connect.Errorf(connect.CodeUnavailable, l10n.T("Node %q is unavailable for now"), targetNode)
 	}
 	return c, err
 }
@@ -156,10 +158,10 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodDelegateStart:
 		var req orch.DelegateStartRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效委派请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid delegation request: %v"), err)
 		}
 		if req.CallerHop >= orch.MaxCrossNodeHops {
-			return nil, connect.NewError(connect.CodePermissionDenied, "跨节点委派最多允许 1 跳")
+			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Cross-node delegation allows at most 1 hop"))
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -174,7 +176,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 			if len(wsRes.Workspaces) == 1 {
 				targetWS = wsRes.Workspaces[0].Name
 			} else {
-				return nil, connect.Errorf(connect.CodeInvalidArgument, "目标节点 %s 有多个工作区，请用 --workspace 指定", req.TargetNode)
+				return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Target node %s has several workspaces; choose one with --workspace"), req.TargetNode)
 			}
 		}
 
@@ -271,7 +273,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadList:
 		var req orch.ThreadListRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -307,7 +309,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadRead:
 		var req orch.ThreadReadRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -327,7 +329,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadSend:
 		var req orch.ThreadSendRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -354,7 +356,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 				}
 			}
 			if !idle {
-				return nil, connect.NewError(connect.CodeDeadlineExceeded, "等待远端会话中断超时")
+				return nil, connect.NewError(connect.CodeDeadlineExceeded, l10n.T("Timed out waiting for the remote session to stop"))
 			}
 		}
 		sendRes, err := api.SendMessage(ctx, &nodev1.SendMessageRequest{Session: req.Session, Text: req.Text})
@@ -381,7 +383,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadAnswer:
 		var req orch.ThreadAnswerRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -405,7 +407,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadCancel:
 		var req orch.ThreadCancelRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -419,10 +421,10 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadArchive:
 		var req orch.ThreadArchiveRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		if strings.TrimSpace(req.Session) == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "session 不能为空")
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("session can't be empty"))
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -435,10 +437,10 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 		}
 		p := sum.Session.GetParent()
 		if p == nil || p.NodeId != fromNodeID || p.Session != req.CallerSession {
-			return nil, connect.NewError(connect.CodePermissionDenied, "只能归档当前会话派生的子会话")
+			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Only child sessions spawned by this session can be archived"))
 		}
 		if sum.Session.State == nodev1.SessionState_SESSION_STATE_RUNNING {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "子会话仍在运行，请先等待完成或使用 thread cancel 停止后再归档")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("The child session is still running; wait for it to finish or stop it with thread cancel before archiving"))
 		}
 		if _, err := api.UnwatchSession(ctx, &nodev1.UnwatchSessionRequest{
 			Session:       req.Session,
@@ -465,7 +467,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadWatch:
 		var req orch.ThreadWatchRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -490,7 +492,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodThreadUnwatch:
 		var req orch.ThreadUnwatchRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {
@@ -550,7 +552,7 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 	case orch.MethodWatchDeliver:
 		var req orch.WatchDeliverRequest
 		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效回调请求：%v", err)
+			return nil, connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid callback request: %v"), err)
 		}
 		c, err := h.bridgeNodeClient(req.TargetNode)
 		if err != nil {

@@ -26,6 +26,7 @@ import { changesOf, entryLabel, sumStats, thoughtPreview } from "~/lib/workLog";
 
 import { DiffStat } from "./DiffView";
 import { ToolDetail } from "./ToolDetail";
+import { tr } from "~/lib/i18n";
 
 function toolIconFor(call: ToolCall): LucideIcon {
   switch (call.kind) {
@@ -114,14 +115,14 @@ export function SubagentTrace({
           {summary ? (
             <Markdown text={summary} onOpenFile={onOpenFile} resolveMediaUrl={resolveMediaUrl} className="text-xs" />
           ) : (
-            <span>{running ? "子代理正在执行…" : "暂无详细过程记录"}</span>
+            <span>{running ? tr("The subagent is working…") : tr("No detailed record yet")}</span>
           )}
         </div>
       )}
 
       {showSeparateOutput && (
         <div className="space-y-1 border-divider/60 border-t pt-2 select-text">
-          <div className="font-medium text-[11px] text-muted-foreground">返回结果</div>
+          <div className="font-medium text-[11px] text-muted-foreground">{tr("Result")}</div>
           <div className="max-h-72 overflow-auto pane-scroll">
             <Markdown text={trimmedOutput} onOpenFile={onOpenFile} resolveMediaUrl={resolveMediaUrl} className="text-sm" />
           </div>
@@ -190,7 +191,7 @@ function SubagentStepRow({
     const streaming = b.value.streaming;
     const label = (
       <span className={cn(streaming && "shimmer-text")}>
-        <span>{streaming ? "思考中…" : "思考"}</span>
+        <span>{streaming ? tr("Thinking it over…") : tr("Reasoning")}</span>
         {preview && <span className={cn(!streaming && "text-foreground/75")}> {preview}</span>}
       </span>
     );

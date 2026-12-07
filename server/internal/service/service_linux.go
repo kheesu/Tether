@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 func systemdUnitPath(home, name string) string {
@@ -21,14 +23,14 @@ func systemdUnitPath(home, name string) string {
 
 func installPlatform(u Unit) error {
 	if _, err := exec.LookPath("systemctl"); err != nil {
-		return fmt.Errorf("未找到 systemctl，无法安装常驻服务；可改用前台运行：%s", formatCommand(u.Exe, u.Args))
+		return fmt.Errorf(l10n.T("systemctl not found, so the background service can't be installed; run it in the foreground instead: %s"), formatCommand(u.Exe, u.Args))
 	}
 	if out, err := exec.Command("systemctl", "--user", "show-environment").CombinedOutput(); err != nil {
 		msg := strings.TrimSpace(string(out))
 		if msg == "" {
 			msg = err.Error()
 		}
-		return fmt.Errorf("systemd 用户服务不可用（%s）；可改用前台运行：%s", msg, formatCommand(u.Exe, u.Args))
+		return fmt.Errorf(l10n.T("systemd user services aren't available (%s); run it in the foreground instead: %s"), msg, formatCommand(u.Exe, u.Args))
 	}
 
 	home, err := os.UserHomeDir()
@@ -53,7 +55,7 @@ func installPlatform(u Unit) error {
 			if msg == "" {
 				msg = err.Error()
 			}
-			return fmt.Errorf("执行 systemctl %s 失败：%s", strings.Join(args, " "), msg)
+			return fmt.Errorf(l10n.T("systemctl %s failed: %s"), strings.Join(args, " "), msg)
 		}
 	}
 	return nil
@@ -103,7 +105,7 @@ func queryPlatform(name string) (Status, error) {
 
 func logsPlatform(name string, lines int, follow bool) error {
 	if _, err := exec.LookPath("journalctl"); err != nil {
-		return fmt.Errorf("未找到 journalctl，无法查看 systemd 日志")
+		return fmt.Errorf("%s", l10n.T("journalctl not found, so the systemd logs can't be shown"))
 	}
 	args := []string{"--user", "-u", name + ".service", "--no-pager"}
 	if lines > 0 {

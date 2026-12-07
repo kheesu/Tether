@@ -24,6 +24,7 @@ import { isIdeSettingsPath } from "~/lib/ideSettings";
 import { isExternalPath } from "~/lib/paths";
 import { cn } from "~/lib/utils";
 import { panes, usePanes } from "~/state/panes";
+import { tr } from "~/lib/i18n";
 
 const FADE = 24;
 
@@ -74,7 +75,7 @@ export function FileTabs(props: {
     <div
       ref={list}
       role="tablist"
-      aria-label="打开的文件"
+      aria-label={tr("Open files")}
       className="me-1 flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
       style={{ maskImage: fade(more.start, more.end) }}
       onScroll={measure}
@@ -159,8 +160,8 @@ function FileTab({
           <span className={cn("max-w-44 truncate", preview && "italic")}>{name}</span>
           {editing && (
             <span
-              aria-label="智能体正在修改"
-              title="智能体正在修改"
+              aria-label={tr("The agent is editing")}
+              title={tr("The agent is editing")}
               className="size-1.5 shrink-0 rounded-full bg-clay status-pulse"
             />
           )}
@@ -173,7 +174,7 @@ function FileTab({
         </button>
         <button
           type="button"
-          aria-label={`关闭 ${name}`}
+          aria-label={tr("Close {0}", name)}
           onClick={() => onClose(path)}
           className={cn(
             "flex size-5 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-accent [&_svg]:size-3",
@@ -184,22 +185,18 @@ function FileTab({
                 : "opacity-0 group-hover/ftab:opacity-60 hover:opacity-100 focus-visible:opacity-100",
           )}
         >
-          {dirty && <span aria-label="未保存" className="size-1.5 rounded-full bg-foreground/75 group-hover/ftab:hidden group-focus-within/ftab:hidden" />}
+          {dirty && <span aria-label={tr("Unsaved")} className="size-1.5 rounded-full bg-foreground/75 group-hover/ftab:hidden group-focus-within/ftab:hidden" />}
           <XIcon className={cn(dirty && "hidden group-hover/ftab:block group-focus-within/ftab:block")} />
         </button>
       </ContextMenuTrigger>
       <ContextMenuPopup>
-        <ContextMenuItem onClick={() => onClose(path)}>关闭</ContextMenuItem>
-        <ContextMenuItem disabled={otherPaths.length === 0} onClick={() => void closeTabs(wsKey, otherPaths)}>
-          关闭其他
-        </ContextMenuItem>
-        <ContextMenuItem disabled={rightPaths.length === 0} onClick={() => void closeTabs(wsKey, rightPaths)}>
-          关闭右侧
-        </ContextMenuItem>
+        <ContextMenuItem onClick={() => onClose(path)}>{tr("Close")}</ContextMenuItem>
+        <ContextMenuItem disabled={otherPaths.length === 0} onClick={() => void closeTabs(wsKey, otherPaths)}>{tr("Close others")}</ContextMenuItem>
+        <ContextMenuItem disabled={rightPaths.length === 0} onClick={() => void closeTabs(wsKey, rightPaths)}>{tr("Close to the right")}</ContextMenuItem>
         {!isIdeSettingsPath(path) && (
           <>
             <ContextMenuSeparator />
-            <ContextMenuItem onClick={() => void copyText(path, "已复制相对路径")}>复制相对路径</ContextMenuItem>
+            <ContextMenuItem onClick={() => void copyText(path, tr("Relative path copied"))}>{tr("Copy relative path")}</ContextMenuItem>
           </>
         )}
       </ContextMenuPopup>

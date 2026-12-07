@@ -32,6 +32,7 @@ import top.onemolchuan.code.R
 import top.onemolchuan.code.auth.Standing
 import top.onemolchuan.code.state.Store
 import top.onemolchuan.code.state.timelineKey
+import top.onemolchuan.code.tr
 
 /**
  * Keeps the hub's event stream open while the phone is signed in, so a
@@ -51,8 +52,8 @@ class ConnectionService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val ongoing = NotificationCompat.Builder(this, CHANNEL_CONNECTION)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("已连接 hub")
-            .setContentText("会话需要你时会在这里提醒")
+            .setContentTitle(tr("Connected to the hub"))
+            .setContentText(tr("You'll be alerted here when a session needs you"))
             .setContentIntent(open)
             .setOngoing(true)
             // Its own group, so the system does not bundle it with the reminders and hide their buttons.
@@ -94,7 +95,7 @@ class ConnectionService : Service() {
                 // An answer from anywhere, the app, a browser or the notification, takes the reminder away.
                 if (!session.attention && before?.attention == true) NotificationManagerCompat.from(this).cancel(key.hashCode())
                 if (before?.state == SessionState.SESSION_STATE_RUNNING && session.state != SessionState.SESSION_STATE_RUNNING && away) {
-                    post(key, nodeId, session, CHANNEL_DONE, if (session.state == SessionState.SESSION_STATE_FAILED) "出错了" else "已完成", session.error)
+                    post(key, nodeId, session, CHANNEL_DONE, if (session.state == SessionState.SESSION_STATE_FAILED) tr("Something went wrong") else tr("Done"), session.error)
                 }
             }
             held = now
@@ -163,9 +164,9 @@ class ConnectionService : Service() {
 
         fun channels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL_WAITING, "等你决定", NotificationManager.IMPORTANCE_HIGH).apply { description = "会话需要你批准或回答" })
-            nm.createNotificationChannel(NotificationChannel(CHANNEL_DONE, "已完成", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "一轮对话结束或出错" })
-            nm.createNotificationChannel(NotificationChannel(CHANNEL_CONNECTION, "保持连接", NotificationManager.IMPORTANCE_MIN).apply { description = "后台保持与 hub 的连接" })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_WAITING, tr("Waiting for your decision"), NotificationManager.IMPORTANCE_HIGH).apply { description = tr("A session needs your approval or answer") })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_DONE, tr("Done"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = tr("A turn finished or failed") })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_CONNECTION, tr("Stay connected"), NotificationManager.IMPORTANCE_MIN).apply { description = tr("Keeps the connection to the hub in the background") })
         }
     }
 }
@@ -203,8 +204,8 @@ class PromptActionReceiver : BroadcastReceiver() {
                 )
                 val failed = NotificationCompat.Builder(context, ConnectionService.CHANNEL_WAITING)
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
-                    .setContentTitle("无法直接回应审批")
-                    .setContentText(e.message ?: "请点此打开会话处理")
+                    .setContentTitle(tr("Can't answer the approval directly"))
+                    .setContentText(e.message ?: tr("Tap to open the session"))
                     .setContentIntent(open)
                     .setAutoCancel(true)
                     .build()

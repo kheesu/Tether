@@ -112,12 +112,12 @@ func TestSearchContentModes(t *testing.T) {
 
 func TestSearchContentGlobs(t *testing.T) {
 	dir := workspace(t, map[string]string{
-		"main.go":          "needle\n",
-		"src/a.go":         "needle\n",
-		"src/a_test.go":    "needle\n",
-		"src/sub/b.ts":     "needle\n",
-		"gen/model.pb.go":  "needle\n",
-		"docs/readme.md":   "needle\n",
+		"main.go":         "needle\n",
+		"src/a.go":        "needle\n",
+		"src/a_test.go":   "needle\n",
+		"src/sub/b.ts":    "needle\n",
+		"gen/model.pb.go": "needle\n",
+		"docs/readme.md":  "needle\n",
 	})
 	var x Index
 	ctx := context.Background()

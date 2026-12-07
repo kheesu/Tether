@@ -18,6 +18,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/internal/ids"
 	"github.com/1molchuan/trizano/server/node/files"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 //go:embed annotate.js
@@ -38,7 +40,7 @@ const (
 	inputCoalesceInterval   = 16 * time.Millisecond
 )
 
-var errClosed = connect.NewError(connect.CodeUnavailable, "节点浏览器已关闭")
+var errClosed = connect.NewError(connect.CodeUnavailable, l10n.T("The node's browser is closed"))
 
 type command struct {
 	f    func() error
@@ -330,7 +332,7 @@ func (m *Manager) startChrome(ctx context.Context) (*chromeProcess, *cdpClient, 
 	}
 	proc, err := launchChrome(ctx, bin, m.profileDir)
 	if err != nil {
-		return nil, nil, connect.Errorf(connect.CodeInternal, "启动浏览器失败：%v", err)
+		return nil, nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't start the browser: %v"), err)
 	}
 	var cdp *cdpClient
 	cdp, err = dialCDP(
@@ -351,12 +353,12 @@ func (m *Manager) startChrome(ctx context.Context) (*chromeProcess, *cdpClient, 
 	)
 	if err != nil {
 		proc.Close()
-		return nil, nil, connect.Errorf(connect.CodeInternal, "连接浏览器 CDP 失败：%v", err)
+		return nil, nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't connect to the browser's CDP: %v"), err)
 	}
 	if err := cdp.Call(ctx, "", "Target.setDiscoverTargets", map[string]any{"discover": true}, nil); err != nil {
 		cdp.Close()
 		proc.Close()
-		return nil, nil, connect.Errorf(connect.CodeInternal, "初始化浏览器 CDP 失败：%v", err)
+		return nil, nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't initialize the browser's CDP: %v"), err)
 	}
 	return proc, cdp, nil
 }
@@ -433,14 +435,14 @@ func (m *Manager) CreateTab(ctx context.Context, req *nodev1.CreateTabRequest) (
 // CloseTab closes a tab and schedules Chromium shutdown when no tabs remain.
 func (m *Manager) CloseTab(ctx context.Context, name string) error {
 	if _, ok := ids.ID("tabs", name); !ok {
-		return connect.Errorf(connect.CodeInvalidArgument, "无效的标签名：%q", name)
+		return connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid tab name: %q"), name)
 	}
 	var cdp *cdpClient
 	var targetID string
 	if err := m.do(ctx, func() error {
 		t, ok := m.tabs[name]
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", name)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), name)
 		}
 		cdp = m.cdp
 		targetID = t.targetID
@@ -486,7 +488,7 @@ func (m *Manager) removeTab(t *tab) {
 
 func (m *Manager) ensureTabAwake(ctx context.Context, name string) (*cdpClient, string, error) {
 	if _, ok := ids.ID("tabs", name); !ok {
-		return nil, "", connect.Errorf(connect.CodeInvalidArgument, "无效的标签名：%q", name)
+		return nil, "", connect.Errorf(connect.CodeInvalidArgument, l10n.T("Invalid tab name: %q"), name)
 	}
 	var cdp *cdpClient
 	var sid, savedURL string
@@ -496,7 +498,7 @@ func (m *Manager) ensureTabAwake(ctx context.Context, name string) (*cdpClient, 
 	if err := m.do(ctx, func() error {
 		t, ok := m.tabs[name]
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", name)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), name)
 		}
 		if m.cdp != nil && t.sessionID != "" {
 			cdp = m.cdp
@@ -539,7 +541,7 @@ func (m *Manager) ensureTabAwake(ctx context.Context, name string) (*cdpClient, 
 		t, ok := m.tabs[name]
 		if !ok {
 			duplicate = true
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", name)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), name)
 		}
 		if t.sessionID != "" {
 			duplicate = true
@@ -580,7 +582,7 @@ func (m *Manager) Attach(ctx context.Context, name string) (*Viewer, error) {
 	if err := m.do(ctx, func() error {
 		t, ok := m.tabs[name]
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", name)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), name)
 		}
 		t.viewers[v.id] = v
 		if t.activeViewerID == 0 {
@@ -657,7 +659,7 @@ func (m *Manager) detachViewer(v *Viewer) {
 // captures a cropped PNG screenshot stored as a node attachment.
 func (m *Manager) CaptureAnnotation(ctx context.Context, req *nodev1.CaptureAnnotationRequest) (*nodev1.CaptureAnnotationResponse, error) {
 	if req.Rect == nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "缺少批注坐标")
+		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Annotation coordinates missing"))
 	}
 	cdp, sid, err := m.ensureTabAwake(ctx, req.Tab)
 	if err != nil {
@@ -669,7 +671,7 @@ func (m *Manager) CaptureAnnotation(ctx context.Context, req *nodev1.CaptureAnno
 	if err := m.do(ctx, func() error {
 		t, ok := m.tabs[req.Tab]
 		if !ok {
-			return connect.Errorf(connect.CodeNotFound, "标签不存在：%s", req.Tab)
+			return connect.Errorf(connect.CodeNotFound, l10n.T("Tab not found: %s"), req.Tab)
 		}
 		tabURL, vw, vh, dpr = t.url, t.width, t.height, t.dpr
 		return nil
@@ -697,7 +699,7 @@ func (m *Manager) CaptureAnnotation(ctx context.Context, req *nodev1.CaptureAnno
 			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 		}
 		if hit.Tag == "" {
-			return nil, connect.NewError(connect.CodeNotFound, "该位置没有可批注的页面元素")
+			return nil, connect.NewError(connect.CodeNotFound, l10n.T("No annotatable page element at that position"))
 		}
 		out.Bounds = &nodev1.BrowserRect{X: hit.Rect.X, Y: hit.Rect.Y, Width: hit.Rect.Width, Height: hit.Rect.Height}
 		out.Element = &nodev1.AnnotatedElement{
@@ -1131,15 +1133,15 @@ func formatDialogNotice(dialogType, message string) string {
 	switch dialogType {
 	case "alert":
 		if msg != "" {
-			return fmt.Sprintf("页面提示（已自动确认）：%s", msg)
+			return fmt.Sprintf(l10n.T("Page alert (confirmed automatically): %s"), msg)
 		}
-		return "页面弹出提示框，已自动确认"
+		return l10n.T("The page showed an alert; confirmed automatically")
 	case "beforeunload":
-		return "页面请求离开确认，已自动取消"
+		return l10n.T("The page asked to confirm leaving; cancelled automatically")
 	default:
 		if msg != "" {
-			return fmt.Sprintf("页面确认框（已自动取消）：%s", msg)
+			return fmt.Sprintf(l10n.T("Page confirm dialog (cancelled automatically): %s"), msg)
 		}
-		return "页面弹出确认框，已自动取消"
+		return l10n.T("The page showed a confirm dialog; cancelled automatically")
 	}
 }

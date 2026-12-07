@@ -34,15 +34,16 @@ import { NotesTab } from "./NotesTab";
 import { PlansTab } from "./PlansTab";
 import { UndoDeleteDock } from "./shared";
 import { TodosTab } from "./TodosTab";
+import { tr, trx } from "~/lib/i18n";
 
 const SPLIT_BREAKPOINT = 1040;
 const PLAN_POLL_MS = 10_000;
 
 const TAB_LABELS: Record<KnowledgeTab, string> = {
-  notes: "笔记",
-  todos: "项目待办",
-  plans: "计划",
-  memory: "记忆与规则",
+  notes: tr("Notes"),
+  todos: tr("Project to-dos"),
+  plans: tr("Plan"),
+  memory: tr("Memory and rules"),
 };
 
 const TABS: readonly KnowledgeTab[] = ["notes", "todos", "plans", "memory"];
@@ -68,7 +69,7 @@ export function KnowledgePane(p: PaneProps) {
           actions={
             <PaneButton
               icon={SearchIcon}
-              label={`搜索 ${p.workspace.title}`}
+              label={tr("Search {0}", p.workspace.title)}
               aria-pressed={searchOpen}
               className={cn(searchOpen && "bg-selected text-foreground")}
               onClick={() => setSearchOpen((o) => !o)}
@@ -98,7 +99,7 @@ export function KnowledgeDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="flex h-[min(82vh,760px)] w-[min(94vw,960px)] max-w-none flex-col overflow-hidden p-0">
-        <DialogTitle className="sr-only">项目知识 - {workspace.title}</DialogTitle>
+        <DialogTitle className="sr-only">{trx("Project knowledge - {0}", workspace.title)}</DialogTitle>
         {open && (
           <KnowledgeShell
             nodeId={nodeId}
@@ -109,13 +110,13 @@ export function KnowledgeDialog({
             renderFrame={({ tabs, body }) => (
               <div className="flex min-h-0 flex-1 flex-col bg-background">
                 <div className="hairline-b flex h-11 shrink-0 items-center gap-2 border-divider border-b px-3">
-                  <span className="font-medium text-sm text-foreground">项目知识</span>
+                  <span className="font-medium text-sm text-foreground">{tr("Project knowledge")}</span>
                   <span className="flex-1" />
                   <Button
                     type="button"
                     variant={searchOpen ? "secondary" : "ghost"}
                     size="icon-xs"
-                    aria-label={`搜索 ${workspace.title}`}
+                    aria-label={tr("Search {0}", workspace.title)}
                     onClick={() => setSearchOpen((o) => !o)}
                   >
                     <SearchIcon className="size-3.5" />
@@ -124,7 +125,7 @@ export function KnowledgeDialog({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="关闭项目知识"
+                    aria-label={tr("Close project knowledge")}
                     onClick={() => onOpenChange(false)}
                   >
                     <XIcon className="size-4" />
@@ -272,7 +273,7 @@ function KnowledgeShell({
 
   const tabsNode = (
     <div className="flex min-w-0 flex-1 items-center gap-1">
-      <div role="tablist" aria-label="项目知识视图" className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+      <div role="tablist" aria-label={tr("Project knowledge view")} className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {TABS.map((t) => {
           const active = t === tab;
           const count = filtered.counts[t];
@@ -296,12 +297,10 @@ function KnowledgeShell({
       </div>
       <span className="flex-1" />
       {offline && (
-        <Badge variant="outline" size="sm" className="shrink-0">
-          只读缓存
-        </Badge>
+        <Badge variant="outline" size="sm" className="shrink-0">{tr("Read-only cache")}</Badge>
       )}
       <span
-        title="跟随当前会话所属工作区"
+        title={tr("Follows the current session's workspace")}
         className="max-w-36 shrink-0 truncate rounded bg-accent px-1.5 py-0.5 text-[10.5px] text-muted-foreground"
       >
         {ownerLabel}
@@ -331,18 +330,16 @@ function KnowledgeShell({
                 onSearchOpenChange(false);
               }
             }}
-            placeholder={`搜索 ${workspace.title} 的笔记、项目待办、计划与记忆…`}
-            aria-label={`搜索 ${workspace.title} 的项目知识`}
+            placeholder={tr("Search {0}'s notes, project to-dos, plans and memory…", workspace.title)}
+            aria-label={tr("Search {0}'s project knowledge", workspace.title)}
             className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
           />
           {query.trim() !== "" && (
-            <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
-              共 {filtered.total} 命中
-            </span>
+            <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">{trx("{0} hits", filtered.total)}</span>
           )}
           <button
             type="button"
-            aria-label="关闭搜索"
+            aria-label={tr("Close search")}
             onClick={() => onSearchOpenChange(false)}
             className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -357,10 +354,8 @@ function KnowledgeShell({
           role="alert"
           className="mx-3 mt-2.5 flex shrink-0 items-center gap-2 rounded-[10px] bg-error-surface px-2.5 py-2 text-[11.5px] text-destructive-foreground"
         >
-          <span className="min-w-0 flex-1">刷新项目知识失败（{entry.error}），已保留上次内容</span>
-          <Button type="button" variant="outline" size="xs" onClick={() => void refreshKnowledge(nodeId, workspace.name)}>
-            重试
-          </Button>
+          <span className="min-w-0 flex-1">{trx("Couldn't refresh project knowledge ({0}); kept the last content", entry.error)}</span>
+          <Button type="button" variant="outline" size="xs" onClick={() => void refreshKnowledge(nodeId, workspace.name)}>{tr("Retry")}</Button>
         </div>
       )}
 
@@ -370,10 +365,8 @@ function KnowledgeShell({
         </div>
       ) : initialError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-xs">
-          <p className="text-destructive-foreground">加载项目知识失败：{entry.error}</p>
-          <Button type="button" variant="outline" size="xs" onClick={() => void refreshKnowledge(nodeId, workspace.name)}>
-            重试
-          </Button>
+          <p className="text-destructive-foreground">{trx("Couldn't load project knowledge: {0}", entry.error)}</p>
+          <Button type="button" variant="outline" size="xs" onClick={() => void refreshKnowledge(nodeId, workspace.name)}>{tr("Retry")}</Button>
         </div>
       ) : tab === "notes" ? (
         <NotesTab

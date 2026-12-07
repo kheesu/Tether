@@ -3,6 +3,7 @@ import type { Item, Prompt } from "@trizano/proto/node/v1/item";
 import { showPendingPrompt } from "~/components/session/composer/PendingPromptPanel";
 
 import { WorkLine } from "./WorkLog";
+import { tr, trx } from "~/lib/i18n";
 
 /**
  * A tool approval the agent waits on. It is answered in one place only, the
@@ -17,8 +18,8 @@ export function ApprovalRow({ item, prompt }: { item: Item; prompt: Prompt }) {
     >
       <WorkLine
         wrap
-        label={<span className="text-foreground">需要批准：{prompt.title}</span>}
-        trailing={<span className="shrink-0 text-warning-foreground text-xs">等待批准 · 前往下方确认</span>}
+        label={<span className="text-foreground">{trx("Needs approval: {0}", prompt.title)}</span>}
+        trailing={<span className="shrink-0 text-warning-foreground text-xs">{tr("Waiting for approval · confirm below")}</span>}
       />
     </button>
   );

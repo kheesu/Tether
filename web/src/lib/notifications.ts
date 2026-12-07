@@ -6,6 +6,7 @@ import { PromptKind, PromptState, type Item } from "@trizano/proto/node/v1/item"
 import { SessionState, type Session } from "@trizano/proto/node/v1/session";
 
 import type { DeviceSettings } from "~/lib/settings";
+import { tr } from "~/lib/i18n";
 
 export type NoticeKind = "input" | "completed" | "failed";
 
@@ -56,12 +57,12 @@ export function noticeOf(prev: Session | undefined, next: Session): NoticeKind |
 
 /** The notice's headline; tells questions, plans and tool approvals apart once the timeline is loaded. */
 export function noticeText(kind: NoticeKind, session: Session, items: Item[] | undefined): string {
-  if (kind === "completed") return `${session.title} 已完成`;
-  if (kind === "failed") return `${session.title} 失败了`;
+  if (kind === "completed") return tr("{0} finished", session.title);
+  if (kind === "failed") return tr("{0} failed", session.title);
   const prompt = pendingPromptOf(items);
-  if (prompt?.kind === PromptKind.QUESTION) return `${session.title} 有问题要问你`;
-  if (prompt?.kind === PromptKind.PLAN) return `${session.title} 提出了计划，等你确认`;
-  return `${session.title} 需要权限确认`;
+  if (prompt?.kind === PromptKind.QUESTION) return tr("{0} has a question for you", session.title);
+  if (prompt?.kind === PromptKind.PLAN) return tr("{0} proposed a plan and is waiting for you", session.title);
+  return tr("{0} needs permission", session.title);
 }
 
 /** Detail line for a notification: includes the pending prompt title or failure message when present. */

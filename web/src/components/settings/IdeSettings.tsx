@@ -12,6 +12,7 @@ import { toast } from "~/state/toast";
 import { SettingSegmented, SettingSelect, SettingSwitch } from "./controls";
 import { useCloseSettings } from "./navigation";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { tr } from "~/lib/i18n";
 
 export function IdeSettings() {
   const openSettingsJson = useOpenSettingsJson();
@@ -19,116 +20,114 @@ export function IdeSettings() {
   return (
     <>
       <SettingsSection
-        title="工作台布局"
+        title={tr("Workbench layout")}
         action={
-          <Button variant="outline" size="xs" onClick={openSettingsJson}>
-            打开 settings.json
-            <ArrowUpRightIcon className="size-3.5" />
+          <Button variant="outline" size="xs" onClick={openSettingsJson}>{tr("Open settings.json")}<ArrowUpRightIcon className="size-3.5" />
           </Button>
         }
       >
         <SettingsRow
           id="ide-activity-bar-location"
-          title="活动栏位置"
-          description="资源管理器、搜索、源代码管理等视图图标的摆放位置。"
+          title={tr("Activity bar position")}
+          description={tr("Where the icons for Explorer, Search, Source control and other views go.")}
           setting="ideActivityBarLocation"
           control={
             <SettingSelect
               setting="ideActivityBarLocation"
               options={[
-                { value: "top", label: "顶部横排" },
-                { value: "default", label: "左侧竖栏" },
-                { value: "hidden", label: "隐藏" },
+                { value: "top", label: tr("Top, horizontal") },
+                { value: "default", label: tr("Left, vertical") },
+                { value: "hidden", label: tr("Hidden") },
               ]}
             />
           }
         />
         <SettingsRow
           id="ide-side-bar-location"
-          title="主侧栏位置"
-          description="主侧栏与智能体对话栏的左右排布。"
+          title={tr("Primary sidebar position")}
+          description={tr("Left/right arrangement of the primary sidebar and the agent chat.")}
           setting="ideSideBarLocation"
           control={
             <SettingSegmented
               setting="ideSideBarLocation"
               options={[
-                { value: "left", label: "左侧" },
-                { value: "right", label: "右侧" },
+                { value: "left", label: tr("Left side") },
+                { value: "right", label: tr("Right side") },
               ]}
             />
           }
         />
         <SettingsRow
           id="ide-status-bar-visible"
-          title="显示状态栏"
-          description="在 IDE 窗口底部显示机器状态、分支与编辑器信息。"
+          title={tr("Show status bar")}
+          description={tr("Show machine status, branch and editor info at the bottom of the IDE window.")}
           setting="ideStatusBarVisible"
-          control={<SettingSwitch setting="ideStatusBarVisible" aria-label="显示状态栏" />}
+          control={<SettingSwitch setting="ideStatusBarVisible" aria-label={tr("Show status bar")} />}
         />
         <SettingsRow
           id="ide-menu-bar-visibility"
-          title="菜单栏显示"
-          description="顶栏文件、编辑、查看等菜单的显示方式。"
+          title={tr("Menu bar display")}
+          description={tr("How the File, Edit, View and other menus show in the top bar.")}
           setting="ideMenuBarVisibility"
           control={
             <SettingSelect
               setting="ideMenuBarVisibility"
               options={[
-                { value: "classic", label: "常规" },
-                { value: "compact", label: "紧凑" },
-                { value: "hidden", label: "隐藏" },
+                { value: "classic", label: tr("Classic") },
+                { value: "compact", label: tr("Compact") },
+                { value: "hidden", label: tr("Hidden") },
               ]}
             />
           }
         />
         <SettingsRow
           id="ide-aux-default-visible"
-          title="默认显示对话栏"
-          description="打开 IDE 窗口时默认展开智能体对话栏。"
+          title={tr("Show chat by default")}
+          description={tr("Open the agent chat when the IDE window opens.")}
           setting="ideAuxDefaultVisible"
-          control={<SettingSwitch setting="ideAuxDefaultVisible" aria-label="默认显示对话栏" />}
+          control={<SettingSwitch setting="ideAuxDefaultVisible" aria-label={tr("Show chat by default")} />}
         />
         <SettingsRow
           id="ide-panel-default-visible"
-          title="默认显示终端面板"
-          description="打开 IDE 窗口时默认展开底部终端面板。"
+          title={tr("Show terminal panel by default")}
+          description={tr("Open the bottom terminal panel when the IDE window opens.")}
           setting="idePanelDefaultVisible"
-          control={<SettingSwitch setting="idePanelDefaultVisible" aria-label="默认显示终端面板" />}
+          control={<SettingSwitch setting="idePanelDefaultVisible" aria-label={tr("Show terminal panel by default")} />}
         />
       </SettingsSection>
-      <SettingsSection title="内置编辑器">
+      <SettingsSection title={tr("Built-in editor")}>
         <SettingsRow
           id="editor-tab-size"
-          title="缩进宽度"
-          description="每个制表位对应的空格数。文件已有缩进时按文件自己的来，这里只在看不出来时生效。"
+          title={tr("Tab size")}
+          description={tr("Spaces per tab stop. Files that already have indentation keep their own; this applies only when it can't be detected.")}
           setting="editorTabSize"
           control={
             <SettingSelect
               setting="editorTabSize"
-              options={([2, 4, 8] as const).map((n) => ({ value: n, label: `${n} 格` }))}
+              options={([2, 4, 8] as const).map((n) => ({ value: n, label: tr("{0} spaces", n) }))}
             />
           }
         />
         <SettingsRow
           id="editor-insert-spaces"
-          title="使用空格缩进"
-          description="按 Tab 键时插入空格，关闭则插入制表符。同样只在看不出文件用哪种缩进时生效。"
+          title={tr("Indent using spaces")}
+          description={tr("Tab inserts spaces; turn off to insert tabs. Also applies only when the file's indentation can't be detected.")}
           setting="editorInsertSpaces"
-          control={<SettingSwitch setting="editorInsertSpaces" aria-label="使用空格缩进" />}
+          control={<SettingSwitch setting="editorInsertSpaces" aria-label={tr("Indent using spaces")} />}
         />
         <SettingsRow
           id="editor-minimap"
-          title="小地图"
-          description="在编辑器右侧显示代码缩略图。"
+          title={tr("Minimap")}
+          description={tr("Show a code overview on the right of the editor.")}
           setting="editorMinimap"
-          control={<SettingSwitch setting="editorMinimap" aria-label="小地图" />}
+          control={<SettingSwitch setting="editorMinimap" aria-label={tr("Minimap")} />}
         />
         <SettingsRow
           id="editor-sticky-scroll"
-          title="粘性滚动"
-          description="滚动时在顶部固定当前所在的作用域标题。"
+          title={tr("Sticky scroll")}
+          description={tr("Pin the current scope's headings at the top while scrolling.")}
           setting="editorStickyScroll"
-          control={<SettingSwitch setting="editorStickyScroll" aria-label="粘性滚动" />}
+          control={<SettingSwitch setting="editorStickyScroll" aria-label={tr("Sticky scroll")} />}
         />
       </SettingsSection>
     </>
@@ -165,6 +164,6 @@ function useOpenSettingsJson() {
       void navigate(ideLink(recent.nodeId, recent.workspace.name));
       return;
     }
-    toast("请先打开一个项目", "添加至少一个工作区后，即可在 IDE 中编辑 settings.json。");
+    toast(tr("Open a project first"), tr("Add at least one workspace to edit settings.json in the IDE."));
   };
 }

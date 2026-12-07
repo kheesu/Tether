@@ -13,6 +13,7 @@ import { DiffStat } from "~/components/session/timeline/DiffView";
 import { fileIcon } from "~/lib/fileIcon";
 import { readNumber, writeNumber } from "~/lib/storage";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 const WIDTH_KEY = "trizano:diff-tree-width";
 const WIDTH_MIN = 180;
@@ -85,7 +86,7 @@ export function DiffFileTree(p: {
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="调整文件列表宽度"
+        aria-label={tr("Resize file list")}
         aria-valuemin={WIDTH_MIN}
         aria-valuemax={WIDTH_MAX}
         aria-valuenow={width}
@@ -116,8 +117,8 @@ export function DiffFileTree(p: {
         <input
           value={p.filter}
           onChange={(e) => p.onFilter(e.target.value)}
-          placeholder="筛选文件…"
-          aria-label="筛选变更文件"
+          placeholder={tr("Filter files…")}
+          aria-label={tr("Filter changed files")}
           className="h-7 w-full rounded-md border border-input bg-background/80 px-2 text-xs outline-none placeholder:text-placeholder focus:border-ring"
         />
       </div>
@@ -240,8 +241,8 @@ function Nodes(p: {
         {p.action && (
           <button
             type="button"
-            aria-label={p.action.kind === "stage" ? `暂存 ${node.path}` : `取消暂存 ${node.path}`}
-            title={p.action.kind === "stage" ? "暂存" : "取消暂存"}
+            aria-label={p.action.kind === "stage" ? tr("Stage {0}", node.path) : tr("Unstage {0}", node.path)}
+            title={p.action.kind === "stage" ? tr("Stage") : tr("Unstage")}
             disabled={p.tree.busy}
             onClick={() => p.action!.run(node.id)}
             className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-background hover:text-foreground disabled:pointer-events-none group-hover/ft:opacity-100 group-hover/ft:disabled:opacity-40 pointer-coarse:opacity-100"

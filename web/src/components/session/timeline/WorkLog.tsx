@@ -8,6 +8,7 @@ import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { formatClock, formatRelativeTime } from "~/lib/format";
 import { useSetting } from "~/lib/settings";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 export interface LineProps {
   icon?: ReactNode;
@@ -85,8 +86,8 @@ export function LogRow({
             <button
               type="button"
               aria-expanded={open}
-              aria-label={open ? "收起详情" : "展开详情"}
-              title={open ? "收起详情" : "展开详情"}
+              aria-label={open ? tr("Hide details") : tr("Show details")}
+              title={open ? tr("Hide details") : tr("Show details")}
               onClick={toggle}
               className={cn(
                 "ms-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",

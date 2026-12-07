@@ -2,6 +2,7 @@ import { NodeState, type Node } from "@trizano/proto/hub/v1/node";
 
 import { Hint } from "~/components/ui/hint";
 import { cn } from "~/lib/utils";
+import { tr } from "~/lib/i18n";
 
 /**
  * What an online node running another build than the entry's waits for, or
@@ -9,7 +10,7 @@ import { cn } from "~/lib/utils";
  */
 export function pendingUpdate(node: Node): string | undefined {
   if (node.state !== NodeState.ONLINE || !node.pendingBuild) return undefined;
-  return `节点有新版本（${node.pendingBuild}），当前对话结束后自动更新`;
+  return tr("A new node version ({0}) is available; it updates automatically when the current conversations end", node.pendingBuild);
 }
 
 /** "待更新", told in full on hover, while the node waits for another build. */
@@ -23,9 +24,7 @@ export function PendingUpdateBadge({ node, className }: { node: Node; className?
           "inline-flex shrink-0 items-center rounded-sm bg-warning/8 px-1 text-[10px] text-warning-foreground leading-4 dark:bg-warning/16",
           className,
         )}
-      >
-        待更新
-      </span>
+      >{tr("Update pending")}</span>
     </Hint>
   );
 }

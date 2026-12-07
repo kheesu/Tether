@@ -59,6 +59,7 @@ import { useReview } from "~/state/review";
 import { timelineKey, useAppStore, useNode, useSession, useTimeline } from "~/state/store";
 import { openTimeline } from "~/state/sync";
 import { attempt } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 const SIDEBAR = { min: 170, max: 640 };
 const AUX = { min: 340, max: 900 };
@@ -106,11 +107,11 @@ function fitSidebarWidths(
 }
 
 const VIEWS: { view: IdeView; title: string; icon: LucideIcon; keys?: string }[] = [
-  { view: "files", title: "资源管理器", icon: FilesIcon, keys: keysOf("pane.files") },
-  { view: "search", title: "搜索", icon: SearchIcon },
-  { view: "review", title: "待审阅", icon: CircleDotIcon },
-  { view: "git", title: "源代码管理", icon: GitBranchIcon, keys: keysOf("pane.diff") },
-  { view: "extensions", title: "扩展", icon: BlocksIcon },
+  { view: "files", title: tr("Explorer"), icon: FilesIcon, keys: keysOf("pane.files") },
+  { view: "search", title: tr("Search"), icon: SearchIcon },
+  { view: "review", title: tr("To review"), icon: CircleDotIcon },
+  { view: "git", title: tr("Source control"), icon: GitBranchIcon, keys: keysOf("pane.diff") },
+  { view: "extensions", title: tr("Extensions"), icon: BlocksIcon },
 ];
 
 export function Workbench({ place, workspace, picker }: { place: IdePlace; workspace: Workspace; picker: ReactNode }) {
@@ -190,7 +191,7 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
     );
     ideLayout.set({ panel: true });
     if (!panelMounted && !had) return;
-    void attempt("无法新建终端", () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name, docked: true })).then((res) => {
+    void attempt(tr("Couldn't open a new terminal"), () => nodeApi(nodeId).terminals.createTerminal({ workspace: workspace.name, docked: true })).then((res) => {
       if (res?.terminal) panes.setTerminal(key, res.terminal.name);
     });
   };
@@ -248,10 +249,10 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
         commands={commands}
         nav={
           <>
-            <Hint label={`返回 · ${keysLabel(keysOf("nav.back"))}`} side="bottom">
+            <Hint label={tr("Back · {0}", keysLabel(keysOf("nav.back")))} side="bottom">
               <button
                 type="button"
-                aria-label="返回"
+                aria-label={tr("Back")}
                 data-drag-region="false"
                 disabled={!nav.canBack}
                 onClick={() => jumpHistory(navHistory.back(key))}
@@ -260,10 +261,10 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
                 <ArrowLeftIcon />
               </button>
             </Hint>
-            <Hint label={`前进 · ${keysLabel(keysOf("nav.forward"))}`} side="bottom">
+            <Hint label={tr("Forward · {0}", keysLabel(keysOf("nav.forward")))} side="bottom">
               <button
                 type="button"
-                aria-label="前进"
+                aria-label={tr("Forward")}
                 data-drag-region="false"
                 disabled={!nav.canForward}
                 onClick={() => jumpHistory(navHistory.forward(key))}
@@ -276,12 +277,12 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
         }
         actions={
           <>
-            {layoutButton("主侧栏", PrimaryIcon, layout.sidebar, () => ideLayout.toggle("sidebar"), keysOf("sidebar.toggle"))}
-            {layoutButton("终端面板", PanelBottomIcon, layout.panel, () => ideLayout.toggle("panel"), keysOf("pane.terminal"))}
-            {layoutButton("智能体对话", AuxIcon, layout.aux, () => ideLayout.toggle("aux"), keysOf("pane.toggleArea"))}
+            {layoutButton(tr("Primary sidebar"), PrimaryIcon, layout.sidebar, () => ideLayout.toggle("sidebar"), keysOf("sidebar.toggle"))}
+            {layoutButton(tr("Terminal panel"), PanelBottomIcon, layout.panel, () => ideLayout.toggle("panel"), keysOf("pane.terminal"))}
+            {layoutButton(tr("Agent chat"), AuxIcon, layout.aux, () => ideLayout.toggle("aux"), keysOf("pane.toggleArea"))}
             <Menu>
               <MenuTrigger
-                aria-label="布局选项"
+                aria-label={tr("Layout options")}
                 data-drag-region="false"
                 className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground data-popup-open:bg-accent [&_svg]:size-4"
               >
@@ -294,9 +295,7 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
                   onCheckedChange={(on) => setSetting("ideSideBarLocation", on ? "right" : "left")}
                 >
                   <span className="flex items-center gap-2">
-                    <ArrowLeftRightIcon className="-mx-0.5 size-4 opacity-80" />
-                    对话在左、文件在右
-                  </span>
+                    <ArrowLeftRightIcon className="-mx-0.5 size-4 opacity-80" />{tr("Chat on the left, files on the right")}</span>
                 </MenuCheckboxItem>
               </MenuPopup>
             </Menu>
@@ -325,7 +324,7 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
             </div>
             <ResizeHandle
               orientation="vertical"
-              label="调整主侧栏宽度"
+              label={tr("Resize primary sidebar")}
               onDrag={(offset) => (sidebarRef.current!.style.width = `${sidebarAt(offset)}px`)}
               onCommit={(offset) => ideLayout.set({ sidebarWidth: sidebarAt(offset) })}
             />
@@ -346,7 +345,7 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
             <div className={cn("flex shrink-0 flex-col", !layout.panel && "hidden")}>
               <ResizeHandle
                 orientation="horizontal"
-                label="调整终端面板高度"
+                label={tr("Resize terminal panel")}
                 onDrag={(offset) => (panelRef.current!.style.height = `${panelAt(offset)}px`)}
                 onCommit={(offset) => ideLayout.set({ panelHeight: panelAt(offset) })}
               />
@@ -359,14 +358,14 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
         {layout.aux && (
           <ResizeHandle
             orientation="vertical"
-            label="调整对话宽度"
+            label={tr("Resize chat")}
             onDrag={(offset) => (auxRef.current!.style.width = `${auxAt(offset)}px`)}
             onCommit={(offset) => ideLayout.set({ auxWidth: auxAt(offset) })}
           />
         )}
         <aside
           ref={auxRef}
-          aria-label="智能体对话"
+          aria-label={tr("Agent chat")}
           className={cn(
             "flex min-w-0 shrink-0 flex-col overflow-hidden bg-background",
             swapped ? "border-border-strong/60 border-r" : "border-border-strong/60 border-l",
@@ -400,15 +399,11 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
               onClick={() => ideLayout.set({ view: "review", sidebar: true })}
               className="flex h-full cursor-pointer items-center gap-1 px-1.5 hover:bg-accent hover:text-foreground"
             >
-              <CircleDotIcon className="size-3" />
-              {review.files} 个文件待审阅
-            </button>
+              <CircleDotIcon className="size-3" />{trx("{0} files to review", review.files)}</button>
           )}
           {running && (
             <span className="flex items-center gap-1.5 px-1.5">
-              <span className="size-1.5 rounded-full bg-clay status-pulse" />
-              智能体正在工作
-            </span>
+              <span className="size-1.5 rounded-full bg-clay status-pulse" />{tr("The agent is working")}</span>
           )}
           <span className="flex-1" />
           {activeEditorStatus ? (
@@ -416,9 +411,7 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
           ) : (
             cursor &&
             cursor.path === active && (
-              <span className="px-1.5 tabular-nums">
-                行 {cursor.line}，列 {cursor.column}
-              </span>
+              <span className="px-1.5 tabular-nums">{trx("Ln {0}, Col {1}", cursor.line, cursor.column)}</span>
             )
           )}
           <StatusBarRateLimits />
@@ -440,7 +433,7 @@ function useFollow(place: IdePlace, workspace: Workspace, items: Item[] | undefi
   );
   const seen = useRef<{ of: string; key: string | null }>(undefined);
   useEffect(() => {
-    if (live && place.session) void attempt("无法打开会话", () => openTimeline(place.nodeId, place.session!));
+    if (live && place.session) void attempt(tr("Couldn't open the session"), () => openTimeline(place.nodeId, place.session!));
   }, [live, place.nodeId, place.session]);
   useEffect(() => {
     if (!place.session || !items) return;
@@ -460,7 +453,7 @@ function ActivityBar(p: { layout: IdeLayout; orientation: "top" | "side"; swappe
   const vertical = p.orientation === "side";
   return (
     <nav
-      aria-label="活动栏"
+      aria-label={tr("Activity bar")}
       className={cn(
         "flex shrink-0 items-center gap-0.5 border-divider bg-sidebar",
         vertical ? cn("w-11 flex-col py-1.5", p.swapped ? "border-l" : "border-r") : "h-9 border-b px-1.5",
@@ -517,27 +510,21 @@ function EditorStatusItems({ status }: { status: EditorStatus }) {
     <>
       <button
         type="button"
-        title="转到行 (⌃G)"
+        title={tr("Go to line (⌃G)")}
         onClick={() => activeEditor.trigger("editor.action.gotoLine")}
         className={cn(STATUS_BTN, "tabular-nums")}
-      >
-        行 {status.line}，列 {status.column}
-      </button>
+      >{trx("Ln {0}, Col {1}", status.line, status.column)}</button>
       <Menu>
-        <MenuTrigger aria-label="切换缩进" title="缩进设置" className={cn(STATUS_BTN, "tabular-nums")}>
-          {status.insertSpaces ? `空格: ${status.tabSize}` : `制表符: ${status.tabSize}`}
+        <MenuTrigger aria-label={tr("Change indentation")} title={tr("Indentation settings")} className={cn(STATUS_BTN, "tabular-nums")}>
+          {status.insertSpaces ? tr("Spaces: {0}", status.tabSize) : tr("Tab size: {0}", status.tabSize)}
         </MenuTrigger>
         <MenuPopup side="top" align="end" className="w-44">
           <MenuRadioGroup
             value={status.insertSpaces ? "spaces" : "tabs"}
             onValueChange={(v) => activeEditor.setIndentation({ insertSpaces: v === "spaces" })}
           >
-            <MenuRadioItem value="spaces" closeOnClick className="min-h-7 py-1 text-[13px]">
-              使用空格缩进
-            </MenuRadioItem>
-            <MenuRadioItem value="tabs" closeOnClick className="min-h-7 py-1 text-[13px]">
-              使用制表符缩进
-            </MenuRadioItem>
+            <MenuRadioItem value="spaces" closeOnClick className="min-h-7 py-1 text-[13px]">{tr("Indent using spaces")}</MenuRadioItem>
+            <MenuRadioItem value="tabs" closeOnClick className="min-h-7 py-1 text-[13px]">{tr("Indent using tabs")}</MenuRadioItem>
           </MenuRadioGroup>
           <MenuSeparator />
           <MenuRadioGroup
@@ -545,18 +532,16 @@ function EditorStatusItems({ status }: { status: EditorStatus }) {
             onValueChange={(v) => activeEditor.setIndentation({ tabSize: Number(v) })}
           >
             {[2, 4, 8].map((n) => (
-              <MenuRadioItem key={n} value={String(n)} closeOnClick className="min-h-7 py-1 text-[13px] tabular-nums">
-                缩进大小：{n}
-              </MenuRadioItem>
+              <MenuRadioItem key={n} value={String(n)} closeOnClick className="min-h-7 py-1 text-[13px] tabular-nums">{trx("Indent size: {0}", n)}</MenuRadioItem>
             ))}
           </MenuRadioGroup>
         </MenuPopup>
       </Menu>
-      <span className="px-1.5" title="文件编码（固定 UTF-8）">
+      <span className="px-1.5" title={tr("File encoding (always UTF-8)")}>
         UTF-8
       </span>
       <Menu>
-        <MenuTrigger aria-label="切换换行符" title="行尾序列" className={STATUS_BTN}>
+        <MenuTrigger aria-label={tr("Change line endings")} title={tr("End of line sequence")} className={STATUS_BTN}>
           {status.eol}
         </MenuTrigger>
         <MenuPopup side="top" align="end" className="w-32">
@@ -600,7 +585,7 @@ function LanguagePicker({ language }: { language: string }) {
         }
       }}
     >
-      <PopoverTrigger aria-label="切换语言模式" title="选择语言模式" className={STATUS_BTN}>
+      <PopoverTrigger aria-label={tr("Change language mode")} title={tr("Select language mode")} className={STATUS_BTN}>
         {languageLabel(language)}
       </PopoverTrigger>
       <PopoverPopup side="top" align="end" className="w-60 [&_[data-slot=popover-viewport]]:p-0">
@@ -610,7 +595,7 @@ function LanguagePicker({ language }: { language: string }) {
             <input
               autoFocus
               value={query}
-              placeholder="搜索语言模式…"
+              placeholder={tr("Search language modes…")}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActive(0);
@@ -628,8 +613,8 @@ function LanguagePicker({ language }: { language: string }) {
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
             />
           </label>
-          <div role="listbox" aria-label="语言模式" className="pane-scroll max-h-64 overflow-y-auto p-1">
-            {shown.length === 0 && <p className="py-4 text-center text-muted-foreground text-xs">没有匹配的语言</p>}
+          <div role="listbox" aria-label={tr("Language mode")} className="pane-scroll max-h-64 overflow-y-auto p-1">
+            {shown.length === 0 && <p className="py-4 text-center text-muted-foreground text-xs">{tr("No matching languages")}</p>}
             {shown.map((l, i) => (
               <button
                 key={l.id}
@@ -658,15 +643,15 @@ function LanguagePicker({ language }: { language: string }) {
 function TerminalPanel(p: { scope: string; nodeId: string; workspace: Workspace; session: Session | undefined }) {
   const [actions, setActions] = useState<HTMLElement | null>(null);
   return (
-    <section aria-label="终端面板" className="flex min-h-0 flex-1 flex-col bg-background">
+    <section aria-label={tr("Terminal panel")} className="flex min-h-0 flex-1 flex-col bg-background">
       <div className="flex h-8 shrink-0 items-center gap-2 ps-3 pe-1.5">
-        <span className="border-foreground border-b py-1 font-medium text-[11px] uppercase tracking-wider">终端</span>
+        <span className="border-foreground border-b py-1 font-medium text-[11px] uppercase tracking-wider">{tr("Terminal")}</span>
         <div className="flex-1" />
         <div ref={setActions} className="flex items-center gap-0.5" />
-        <Hint label="收起面板" side="top">
+        <Hint label={tr("Collapse panel")} side="top">
           <button
             type="button"
-            aria-label="收起面板"
+            aria-label={tr("Collapse panel")}
             onClick={() => ideLayout.set({ panel: false })}
             className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-subtle outline-none hover:bg-accent hover:text-foreground [&_svg]:size-4"
           >

@@ -15,14 +15,15 @@ import { nodeApi } from "~/rpc/client";
 import { sessionIdOf, useNode } from "~/state/store";
 import { loadTimeline, putSession } from "~/state/sync";
 import { attempt, toast } from "~/state/toast";
+import { tr, trx } from "~/lib/i18n";
 
 function relativeTime(ms: number): string {
   const mins = Math.floor((Date.now() - ms) / 60_000);
-  if (mins < 1) return "刚刚";
-  if (mins < 60) return `${mins} 分钟前`;
+  if (mins < 1) return tr("just now");
+  if (mins < 60) return tr("{0} min ago", mins);
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} 小时前`;
-  return `${Math.floor(hrs / 24)} 天前`;
+  if (hrs < 24) return tr("{0} h ago", hrs);
+  return tr("{0} d ago", Math.floor(hrs / 24));
 }
 
 export function ImportNativeDialog({
@@ -52,7 +53,7 @@ export function ImportNativeDialog({
 
   const scan = useCallback(async () => {
     setLoading(true);
-    const res = await attempt("扫描原生会话失败", () =>
+    const res = await attempt(tr("Couldn't scan native sessions"), () =>
       nodeApi(nodeId).sessions.discoverNativeSessions({ workspace: workspaceName }),
     );
     setLoading(false);
@@ -66,7 +67,7 @@ export function ImportNativeDialog({
   const doImport = async (ns: NativeSession, refresh = false) => {
     const key = `${ns.agent}:${ns.nativeId}`;
     setBusyId(key);
-    const res = await attempt(refresh ? "刷新同步失败" : "导入会话失败", () =>
+    const res = await attempt(refresh ? tr("Couldn't refresh the sync") : tr("Couldn't import the session"), () =>
       nodeApi(nodeId).sessions.importNativeSession({
         workspace: workspaceName,
         agent: ns.agent,
@@ -79,9 +80,9 @@ export function ImportNativeDialog({
     putSession(nodeId, res.session);
     if (refresh) {
       void loadTimeline(nodeId, res.session.name);
-      toast("已同步原生会话", `新增 ${res.importedItems} 条记录`, { tone: "success", duration: 2500 });
+      toast(tr("Native session synced"), tr("{0} new records", res.importedItems), { tone: "success", duration: 2500 });
     } else {
-      toast("已导入原生会话", `共载入 ${res.importedItems} 条记录，可直接继续对话`, { tone: "success", duration: 3000 });
+      toast(tr("Native session imported"), tr("Loaded {0} records; you can continue the conversation right away", res.importedItems), { tone: "success", duration: 3000 });
     }
     onOpenChange(false);
     openSession(res.session.name);
@@ -92,29 +93,21 @@ export function ImportNativeDialog({
       <DialogPopup className="max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <TerminalSquareIcon className="size-4 text-clay" />
-            发现并导入本机 CLI 会话
-          </DialogTitle>
-          <DialogDescription>
-            扫描工作区「{workspaceTitle}」的原生会话：Claude Code 与 Codex 只读本地记录，OpenCode、Antigravity 等 ACP 智能体由它们自己列出。导入后可直接续聊。
-          </DialogDescription>
+            <TerminalSquareIcon className="size-4 text-clay" />{tr("Find and import local CLI sessions")}</DialogTitle>
+          <DialogDescription>{trx("Scans workspace \"{0}\" for native sessions: Claude Code and Codex local records are read only; ACP agents such as OpenCode and Antigravity list their own. Imported sessions can be continued directly.", workspaceTitle)}</DialogDescription>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>共发现 {list.length} 个本机原生会话</span>
+            <span>{trx("Found {0} native local sessions", list.length)}</span>
             <Button variant="ghost" size="xs" disabled={loading} onClick={() => void scan()}>
-              <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />
-              重新扫描
-            </Button>
+              <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />{tr("Scan again")}</Button>
           </div>
           {loading && list.length === 0 ? (
             <div className="flex h-36 items-center justify-center">
               <Spinner />
             </div>
           ) : list.length === 0 ? (
-            <div className="rounded-xl border border-border bg-muted/35 px-4 py-8 text-center text-muted-foreground text-xs">
-              未在该工作区找到智能体的原生会话。
-            </div>
+            <div className="rounded-xl border border-border bg-muted/35 px-4 py-8 text-center text-muted-foreground text-xs">{tr("No native agent sessions found in this workspace.")}</div>
           ) : (
             <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto pe-0.5">
               {list.map((ns) => {
@@ -132,19 +125,15 @@ export function ImportNativeDialog({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate font-medium text-foreground text-sm">{ns.title || ns.nativeId}</span>
                           {ns.activeWrite && (
-                            <span className="rounded-full bg-warning-surface px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
-                              正在写入
-                            </span>
+                            <span className="rounded-full bg-warning-surface px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">{tr("Writing")}</span>
                           )}
                           {ns.alreadyImported && (
-                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                              已导入
-                            </span>
+                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tr("Imported")}</span>
                           )}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
                           <span>{agents?.find((a) => a.id === ns.agent)?.title ?? ns.agent}</span>
-                          {ns.turnCount > 0 && <span>· {ns.turnCount} 轮</span>}
+                          {ns.turnCount > 0 && <span>{trx("· {0} turns", ns.turnCount)}</span>}
                           {ns.sizeBytes > 0n && <span>· {formatBytes(Number(ns.sizeBytes))}</span>}
                           {updatedMs > 0 && <span>· {relativeTime(updatedMs)}</span>}
                         </div>
@@ -159,9 +148,7 @@ export function ImportNativeDialog({
                             disabled={busy}
                             onClick={() => void doImport(ns, true)}
                           >
-                            <RefreshCwIcon className={cn("size-3", busy && "animate-spin")} />
-                            同步最新
-                          </Button>
+                            <RefreshCwIcon className={cn("size-3", busy && "animate-spin")} />{tr("Sync latest")}</Button>
                           <Button
                             size="xs"
                             onClick={() => {
@@ -169,14 +156,12 @@ export function ImportNativeDialog({
                               openSession(ns.importedSession);
                             }}
                           >
-                            <ExternalLinkIcon className="size-3" />
-                            打开
-                          </Button>
+                            <ExternalLinkIcon className="size-3" />{tr("Open")}</Button>
                         </>
                       ) : (
                         <Button size="xs" disabled={busy} onClick={() => void doImport(ns, false)}>
                           <DownloadIcon className="size-3" />
-                          {busy ? "导入中…" : "导入并接管"}
+                          {busy ? tr("Importing…") : tr("Import and take over")}
                         </Button>
                       )}
                     </div>
@@ -187,9 +172,7 @@ export function ImportNativeDialog({
           )}
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            关闭
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("Close")}</Button>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

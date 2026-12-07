@@ -10,6 +10,7 @@ import { SubagentSpinner } from "~/components/SubagentMarks";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import type { SubagentRef } from "~/lib/subagents";
 import { useDelegatedChildren, useTasks } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 export const pillClass =
   "glass-surface inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-xs shadow-panel-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent";
@@ -42,7 +43,7 @@ export function SubagentsDock({
   const label = (
     <>
       <SubagentSpinner className="size-3 text-muted-foreground" />
-      <span className="font-medium text-foreground tabular-nums">运行中 {running.length}</span>
+      <span className="font-medium text-foreground tabular-nums">{trx("Running: {0}", running.length)}</span>
     </>
   );
   if (running.length === 1) {
@@ -54,11 +55,11 @@ export function SubagentsDock({
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={`查看 ${running.length} 个运行中的子代理`} className={pillClass}>
+      <PopoverTrigger aria-label={tr("View {0} running subagents", running.length)} className={pillClass}>
         {label}
       </PopoverTrigger>
       <PopoverPopup side="top" align="start" className="w-72 max-w-[calc(100vw-2rem)] p-1">
-        <ul aria-label="运行中的子代理" className="flex max-h-64 flex-col overflow-y-auto">
+        <ul aria-label={tr("Running subagents")} className="flex max-h-64 flex-col overflow-y-auto">
           {running.map((entry) => (
             <li key={entry.key}>
               <button

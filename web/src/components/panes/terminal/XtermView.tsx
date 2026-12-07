@@ -21,6 +21,7 @@ import { ContextMenu, ContextMenuItem, ContextMenuPopup, ContextMenuSeparator, C
 import { desktopOpenExternal, isDesktop } from "~/lib/desktop";
 import { getSetting, onSettingsChange } from "~/lib/settings";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 export type TerminalInsertResult = { ok: true } | { ok: false; reason: string };
 
@@ -104,7 +105,7 @@ function pathLinkProvider(term: Terminal, open: (path: string, line?: number) =>
 
 /** A URL in the output opens in the browser; the desktop app's window has none of its own to open it in. */
 function openUrl(uri: string) {
-  if (isDesktop()) void attempt("无法打开链接", () => desktopOpenExternal(uri));
+  if (isDesktop()) void attempt(tr("Couldn't open the link"), () => desktopOpenExternal(uri));
   else window.open(uri, "_blank", "noopener");
 }
 
@@ -215,7 +216,7 @@ export function XtermView(p: {
         case "copy":
         case "copy-clear":
           e.preventDefault();
-          void attempt("无法复制", () => navigator.clipboard.writeText(t.getSelection()));
+          void attempt(tr("Couldn't copy"), () => navigator.clipboard.writeText(t.getSelection()));
           if (action === "copy-clear") t.clearSelection();
           return false;
         case "consume":
@@ -265,7 +266,7 @@ export function XtermView(p: {
           if (!insertReady && data.length > 0) t.write(data, checkInsertReady);
           else t.write(data);
         },
-        exited: (code) => t.write(`\r\n\x1b[2m[进程已退出，退出码 ${code}]\x1b[0m`),
+        exited: (code) => t.write(tr("\r\n\u001b[2m[process exited with code {0}]\u001b[0m", code)),
         status: (status) => callbacks.current.onStatus?.(status),
       },
       ready,
@@ -346,11 +347,11 @@ export function XtermView(p: {
   };
   // The clipboard may be refused: an insecure page, a denied permission, a WebView without it.
   const copy = () => {
-    void attempt("无法复制", () => navigator.clipboard.writeText(term.current!.getSelection()));
+    void attempt(tr("Couldn't copy"), () => navigator.clipboard.writeText(term.current!.getSelection()));
     term.current!.focus();
   };
   const paste = async () => {
-    const text = await attempt("无法读取剪贴板", () => navigator.clipboard.readText());
+    const text = await attempt(tr("Couldn't read the clipboard"), () => navigator.clipboard.readText());
     if (text !== undefined) run((t) => t.paste(text))();
   };
 
@@ -363,22 +364,14 @@ export function XtermView(p: {
       </ContextMenuTrigger>
       <ContextMenuPopup className="w-40">
         <ContextMenuItem disabled={!selected} onClick={copy}>
-          <CopyIcon />
-          复制
-        </ContextMenuItem>
+          <CopyIcon />{tr("Copy")}</ContextMenuItem>
         <ContextMenuItem onClick={() => void paste()}>
-          <ClipboardPasteIcon />
-          粘贴
-        </ContextMenuItem>
+          <ClipboardPasteIcon />{tr("Paste")}</ContextMenuItem>
         <ContextMenuItem onClick={run((t) => t.selectAll())}>
-          <TextSelectIcon />
-          全选
-        </ContextMenuItem>
+          <TextSelectIcon />{tr("Select all")}</ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem onClick={run((t) => t.clear())}>
-          <EraserIcon />
-          清空
-        </ContextMenuItem>
+          <EraserIcon />{tr("Clear")}</ContextMenuItem>
       </ContextMenuPopup>
     </ContextMenu>
   );

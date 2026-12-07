@@ -1,6 +1,8 @@
 // Paths as the node gives them: absolute ones start with "/", a Windows
 // drive ("C:/") or "~/" for the home directory, and use forward slashes.
 
+import { tr } from "~/lib/i18n";
+
 /**
  * A file tab's path names a file outside the workspace when it is absolute
  * or under the home directory as "~/…"; the files pane shows it read-only,
@@ -50,7 +52,7 @@ const VOLUME = /^([A-Za-z]:|\/\/[^/]+\/[^/]+)(?:\/|$)/;
  * drive's or share's root.
  */
 export function pathCrumbs(path: string, windows: boolean): Crumb[] {
-  const crumbs: Crumb[] = [{ label: windows ? "此电脑" : "/", path: "/" }];
+  const crumbs: Crumb[] = [{ label: windows ? tr("This computer") : "/", path: "/" }];
   const volume = VOLUME.exec(path);
   if (volume) crumbs.push({ label: volume[1]!, path: `${volume[1]}/` });
   for (const name of path.slice(volume ? volume[0].length : 1).split("/")) {

@@ -12,6 +12,8 @@ import (
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
 	"github.com/1molchuan/trizano/server/node/driver/rpc"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // app-server has no slash commands. Clients send "/name args" to every
@@ -19,8 +21,8 @@ import (
 // name into a skill input.
 
 var builtins = []*nodev1.SlashCommand{
-	{Name: "compact", Description: "压缩对话上下文"},
-	{Name: "review", Description: "审阅未提交的改动", ArgumentHint: "<可选的审阅要求>"},
+	{Name: "compact", Description: l10n.T("Compact the conversation context")},
+	{Name: "review", Description: l10n.T("Review uncommitted changes"), ArgumentHint: l10n.T("<optional review instructions>")},
 }
 
 func listSkills(ctx context.Context, peer *rpc.Peer, cwd string) ([]skill, error) {

@@ -24,21 +24,22 @@ import { liveSubagentActivity } from "~/lib/workLog";
 import { nodeApi } from "~/rpc/client";
 import { panes } from "~/state/panes";
 import { attempt } from "~/state/toast";
+import { tr } from "~/lib/i18n";
 
 /** How often a running command's output is fetched while shown; the agent keeps it, nothing pushes it. */
 const OUTPUT_POLL_MS = 2_000;
 
 const KIND: Record<TaskKind, string> = {
-  [TaskKind.UNSPECIFIED]: "任务",
-  [TaskKind.SHELL]: "命令",
-  [TaskKind.AGENT]: "子代理",
+  [TaskKind.UNSPECIFIED]: tr("Tasks"),
+  [TaskKind.SHELL]: tr("Command"),
+  [TaskKind.AGENT]: tr("Subagent"),
 };
 
 export function TaskRow({ task, nodeId, scope, items }: { task: Task; nodeId: string; scope: string; items: Item[] | undefined }) {
   const [open, setOpen] = useState(false);
   const running = task.state === TaskState.RUNNING;
   const seconds = useSeconds(task, running);
-  const elapsed = seconds < 1 ? "不到 1 秒" : formatElapsed(seconds);
+  const elapsed = seconds < 1 ? tr("under 1 second") : formatElapsed(seconds);
   const isAgent = task.kind === TaskKind.AGENT;
   const parentTool = isAgent && task.toolItem ? items?.find((it) => it.id === task.toolItem) : undefined;
   const parentCall = parentTool?.body.case === "tool" ? parentTool.body.value : undefined;
@@ -71,7 +72,7 @@ export function TaskRow({ task, nodeId, scope, items }: { task: Task; nodeId: st
             {sub?.model ? ` · ${sub.model}` : ""}
             {` · ${elapsed}`}
             {isAgent && (tokens > 0n ? ` · ${formatTokens(tokens)} tokens` : "")}
-            {isAgent && toolUses > 0 ? ` · ${toolUses} 次工具调用` : ""}
+            {isAgent && toolUses > 0 ? tr(" · {0} tool calls", toolUses) : ""}
           </p>
           {isAgent ? (
             <SubagentTrace
@@ -108,11 +109,11 @@ export function TaskRow({ task, nodeId, scope, items }: { task: Task; nodeId: st
 function StateMark({ state }: { state: TaskState }) {
   switch (state) {
     case TaskState.RUNNING:
-      return <Spinner aria-label="正在运行" className="size-3.5 shrink-0 text-muted-foreground" />;
+      return <Spinner aria-label={tr("In progress")} className="size-3.5 shrink-0 text-muted-foreground" />;
     case TaskState.FAILED:
-      return <CircleXIcon aria-label="失败" className="size-3.5 shrink-0 text-destructive-foreground" />;
+      return <CircleXIcon aria-label={tr("Failed")} className="size-3.5 shrink-0 text-destructive-foreground" />;
     case TaskState.STOPPED:
-      return <CircleSlashIcon aria-label="已停止" className="size-3.5 shrink-0 text-muted-foreground" />;
+      return <CircleSlashIcon aria-label={tr("Stopped")} className="size-3.5 shrink-0 text-muted-foreground" />;
     default:
       return null;
   }
@@ -166,11 +167,11 @@ function TaskOutput({ nodeId, name, running }: { nodeId: string; name: string; r
       {text !== undefined && (
         <div className="group/output relative">
           <pre className="code-surface max-h-60 overflow-auto rounded-md bg-code p-2 text-xs leading-[17px] whitespace-pre-wrap pane-scroll">
-            {text || "（还没有输出）"}
+            {text || tr("(no output yet)")}
           </pre>
           {text && (
             <div className="absolute top-1 right-1 opacity-0 transition-opacity group-hover/output:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
-              <CopyButton text={text} label="复制输出" />
+              <CopyButton text={text} label={tr("Copy output")} />
             </div>
           )}
         </div>
@@ -181,9 +182,7 @@ function TaskOutput({ nodeId, name, running }: { nodeId: string; name: string; r
             {error}
           </span>
           <Button size="xs" variant="ghost" onClick={() => setTries((n) => n + 1)}>
-            <RotateCwIcon />
-            重试
-          </Button>
+            <RotateCwIcon />{tr("Retry")}</Button>
         </div>
       )}
     </div>
@@ -215,9 +214,7 @@ function ShowInTimeline({ scope, id }: { scope: string; id: string }) {
   };
   return (
     <Button size="xs" variant="outline" onClick={show}>
-      <ListIcon />
-      在时间线中查看
-    </Button>
+      <ListIcon />{tr("View in timeline")}</Button>
   );
 }
 
@@ -225,12 +222,10 @@ function StopButton({ nodeId, name }: { nodeId: string; name: string }) {
   const [stopping, setStopping] = useState(false);
   const stop = async () => {
     setStopping(true);
-    await attempt("无法停止任务", () => nodeApi(nodeId).sessions.stopTask({ name }));
+    await attempt(tr("Couldn't stop the task"), () => nodeApi(nodeId).sessions.stopTask({ name }));
     setStopping(false);
   };
   return (
-    <Button size="xs" variant="outline" className="ms-auto" disabled={stopping} onClick={() => void stop()}>
-      停止此任务
-    </Button>
+    <Button size="xs" variant="outline" className="ms-auto" disabled={stopping} onClick={() => void stop()}>{tr("Stop this task")}</Button>
   );
 }

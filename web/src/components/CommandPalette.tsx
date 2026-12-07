@@ -50,6 +50,7 @@ import { cn, isComposing } from "~/lib/utils";
 import { panes, wsKey } from "~/state/panes";
 import { MAX_PANES, countLeaves, useFocusedContent, useSplitSession } from "~/state/split";
 import { sessionIdOf, timelineKey, useAppStore, useNode } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 interface Item {
   id: string;
@@ -102,7 +103,7 @@ export function CommandPalette() {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/16 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/32" />
         <DialogPrimitive.Popup
-          aria-label="命令面板"
+          aria-label={tr("Command palette")}
           // The page's shortcuts are off under a dialog, so its own one closes it here.
           onKeyDown={(e) => {
             if (!matches(e.nativeEvent, keysOf("palette.toggle"))) return;
@@ -132,9 +133,9 @@ function Palette({ run }: { run: Run }) {
   const [renaming, setRenaming] = useState<Session>();
   const splitItems: Item[] = inStage
     ? [
-        { ...commandItem("split.right", "向右分屏", Columns2Icon, ["多屏", "分屏"]), disabled: leafCount >= MAX_PANES },
-        { ...commandItem("split.down", "向下分屏", Rows2Icon, ["多屏", "分屏"]), disabled: leafCount >= MAX_PANES },
-        { ...commandItem("split.close", "关闭当前面板", XIcon, ["多屏", "分屏"]), disabled: leafCount <= 1 },
+        { ...commandItem("split.right", tr("Split right"), Columns2Icon, [tr("Multi-pane"), tr("Split")]), disabled: leafCount >= MAX_PANES },
+        { ...commandItem("split.down", tr("Split down"), Rows2Icon, [tr("Multi-pane"), tr("Split")]), disabled: leafCount >= MAX_PANES },
+        { ...commandItem("split.close", tr("Close current pane"), XIcon, [tr("Multi-pane"), tr("Split")]), disabled: leafCount <= 1 },
       ]
     : [];
   if (inIde) return <IdePalette nodeId={params.node} workspaceId={params.workspace} run={run} />;
@@ -185,23 +186,23 @@ function SessionPalette({ nodeId, session, extra, run, onRename }: { nodeId: str
   const wsScripts = workspaceScripts(allScripts);
   const scope = timelineKey(nodeId, session.name);
   const here: Item[] = [
-    commandItem("session.search", "会话内搜索", SearchIcon, ["查找"]),
+    commandItem("session.search", tr("Search in session"), SearchIcon, [tr("Find")]),
     ...extra,
     ...PANE_KINDS.map((kind) => {
       const { title, icon: Icon, command } = PANES[kind];
       return {
         id: `pane:${kind}`,
-        title: kind === "knowledge" ? "打开项目知识" : `显示${title}窗格`,
-        ...(kind === "knowledge" ? { keywords: ["知识", "笔记", "项目待办", "计划", "记忆", "规则", "knowledge"] } : {}),
+        title: kind === "knowledge" ? tr("Open project knowledge") : tr("Show {0} pane", title),
+        ...(kind === "knowledge" ? { keywords: [tr("Knowledge"), tr("Notes"), tr("Project to-dos"), tr("Plan"), tr("Memory"), tr("Rules"), "knowledge"] } : {}),
         icon: <Icon />,
         keys: keysOf(command),
         run: () => panes.open(scope, kind),
       };
     }),
-    { id: "pane:area", title: "显示/收起工作区", keywords: ["工作栏", "窗格", "面板"], icon: <PanelRightIcon />, keys: keysOf("pane.toggleArea"), run: () => panes.toggleArea(scope) },
-    { id: "pane:close-all", title: "关闭所有窗格", icon: <PanelRightCloseIcon />, keys: keysOf("pane.closeAll"), run: () => panes.closeAll(scope) },
-    { id: "context", title: "显示上下文", keywords: ["环境", "分支", "token"], icon: <GaugeIcon />, run: showContext },
-    commandItem("file.picker", "跳转到文件", FileSearchIcon),
+    { id: "pane:area", title: tr("Show/hide workspace"), keywords: [tr("Workbar"), tr("Pane"), tr("Panel")], icon: <PanelRightIcon />, keys: keysOf("pane.toggleArea"), run: () => panes.toggleArea(scope) },
+    { id: "pane:close-all", title: tr("Close all panes"), icon: <PanelRightCloseIcon />, keys: keysOf("pane.closeAll"), run: () => panes.closeAll(scope) },
+    { id: "context", title: tr("Show context"), keywords: [tr("Environment"), tr("Branch"), "token"], icon: <GaugeIcon />, run: showContext },
+    commandItem("file.picker", tr("Go to file"), FileSearchIcon),
     ...actions.map((a) => ({
       id: `session:${a.id}`,
       title: a.label,
@@ -216,7 +217,7 @@ function SessionPalette({ nodeId, session, extra, run, onRename }: { nodeId: str
           const source = SCRIPT_SOURCE_LABELS[script.source];
           return {
             id: `script:${script.id}`,
-            title: `运行 ${script.name}`,
+            title: tr("Run {0}", script.name),
             hint: script.command,
             keywords: source ? [source] : undefined,
             trailing: source ? <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{source}</span> : undefined,
@@ -249,14 +250,14 @@ function Results({ here, run, omitSettingsShortcuts }: { here: Item[]; run: Run;
   const groups = (
     q === ""
       ? [
-          { label: "最近会话", hits: search(sessions.slice(0, RECENT), "") },
-          { label: "操作", hits: search(actions, "") },
+          { label: tr("Recent sessions"), hits: search(sessions.slice(0, RECENT), "") },
+          { label: tr("Actions"), hits: search(actions, "") },
         ]
       : [
-          { label: "会话", hits: search(sessions, q).slice(0, LIMIT) },
-          { label: "操作", hits: search(actions, q) },
-          { label: "工作区", hits: search(workspaces, q).slice(0, LIMIT) },
-          { label: "设置", hits: search(settings, q).slice(0, LIMIT) },
+          { label: tr("Sessions"), hits: search(sessions, q).slice(0, LIMIT) },
+          { label: tr("Actions"), hits: search(actions, q) },
+          { label: tr("Workspaces"), hits: search(workspaces, q).slice(0, LIMIT) },
+          { label: tr("Settings"), hits: search(settings, q).slice(0, LIMIT) },
         ]
   ).filter((g) => g.hits.length > 0);
   const flat = groups.flatMap((g) => g.hits);
@@ -294,8 +295,8 @@ function Results({ here, run, omitSettingsShortcuts }: { here: Item[]; run: Run;
               execute(flat[current]!.item);
             }
           }}
-          placeholder="搜索会话、操作和设置…"
-          aria-label="搜索会话、操作和设置"
+          placeholder={tr("Search sessions, actions and settings…")}
+          aria-label={tr("Search sessions, actions and settings")}
           role="combobox"
           aria-expanded
           aria-controls="command-palette-list"
@@ -304,7 +305,7 @@ function Results({ here, run, omitSettingsShortcuts }: { here: Item[]; run: Run;
         />
       </label>
       <div ref={list} id="command-palette-list" role="listbox" className="pane-scroll max-h-[60dvh] overflow-y-auto p-2">
-        {groups.length === 0 && <p className="py-10 text-center text-muted-foreground text-sm">没有匹配的结果</p>}
+        {groups.length === 0 && <p className="py-10 text-center text-muted-foreground text-sm">{tr("No matching results")}</p>}
         {groups.map((g) => (
           <div key={g.label} role="group" aria-label={g.label}>
             <div className="px-2.5 pt-2 pb-1 text-muted-foreground text-xs">{g.label}</div>
@@ -377,11 +378,11 @@ function Rename({ session, onDone }: { session: Session; onDone: (title: string)
             e.preventDefault();
             onDone(e.currentTarget.value.trim());
           }}
-          aria-label="会话标题"
+          aria-label={tr("Session title")}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
-      <p className="px-4 py-2.5 text-muted-foreground text-xs">重命名「{session.title}」：回车保存，Esc 取消</p>
+      <p className="px-4 py-2.5 text-muted-foreground text-xs">{trx("Rename \"{0}\": Enter to save, Esc to cancel", session.title)}</p>
     </>
   );
 }
@@ -411,21 +412,21 @@ function useGeneralItems(): Item[] {
   const navigate = useNavigate();
   const dark = resolvedTheme === "dark";
   return [
-    { id: "session-new", title: "新会话", icon: <SquarePenIcon />, keys: keysOf("session.new"), run: startSession },
+    { id: "session-new", title: tr("New session"), icon: <SquarePenIcon />, keys: keysOf("session.new"), run: startSession },
     {
       id: "machines-overview",
-      title: "机器节点总览",
-      keywords: ["服务器", "探针", "拓扑", "遥测"],
+      title: tr("Machines overview"),
+      keywords: [tr("Server"), tr("Probe"), tr("Topology"), tr("Telemetry")],
       icon: <ServerIcon />,
       run: () => void navigate({ to: "/machines" }),
     },
-    commandItem("settings.open", "打开设置", Settings2Icon, ["偏好", "选项"]),
-    commandItem("shortcuts.show", "快捷键", KeyboardIcon),
+    commandItem("settings.open", tr("Open settings"), Settings2Icon, [tr("Preferences"), tr("Options")]),
+    commandItem("shortcuts.show", tr("Keyboard shortcuts"), KeyboardIcon),
     {
       id: "theme",
-      title: dark ? "切换到浅色" : "切换到深色",
+      title: dark ? tr("Switch to light") : tr("Switch to dark"),
       icon: dark ? <SunIcon /> : <MoonIcon />,
-      keywords: ["主题", "外观", "配色"],
+      keywords: [tr("Theme"), tr("Appearance"), tr("Color theme")],
       run: () => setTheme(dark ? "light" : "dark"),
     },
   ];
@@ -467,7 +468,7 @@ function useWorkspaceItems(): Item[] {
     .flatMap((nodeId) =>
       sortedWorkspaces(nodes[nodeId]!).map((ws) => ({
         id: `workspace:${nodeId}/${ws.name}`,
-        title: `在 ${ws.title} 新建会话`,
+        title: tr("New session in {0}", ws.title),
         hint: nodes[nodeId]!.node.title,
         keywords: [ws.path],
         icon: <FolderPlusIcon />,
@@ -484,7 +485,7 @@ function useSettingItems(): Item[] {
       id: `setting:${entry.id}`,
       title: section.title === entry.title ? entry.title : `${section.title} · ${entry.title}`,
       // Typing 设置 finds the settings rows too, not only the action that opens them.
-      keywords: [...entry.keywords, "设置"],
+      keywords: [...entry.keywords, tr("Settings")],
       icon: <section.icon />,
       run: () => openSettings(entry.section, entry.id),
     };

@@ -35,6 +35,7 @@ import { useWorktrees, worktreeOf } from "~/lib/git";
 import { cn } from "~/lib/utils";
 import { panes } from "~/state/panes";
 import { sessionIdOf, useAppStore } from "~/state/store";
+import { tr, trx } from "~/lib/i18n";
 
 const EMPTY_WORKTREES: Worktree[] = [];
 
@@ -72,11 +73,11 @@ export function WorktreesView({ scope, nodeId, session, workspace, worktree }: P
       kind="diff"
       title="Git"
       tabs={<GitTabs scope={scope} tab="worktrees" />}
-      actions={<PaneButton icon={RefreshCwIcon} label="刷新" onClick={refreshList} />}
+      actions={<PaneButton icon={RefreshCwIcon} label={tr("Refresh")} onClick={refreshList} />}
       toolbar={
         <div className="flex h-9 shrink-0 items-center gap-2 border-divider border-b px-3 text-[13px] text-subtle">
           <span className="min-w-0 truncate tabular-nums">
-            {list ? `共 ${worktrees.length} 个 Worktree` : "Worktrees"}
+            {list ? tr("{0} worktrees", worktrees.length) : "Worktrees"}
           </span>
           <Button
             variant={viewingOwn ? "ghost" : "outline"}
@@ -85,9 +86,7 @@ export function WorktreesView({ scope, nodeId, session, workspace, worktree }: P
             className="ms-auto shrink-0"
             onClick={() => panes.showGit(scope, "changes", session.worktreePath)}
           >
-            <CornerUpLeftIcon className="size-3" />
-            回到本会话的 worktree
-          </Button>
+            <CornerUpLeftIcon className="size-3" />{tr("Back to this session's worktree")}</Button>
         </div>
       }
     >
@@ -97,17 +96,15 @@ export function WorktreesView({ scope, nodeId, session, workspace, worktree }: P
             <Spinner />
           </div>
         ) : error && !list ? (
-          <PaneEmpty icon={GitBranchIcon} action={{ label: "重试", run: refreshList }}>
+          <PaneEmpty icon={GitBranchIcon} action={{ label: tr("Retry"), run: refreshList }}>
             {error}
           </PaneEmpty>
         ) : worktrees.length === 0 ? (
-          <PaneEmpty icon={GitBranchIcon}>当前仓库没有 Worktree</PaneEmpty>
+          <PaneEmpty icon={GitBranchIcon}>{tr("This repo has no worktrees")}</PaneEmpty>
         ) : (
           <div className="flex flex-col gap-2.5 p-3">
             {error && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-destructive-foreground text-xs">
-                刷新失败：{error}
-              </div>
+              <div className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-destructive-foreground text-xs">{trx("Refresh failed: {0}", error)}</div>
             )}
             {worktrees.map((wt) => {
               const wtSessions = sessionsByPath.get(wt.path) ?? [];
@@ -201,37 +198,29 @@ function WorktreeCard({
           className={cn("min-w-0 truncate font-medium text-[13px] text-foreground", detached && "font-mono")}
           title={wt.branch || wt.head}
         >
-          {wt.branch || shortSha || "尚无提交"}
+          {wt.branch || shortSha || tr("Nothing committed yet")}
         </span>
         {detached && (
-          <Badge variant="outline" size="sm">
-            分离 HEAD
-          </Badge>
+          <Badge variant="outline" size="sm">{tr("HEAD detached")}</Badge>
         )}
         <Badge variant={wt.main ? "secondary" : "outline"} size="sm">
-          {wt.main ? "主工作区" : "linked"}
+          {wt.main ? tr("Main worktree") : "linked"}
         </Badge>
         {viewed && (
-          <Badge variant="info" size="sm">
-            当前查看
-          </Badge>
+          <Badge variant="info" size="sm">{tr("Viewing")}</Badge>
         )}
         {isOwn && !viewed && (
-          <Badge variant="secondary" size="sm">
-            本会话
-          </Badge>
+          <Badge variant="secondary" size="sm">{tr("This session")}</Badge>
         )}
         {wt.locked && (
-          <Badge variant="warning" size="sm" title={wt.lockReason || "已锁定"} className="max-w-44">
+          <Badge variant="warning" size="sm" title={wt.lockReason || tr("Locked")} className="max-w-44">
             <LockIcon className="size-2.5" />
-            <span className="truncate">{wt.lockReason ? `已锁定：${wt.lockReason}` : "已锁定"}</span>
+            <span className="truncate">{wt.lockReason ? tr("Locked: {0}", wt.lockReason) : tr("Locked")}</span>
           </Badge>
         )}
         {wt.prunable && (
           <Badge variant="error" size="sm">
-            <AlertTriangleIcon className="size-2.5" />
-            目录缺失
-          </Badge>
+            <AlertTriangleIcon className="size-2.5" />{tr("Directory missing")}</Badge>
         )}
 
         <div className="ms-auto flex shrink-0 items-center gap-2 text-xs tabular-nums">
@@ -241,11 +230,9 @@ function WorktreeCard({
             </span>
           )}
           {wt.changedFiles > 0 ? (
-            <Badge variant="warning" size="sm" className="tabular-nums">
-              {wt.changedFiles} 个未提交文件
-            </Badge>
+            <Badge variant="warning" size="sm" className="tabular-nums">{trx("{0} uncommitted files", wt.changedFiles)}</Badge>
           ) : (
-            !wt.prunable && <span className="text-[11px] text-muted-foreground">干净</span>
+            !wt.prunable && <span className="text-[11px] text-muted-foreground">{tr("Clean")}</span>
           )}
         </div>
       </div>
@@ -259,7 +246,7 @@ function WorktreeCard({
       {(shortSha || wt.headSubject) && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {shortSha && <span className="shrink-0 font-mono text-[11px] text-foreground/70">{shortSha}</span>}
-          <span className="min-w-0 flex-1 truncate text-foreground/85">{wt.headSubject || "（无提交说明）"}</span>
+          <span className="min-w-0 flex-1 truncate text-foreground/85">{wt.headSubject || tr("(no commit message)")}</span>
           {wt.headTime && (
             <span className="shrink-0 text-[11px] tabular-nums" title={timestampDate(wt.headTime).toLocaleString()}>
               {formatRelativeTime(timestampDate(wt.headTime))}
@@ -283,29 +270,23 @@ function WorktreeCard({
           variant={viewed ? "secondary" : "outline"}
           size="xs"
           disabled={wt.prunable}
-          title={wt.prunable ? "目录缺失，无法查看变更" : undefined}
+          title={wt.prunable ? tr("Directory missing; can't view changes") : undefined}
           onClick={onViewChanges}
         >
-          <DiffIcon className="size-3" />
-          查看变更
-        </Button>
+          <DiffIcon className="size-3" />{tr("View changes")}</Button>
         <Button
           variant="ghost"
           size="xs"
           disabled={wt.prunable}
-          title={wt.prunable ? "目录缺失，无法新建会话" : undefined}
+          title={wt.prunable ? tr("Directory missing; can't create a session") : undefined}
           onClick={onNewSession}
         >
-          <MessageSquarePlusIcon className="size-3" />
-          在此新建会话
-        </Button>
+          <MessageSquarePlusIcon className="size-3" />{tr("New session here")}</Button>
         {removeDisabledReason ? (
           <Hint label={removeDisabledReason}>
             <span className="ms-auto inline-flex">
               <Button variant="ghost" size="xs" disabled className="text-muted-foreground">
-                <Trash2Icon className="size-3" />
-                移除
-              </Button>
+                <Trash2Icon className="size-3" />{tr("Remove")}</Button>
             </span>
           </Hint>
         ) : (
@@ -315,9 +296,7 @@ function WorktreeCard({
             className="ms-auto text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground"
             onClick={onRemove}
           >
-            <Trash2Icon className="size-3" />
-            移除
-          </Button>
+            <Trash2Icon className="size-3" />{tr("Remove")}</Button>
         )}
       </div>
     </div>
@@ -330,7 +309,7 @@ function SessionCapsule({ nodeId, session, active }: { nodeId: string; session: 
     <Link
       to="/s/$node/$session"
       params={{ node: nodeId, session: sessionIdOf(session.name) }}
-      title={status ? `${session.title}（${STATUS[status].label}）` : session.title}
+      title={status ? tr("{0} ({1})", session.title, STATUS[status].label) : session.title}
       className={cn(
         "inline-flex max-w-52 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
         active
@@ -339,7 +318,7 @@ function SessionCapsule({ nodeId, session, active }: { nodeId: string; session: 
       )}
     >
       <AgentIcon agent={session.agent} className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">{session.title || "未命名会话"}</span>
+      <span className="min-w-0 truncate">{session.title || tr("Untitled session")}</span>
       {status && <StatusDot status={status} />}
     </Link>
   );

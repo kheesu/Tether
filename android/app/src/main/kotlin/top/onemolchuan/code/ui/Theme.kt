@@ -26,11 +26,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import top.onemolchuan.code.tr
 
 enum class ThemeMode(val id: String, val label: String) {
-    LIGHT("light", "浅色"),
-    DARK("dark", "深色"),
-    SYSTEM("system", "跟随系统"),
+    LIGHT("light", tr("Light")),
+    DARK("dark", tr("Dark")),
+    SYSTEM("system", tr("System")),
     ;
 
     companion object {
@@ -46,12 +47,12 @@ enum class SurfacePreset(
     val lightAccent: Color,
     val darkAccent: Color,
 ) {
-    CODEX("codex", "星曜", Color(0xFFF5F6F8), Color(0xFF111215), Color(0xFF2563EB), Color(0xFF5B8EF4)),
-    OLED("oled", "纯黑极夜", Color(0xFFF5F6F8), Color(0xFF000000), Color(0xFF1D4ED8), Color(0xFF60A5FA)),
-    CLAUDE("claude", "暖纸", Color(0xFFFAF9F5), Color(0xFF1C1B19), Color(0xFFD97757), Color(0xFFD97757)),
-    OCEAN("ocean", "深海", Color(0xFFF3F8FF), Color(0xFF0B1220), Color(0xFF0284C7), Color(0xFF38BDF8)),
-    GROVE("grove", "森影", Color(0xFFF3F8F5), Color(0xFF0D1612), Color(0xFF059669), Color(0xFF34D399)),
-    IRIS("iris", "鸢尾", Color(0xFFF6F4FB), Color(0xFF13101D), Color(0xFF7C3AED), Color(0xFFA78BFA)),
+    CODEX("codex", tr("starlight"), Color(0xFFF5F6F8), Color(0xFF111215), Color(0xFF2563EB), Color(0xFF5B8EF4)),
+    OLED("oled", tr("Pure-black polar night"), Color(0xFFF5F6F8), Color(0xFF000000), Color(0xFF1D4ED8), Color(0xFF60A5FA)),
+    CLAUDE("claude", tr("Warm paper"), Color(0xFFFAF9F5), Color(0xFF1C1B19), Color(0xFFD97757), Color(0xFFD97757)),
+    OCEAN("ocean", tr("deep sea"), Color(0xFFF3F8FF), Color(0xFF0B1220), Color(0xFF0284C7), Color(0xFF38BDF8)),
+    GROVE("grove", tr("forest"), Color(0xFFF3F8F5), Color(0xFF0D1612), Color(0xFF059669), Color(0xFF34D399)),
+    IRIS("iris", tr("iris"), Color(0xFFF6F4FB), Color(0xFF13101D), Color(0xFF7C3AED), Color(0xFFA78BFA)),
     ;
 
     companion object {

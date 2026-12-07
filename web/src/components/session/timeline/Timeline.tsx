@@ -35,6 +35,7 @@ import { UserRow } from "./UserRow";
 import { WorkGroup } from "./WorkGroup";
 import { JumpContext } from "./WorkLog";
 import { WorkingRow } from "./WorkingRow";
+import { tr } from "~/lib/i18n";
 
 /** Within this distance of the end the timeline follows new output. */
 const FOLLOW_PX = 48;
@@ -472,11 +473,9 @@ export function Timeline(props: {
               >
                 {loadingEarlier ? (
                   <>
-                    <Spinner className="size-3" />
-                    正在加载更早的对话…
-                  </>
+                    <Spinner className="size-3" />{tr("Loading earlier messages…")}</>
                 ) : (
-                  `显示更早的 ${earlier} 轮对话`
+                  tr("Show {0} earlier turns", earlier)
                 )}
               </button>
             )}

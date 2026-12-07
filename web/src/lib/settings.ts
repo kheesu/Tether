@@ -4,11 +4,14 @@
 
 import { useSyncExternalStore } from "react";
 
+import type { Language } from "./i18n";
 import { isRecord, readJSON, removeItem, writeJSON } from "./safeStorage";
 
 export type EditorId = "vscode" | "cursor" | "windsurf" | "vscode-insiders" | "zed";
 
 export interface DeviceSettings {
+  /** Read once at start by lib/i18n; changing it reloads the page. */
+  language: Language;
   notifications: "off" | "system" | "sound" | "both";
   inAppNotifications: boolean;
   sessionSort: "activity" | "created";
@@ -51,6 +54,7 @@ export interface DeviceSettings {
 }
 
 export const DEFAULT_SETTINGS: DeviceSettings = {
+  language: "en",
   notifications: "both",
   inAppNotifications: true,
   sessionSort: "activity",

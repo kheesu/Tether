@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
@@ -89,12 +91,12 @@ func (t *runTree) nextID(prefix string) string {
 func (t *runTree) enterStage(name string) *treeStage {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = "讨论"
+		name = l10n.T("Discussion")
 	}
 	t.stageVisits[name]++
 	title := name
 	if n := t.stageVisits[name]; n > 1 {
-		title = fmt.Sprintf("%s（第 %d 次）", name, n)
+		title = fmt.Sprintf(l10n.T("%s (#%d)"), name, n)
 	}
 	st := &treeStage{
 		id:           t.nextID("stage"),
@@ -239,7 +241,7 @@ func groupTitle(g *treeGroup) string {
 	if g.explicit {
 		return g.name
 	}
-	return fmt.Sprintf("第 %d 轮", g.round)
+	return fmt.Sprintf(l10n.T("Round %d"), g.round)
 }
 
 func leafGraphNode(leaf *treeLeaf, x, y float32) *nodev1.GraphNode {
@@ -520,7 +522,7 @@ func renderASCIITree(t *runTree) string {
 	}
 
 	if len(t.crossEdges) > 0 {
-		b.WriteString("交叉边：\n")
+		b.WriteString(l10n.T("Cross edges:\n"))
 		for _, ce := range t.crossEdges {
 			fromLabel := asciiNodeRef(t.nodesByID[ce.fromNodeID])
 			toLabel := asciiNodeRef(t.nodesByID[ce.toNodeID])
@@ -550,7 +552,7 @@ func childIndent(last bool) string {
 
 func formatASCIILeaf(leaf *treeLeaf) string {
 	if leaf.kind == "ask_user" {
-		s := fmt.Sprintf("[提问] %s", leaf.title)
+		s := fmt.Sprintf(l10n.T("[question] %s"), leaf.title)
 		if leaf.subtitle != "" {
 			s += " -> " + leaf.subtitle
 		}

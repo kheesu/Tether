@@ -12,6 +12,8 @@ import (
 
 	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 // Tasks are the subagents spawnAgent starts, named by their thread ids, and
@@ -361,7 +363,7 @@ func (c *conn) shellTask(itemID string) *nodev1.Task {
 	return nil
 }
 
-var errOtherProcess = errors.New("这个任务属于之前的 Codex 进程")
+var errOtherProcess = errors.New(l10n.T("This task belongs to an earlier Codex process"))
 
 // task is a copy of the task with the id, or nil when this process did not
 // run it.
@@ -382,7 +384,7 @@ func (c *conn) StopTask(id string) <-chan error {
 	case t == nil:
 		done <- errOtherProcess
 	case t.Kind != nodev1.TaskKind_TASK_KIND_SHELL:
-		done <- errors.New("Codex 不能单独停止子代理")
+		done <- errors.New(l10n.T("Codex can't stop a subagent on its own"))
 	default:
 		c.goEmit(func() { done <- c.terminate(id) })
 	}
@@ -395,7 +397,7 @@ func (c *conn) terminate(processID string) error {
 		return err
 	}
 	if !res.Terminated {
-		return errors.New("Codex 没有停止这个后台终端")
+		return errors.New(l10n.T("Codex didn't stop this background terminal"))
 	}
 	// Stopped, even if its command was reported failing as it was killed.
 	c.changeTasks(func() []*nodev1.Task {
@@ -416,7 +418,7 @@ func (c *conn) TaskOutput(id string) <-chan driver.TaskOutput {
 	case t == nil:
 		done <- driver.TaskOutput{Err: errOtherProcess}
 	case t.Kind != nodev1.TaskKind_TASK_KIND_SHELL:
-		done <- driver.TaskOutput{Err: errors.New("Codex 不提供子代理的输出")}
+		done <- driver.TaskOutput{Err: errors.New(l10n.T("Codex doesn't provide subagent output"))}
 	default:
 		done <- driver.TaskOutput{Text: c.output(t.ToolItem)}
 	}

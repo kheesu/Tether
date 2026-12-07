@@ -22,21 +22,23 @@ import (
 	"unicode/utf8"
 
 	"github.com/1molchuan/trizano/server/node/driver"
+
+	"github.com/1molchuan/trizano/server/internal/l10n"
 )
 
 const (
-	titleGenTimeout         = 45 * time.Second
-	titleMaxRunes           = 60
-	titleMaxOutputBytes     = 256 << 10
-	titleInitialContextCap  = 4000
-	titleRegenContextCap    = 8000
-	titleSchemaJSON         = `{"type":"object","additionalProperties":false,"required":["title","needsRefinement"],"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"needsRefinement":{"type":"boolean"}}}`
+	titleGenTimeout        = 45 * time.Second
+	titleMaxRunes          = 60
+	titleMaxOutputBytes    = 256 << 10
+	titleInitialContextCap = 4000
+	titleRegenContextCap   = 8000
+	titleSchemaJSON        = `{"type":"object","additionalProperties":false,"required":["title","needsRefinement"],"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"needsRefinement":{"type":"boolean"}}}`
 )
 
 var (
 	// errNoTitleProvider indicates no supported read-only title-generation CLI
 	// (Claude Code, Codex, or Antigravity) is installed and enabled on this node.
-	errNoTitleProvider = errors.New("当前节点未安装可用的 AI 标题生成引擎（需要启用 Claude Code、Codex 或 Antigravity CLI）")
+	errNoTitleProvider = errors.New(l10n.T("No usable AI title engine on this node (enable Claude Code, Codex or the Antigravity CLI)"))
 
 	providerRefusalRe  = regexp.MustCompile(`(?i)\b(401|403|unauthorized|forbidden|authentication|invalid[\s_-]+api[\s_-]+key|invalid[\s_-]+token|quota|billing|credit balance|account suspended|login required|not logged in)\b`)
 	providerFailoverRe = regexp.MustCompile(`(?i)\b(429|529|rate[\s_-]?limit|overloaded|cooling down|quota|unavailable|temporarily)\b`)
@@ -89,14 +91,14 @@ func BuildTitlePrompt(req TitleGenRequest) string {
 	b.WriteString("- Return strictly valid JSON matching {\"title\": string, \"needsRefinement\": boolean}.\n")
 	b.WriteString("- Match the user's language (use concise Chinese ~4-16 characters when the user writes Chinese; use concise English ~3-8 words when the user writes English).\n")
 	b.WriteString("- Keep the title under 50 characters, on a single line, with no quotes, backticks, markdown, or trailing punctuation.\n")
-	b.WriteString("- Focus on the concrete task, bug, feature, or question. Drop polite filler (e.g. \"帮我\", \"请\", \"Help me\", \"Can you\").\n")
+	b.WriteString("- Focus on the concrete task, bug, feature, or question. Drop polite filler (e.g. \"帮我\", \"请\", \"Help me\", \"Can you\").\n") // i18n-ignore
 	if req.ProjectTitle != "" {
 		fmt.Fprintf(&b, "- Do NOT repeat the workspace/project name (%q) unless strictly necessary to disambiguate.\n", req.ProjectTitle)
 	}
 	if req.Regenerate || req.Refinement {
 		b.WriteString("- Set \"needsRefinement\" to false.\n")
 	} else {
-		b.WriteString("- Set \"needsRefinement\" to true ONLY if the opening message is too vague, a bare greeting (e.g. \"hi\", \"你好\"), or attachment/link-only without enough context to know the real task; otherwise set it to false.\n")
+		b.WriteString("- Set \"needsRefinement\" to true ONLY if the opening message is too vague, a bare greeting (e.g. \"hi\", \"你好\"), or attachment/link-only without enough context to know the real task; otherwise set it to false.\n") // i18n-ignore
 	}
 
 	if extra := strings.TrimSpace(req.Instructions); extra != "" {
@@ -206,7 +208,7 @@ func SanitizeTitle(raw string) (string, bool) {
 		s = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(s, "- "), "• "))
 	}
 	// Strip optional leading "Title:" / "标题：" label.
-	for _, pfx := range []string{"Title:", "title:", "标题：", "标题:"} {
+	for _, pfx := range []string{"Title:", "title:", "标题：", "标题:"} { // i18n-ignore
 		if strings.HasPrefix(s, pfx) {
 			s = strings.TrimSpace(strings.TrimPrefix(s, pfx))
 		}
@@ -220,8 +222,8 @@ func SanitizeTitle(raw string) (string, bool) {
 			{"'", "'"},
 			{"`", "`"},
 			{"“", "”"},
-			{"「", "」"},
-			{"《", "》"},
+			{"「", "」"}, // i18n-ignore
+			{"《", "》"}, // i18n-ignore
 		} {
 			if strings.HasPrefix(s, pair[0]) && strings.HasSuffix(s, pair[1]) && len(s) > len(pair[0])+len(pair[1]) {
 				s = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(s, pair[0]), pair[1]))
@@ -234,7 +236,7 @@ func SanitizeTitle(raw string) (string, bool) {
 
 	// Collapse whitespace and trim trailing punctuation.
 	s = strings.TrimSpace(whitespaceRe.ReplaceAllString(s, " "))
-	s = strings.TrimRight(s, ".。!！?？:：;；,，")
+	s = strings.TrimRight(s, ".。!！?？:：;；,，") // i18n-ignore
 	s = strings.TrimSpace(s)
 
 	if s == "" {
@@ -255,7 +257,7 @@ func SanitizeTitle(raw string) (string, bool) {
 func isPlaceholderTitle(s string) bool {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "", "title", "untitled", "new thread", "new session", "session", "chat", "conversation",
-		"新会话", "未命名会话", "未命名", "标题", "会话":
+		"新会话", "未命名会话", "未命名", "标题", "会话": // i18n-ignore
 		return true
 	default:
 		return false

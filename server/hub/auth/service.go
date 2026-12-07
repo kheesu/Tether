@@ -7,12 +7,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/roster"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/roster"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // AuthService answers the hub's public AuthService.

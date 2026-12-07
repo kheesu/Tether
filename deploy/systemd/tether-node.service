@@ -1,0 +1,15 @@
+[Unit]
+Description=Tether Node (tether-node)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run `tether-node join <entry URL>` once before enabling this unit.
+# The entries push newer builds, which the daemon execs into in place.
+ExecStart=%h/.local/bin/tether-node serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

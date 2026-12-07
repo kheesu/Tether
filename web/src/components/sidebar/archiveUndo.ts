@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Session } from "@tether/proto/node/v1/session";
 
 export const UNDO_MS = 3_000;
 

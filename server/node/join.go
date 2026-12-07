@@ -19,12 +19,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/version"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/version"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Entries is what <root>/entries.json (0600) holds (decentralization-spec
@@ -61,7 +61,7 @@ var (
 	// ErrEnrollmentDenied is returned by Join when the hub owner denies the request.
 	ErrEnrollmentDenied = errors.New(l10n.T("The node registration request was denied"))
 	// ErrEnrollmentExpired is returned by Join when the 6-digit code expires before approval.
-	ErrEnrollmentExpired = errors.New(l10n.T("The node registration request expired; run trizano-h3 join again"))
+	ErrEnrollmentExpired = errors.New(l10n.T("The node registration request expired; run tether-node join again"))
 )
 
 // ValidateHubURL normalizes a hub URL to its canonical origin and enforces
@@ -248,7 +248,7 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 		fmt.Fprintf(out, l10n.T("  Node name:       %s\n"), title)
 		fmt.Fprintf(out, l10n.T("  System:          %s/%s (%s@%s)\n"), runtime.GOOS, runtime.GOARCH, username, hostname)
 		fmt.Fprintf(out, l10n.T("  Code:              %s\n"), startRes.Code)
-		fmt.Fprintf(out, l10n.T("Enter this 6-digit code in the web or Android app to approve it, or run on the hub's machine:\n  trizano-carbon approve %s\n"), startRes.Code)
+		fmt.Fprintf(out, l10n.T("Enter this 6-digit code in the web or Android app to approve it, or run on the hub's machine:\n  tether-hub approve %s\n"), startRes.Code)
 		if opts.OnCode != nil {
 			opts.OnCode(startRes.Code, hubFP)
 		}
@@ -283,9 +283,9 @@ func Join(ctx context.Context, layout Layout, opts JoinOptions) (Entries, error)
 	}
 	fmt.Fprintf(out, l10n.T("Registered! Node ID: %s\nConfiguration written to: %s\n"), nodeID, layout.Entries())
 	if def, err := DefaultLayout(); err == nil && def.Root == layout.Root {
-		fmt.Fprintf(out, "%s", l10n.T("Run this to start the node and connect to the hub:\n  trizano-h3 serve\n"))
+		fmt.Fprintf(out, "%s", l10n.T("Run this to start the node and connect to the hub:\n  tether-node serve\n"))
 	} else {
-		fmt.Fprintf(out, l10n.T("Run this to start the node and connect to the hub:\n  trizano-h3 serve --root %s\n"), layout.Root)
+		fmt.Fprintf(out, l10n.T("Run this to start the node and connect to the hub:\n  tether-node serve --root %s\n"), layout.Root)
 	}
 	return e, nil
 }

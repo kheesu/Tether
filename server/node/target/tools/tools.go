@@ -24,7 +24,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/1molchuan/trizano/server/node/target"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // ServerName is the MCP server name agents are given: Claude names the

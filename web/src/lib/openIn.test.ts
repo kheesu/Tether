@@ -1,8 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NodeKind, NodeSchema } from "@trizano/proto/hub/v1/node";
-import { NodeInfoSchema } from "@trizano/proto/node/v1/system";
+import { NodeKind, NodeSchema } from "@tether/proto/hub/v1/node";
+import { NodeInfoSchema } from "@tether/proto/node/v1/system";
 
 let held: Map<string, string>;
 

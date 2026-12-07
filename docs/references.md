@@ -6,7 +6,7 @@
 
 | 仓库 | 调研时 HEAD | 许可证 | 主要借鉴 | 不取 |
 |---|---|---|---|---|
-| [1molchuan/ccd-android](https://github.com/1molchuan/ccd-android)（私有） | `d9020e9`（2026-11-25） | 用户自有 | 授权模型、事件流续传、v1 API 形状、安卓客户端结构 | asar 补丁流水线（本项目无需给 Electron 打补丁） |
+| [1tether/ccd-android](https://github.com/1tether/ccd-android)（私有） | `d9020e9`（2026-11-25） | 用户自有 | 授权模型、事件流续传、v1 API 形状、安卓客户端结构 | asar 补丁流水线（本项目无需给 Electron 打补丁） |
 | [pingdotgg/t3code](https://github.com/pingdotgg/t3code) | `66c4b889e2` | MIT（`LICENSE` 自 `4916dad78e` / 2026-03-05 起）；`TRADEMARK.md` 自 2026-11-23 起 | fork `apps/web`（`v0.0.22`）；provider 抽象、Codex 类型生成思路 | Effect 后端、移动端、relay、Clerk、T3 品牌 |
 | [getpaseo/paseo](https://github.com/getpaseo/paseo) | `6916ceee4` | 许可证有过变更，见下文 | 智能体接口与归一化事件模型、终端二进制帧、持久化思路 | AGPL 窗口内的代码、Expo 客户端 |
 | [stablyai/orca](https://github.com/stablyai/orca) | `aa7691f73aa` | MIT（自 2026-03-28 起） | SSH 引导与不可变安装、stdio bridge、协议版本协商、TUI 智能体配置、ACP dialects | activation journal、fence、迁移层 |
@@ -56,7 +56,7 @@
 - 两端：浏览器用 WebAuthn passkey；安卓用 Keystore secp256r1 密钥，每次签名过 BiometricPrompt，token 用 Keystore 的 AES-GCM 加密保存。
 - 补丁里没有浏览器指纹哈希。需求里的"设备指纹认证"，指的就是上面这套生物指纹门控的设备密钥加 passkey。
 
-**安卓端**（`app/shared/src/commonMain/kotlin/top/onemolchuan/ccd/`）
+**安卓端**（`app/shared/src/commonMain/kotlin/…/`）
 - 网络和数据：`net/BridgeApi.kt`（Ktor，SSE 带 25 秒 socket 超时）、`data/AppModel.kt`（单线程状态）。
 - 渲染组件：`ui/components/{Parts,Prompts,Streaming,Trust}.kt`。
 - 平台层：`SessionService.kt`（前台服务）、`PromptActionReceiver.kt`（在通知里批准/拒绝）。

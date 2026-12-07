@@ -1,4 +1,4 @@
-// Package service runs trizano-carbon and trizano-h3 in the background for the
+// Package service runs tether-hub and tether-node in the background for the
 // current user, started at boot or logon: a systemd user unit on Linux, a
 // launchd agent on macOS, a scheduled task at logon on Windows. Setting one up
 // again replaces it.
@@ -6,7 +6,7 @@ package service
 
 // Unit is one background program.
 type Unit struct {
-	// "trizano-carbon" or "trizano-h3": the unit, agent or task name.
+	// "tether-hub" or "tether-node": the unit, agent or task name.
 	Name string
 	// Absolute path of the program to start.
 	Exe  string

@@ -2,8 +2,8 @@ import { create } from "@bufbuild/protobuf";
 import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import { AgentSettingsSchema, type AgentSettings, type NodeSettings } from "@trizano/proto/node/v1/system";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import { AgentSettingsSchema, type AgentSettings, type NodeSettings } from "@tether/proto/node/v1/system";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Badge } from "~/components/ui/badge";

@@ -9,9 +9,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -247,7 +247,7 @@ func BuildHandoff(in HandoffInput) (string, *nodev1.SessionHandoff, error) {
 		fmt.Fprintf(&header, "cwd: %s\n", in.SourceCwd)
 	}
 	fmt.Fprintf(&header, "turns: %d/%d\n", cutoff, len(all))
-	fmt.Fprintf(&header, "read_more: \"$TRIZANO_CLI\" thread read %s --messages --from <n> --to <m>\n", ref)
+	fmt.Fprintf(&header, "read_more: \"$TETHER_CLI\" thread read %s --messages --from <n> --to <m>\n", ref)
 	if latestPlan != "" {
 		header.WriteString("\n## Active Plan\n")
 		header.WriteString(truncateHeadUTF8(strings.TrimSpace(latestPlan), maxHandoffPlanBytes))

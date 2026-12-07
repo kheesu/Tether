@@ -2,7 +2,7 @@
 
 > 🌐 [English](Discussion-Rooms.md) · **简体中文**
 
-本文介绍 Trizano 的多智能体讨论室：它与普通委派的区别、底层架构与批准代理机制、五种内置模式、三层配置覆盖与 Starlark 脚本原语、CLI/MCP 入口以及 Web 端新建与编辑模式的完整工作流，适合想深度使用或定制多智能体协作的开发者与用户阅读。
+本文介绍 Tether 的多智能体讨论室：它与普通委派的区别、底层架构与批准代理机制、五种内置模式、三层配置覆盖与 Starlark 脚本原语、CLI/MCP 入口以及 Web 端新建与编辑模式的完整工作流，适合想深度使用或定制多智能体协作的开发者与用户阅读。
 
 ## 什么是讨论室，与普通委派有何区别
 
@@ -67,8 +67,8 @@ flowchart TB
 同 `id` 按从低到高覆盖：**内置 < 用户级 < 仓库级**：
 
 1. **内置**：二进制内嵌的 `server/node/session/discussion/modes/discussion-modes.json`。
-2. **用户级**：`<node-root>/discussion-modes.json`（默认 `~/.trizano/node/discussion-modes.json`）。
-3. **仓库级**：`<工作区>/.trizano/discussion-modes.json`（可提交进 Git 随项目共享）。
+2. **用户级**：`<node-root>/discussion-modes.json`（默认 `~/.tether/node/discussion-modes.json`）。
+3. **仓库级**：`<工作区>/.tether/discussion-modes.json`（可提交进 Git 随项目共享）。
 
 说明：清单采用 JSONC（允许注释与尾逗号，经 `hujson.Standardize` 标准化后由 `protojson` 严格校验，顶层仅允许 `$schema` 与 `modes`）；每个模式条目独立校验，单个模式出错只在该条目附上错误原文，不影响其他模式。创建讨论室时，清单元数据与脚本源码会冻结进 `DiscussionConfig.mode_snapshot`，后续修改脚本不影响已创建的房间。
 
@@ -82,12 +82,12 @@ flowchart TB
   - `room.ask_user(question, options=[]) -> struct(choice, text)`：向讨论室发提问卡片等待用户选择或输入，等待期间暂停墙钟预算。
   - `room.say(text)`：主持人在时间线发一条提示消息。
 - **显示原语**：`room.stage(name)` 切换阶段；`room.link(a, b, label="", kind="link")` 添加交叉边（`kind` 支持 `"link"` 或 `"advance"`）；`room.mark(entry, state)` 标注 `"winner"` / `"eliminated"` / `"highlight"`。
-- **内置辅助库**：`load` 仅允许加载 `@trizano//discussion.star`，导出 `all_pass(entries)`、`converged(entries, key="STANCE")`、`majority(entries, key)`、`count(entries, key, value)` 与 `can_stop(room)`。
+- **内置辅助库**：`load` 仅允许加载 `@tether//discussion.star`，导出 `all_pass(entries)`、`converged(entries, key="STANCE")`、`majority(entries, key)`、`count(entries, key, value)` 与 `can_stop(room)`。
 
-最小清单与脚本示例（以仓库级 `.trizano/` 为例）：
+最小清单与脚本示例（以仓库级 `.tether/` 为例）：
 
 ```jsonc
-// <工作区>/.trizano/discussion-modes.json
+// <工作区>/.tether/discussion-modes.json
 {
   "modes": [
     {
@@ -105,8 +105,8 @@ flowchart TB
 ```
 
 ```python
-# <工作区>/.trizano/modes/quick_pair.star
-load("@trizano//discussion.star", "all_pass", "can_stop")
+# <工作区>/.tether/modes/quick_pair.star
+load("@tether//discussion.star", "all_pass", "can_stop")
 
 META = {"STANCE": "text", "STATUS": ["CONTINUE", "PASS"]}
 
@@ -125,20 +125,20 @@ def finale(room):
 
 ## CLI 与 MCP 入口
 
-智能体或用户可通过 `trizano-h3 discuss`（`server/cmd/trizano-h3/orch_cli.go`）和内置 MCP 工具（`server/cmd/trizano-h3/mcp.go`）操控讨论室与调试自定义模式。
+智能体或用户可通过 `tether-node discuss`（`server/cmd/tether-node/orch_cli.go`）和内置 MCP 工具（`server/cmd/tether-node/mcp.go`）操控讨论室与调试自定义模式。
 
 ### 讨论室运行命令（会话内编排通道）
 
 | CLI 子命令 | 对应 MCP 工具 | 关键参数与说明 |
 |---|---|---|
-| `discuss start` | `trizano_discuss_start` | `--preset <id>`（默认 `committee`）、`--topic`、`--title`、`--workspace`、可重复 `--participant agent[:model[:role[:name]]]` 或 `--participants-json`、`--max-rounds`、`--max-wall-seconds`、`--max-cost-usd`、`--chair`、`--watch`、`--note` |
-| `discuss post <ref>` | `trizano_discuss_post` | `--text`（支持 `@参与者`）、`--steer`（运行中插话）、`--summarize`（立即停止后续轮次并进 `finale`）、`--watch`、`--note` |
-| `discuss read <ref>` | `trizano_discuss_read` | 读取房间状态、参与者列表、结构化发言、主席总结与待回答提示 |
-| `discuss stop <ref>` | `trizano_discuss_stop` | 中断当前运行中的讨论轮次 |
+| `discuss start` | `tether_discuss_start` | `--preset <id>`（默认 `committee`）、`--topic`、`--title`、`--workspace`、可重复 `--participant agent[:model[:role[:name]]]` 或 `--participants-json`、`--max-rounds`、`--max-wall-seconds`、`--max-cost-usd`、`--chair`、`--watch`、`--note` |
+| `discuss post <ref>` | `tether_discuss_post` | `--text`（支持 `@参与者`）、`--steer`（运行中插话）、`--summarize`（立即停止后续轮次并进 `finale`）、`--watch`、`--note` |
+| `discuss read <ref>` | `tether_discuss_read` | 读取房间状态、参与者列表、结构化发言、主席总结与待回答提示 |
+| `discuss stop <ref>` | `tether_discuss_stop` | 中断当前运行中的讨论轮次 |
 
 ```bash
 # 发起圆桌会诊并挂载 --watch，完成后自动唤醒父会话
-"$TRIZANO_CLI" discuss start \
+"$TETHER_CLI" discuss start \
   --preset committee --title "缓存策略评估" \
   --participant claude::member:架构师 \
   --participant codex::member:性能评审 \
@@ -146,45 +146,43 @@ def finale(room):
   --topic "评估是否用 SQLite WAL 替代当前内存缓存。"
 
 # 中途插话、提前总结、读取结果
-"$TRIZANO_CLI" discuss post sessions/<id> --steer --text "请一并考虑 Windows 文件锁差异。"
-"$TRIZANO_CLI" discuss post sessions/<id> --summarize --watch
-"$TRIZANO_CLI" discuss read sessions/<id>
+"$TETHER_CLI" discuss post sessions/<id> --steer --text "请一并考虑 Windows 文件锁差异。"
+"$TETHER_CLI" discuss post sessions/<id> --summarize --watch
+"$TETHER_CLI" discuss read sessions/<id>
 ```
 
-### 模式调试工具：`trizano-h3 discuss modes`
+### 模式调试工具：`tether-node discuss modes`
 
 `discuss modes` 在本地直接执行，**不需要会话 token**，可在普通终端或智能体会话中随时运行：
 
 ```bash
 # 列出当前节点与当前工作区解析出的全部模式（含来源与错误）
-trizano-h3 discuss modes [--root <node-root>]
+tether-node discuss modes [--root <node-root>]
 
 # 打印内置的完整自定义模式编写指南（随二进制打包，按需读取不占日常技能上下文）
-trizano-h3 discuss modes --guide
+tether-node discuss modes --guide
 
 # 导出任意模式的清单条目与脚本源码，方便复制改造
-trizano-h3 discuss modes --dump committee
+tether-node discuss modes --dump committee
 
 # 静态校验用户级和当前工作区的清单与脚本（JSONC、字段、角色、Starlark resolve、def run；有错退出码非 0）
-trizano-h3 discuss modes --check
+tether-node discuss modes --check
 
 # 用真实引擎配假参与者零 token 试跑，打印阶段轨迹、每人可见条目与 ASCII 讨论树
-trizano-h3 discuss modes --dry-run my-mode --participants claude,codex,opencode --seed 42
+tether-node discuss modes --dry-run my-mode --participants claude,codex,opencode --seed 42
 ```
 
 ## Web 端新建与编辑讨论模式
 
-![讨论室配置页](../assets/shots/discussion.png)
-
-Web 端把「发现与启动」放在新建会话页，把「编辑与实时验证」放在内置 IDE 中（目前仅编辑仓库级 `.trizano/`；已开房间因快照冻结不受修改影响）：
+Web 端把「发现与启动」放在新建会话页，把「编辑与实时验证」放在内置 IDE 中（目前仅编辑仓库级 `.tether/`；已开房间因快照冻结不受修改影响）：
 
 1. **建房页模式网格与卡片菜单**（`web/src/components/DiscussionSetup.tsx`）：
    - 切换至「讨论室」后经 `ListDiscussionModes` 加载全部模式，标出来源角标（`内置` / `用户` / `仓库` / 覆盖内置时的 `已自定义`）及 `可写` 标记，并经 `PreviewDiscussion`（400ms 防抖）展示流程示意树。
-   - 点击每张有效卡片右上角「⋯」：内置模式提供「自定义此模式」（调用 `CreateDiscussionMode(override=true)` 在 `.trizano/` 生成同 ID 覆盖副本并跳到 IDE）与「基于此新建模式」；仓库模式提供「在 IDE 中编辑」「基于此新建模式」及「恢复默认」/「删除模式」（`DeleteDiscussionMode`）；用户级模式提供「复制到当前仓库以编辑」。
+   - 点击每张有效卡片右上角「⋯」：内置模式提供「自定义此模式」（调用 `CreateDiscussionMode(override=true)` 在 `.tether/` 生成同 ID 覆盖副本并跳到 IDE）与「基于此新建模式」；仓库模式提供「在 IDE 中编辑」「基于此新建模式」及「恢复默认」/「删除模式」（`DeleteDiscussionMode`）；用户级模式提供「复制到当前仓库以编辑」。
    - 损坏的仓库模式卡片会置灰显示错误原文，并提供「在 IDE 中修复」直接跳到出错的清单或脚本行。
 2. **新建自定义模式弹窗**（`web/src/components/DiscussionModeCreateDialog.tsx`）：
    - 点击模式网格末尾的虚线卡片「新建自定义模式」弹出双标签页窗口：
      - **让智能体帮我写**：输入自然语言流程描述后点击「打开 IDE 开始编写」，自动把包含 `--guide`、`--check`、`--dry-run` 要求的任务预填进 IDE 对话草稿并跳转至 IDE。
-     - **手动从模板创建**：选择「空白骨架」（内置 `modes/skeleton.star`）或任意有效模式作模板，填入名称与 ID 后点击「创建并在 IDE 中打开」，节点用 `hujson` Patch 追加清单（保留原有注释与格式）并写出 `.trizano/modes/<id>.star`，随后在 IDE 中打开。
+     - **手动从模板创建**：选择「空白骨架」（内置 `modes/skeleton.star`）或任意有效模式作模板，填入名称与 ID 后点击「创建并在 IDE 中打开」，节点用 `hujson` Patch 追加清单（保留原有注释与格式）并写出 `.tether/modes/<id>.star`，随后在 IDE 中打开。
 3. **IDE 模式预览条**（`web/src/components/ide/DiscussionModePreviewBar.tsx`）：
-   - 在 IDE 打开 `.trizano/discussion-modes.json` 或其引用的 `.star` 文件时自动出现，打开及每次保存后重跑 `ListDiscussionModes` 与 `PreviewDiscussion`，展示阶段链路、「重新试跑」「查看流程图」「去建房试用 ↗」按钮，出错时标红并支持点击文件名与行号直接跳行。
+   - 在 IDE 打开 `.tether/discussion-modes.json` 或其引用的 `.star` 文件时自动出现，打开及每次保存后重跑 `ListDiscussionModes` 与 `PreviewDiscussion`，展示阶段链路、「重新试跑」「查看流程图」「去建房试用 ↗」按钮，出错时标红并支持点击文件名与行号直接跳行。

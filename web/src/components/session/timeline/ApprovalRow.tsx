@@ -1,4 +1,4 @@
-import type { Item, Prompt } from "@trizano/proto/node/v1/item";
+import type { Item, Prompt } from "@tether/proto/node/v1/item";
 
 import { showPendingPrompt } from "~/components/session/composer/PendingPromptPanel";
 

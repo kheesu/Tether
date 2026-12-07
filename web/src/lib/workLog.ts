@@ -21,8 +21,8 @@ import {
   type ToolCall,
   type TurnEnd,
   type WatchCallback,
-} from "@trizano/proto/node/v1/item";
-import { SessionState, TaskKind, TaskState, type Session, type Task } from "@trizano/proto/node/v1/session";
+} from "@tether/proto/node/v1/item";
+import { SessionState, TaskKind, TaskState, type Session, type Task } from "@tether/proto/node/v1/session";
 
 import { isDiscussionSession } from "./discussion";
 import { formatElapsed } from "./format";

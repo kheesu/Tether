@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 )
 
 // Price holds USD per 1,000,000 tokens.

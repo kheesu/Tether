@@ -156,7 +156,7 @@ func TestWindowsScriptTerminal(t *testing.T) {
 	if err != nil || (sh.ID != "pwsh" && sh.ID != "powershell") {
 		t.Skipf("no PowerShell: %+v (%v)", sh, err)
 	}
-	created, err := m.Create(Spec{Workspace: "workspaces/w", Dir: t.TempDir(), Command: "[string]::Concat('trizano-', 6*7)"})
+	created, err := m.Create(Spec{Workspace: "workspaces/w", Dir: t.TempDir(), Command: "[string]::Concat('tether-', 6*7)"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestWindowsScriptTerminal(t *testing.T) {
 	snapshot, out, detach := term.Attach()
 	defer detach()
 	seen := snapshot
-	for deadline := time.After(30 * time.Second); !bytes.Contains(seen, []byte("trizano-42")); {
+	for deadline := time.After(30 * time.Second); !bytes.Contains(seen, []byte("tether-42")); {
 		select {
 		case chunk := <-out:
 			seen = append(seen, chunk...)

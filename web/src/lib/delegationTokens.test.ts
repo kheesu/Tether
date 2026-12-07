@@ -5,7 +5,7 @@ import { extractDelegationTokens, parseDelegationSegments, removeDelegationToken
 describe("delegationTokens", () => {
   it("parses delegate and session chips alongside plain text", () => {
     const text =
-      "请让 [#Codex · Mac](trizano-delegate://mac/codex?ws=workspaces/1) 参考 [@排查日志](trizano-session://n1/sessions/s9) 修复";
+      "请让 [#Codex · Mac](tether-delegate://mac/codex?ws=workspaces/1) 参考 [@排查日志](tether-session://n1/sessions/s9) 修复";
     const segs = parseDelegationSegments(text);
     expect(segs).toHaveLength(5);
     expect(segs[0]).toEqual({ kind: "text", text: "请让 " });
@@ -27,7 +27,7 @@ describe("delegationTokens", () => {
   });
 
   it("extracts tokens and removes a chosen token cleanly", () => {
-    const text = "[#Claude Code](trizano-delegate://local-self/claude) 检查测试";
+    const text = "[#Claude Code](tether-delegate://local-self/claude) 检查测试";
     const tokens = extractDelegationTokens(text);
     expect(tokens).toHaveLength(1);
     expect(removeDelegationToken(text, tokens[0]!)).toBe("检查测试");

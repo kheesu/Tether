@@ -1,6 +1,6 @@
 import { ClipboardCopyIcon, CopyIcon, DownloadIcon, UploadIcon } from "lucide-react";
 
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { absolutePath, download, rawUrl } from "~/components/panes/files/files";
 import { copyText } from "~/components/session/SessionActions";

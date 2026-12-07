@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { GitChange, GitFileSchema, type GitFile } from "@trizano/proto/node/v1/git";
+import { GitChange, GitFileSchema, type GitFile } from "@tether/proto/node/v1/git";
 
 import { scmBadge, splitScmFiles, type ScmChange } from "./scm";
 

@@ -2,8 +2,8 @@ import { CheckIcon, CopyIcon, ServerIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ConnectError } from "@connectrpc/connect";
-import { EnrollmentRole } from "@trizano/proto/hub/v1/enrollment";
-import { NodeState, type NodeEnrollment, type SshHost } from "@trizano/proto/hub/v1/node";
+import { EnrollmentRole } from "@tether/proto/hub/v1/enrollment";
+import { NodeState, type NodeEnrollment, type SshHost } from "@tether/proto/hub/v1/node";
 
 import { suppressNodeEnrollment, unsuppressNodeEnrollment } from "~/components/PairingRequests";
 import { Badge } from "~/components/ui/badge";
@@ -20,8 +20,8 @@ import { nodeIdOf, useAppStore } from "~/state/store";
 import { toast } from "~/state/toast";
 import { tr, trx } from "~/lib/i18n";
 
-const SETUP_SH_URL = "https://github.com/1molchuan/Trizano/releases/latest/download/setup.sh";
-const SETUP_PS1_URL = "https://github.com/1molchuan/Trizano/releases/latest/download/setup.ps1";
+const SETUP_SH_URL = "https://github.com/kheesu/Tether/releases/latest/download/setup.sh";
+const SETUP_PS1_URL = "https://github.com/kheesu/Tether/releases/latest/download/setup.ps1";
 const ONLINE_TIMEOUT_MS = 30_000;
 
 /** The title the hub gives a node when none is set. */
@@ -36,7 +36,7 @@ type TargetOS = "unix" | "win";
 function buildSetupCommand(os: TargetOS, rawOrigin: string): string {
   const origin = rawOrigin.trim().replace(/\/+$/, "");
   if (os === "win") {
-    return `$env:TRIZANO_HUB="${origin}"; irm ${SETUP_PS1_URL} | iex`;
+    return `$env:TETHER_HUB="${origin}"; irm ${SETUP_PS1_URL} | iex`;
   }
   return `curl -fsSL ${SETUP_SH_URL} | sh -s -- --role node --hub ${origin}`;
 }
@@ -226,12 +226,12 @@ export function AddNodeForm({ onDone }: { onDone: () => void }) {
                     <div className="font-semibold text-xs text-warning-foreground">{trx("Approved \"{0}\", but it hasn't come online within 30 seconds", approved.title)}</div>
                     <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground text-xs leading-relaxed">
                       <li>{tr("Check that the node service is running on the machine. On Linux run")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
-                          systemctl --user status trizano-h3
-                        </code>{tr("; on Windows check the scheduled task")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">\Trizano\trizano-h3</code>{tr(".")}</li>
+                          systemctl --user status tether-node
+                        </code>{tr("; on Windows check the scheduled task")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">\Tether\tether-node</code>{tr(".")}</li>
                       <li>{tr("Make sure the machine can reach")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                           {hubUrl.trim().replace(/\/+$/, "")}
                         </code>{tr(" directly, without a proxy blocking it or TLS certificate errors.")}</li>
-                      <li>{tr("Check the machine's recent logs for the cause:")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">trizano-h3 logs</code>{tr(".")}</li>
+                      <li>{tr("Check the machine's recent logs for the cause:")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">tether-node logs</code>{tr(".")}</li>
                     </ol>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground text-xs">

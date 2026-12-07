@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // LockExclusive acquires a non-blocking exclusive lock on f.

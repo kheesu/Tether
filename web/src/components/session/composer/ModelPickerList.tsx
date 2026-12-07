@@ -3,7 +3,7 @@
 import { CheckIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 
-import type { Agent, AgentModel } from "@trizano/proto/node/v1/agent";
+import type { Agent, AgentModel } from "@tether/proto/node/v1/agent";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { shortModelTitle } from "~/lib/agentOptions";

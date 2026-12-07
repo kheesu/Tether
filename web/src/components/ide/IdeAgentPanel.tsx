@@ -8,9 +8,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type JSX, type ReactNode } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import type { Session } from "@trizano/proto/node/v1/session";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import type { Session } from "@tether/proto/node/v1/session";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { StatusDot, useSessionStatus } from "~/components/SessionBits";

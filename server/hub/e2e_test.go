@@ -21,13 +21,13 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"connectrpc.com/connect/v2/connectproto"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/node"
 )
 
 // testHub runs a hub whose local node uses a throwaway state directory and a
@@ -60,7 +60,7 @@ var exe = map[bool]string{true: ".exe"}[runtime.GOOS == "windows"]
 func tools(t *testing.T) string {
 	t.Helper()
 	bin := t.TempDir()
-	build(t, filepath.Join(bin, "trizano-h3"+exe), "../cmd/trizano-h3")
+	build(t, filepath.Join(bin, "tether-node"+exe), "../cmd/tether-node")
 	build(t, filepath.Join(bin, "claude"+exe), "./testdata/fakeclaude")
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return bin
@@ -71,7 +71,7 @@ func startHub(t *testing.T, bin string, cfg hub.Config) *testHub {
 	local := node.Layout{Root: t.TempDir()}
 	t.Cleanup(func() { stopDaemon(t, local) })
 	cfg.DataDir = t.TempDir()
-	cfg.Local = nodes.LocalDialer{Bin: filepath.Join(bin, "trizano-h3"+exe), Root: local.Root}
+	cfg.Local = nodes.LocalDialer{Bin: filepath.Join(bin, "tether-node"+exe), Root: local.Root}
 	th := runHub(t, cfg)
 	_, signIn := pairDevice(t, th, "test runner")
 	th.token = signIn.Token

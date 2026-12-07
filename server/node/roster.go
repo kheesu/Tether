@@ -7,13 +7,13 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/roster"
-	"github.com/1molchuan/trizano/server/node/session"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/roster"
+	"github.com/kheesu/tether/server/node/session"
+	"github.com/kheesu/tether/server/node/store"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // rosterRootKey is the meta key the roster's root is stored under.

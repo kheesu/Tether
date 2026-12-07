@@ -13,10 +13,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/driver"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/driver"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const maxAttachmentBytes = 50 << 20
@@ -149,7 +149,7 @@ func (a *Attachments) Resolve(id string) (driver.Attachment, error) {
 		return driver.Attachment{}, fileError(err)
 	}
 	for _, e := range entries {
-		if e.IsDir() || strings.HasPrefix(e.Name(), ".trizano-upload-") {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".tether-upload-") {
 			continue
 		}
 		name := e.Name()
@@ -216,7 +216,7 @@ func sanitizeAttachmentName(raw string) string {
 		raw = raw[i+1:]
 	}
 	raw = strings.TrimSpace(strings.ReplaceAll(raw, "\x00", ""))
-	if raw == "" || raw == "." || raw == ".." || strings.HasPrefix(raw, ".trizano-upload-") {
+	if raw == "" || raw == "." || raw == ".." || strings.HasPrefix(raw, ".tether-upload-") {
 		return "file"
 	}
 	return raw

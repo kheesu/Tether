@@ -8,9 +8,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/store"
-	wstarget "github.com/1molchuan/trizano/server/node/target"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/store"
+	wstarget "github.com/kheesu/tether/server/node/target"
 )
 
 // A workspace is at its real path: a link to it names the same workspace.

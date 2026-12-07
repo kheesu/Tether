@@ -3,9 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FileChangeKind, ItemSchema, type Item } from "@trizano/proto/node/v1/item";
-import { ReviewAvailability, ReviewFileSchema, ReviewSchema } from "@trizano/proto/node/v1/review";
-import { FileChangeTotalsSchema } from "@trizano/proto/node/v1/session";
+import { FileChangeKind, ItemSchema, type Item } from "@tether/proto/node/v1/item";
+import { ReviewAvailability, ReviewFileSchema, ReviewSchema } from "@tether/proto/node/v1/review";
+import { FileChangeTotalsSchema } from "@tether/proto/node/v1/session";
 
 import type { ReviewEntry } from "~/state/review";
 

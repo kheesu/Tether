@@ -6,8 +6,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, FolderIcon, FolderPlusIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { NodeState } from "@tether/proto/hub/v1/node";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { ideLink } from "~/components/ide/route";
 import { listed } from "~/components/sidebar/model";

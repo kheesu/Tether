@@ -3,9 +3,9 @@ package node
 import (
 	"context"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/session"
-	"github.com/1molchuan/trizano/server/node/session/discussion"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/session"
+	"github.com/kheesu/tether/server/node/session/discussion"
 )
 
 // The Connect handlers of SessionService. They only translate requests; the

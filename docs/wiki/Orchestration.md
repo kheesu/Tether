@@ -2,19 +2,19 @@
 
 > 🌐 **English** · [简体中文](Orchestration-zh.md)
 
-This page explains how Trizano handles multi-agent Delegation and cross-Node orchestration: injected environment variables and managed skills, the `trizano-h3` orchestration CLI and built-in MCP server, socket isolation and hop limits, cross-Node forwarding over the control bridge, watch callbacks, Git worktree isolation, cross-Node handoffs, and read-only write interception. It is intended for contributors and power users.
+This page explains how Tether handles multi-agent Delegation and cross-Node orchestration: injected environment variables and managed skills, the `tether-node` orchestration CLI and built-in MCP server, socket isolation and hop limits, cross-Node forwarding over the control bridge, watch callbacks, Git worktree isolation, cross-Node handoffs, and read-only write interception. It is intended for contributors and power users.
 
 ## End-to-End Path
 
-Agents inside a Session never connect directly to the Hub or other hosts. Instead, they talk to their local Node over an isolated orchestration Unix socket (`~/.trizano/node/orch/s.sock`). Same-Node actions execute locally; cross-Node calls are forwarded by the Node over the Hub-initiated `SystemService.OpenControlBridge` bidirectional stream to the target Node.
+Agents inside a Session never connect directly to the Hub or other hosts. Instead, they talk to their local Node over an isolated orchestration Unix socket (`~/.tether/node/orch/s.sock`). Same-Node actions execute locally; cross-Node calls are forwarded by the Node over the Hub-initiated `SystemService.OpenControlBridge` bidirectional stream to the target Node.
 
 ```mermaid
 flowchart LR
-    A["Agent subprocess ($TRIZANO_CLI / mcp)"] -->|"POST /internal/orch/{method} + Bearer Token"| S["orch/s.sock (Node)"]
+    A["Agent subprocess ($TETHER_CLI / mcp)"] -->|"POST /internal/orch/{method} + Bearer Token"| S["orch/s.sock (Node)"]
     S -->|"Same Node"| LM["Local session.Manager"]
     S -->|"Cross-Node (hop < 1)"| CB["SystemService.OpenControlBridge"]
     CB <-->|"Bidi stream"| H["Hub (server/hub/orch.go)"]
-    H -->|"Connect RPC"| RN["Target Node (trizano-h3)"]
+    H -->|"Connect RPC"| RN["Target Node (tether-node)"]
     RN -.->|"watch callback / cross-Node delivery"| H
 ```
 
@@ -22,32 +22,32 @@ For Node dual-socket isolation and Hub proxy restrictions, see [Security](Securi
 
 ## Environment Injection and Managed Skills
 
-When the Node spawns any agent subprocess, it injects the orchestration runtime context and writes a managed `trizano-delegation` skill into standard agent skill directories so agents can discover and invoke delegation commands out of the box.
+When the Node spawns any agent subprocess, it injects the orchestration runtime context and writes a managed `tether-delegation` skill into standard agent skill directories so agents can discover and invoke delegation commands out of the box.
 
 ### Injected Environment Variables (`server/node/session/manager.go`)
 
 | Variable | Value / Source | Purpose |
 |---|---|---|
-| `TRIZANO_CLI` | `<node-root>/orch/trizano-h3` (`.exe` on Windows) | Standalone copy of the CLI staged at daemon startup so sandboxes only need to mount `orch/` |
-| `TRIZANO_SOCKET` | `<node-root>/orch/s.sock` | Mode-`0600` orchestration Unix socket exposing only `/internal/orch/*` |
-| `TRIZANO_SESSION` | `sessions/<id>` | Resource name of the current Session |
-| `TRIZANO_SESSION_TOKEN` | `mc_<payload>.<mac>` | HMAC-SHA256 token bound to the current Session and hop count (must never be printed) |
-| `TRIZANO_NODE` | Current Node's ID on the Hub | Injected once the Node has connected to a Hub and learned its Node ID |
+| `TETHER_CLI` | `<node-root>/orch/tether-node` (`.exe` on Windows) | Standalone copy of the CLI staged at daemon startup so sandboxes only need to mount `orch/` |
+| `TETHER_SOCKET` | `<node-root>/orch/s.sock` | Mode-`0600` orchestration Unix socket exposing only `/internal/orch/*` |
+| `TETHER_SESSION` | `sessions/<id>` | Resource name of the current Session |
+| `TETHER_SESSION_TOKEN` | `mc_<payload>.<mac>` | HMAC-SHA256 token bound to the current Session and hop count (must never be printed) |
+| `TETHER_NODE` | Current Node's ID on the Hub | Injected once the Node has connected to a Hub and learned its Node ID |
 
 ### Managed Skill (`server/node/skills.go`)
 
-On startup, `ensureDelegationSkills()` atomically writes the embedded `trizano-delegation` `SKILL.md` into two locations:
+On startup, `ensureDelegationSkills()` atomically writes the embedded `tether-delegation` `SKILL.md` into two locations:
 
-- `~/.claude/skills/trizano-delegation/SKILL.md`
-- `~/.agents/skills/trizano-delegation/SKILL.md`
+- `~/.claude/skills/tether-delegation/SKILL.md`
+- `~/.agents/skills/tether-delegation/SKILL.md`
 
-A sibling `.trizano-sha256` file records the hash of the last written content. After a Node upgrade, the file is updated only if the existing `SKILL.md` still matches `.trizano-sha256`; manual user edits are never overwritten.
+A sibling `.tether-sha256` file records the hash of the last written content. After a Node upgrade, the file is updated only if the existing `SKILL.md` still matches `.tether-sha256`; manual user edits are never overwritten.
 
-Additionally, typing `#claude`, `#vps-1/codex`, or inserting Session chips in the composer triggers `RewriteDelegationMentions()` (`server/node/session/policy.go`) before dispatch, rewriting them into explicit `$TRIZANO_CLI` delegation instructions.
+Additionally, typing `#claude`, `#vps-1/codex`, or inserting Session chips in the composer triggers `RewriteDelegationMentions()` (`server/node/session/policy.go`) before dispatch, rewriting them into explicit `$TETHER_CLI` delegation instructions.
 
-## Orchestration CLI: `trizano-h3 nodes|delegate|thread`
+## Orchestration CLI: `tether-node nodes|delegate|thread`
 
-Orchestration subcommands live in `server/cmd/trizano-h3/orch_cli.go`. Every command calls `/internal/orch/{method}` over `$TRIZANO_SOCKET` and prints indented JSON. Session references (`<ref>`) accept `sessions/<id>`, `<node>/sessions/<id>`, or `trizano-session://<node>/sessions/<id>`.
+Orchestration subcommands live in `server/cmd/tether-node/orch_cli.go`. Every command calls `/internal/orch/{method}` over `$TETHER_SOCKET` and prints indented JSON. Session references (`<ref>`) accept `sessions/<id>`, `<node>/sessions/<id>`, or `tether-session://<node>/sessions/<id>`.
 
 ### Subcommand Reference
 
@@ -70,59 +70,57 @@ Orchestration subcommands live in `server/cmd/trizano-h3/orch_cli.go`. Every com
 
 ```bash
 # 1. Inspect all online Nodes, Workspaces, and available agents
-"$TRIZANO_CLI" nodes
+"$TETHER_CLI" nodes
 
 # 2. Delegate two parallel coding tasks locally in isolated Git worktrees with --watch
-"$TRIZANO_CLI" delegate start \
+"$TETHER_CLI" delegate start \
   --agent claude --task-name "Fix auth boundary" \
   --worktree fix/auth-edge --watch \
   --task "Audit and fix the replay-window edge case in server/hub/auth, and add unit tests."
 
-"$TRIZANO_CLI" delegate start \
+"$TETHER_CLI" delegate start \
   --agent codex --task-name "Add contract tests" \
   --worktree test/auth-contract --watch \
   --task "Add integration tests for ticket expiry and revocation under server/hub."
 
 # 3. Delegate across Nodes (pass --workspace if the target Node has multiple Workspaces)
-"$TRIZANO_CLI" delegate start \
+"$TETHER_CLI" delegate start \
   --node gpu-box --workspace workspaces/ml-app \
   --agent codex --watch \
   --task "Run the benchmark suite and summarize VRAM usage."
 
 # 4. Read results, answer an Approval, and archive the Subagent session
-"$TRIZANO_CLI" thread read gpu-box/sessions/abc123 --messages --from 1 --to 3
-"$TRIZANO_CLI" thread answer gpu-box/sessions/abc123 --item perm-1 --option allow
-"$TRIZANO_CLI" thread archive gpu-box/sessions/abc123
+"$TETHER_CLI" thread read gpu-box/sessions/abc123 --messages --from 1 --to 3
+"$TETHER_CLI" thread answer gpu-box/sessions/abc123 --item perm-1 --option allow
+"$TETHER_CLI" thread archive gpu-box/sessions/abc123
 ```
 
-The managed skill also instructs parent agents to link results with `[task name](trizano-session://<node>/sessions/<id>)`, which clients render as live status pills that open the Subagent session timeline on click.
+The managed skill also instructs parent agents to link results with `[task name](tether-session://<node>/sessions/<id>)`, which clients render as live status pills that open the Subagent session timeline on click.
 
-![Subagent session tree and isolated Worktree branches](../assets/shots/subagents.png)
+## Built-in MCP Server: `tether-node mcp`
 
-## Built-in MCP Server: `trizano-h3 mcp`
-
-In addition to the CLI, `trizano-h3 mcp` (`server/cmd/trizano-h3/mcp.go`) serves standard MCP over stdio (JSON-RPC 2.0, protocol version `2024-11-05`, server name `trizano-orchestration`), backed by the same `callOrch()` transport. Incoming `tools/call` requests dispatch concurrently so a long-running `trizano_thread_wait` never blocks `ping` or parallel tool calls.
+In addition to the CLI, `tether-node mcp` (`server/cmd/tether-node/mcp.go`) serves standard MCP over stdio (JSON-RPC 2.0, protocol version `2024-11-05`, server name `tether-orchestration`), backed by the same `callOrch()` transport. Incoming `tools/call` requests dispatch concurrently so a long-running `tether_thread_wait` never blocks `ping` or parallel tool calls.
 
 | MCP Tool | Orchestration Method | Required Arguments |
 |---|---|---|
-| `trizano_nodes` | `nodes.list` | None |
-| `trizano_delegate_start` | `delegate.start` | `agent`, `task` |
-| `trizano_thread_list` | `thread.list` | None |
-| `trizano_thread_read` | `thread.read` | `ref` |
-| `trizano_thread_wait` | Polls `thread.read` | `ref` |
-| `trizano_thread_send` | `thread.send` | `ref`, `text` |
-| `trizano_thread_answer` | `thread.answer` | `ref`, `item` |
-| `trizano_thread_cancel` | `thread.cancel` | `ref` |
-| `trizano_thread_archive` | `thread.archive` | `ref` |
-| `trizano_thread_watch` | `thread.watch` | `ref` |
-| `trizano_thread_unwatch` | `thread.unwatch` | None (pass `ref` or `watchId`) |
-| `trizano_thread_watches` | `thread.watches` | None |
-| `trizano_discuss_start` | `discuss.start` | `topic`, `participants` |
-| `trizano_discuss_post` | `discuss.post` | `ref` |
-| `trizano_discuss_read` | `discuss.read` | `ref` |
-| `trizano_discuss_stop` | `discuss.stop` | `ref` |
+| `tether_nodes` | `nodes.list` | None |
+| `tether_delegate_start` | `delegate.start` | `agent`, `task` |
+| `tether_thread_list` | `thread.list` | None |
+| `tether_thread_read` | `thread.read` | `ref` |
+| `tether_thread_wait` | Polls `thread.read` | `ref` |
+| `tether_thread_send` | `thread.send` | `ref`, `text` |
+| `tether_thread_answer` | `thread.answer` | `ref`, `item` |
+| `tether_thread_cancel` | `thread.cancel` | `ref` |
+| `tether_thread_archive` | `thread.archive` | `ref` |
+| `tether_thread_watch` | `thread.watch` | `ref` |
+| `tether_thread_unwatch` | `thread.unwatch` | None (pass `ref` or `watchId`) |
+| `tether_thread_watches` | `thread.watches` | None |
+| `tether_discuss_start` | `discuss.start` | `topic`, `participants` |
+| `tether_discuss_post` | `discuss.post` | `ref` |
+| `tether_discuss_read` | `discuss.read` | `ref` |
+| `tether_discuss_stop` | `discuss.stop` | `ref` |
 
-See [Discussion Rooms](Discussion-Rooms.md) for parameters and usage of the four `trizano_discuss_*` tools.
+See [Discussion Rooms](Discussion-Rooms.md) for parameters and usage of the four `tether_discuss_*` tools.
 
 ## Socket Isolation, HMAC Tokens, and Cross-Node Bridge
 
@@ -183,7 +181,7 @@ When multiple Subagent sessions need to edit the same Git repository concurrentl
 Cross-Node handoff transfers an existing Session's context to another agent on the same or a different Node, orchestrated by `OrchestrationService.HandoffSession` (`server/hub/orch.go`) and packaged by `server/node/session/handoff.go`:
 
 1. **Deterministic zero-LLM packaging**: The source Node runs `BuildHandoffContext` (`BuildHandoff`) to extract Turns up to `cutoff_turn` (`0` = latest completed Turn) into `<handoff_context>`, strictly capped at `16,000` UTF-8 bytes (table of contents, plan summaries, recent Q&A, file-edit/command activity, and Discussion Room `DiscussionEntry` items).
-2. **Back-reference command**: The header includes `read_more: "$TRIZANO_CLI" thread read <ref> --messages --from <n> --to <m>` so the receiving agent can fetch earlier Turn details on demand.
+2. **Back-reference command**: The header includes `read_more: "$TETHER_CLI" thread read <ref> --messages --from <n> --to <m>` so the receiving agent can fetch earlier Turn details on demand.
 3. **Target Session creation**: The Hub calls `CreateSession` on the target Node (auto-selecting the sole Workspace if `target_workspace` is omitted and only one exists; otherwise requiring an explicit target), stores `<handoff_context>` in `PendingContext` with `SessionHandoff` metadata, and attaches it automatically on the new Session's first message.
 
 ## Write Interception for Read-Only Sessions

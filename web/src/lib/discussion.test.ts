@@ -1,15 +1,15 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { AgentSchema } from "@trizano/proto/node/v1/agent";
+import { AgentSchema } from "@tether/proto/node/v1/agent";
 import {
   DiscussionEntryKind,
   DiscussionVoteStatus,
   ItemSchema,
   NoticeLevel,
   TurnOutcome,
-} from "@trizano/proto/node/v1/item";
-import { DiscussionModeSchema, SessionSchema, SessionState } from "@trizano/proto/node/v1/session";
+} from "@tether/proto/node/v1/item";
+import { DiscussionModeSchema, SessionSchema, SessionState } from "@tether/proto/node/v1/session";
 
 import { searchMatches } from "~/components/session/timeline/TimelineSearchBar";
 import { defaultDiscussionForMode, entryKindLabel, isDiscussionSession, roleLabel } from "~/lib/discussion";

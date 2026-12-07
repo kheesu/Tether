@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("~/rpc/client", () => ({ nodeApi: () => ({}) }));
 
-import { ProjectScriptSchema, ScriptIcon, ScriptSource } from "@trizano/proto/node/v1/workspace";
+import { ProjectScriptSchema, ScriptIcon, ScriptSource } from "@tether/proto/node/v1/workspace";
 
 import { buildIdeCommands, IDE_MENUS, type IdeCommandContext } from "./commands";
 

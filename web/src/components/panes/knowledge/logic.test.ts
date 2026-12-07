@@ -9,7 +9,7 @@ import {
   PlanProgressSchema,
   PlanSchema,
   ProjectTodoSchema,
-} from "@trizano/proto/node/v1/knowledge";
+} from "@tether/proto/node/v1/knowledge";
 
 import {
   displayMemoryPath,
@@ -35,7 +35,7 @@ const todo = (id: string, text: string, opts: { done?: boolean; plan?: string; d
     plan: opts.plan ?? "",
     dependsOn: opts.dependsOn ?? [],
   });
-const plan = (id: string, title: string, path = `/repo/.trizano/plans/${id}.md`, progress?: { done: number; total: number }) =>
+const plan = (id: string, title: string, path = `/repo/.tether/plans/${id}.md`, progress?: { done: number; total: number }) =>
   create(PlanSchema, {
     name: `workspaces/w1/plans/${id}`,
     title,
@@ -98,7 +98,7 @@ describe("knowledge pure logic", () => {
 
   it("filters Session.knowledgePins to only notes and plans present in GetKnowledge", () => {
     const n1 = note("n1", "# 笔记一\n内容");
-    const p1 = plan("p1", "计划一", "/repo/.trizano/plans/p1.md", { done: 2, total: 4 });
+    const p1 = plan("p1", "计划一", "/repo/.tether/plans/p1.md", { done: 2, total: 4 });
     const visible = resolveVisiblePins(
       [n1.name, "workspaces/w1/notes/deleted", p1.name, n1.name, "workspaces/w1/plans/gone"],
       [n1],

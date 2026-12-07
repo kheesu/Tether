@@ -6,7 +6,7 @@
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { ReviewFile } from "@trizano/proto/node/v1/review";
+import type { ReviewFile } from "@tether/proto/node/v1/review";
 
 import { editorModels } from "~/components/editor";
 import { closeFileTab } from "~/components/panes/files/FileEditor";

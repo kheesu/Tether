@@ -4,7 +4,7 @@
 import { ListTodoIcon } from "lucide-react";
 import { useMemo } from "react";
 
-import type { Item } from "@trizano/proto/node/v1/item";
+import type { Item } from "@tether/proto/node/v1/item";
 
 import { TodoList } from "~/components/session/timeline/TodosCard";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";

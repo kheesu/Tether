@@ -1,6 +1,6 @@
 import { CopyIcon, MoreHorizontalIcon, TerminalIcon } from "lucide-react";
 
-import { ToolKind, type ToolCall } from "@trizano/proto/node/v1/item";
+import { ToolKind, type ToolCall } from "@tether/proto/node/v1/item";
 
 import { FileLink } from "~/components/panes/files/FileLink";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";

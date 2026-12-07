@@ -2,7 +2,7 @@
 // is written in English in the code, as l10n.T("…"); Chinese comes from the
 // catalog in zh.go.
 //
-// The language is TRIZANO_LANG ("en" or "zh"), English by default. Tests run
+// The language is TETHER_LANG ("en" or "zh"), English by default. Tests run
 // in Chinese, the language upstream's tests were written in.
 //
 // The codemod in internal/l10n/wrap wraps new hard-coded Chinese text (from
@@ -17,7 +17,7 @@ import (
 
 // Lang is "en" or "zh".
 var Lang = func() string {
-	switch v := strings.ToLower(os.Getenv("TRIZANO_LANG")); {
+	switch v := strings.ToLower(os.Getenv("TETHER_LANG")); {
 	case strings.HasPrefix(v, "zh"):
 		return "zh"
 	case v != "":

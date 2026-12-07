@@ -17,7 +17,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/1molchuan/trizano/server/internal/sockpath"
+	"github.com/kheesu/tether/server/internal/sockpath"
 )
 
 // multiplex tells whether ssh shares one master connection per host.

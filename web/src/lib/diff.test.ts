@@ -1,8 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { FileChangeKind, FileChangeSchema, ItemSchema, ToolCallSchema, ToolStatus } from "@trizano/proto/node/v1/item";
-import { GetReviewFileResponseSchema, ReviewFileSchema } from "@trizano/proto/node/v1/review";
+import { FileChangeKind, FileChangeSchema, ItemSchema, ToolCallSchema, ToolStatus } from "@tether/proto/node/v1/item";
+import { GetReviewFileResponseSchema, ReviewFileSchema } from "@tether/proto/node/v1/review";
 
 import {
   diffAnnotationId,

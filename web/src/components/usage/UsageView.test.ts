@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it, vi } from "vitest";
 
-import { GetUsageSummaryResponseSchema } from "@trizano/proto/hub/v1/usage";
+import { GetUsageSummaryResponseSchema } from "@tether/proto/hub/v1/usage";
 
 vi.mock("~/rpc/client", () => ({ hub: {} }));
 
@@ -66,8 +66,8 @@ describe("csvCell", () => {
 describe("usageCsvName", () => {
   it("dates the file in the local time zone", () => {
     // 00:30 local on 1 Dec is still 30 Nov in UTC for zones east of UTC.
-    expect(usageCsvName("7d", new Date(2026, 11, 1, 0, 30))).toBe("trizano-usage-7d-2026-12-01.csv");
-    expect(usageCsvName("all", new Date(2026, 0, 9, 23, 59))).toBe("trizano-usage-all-2026-01-09.csv");
+    expect(usageCsvName("7d", new Date(2026, 11, 1, 0, 30))).toBe("tether-usage-7d-2026-12-01.csv");
+    expect(usageCsvName("all", new Date(2026, 0, 9, 23, 59))).toBe("tether-usage-all-2026-01-09.csv");
   });
 });
 

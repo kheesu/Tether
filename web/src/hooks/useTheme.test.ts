@@ -73,11 +73,11 @@ describe("useTheme module", () => {
 
   it("re-applies when another tab writes a theme key or clears the storage", async () => {
     await import("./useTheme");
-    b.held.set("trizano:theme", "dark");
+    b.held.set("tether:theme", "dark");
     b.storageListeners[0]!({ key: "unrelated" });
     expect(b.classes.has("dark")).toBe(false);
 
-    b.storageListeners[0]!({ key: "trizano:theme" });
+    b.storageListeners[0]!({ key: "tether:theme" });
     expect(b.classes.has("dark")).toBe(true);
 
     b.held.clear();

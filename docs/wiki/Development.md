@@ -2,7 +2,7 @@
 
 > 🌐 **English** · [简体中文](Development-zh.md)
 
-This guide covers Trizano's local toolchain requirements, Makefile targets, test suite, Protobuf contract generation, engineering conventions, and release process for contributors. For the overall system architecture and directory layout, see [Architecture](Architecture.md).
+This guide covers Tether's local toolchain requirements, Makefile targets, test suite, Protobuf contract generation, engineering conventions, and release process for contributors. For the overall system architecture and directory layout, see [Architecture](Architecture.md).
 
 ## Toolchain and `PATH`
 
@@ -30,20 +30,20 @@ Common build, development, and test workflows are consolidated in the root `Make
 | Target | Behavior |
 |---|---|
 | `make gen` | Runs `buf lint` and `buf generate`, regenerating `server/gen` and `packages/proto-ts/src/gen` from `proto/` |
-| `make web` | Runs `pnpm --filter @trizano/web build` (`tsc --noEmit && vite build`), writing output to `server/hub/webui/dist` |
-| `make dist` | Cross-compiles `trizano-h3` with `CGO_ENABLED=0` for all 6 platforms (`linux`/`darwin`/`windows` × `amd64`/`arm64`) into `bin/dist/` |
-| `make build` | Runs `web` and `dist`, then builds `bin/trizano-carbon` with embedded Web UI (`-tags embedweb`) and host `bin/trizano-h3` |
-| `make hub-release` | Runs `web` and `dist`, then packages Hub release tarballs (`trizano-carbon`, `trizano-h3`, and `dist/`) for `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `darwin/amd64` into `bin/release/` |
+| `make web` | Runs `pnpm --filter @tether/web build` (`tsc --noEmit && vite build`), writing output to `server/hub/webui/dist` |
+| `make dist` | Cross-compiles `tether-node` with `CGO_ENABLED=0` for all 6 platforms (`linux`/`darwin`/`windows` × `amd64`/`arm64`) into `bin/dist/` |
+| `make build` | Runs `web` and `dist`, then builds `bin/tether-hub` with embedded Web UI (`-tags embedweb`) and host `bin/tether-node` |
+| `make hub-release` | Runs `web` and `dist`, then packages Hub release tarballs (`tether-hub`, `tether-node`, and `dist/`) for `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `darwin/amd64` into `bin/release/` |
 | `make release` | Runs `hub-release` and `android`, collecting all four Hub tarballs, the Release APK, and `SHA256SUMS` into `bin/release/` |
-| `make test` | Runs `go vet ./...`, `GOOS=windows go vet ./...`, and `TRIZANO_TEST_SSHD=1 go test -race ./...` in `server/`, followed by `pnpm --filter @trizano/web typecheck` |
-| `make dev` | Runs `dist`, builds host `bin/trizano-h3`, and starts `trizano-carbon` on `127.0.0.1:47900` with `--origin http://localhost:5733` |
-| `make dev-web` | Starts the Vite dev server on `127.0.0.1:5733`, proxying `/trizano.hub.v1.` and `/nodes/` to the Hub; pair with `make dev` in a second terminal |
+| `make test` | Runs `go vet ./...`, `GOOS=windows go vet ./...`, and `TETHER_TEST_SSHD=1 go test -race ./...` in `server/`, followed by `pnpm --filter @tether/web typecheck` |
+| `make dev` | Runs `dist`, builds host `bin/tether-node`, and starts `tether-hub` on `127.0.0.1:47900` with `--origin http://localhost:5733` |
+| `make dev-web` | Starts the Vite dev server on `127.0.0.1:5733`, proxying `/tether.hub.v1.` and `/nodes/` to the Hub; pair with `make dev` in a second terminal |
 | `make desktop-go` | Runs `web`, then invokes `desktop-go/scripts/build.sh` to package the MyGo desktop app; pass `DESKTOP_PLATFORM=linux/amd64,windows/amd64` to cross-package |
 | `make android` | Runs `./gradlew :app:assembleRelease` in `android/` to produce an R8-shrunk Release APK |
-| `make android-test` | Runs `build`, then executes `./gradlew :app:testDebugUnitTest` (including `HubContractTest` driving the real `bin/trizano-carbon`) |
+| `make android-test` | Runs `build`, then executes `./gradlew :app:testDebugUnitTest` (including `HubContractTest` driving the real `bin/tether-hub`) |
 | `make clean` | Removes `bin`, `server/hub/webui/dist`, `desktop-go/build`, and `desktop-go/resources` |
 
-> A `trizano-carbon` binary built without `-tags embedweb` does not serve the Web UI (`server/hub/webui/webui.go` returns a short development hint). During development, always open `http://localhost:5733`.
+> A `tether-hub` binary built without `-tags embedweb` does not serve the Web UI (`server/hub/webui/webui.go` returns a short development hint). During development, always open `http://localhost:5733`.
 
 ## Test Suite
 
@@ -64,8 +64,8 @@ cd server && go test -run TestName ./node/driver/claude/
 cd desktop-go && go vet ./... && GOOS=windows go vet ./... && GOOS=darwin go vet ./... && go test -race ./...
 
 # Web unit tests (vitest, not included in make test)
-pnpm --filter @trizano/web test
-pnpm --filter @trizano/web exec vitest run src/lib/diff.test.ts
+pnpm --filter @tether/web test
+pnpm --filter @tether/web exec vitest run src/lib/diff.test.ts
 
 # Android unit tests
 cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
@@ -75,7 +75,7 @@ cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
 
 - **Fake agent CLIs (`server/hub/testdata/`)**: End-to-end tests build `fakeclaude`, `fakecodex`, and `fakeacp` via `go build` into temporary executables named `claude`, `codex`, and `opencode` inside `t.TempDir()`, prepending that directory to `PATH` (see `server/hub/e2e_test.go`, `agents_e2e_test.go`, `discussion_e2e_test.go`).
 - **WSL / PowerShell emulators**: `server/hub/testdata/fakewsl` and `fakepowershell` emulate Windows `wsl.exe` and PowerShell so `server/hub/wsl_e2e_test.go` can test WSL Node probing, bootstrapping, and Sessions on Linux.
-- **Ephemeral `sshd` tests**: `TestSSHNode` (`server/hub/ssh_e2e_test.go`) and `TestSSHWSLNode` (`server/hub/wsl_e2e_test.go`) start a temporary `sshd` on `127.0.0.1` to bootstrap the Node daemon. They run only when `TRIZANO_TEST_SSHD=1` is set (enabled by `make test`).
+- **Ephemeral `sshd` tests**: `TestSSHNode` (`server/hub/ssh_e2e_test.go`) and `TestSSHWSLNode` (`server/hub/wsl_e2e_test.go`) start a temporary `sshd` on `127.0.0.1` to bootstrap the Node daemon. They run only when `TETHER_TEST_SSHD=1` is set (enabled by `make test`).
 - **Windows compilation checks and platform-specific tests**: `make test` runs `GOOS=windows go vet ./...` so Windows cross-compilation stays green. Place Unix-only tests in `*_unix_test.go` (with `//go:build !windows`) and Windows-only tests in `*_windows_test.go`. The CI workflow `.github/workflows/windows.yml` runs `go test -count=1 -run "^TestWindows" ./...` on `windows-latest` and runs `TestWindowsSSHNode` against native OpenSSH Server with `cmd.exe`, Windows PowerShell, and PowerShell 7 as the default shell.
 - **Claude non-root test convention**: `TestMain` in `server/node/driver/claude/main_test.go` sets the package variable `asRoot` to `false` to cover regular non-root behavior; the root-user restriction branch is tested explicitly by `TestRoot` in `server/node/driver/claude/catalog_test.go`.
 
@@ -83,10 +83,10 @@ cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
 
 Protobuf is the single source of truth shared by the Hub, Nodes, and all three clients. Edit `proto/` and run `make gen`—never edit generated files by hand.
 
-- **Schema directories**: `proto/trizano/hub/v1/`, `proto/trizano/node/v1/`, and `proto/trizano/roster/v1/`.
+- **Schema directories**: `proto/tether/hub/v1/`, `proto/tether/node/v1/`, and `proto/tether/roster/v1/`.
 - **Generated outputs**: `buf.gen.yaml` generates two checked-in trees—`server/gen/` (`protoc-gen-go` + `protoc-gen-connect-go`) and `packages/proto-ts/src/gen/` (`protoc-gen-es`). Android does not commit generated code; Gradle generates it directly from `proto/` at build time.
 - **Compatibility checks**: `buf.yaml` enables `STANDARD` lint rules and `FILE`-level breaking-change detection. Removing fields or breaking wire compatibility fails `make gen`.
-- **Zero-routing-change rule**: Because the Hub reverse-proxies `/nodes/{node}/<procedure>` verbatim to Nodes, adding a new RPC to `trizano.node.v1` typically only requires editing `proto/`, running `make gen`, and implementing the handler in `server/node/`—no Hub routing changes needed (see [Architecture](Architecture.md)).
+- **Zero-routing-change rule**: Because the Hub reverse-proxies `/nodes/{node}/<procedure>` verbatim to Nodes, adding a new RPC to `tether.node.v1` typically only requires editing `proto/`, running `make gen`, and implementing the handler in `server/node/`—no Hub routing changes needed (see [Architecture](Architecture.md)).
 
 ## Engineering Conventions
 
@@ -103,7 +103,7 @@ The codebase follows a "no defensive code" and single-responsibility discipline:
 
 ## Release Process
 
-Pushing a `v*` tag triggers `.github/workflows/desktop.yml` to build and publish all desktop installers, Hub release tarballs, and the Android APK. Update client versions before tagging (`trizano-carbon` and `trizano-h3` versions are injected automatically from the git tag via `Makefile`'s `VERSION`).
+Pushing a `v*` tag triggers `.github/workflows/desktop.yml` to build and publish all desktop installers, Hub release tarballs, and the Android APK. Update client versions before tagging (`tether-hub` and `tether-node` versions are injected automatically from the git tag via `Makefile`'s `VERSION`).
 
 ### 1. Bump Client Versions
 
@@ -124,8 +124,8 @@ After committing the version bump, push a `v<version>` tag (for example `v0.9.1`
   - The macOS runner builds the `darwin/arm64` `.dmg`.
   - When `MYGO_UPDATER_PRIVATE_KEY` is configured in repository Secrets, each platform job also signs and uploads its auto-update archive (`*.tar.gz`), delta patches (`*.delta`), and manifest (`update-*.json`) to the GitHub Release; without the secret, installers are still produced without update feeds.
   - Pushes to `main` touching `desktop-go/**` or `.github/workflows/desktop-go.yml` also trigger this workflow automatically (without creating a Release).
-- **Hub tarballs (`build-hub`)**: Runs `make hub-release` on `ubuntu-latest`, producing `trizano_<version>_<os>_<arch>.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `darwin/amd64` (each containing `trizano-carbon`, `trizano-h3`, and the 6-platform `dist/` directory).
-- **Android Release APK (`build-android`)**: Runs `./gradlew :app:assembleRelease` with JDK 17 on `ubuntu-latest`, outputting `trizano_<version>_android.apk`.
+- **Hub tarballs (`build-hub`)**: Runs `make hub-release` on `ubuntu-latest`, producing `tether_<version>_<os>_<arch>.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `darwin/amd64` (each containing `tether-hub`, `tether-node`, and the 6-platform `dist/` directory).
+- **Android Release APK (`build-android`)**: Runs `./gradlew :app:assembleRelease` with JDK 17 on `ubuntu-latest`, outputting `tether_<version>_android.apk`.
 
 ### 3. Signing Secrets
 

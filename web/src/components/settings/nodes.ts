@@ -1,4 +1,4 @@
-import { NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { useAppStore } from "~/state/store";
 

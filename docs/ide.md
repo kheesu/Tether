@@ -22,7 +22,7 @@
 ## 2. 依据
 
 - Cursor 3.32.25 的安装包里，智能体窗口是一个独立程序：自己写的 React 外壳，文件编辑器是 Monaco 的独立版，没有带上 VS Code 的整套界面。我们走同一个思路：外壳自己写，内核用 Monaco。
-- 实测（monaco-editor 0.58 加 @shikijs/monaco，测试台在仓库外 `/root/1molchuan-work/editor-bench`）：
+- 实测（monaco-editor 0.58 加 @shikijs/monaco，测试台在仓库外 `/root/1tether-work/editor-bench`）：
   - 精简入口 gzip 1.12 MB，另有 worker 341 KB，加载约 0.5 秒。必须懒加载。
   - 自带的单栏对比视图：25 处改动滚动约 20 ms 一帧；300 处改动在开着“折叠未改动段落”时约 45 ms 一帧，关掉折叠约 20 ms。
   - 逐块接受/拒绝按钮要自己挂，约 70 行。
@@ -235,7 +235,7 @@ P0 已提交在 `feat/ide`：契约（`file.proto` 的 `WriteFile` 与 `sha256`�
 要求：
 
 1. 实现 `index.tsx` 导出的 `EditorTab` 和 `editorModels`，接口见 `types.ts`。`index.tsx` 本身不能引入 Monaco：编辑器用 `React.lazy` 放在单独的分包里，加载期间显示 `fallback`。
-2. Monaco 的入口、worker、Shiki、语言配置按第 7 节。可以参考仓库外的测试台 `/root/1molchuan-work/editor-bench/src/monaco.js` 和 `monaco-core.js`（已验证能跑：精简入口的生成方式、`?worker`、`shikiToMonaco`、语言配置的注册、单栏对比、可视范围内的改动块按钮）。Shiki 的高亮器和主题与 `lib/highlight.ts` 共用，深浅色各一个主题。语言按文件名用 Shiki 的语言表判断，没有的按纯文本。
+2. Monaco 的入口、worker、Shiki、语言配置按第 7 节。可以参考仓库外的测试台 `/root/1tether-work/editor-bench/src/monaco.js` 和 `monaco-core.js`（已验证能跑：精简入口的生成方式、`?worker`、`shikiToMonaco`、语言配置的注册、单栏对比、可视范围内的改动块按钮）。Shiki 的高亮器和主题与 `lib/highlight.ts` 共用，深浅色各一个主题。语言按文件名用 Shiki 的语言表判断，没有的按纯文本。
 3. `EditorTab` 自己读写文件：`reviewing` 为假时用 `files.readFile`，为真时用 `review.getReviewFile`；二进制或超长时显示 `fallback`。`reviewRev` 变化时，没有未保存内容就重新读并保持滚动位置；有未保存内容就不动，在编辑器顶部显示“磁盘上的文件已变化”，给“查看差异”和“重新加载”。
 4. 保存：`⌘S` 或 `editorModels.save`，用 `files.writeFile` 带上次读到的哈希。返回 `FAILED_PRECONDITION` 时在顶部显示冲突条：“查看与磁盘的差异”“覆盖”“放弃我的修改”。其他错误原样抛给调用方。
 5. model 池、未保存的判定、大文件规则按第 7 节。
@@ -319,12 +319,12 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 目的是让用户在 Mac 上亲手比较原生编辑器的手感和两种引擎的接缝，决定桌面端要不要从 Tauri 迁过去。代码可以在验证后丢弃，所以只做最小的能用版本。
 
-范围：新目录 `desktop-native/`，一个独立的 Go 模块（`github.com/1molchuan/1molchuan-code/desktop-native`），用 `replace` 引用本仓的 `server` 模块以使用生成的 Connect 客户端；依赖 `github.com/egoist/mygo` v0.11.1。不改 `server/`、`web/`、`desktop/` 下的任何文件。
+范围：新目录 `desktop-native/`，一个独立的 Go 模块（`github.com/kheesu/tether/desktop-native`），用 `replace` 引用本仓的 `server` 模块以使用生成的 Connect 客户端；依赖 `github.com/egoist/mygo` v0.11.1。不改 `server/`、`web/`、`desktop/` 下的任何文件。
 
 要求：
 
 1. 一个窗口，布局对齐第 12 节：左边是 `ui.WebView`，加载 `--hub` 给出的地址（hub 的网页，用户在里面照常登录和对话）；中间是标签页、面包屑和编辑区；最右边是文件树。三栏之间的分隔条可以拖动。
-2. 数据直接连本机节点的属主通道 `--node-socket`（默认 `~/.1molchuan/node/run/node.sock`，Connect 走 unix socket 上的 h2c），用生成的 Go 客户端调用 `FileService`（列目录、读、写）、`ReviewService` 和 `EventService.Watch`。`--workspace` 指定工作区，不给就用节点列出的第一个。经 hub 连远端节点需要设备登录，不在这次验证的范围内。
+2. 数据直接连本机节点的属主通道 `--node-socket`（默认 `~/.tether/node/run/node.sock`，Connect 走 unix socket 上的 h2c），用生成的 Go 客户端调用 `FileService`（列目录、读、写）、`ReviewService` 和 `EventService.Watch`。`--workspace` 指定工作区，不给就用节点列出的第一个。经 hub 连远端节点需要设备登录，不在这次验证的范围内。
 3. 编辑区用 MyGo 的 `ui/editor`：没有待审阅改动的文件用 `editor.View`；有的用 `editor.DiffView`（`DiffUnified`、`Editable`、`HunkActions`），改动块的按钮做成“拒绝 / 接受”，审阅条按第 12 节。接受和拒绝的语义按第 5.5 节。收到 `ReviewChanged` 时，没有未保存修改的标签重新读取。
 4. `⌘S` 保存，用 `WriteFile` 带上次读到的哈希；冲突时显示冲突条。
 5. 文件树用 MyGo 的树控件，懒加载目录；待审阅的文件名旁显示 `+N −M`。
@@ -343,7 +343,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ### 清单文件
 
-工作区的 `.molchuan/scripts.json` 和节点根目录下的 `scripts.json`，格式相同：
+工作区的 `.tether/scripts.json` 和节点根目录下的 `scripts.json`，格式相同：
 
 ```json
 {
@@ -365,7 +365,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ### Web
 
-1. 脚本列表：新的 `useScripts(nodeId, workspace)` 调 `ListScripts`，工作区变化（`WorkspaceChanged`）和保存了 `.molchuan/scripts.json` 之后重新取。现有列出脚本的地方（命令面板、会话顶栏的运行菜单、新标签页启动器）改用它，清单来的脚本标出来源（“仓库”“本机”）。设置里的脚本编辑仍然只编辑应用里的那些，下面列出清单来的、只读，并说明它们在哪个文件里。
+1. 脚本列表：新的 `useScripts(nodeId, workspace)` 调 `ListScripts`，工作区变化（`WorkspaceChanged`）和保存了 `.tether/scripts.json` 之后重新取。现有列出脚本的地方（命令面板、会话顶栏的运行菜单、新标签页启动器）改用它，清单来的脚本标出来源（“仓库”“本机”）。设置里的脚本编辑仍然只编辑应用里的那些，下面列出清单来的、只读，并说明它们在哪个文件里。
 2. 编辑区：标签栏右侧（“跟随”旁边）一个“运行”按钮，列出 `extensions` 匹配当前文件的脚本；只有一个时直接运行，多个时是下拉菜单。运行时带上当前文件和光标所在行，结果在终端面板里显示（IDE 模式下终端在第二列打开）。文件有未保存修改时先保存再运行。
 3. 运行按钮的快捷键 `mod+r`（被占用就换一个并说明）。
 
@@ -380,7 +380,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 所以 IDE 是**整个窗口的另一种形态**，不是会话页里的面板布局：
 
-- **Agents 窗口** = 现在 Trizano 的主界面（侧栏、会话、右侧面板），只是把会话顶栏的 “IDE” 按钮改成 “IDE ↗”，点了跳到 IDE 窗口，带上当前会话的工作区和会话。
+- **Agents 窗口** = 现在 Tether 的主界面（侧栏、会话、右侧面板），只是把会话顶栏的 “IDE” 按钮改成 “IDE ↗”，点了跳到 IDE 窗口，带上当前会话的工作区和会话。
 - **IDE 窗口** = 新路由，全屏工作台，没有应用侧栏。右上角 “Agents 窗口 ↗” 回到进入前的会话页（没有就回首页）。
 - 去掉第 3 节的会话内 IDE 预设（`panes.ts` 的 `ide`/`IdeSaved`/`enterIde`/`exitIde`/`exitAllIde`、`paneSizes.ts` 的 `IDE_CHAT_WIDTH`、`SessionView` 里收起侧栏的效果、与分屏的互斥、`FilesPane` 里只为 IDE 预设写的分支、`ide.toggle` 快捷键）。“文件”面板里的 Monaco 编辑、审阅、跟随开关、运行按钮所依赖的逻辑保留，并抽成 IDE 窗口也能用的部分。
 
@@ -415,7 +415,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ### 16.4 欢迎页（`/ide`）
 
-对齐 Cursor 的欢迎页：中间是 Trizano 标志，下面三个按钮：“打开项目”（打开项目切换下拉）、“新建工作区”（复用侧栏里添加工作区的对话框）、“连接机器”（跳到 `/machines`）；再下面是“最近的项目”，每行“项目名 [节点名]”和右侧路径，按最近有会话活动的时间排序，最多 5 条，“查看全部”展开。
+对齐 Cursor 的欢迎页：中间是 Tether 标志，下面三个按钮：“打开项目”（打开项目切换下拉）、“新建工作区”（复用侧栏里添加工作区的对话框）、“连接机器”（跳到 `/machines`）；再下面是“最近的项目”，每行“项目名 [节点名]”和右侧路径，按最近有会话活动的时间排序，最多 5 条，“查看全部”展开。
 
 ### 16.5 不做
 
@@ -430,7 +430,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ## 17. 对齐 Cursor：第二轮
 
-状态：2026-12-04 由 Claude Code 与 Antigravity 两轮协商定稿，取代第 9 节里 P3、P4 两行的粗略安排。起因是用户看了部署版后的原话：“高亮呢？默认新建会话中没有切换按钮吗？自己参考一下 cursor 官方的图 然后弥补一下不足 另外插件呢？和 cursor 差的还非常非常远”。前两件已修好（按文件名和所在目录识别语言；新建会话页、终端页加 `IDE ↗`），P3a（第 15 节）也已合进 `feat/ide`，本节在此基础上展开。调研材料和两轮草稿在仓库外的 `/root/1molchuan-work/ide-plan2/`。
+状态：2026-12-04 由 Claude Code 与 Antigravity 两轮协商定稿，取代第 9 节里 P3、P4 两行的粗略安排。起因是用户看了部署版后的原话：“高亮呢？默认新建会话中没有切换按钮吗？自己参考一下 cursor 官方的图 然后弥补一下不足 另外插件呢？和 cursor 差的还非常非常远”。前两件已修好（按文件名和所在目录识别语言；新建会话页、终端页加 `IDE ↗`），P3a（第 15 节）也已合进 `feat/ide`，本节在此基础上展开。调研材料和两轮草稿在仓库外的 `/root/1tether-work/ide-plan2/`。
 
 阶段一已完成（2026-12-04）：S1-A 到 S1-E 都已合进 `feat/ide`。合并时的补充：Monaco 改用中文语言包；缩进设置只作为检测不出时的默认值，保留 Monaco 的自动检测（Go 文件和 Makefile 要用制表符）；“查看”菜单补了“扩展”和“小地图”。
 
@@ -444,7 +444,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 2. **代码智能走“节点探测式原生 LSP + 浏览器轻量 LSP 客户端 + JSON 内置 worker”。**
    - 浏览器端仅新增 `vscode-languageserver-protocol@3.17.5` 与 `vscode-jsonrpc@8.2.1`（实测 **181 KB raw / 37.9 KB gzip**），直接挂在现有 Monaco 0.58 的 `monaco.languages.register*Provider` 上。
    - JSON 一律走 Monaco 内置 `json.worker`（实测 **470 KB raw / 135 KB gzip**），不接 JSON LSP，不存在“无 LSP 才回退”分支；`ts.worker`（6.96 MB raw / 1.50 MB gzip 且看不到远端 `node_modules`）一律不启用。
-   - 第一版 LSP 保持极简：**一条 `AttachLsp` 流对应一个语言服务器子进程，流结束进程即结束，owner 就是这条流**；不做多客户端共享、进程池与空闲计时，不做 `.molchuan/lsp.json` 覆盖，只用内置探测表从节点 `PATH` 动态探测。
+   - 第一版 LSP 保持极简：**一条 `AttachLsp` 流对应一个语言服务器子进程，流结束进程即结束，owner 就是这条流**；不做多客户端共享、进程池与空闲计时，不做 `.tether/lsp.json` 覆盖，只用内置探测表从节点 `PATH` 动态探测。
 
 3. **运行/编译钩子走 P3a → P3b，并把 `.vscode/tasks.json` 归并为同一套脚本来源。**
    P3a 已合入，阶段一把它接进 IDE 窗口并在活动栏挂出“扩展”视图；阶段三的 P3b 补齐输出流、问题匹配器、保存钩子和 `.vscode/tasks.json` 只读解析（仅 `shell`/`process` 任务，作为 `ListScripts` 的第四种只读来源，复用同一 `ProjectScript` 模型、变量替换表和 `$go`/`$tsc`/`$gcc`/`$python`/`$eslint` 问题匹配器名，不造两套系统）。
@@ -459,7 +459,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
    因此阶段四第一版只做**只读发现 + IDE 内打开编辑**；第二版“安装/启停/卸载”单独设计，能委派给各家 CLI 的从 CLI 探测后委派，仅跨智能体共享的 `~/.agents/skills` 与工作区文件由节点直接处理。
 
 5. **内容搜索只留纯 Go 一条路径。**
-   复用 `server/node/files/index.go` 的 `git ls-files` / `walk` 文件枚举与忽略规则，不写“探测 `rg` + Go 兜底”两套实现。在 `/root/1molchuan-code/references/zed`（4,407 个文件、91.0 MB、`GOMAXPROCS=6`）实测：
+   复用 `server/node/files/index.go` 的 `git ls-files` / `walk` 文件枚举与忽略规则，不写“探测 `rg` + Go 兜底”两套实现。在 `references/zed`（4,407 个文件、91.0 MB、`GOMAXPROCS=6`）实测：
    - 文件列表：冷 136 ms，热 12 ms（`Index` 已有 15 秒缓存）；
    - 常见字面量 `"workspace"`：限 500 命中 **3.0 ms**（36 文件、564 命中），全量 43,742 命中 **61 ms**（冷 306 ms）；
    - 稀缺字面量 `"StickyScroll"`（扫全库 91 MB）：**69 ms**；
@@ -475,7 +475,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 - **顶部菜单栏与导航历史（S1-A）**：IDE 标题栏左侧加“文件/编辑/选择/查看/转到/运行/终端/帮助”下拉菜单（窄宽折成 `☰`），与命令面板共用一份命令表，只放真实可用的命令；加编辑位置前进/后退按钮（`Alt+←/→`）。
 - **活动栏横排在主侧栏顶部（S1-A）**：对齐 Cursor 编辑参考图，5 个图标（资源管理器/搜索/待审阅/源代码管理/扩展）横排在主侧栏顶部，省出 44 px 宽度；不做切回竖排的开关。
 - **状态栏补齐与 IDE 命令面板（S1-A）**：状态栏右侧补缩进（可点切换）、固定 `UTF-8`（已核实 `server/node/files/detect.go:26-31` 与 `files.go:288` 仅读写 UTF-8，非 UTF-8 一律判为二进制）、换行符（`LF`/`CRLF` 可点转换）、语言模式（可点覆盖当前文件）；命令面板识别 `/ide` 路由，暴露 IDE 命令与工作区脚本。
-- **扩展视图与 P3a 脚本接入 IDE 窗口（S1-B）**：P3a 已合进 `feat/ide`（运行按钮抽成了 `panes/files/RunButton.tsx`），活动栏新增“扩展”视图列出工作区与本机脚本（一键运行、打开或创建 `.molchuan/scripts.json`），编辑器标签栏右侧挂运行按钮与 `mod+r`。
+- **扩展视图与 P3a 脚本接入 IDE 窗口（S1-B）**：P3a 已合进 `feat/ide`（运行按钮抽成了 `panes/files/RunButton.tsx`），活动栏新增“扩展”视图列出工作区与本机脚本（一键运行、打开或创建 `.tether/scripts.json`），编辑器标签栏右侧挂运行按钮与 `mod+r`。
 - **全仓库内容搜索（S1-C）**：节点新增纯 Go `FileService.SearchContent`，侧栏搜索视图改为全仓库内容搜索（大小写/正则/全字/包含与排除 glob，按文件折叠展示命中行，点击跳行）；文件名搜索继续归 `⌘P`。
 - **Seti 文件图标主题（S1-D）**：从 `microsoft/vscode` 开源仓库取 `extensions/theme-seti`（MIT 许可，保留 `web/LICENSE-seti`），实测 `seti.woff` 37.3 KB + `vs-seti-icon-theme.json` 7.9 KB gzip（共 ~45 KB），替代现有 4 种通用图标。
 - **编辑器视觉打磨与新文件审阅修补（S1-D）**：补齐深/浅 6 级括号配色、缩进与括号参考线、粘性滚动默认走 `outlineModel`；修复审阅新文件（`baseExists === false`）顶部多出一行红色空行的 bug（见 `h4-Makefile.png`），改为整文件绿色显示。
@@ -486,7 +486,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 - **P3b 任务钩子与 `.vscode/tasks.json`（阶段三）**：底部面板加“输出”标签，支持输出流写进去、问题匹配器将报错画进编辑器红线、`onSave` 钩子（按内容哈希首次确认）、只读兼容 `.vscode/tasks.json`。
 - **右侧多对话标签与审阅完善（阶段三）**：辅助侧栏顶栏升级为多对话标签页 + 历史下拉 + `+` 新建；待审阅时面包屑右侧补“全部接受 / 下一个文件”，`ReviewView` 顶部补 `head_drifted` 提示与重建基线按钮。
 
-不做（本轮明确排除）：VS Code 扩展宿主、活动栏竖排切换开关、非 UTF-8 编码转换、LSP 进程池/共享复用与 `.molchuan/lsp.json`；以下留 P2：双编辑组轻拆分、独立 worktree 审阅、欢迎页 `Clone repo`、文件 Git 时间线。
+不做（本轮明确排除）：VS Code 扩展宿主、活动栏竖排切换开关、非 UTF-8 编码转换、LSP 进程池/共享复用与 `.tether/lsp.json`；以下留 P2：双编辑组轻拆分、独立 worktree 审阅、欢迎页 `Clone repo`、文件 Git 时间线。
 
 ### 17.3 分期与工作包
 
@@ -533,12 +533,12 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 #### S1-B 合流 P3a 脚本与“扩展”活动栏视图（`feat/ide-extensions-v1`）
 
 - **范围**：P3a 已由 Claude Code 合进 `feat/ide`，冲突已解：运行按钮抽成 `web/src/components/panes/files/RunButton.tsx`，Agents 窗口的文件面板在用；P3a 里给旧“会话内 IDE 预设”开终端列的分支已删，`panes.openTerminal` 回到原样。本包改 `web/src/components/ide/EditorArea.tsx`（标签栏挂 `RunButton`）、`web/src/lib/scripts.ts` 的 `runScript`（IDE 窗口里在底部终端面板打开，而不是开终端窗格）、新增 `web/src/components/ide/ExtensionsView.tsx`、`Workbench.tsx`（仅 `VIEWS`）。不改 proto。
-- **接口与内容**：`EditorArea` 标签栏右侧（“跟随”旁）挂运行按钮与 `mod+r`，脏文件先保存再拉起底部终端执行；活动栏新增“扩展”视图，第一版分“工作区脚本（`.molchuan/scripts.json`）”与“本机脚本（`scripts.json`）”两组，支持一键运行与在编辑器打开/创建配置文件，折叠分组结构直接为阶段二“语言服务”和阶段四“智能体能力”留好插槽。
-- **必要测试与实测**：既有的脚本测试保持通过；真实浏览器实测在“扩展”视图创建 `.molchuan/scripts.json`、打开 `.py`/`.go` 按 `mod+r` 弹出底部终端运行。
+- **接口与内容**：`EditorArea` 标签栏右侧（“跟随”旁）挂运行按钮与 `mod+r`，脏文件先保存再拉起底部终端执行；活动栏新增“扩展”视图，第一版分“工作区脚本（`.tether/scripts.json`）”与“本机脚本（`scripts.json`）”两组，支持一键运行与在编辑器打开/创建配置文件，折叠分组结构直接为阶段二“语言服务”和阶段四“智能体能力”留好插槽。
+- **必要测试与实测**：既有的脚本测试保持通过；真实浏览器实测在“扩展”视图创建 `.tether/scripts.json`、打开 `.py`/`.go` 按 `mod+r` 弹出底部终端运行。
 
 #### S1-C 全仓库内容搜索（自带 `file.proto` 契约）（`feat/ide-grep`）
 
-- **范围**：`proto/molchuan/node/v1/file.proto` + `make gen`、`server/node/files/grep.go`（新）、`server/node/svc_files.go`、`web/src/components/ide/views.tsx`（仅 `SearchView`）。
+- **范围**：`proto/tether/node/v1/file.proto` + `make gen`、`server/node/files/grep.go`（新）、`server/node/svc_files.go`、`web/src/components/ide/views.tsx`（仅 `SearchView`）。
 - **契约（`file.proto`）**：
   ```protobuf
   rpc SearchContent(SearchContentRequest) returns (SearchContentResponse);
@@ -572,7 +572,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ##### S2-Proto 契约与 hub WS 桥（`feat/ide-lsp-proto`）
 
-- **范围**：新增 `proto/molchuan/node/v1/lsp.proto` + `make gen`、`server/hub/nodes/lsp.go`（仿 `terminal.go` 约 70 行，不解码 JSON-RPC）、`server/hub/nodes/registry.go`（注册 `/molchuan.node.v1.LspService/AttachLsp` WS 转发）。桌面端 `proxy.rs` 无需改动。
+- **范围**：新增 `proto/tether/node/v1/lsp.proto` + `make gen`、`server/hub/nodes/lsp.go`（仿 `terminal.go` 约 70 行，不解码 JSON-RPC）、`server/hub/nodes/registry.go`（注册 `/tether.node.v1.LspService/AttachLsp` WS 转发）。桌面端 `proxy.rs` 无需改动。
 - **接口**：
   ```protobuf
   service LspService {
@@ -586,7 +586,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 ##### S2-A 节点端 LSP 执行器（`feat/ide-lsp-node`）
 
 - **范围**：`server/node/lsp/`（新：内置探测表、stdio `Content-Length` 帧编解码、子进程启停）、`server/node/svc_lsp.go`、`server/node/node.go`、`server/hub/lsp_e2e_test.go`。
-- **内置探测表（动态查 `PATH`，不写死）**：Go（`gopls`）、TS/JS（`vtsls --stdio` → `typescript-language-server --stdio`）、Python（`basedpyright-langserver --stdio` → `pyright-langserver --stdio` → `pylsp`）、Rust（`rust-analyzer`）、C/C++（`clangd`）、YAML（`yaml-language-server --stdio`）、Bash（`bash-language-server start`）、Markdown（`marksman server`）、Lua（`lua-language-server`）。不处理 JSON，不读 `.molchuan/lsp.json`。
+- **内置探测表（动态查 `PATH`，不写死）**：Go（`gopls`）、TS/JS（`vtsls --stdio` → `typescript-language-server --stdio`）、Python（`basedpyright-langserver --stdio` → `pyright-langserver --stdio` → `pylsp`）、Rust（`rust-analyzer`）、C/C++（`clangd`）、YAML（`yaml-language-server --stdio`）、Bash（`bash-language-server start`）、Markdown（`marksman server`）、Lua（`lua-language-server`）。不处理 JSON，不读 `.tether/lsp.json`。
 - **生命周期**：**一条 `AttachLsp` 流独占一个子进程，流结束即终止进程树**（Windows 走 `internal/sysproc` 作业对象）；不做共享池、引用计数与空闲计时。
 - **必要测试**：用假 LSP（`testdata/fakelsp`）跑单元 + 经 hub 的 `TestLspThroughHub`（`initialize` → `didOpen` → 收到诊断 → `hover` → 关流确认进程退出）；`GOOS=windows go vet`。
 
@@ -597,7 +597,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
   1. 懒加载在编辑器分包内；打开对应语言文件且节点探测可用时建立一条 `AttachLsp` 连接，同步 `didOpen`/`didChange`/`didSave`/`didClose`。
   2. 首版注册 `publishDiagnostics`（同步写 Monaco markers 与 `diagnostics.ts`，“问题”标签按文件分组、点击跳行，状态栏计数可点开它）、`DocumentSymbolProvider`（驱动侧栏大纲、面包屑符号、粘性滚动、`⌘⇧O`）、`HoverProvider`、`DefinitionProvider`（跨文件打开标签，工作区外走 `ReadExternalFile` 只读）；二批再补补全/引用/格式化/重命名。
   3. JSON 文件一律走 Monaco 内置 `json.worker`（+135 KB gzip），不调节点 LSP。
-- **必要测试与实测**：vitest 覆盖 0/1-based 坐标转换、`molchuan://`↔`file://` URI 映射与符号路径提取；`vite build` 确认主入口不含 Monaco/LSP 且编辑器增量 <200 KB gzip；真实浏览器连本机节点（`gopls` + `json.worker`）截图验收 `.go` 与 `.json` 的大纲、面包屑符号、悬停、跳转定义、错误红线与“问题”面板跳转。
+- **必要测试与实测**：vitest 覆盖 0/1-based 坐标转换、`tether://`↔`file://` URI 映射与符号路径提取；`vite build` 确认主入口不含 Monaco/LSP 且编辑器增量 <200 KB gzip；真实浏览器连本机节点（`gopls` + `json.worker`）截图验收 `.go` 与 `.json` 的大纲、面包屑符号、悬停、跳转定义、错误红线与“问题”面板跳转。
 
 ---
 
@@ -605,7 +605,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ##### S4-Proto 契约（`feat/plugins-proto`）
 
-- **范围**：新增 `proto/molchuan/node/v1/plugin.proto` + `make gen`。
+- **范围**：新增 `proto/tether/node/v1/plugin.proto` + `make gen`。
 - **接口**：`PluginService.ListCapabilities(ListCapabilitiesRequest{workspace})` 返回用户级与工作区级的 5 类条目：`skills`、`rules`、`mcp_servers`、`hooks`、`agent_plugins`（每条含名称、来源智能体/路径、作用域、启停状态、描述与 `editable_path`）。
 
 ##### S4-A 节点端能力扫描与 CLI 只读探测（`feat/plugins-read-node`）
@@ -618,7 +618,7 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 - **范围**：`web/src/components/plugins/`（新）、`web/src/components/AppSidebar.tsx`（新增“插件与能力”导航，对齐 Cursor `Customize`）、`web/src/components/ide/ExtensionsView.tsx`（新增“智能体能力”分组）、`web/src/main.tsx`（新增 `/plugins` 路由）。
 - **内容**：工作区外的用户级配置（`~/.claude/settings.json`、`~/.agents/skills/*/SKILL.md` 等）第一版只读打开（沿用 `ReadExternalFile`），写回等第二版和安装一起设计。Agents 窗口 `/plugins` 跨节点展示全部 Skills/Rules/MCP/Hooks 与各 CLI 已装插件；IDE“扩展”视图展示当前节点与工作区条目；点击带 `editable_path` 的文件在 IDE 编辑器中打开（工作区内可编辑，工作区外只读）。
-- **必要测试与实测**：vitest 覆盖跨节点聚合与筛选；真实浏览器连本机节点截图验收：可见托管 `molchuan-delegation` 技能、工作区 `CLAUDE.md` 与本机已装 CLI 插件，点开直接在 IDE 编辑器打开。
+- **必要测试与实测**：vitest 覆盖跨节点聚合与筛选；真实浏览器连本机节点截图验收：可见托管 `tether-delegation` 技能、工作区 `CLAUDE.md` 与本机已装 CLI 插件，点开直接在 IDE 编辑器打开。
 
 ---
 
@@ -626,8 +626,8 @@ P1 三个包和 P5 已合并进 `feat/ide`，并在真实浏览器里过了一�
 
 ##### S3-A P3b 输出流、问题匹配器、保存钩子与 `.vscode/tasks.json`（`feat/ide-p3b`）
 
-- **范围**：`proto/molchuan/node/v1/workspace.proto`（`ProjectScript` 增 `output_mode`、`problem_matcher`、`on_save`，`ScriptSource` 增 `VSCODE`；新增流式 `RunScript` RPC）+ `make gen`、`server/node/scripts.go`、`server/node/tasks_vscode.go`（新）、`server/node/matcher.go`（新）、`web/src/components/ide/`（`BottomPanel` 加“输出”标签按通道显示脚本输出，匹配出的报错写进 `diagnostics.ts`；`onSave` 信任确认弹窗）。
-- **`.vscode/tasks.json` 归并规则**：只做 `ListScripts` 的一个只读输入源（约 120 行 Go JSONC 解析，id 加 `vscode:` 前缀，`source: VSCODE`），只读 `type` 为 `shell`/`process` 的任务，跳过其他扩展专用类型；变量替换与 P3a 共用（补 `${fileBasename}`、`${fileExtname}`）；内置问题匹配器统一采用 VS Code 命名（`$go`、`$tsc`、`$gcc`、`$python`、`$eslint`），在 `.molchuan/scripts.json` 和 `.vscode/tasks.json` 通用，零重复执行引擎与 UI。
+- **范围**：`proto/tether/node/v1/workspace.proto`（`ProjectScript` 增 `output_mode`、`problem_matcher`、`on_save`，`ScriptSource` 增 `VSCODE`；新增流式 `RunScript` RPC）+ `make gen`、`server/node/scripts.go`、`server/node/tasks_vscode.go`（新）、`server/node/matcher.go`（新）、`web/src/components/ide/`（`BottomPanel` 加“输出”标签按通道显示脚本输出，匹配出的报错写进 `diagnostics.ts`；`onSave` 信任确认弹窗）。
+- **`.vscode/tasks.json` 归并规则**：只做 `ListScripts` 的一个只读输入源（约 120 行 Go JSONC 解析，id 加 `vscode:` 前缀，`source: VSCODE`），只读 `type` 为 `shell`/`process` 的任务，跳过其他扩展专用类型；变量替换与 P3a 共用（补 `${fileBasename}`、`${fileExtname}`）；内置问题匹配器统一采用 VS Code 命名（`$go`、`$tsc`、`$gcc`、`$python`、`$eslint`），在 `.tether/scripts.json` 和 `.vscode/tasks.json` 通用，零重复执行引擎与 UI。
 - **自动触发安全**：`onSave` 钩子按“工作区路径 + `scripts.json` SHA-256”校验信任记录，未信任时弹出一次性确认。
 - **必要测试与实测**：Go 测试覆盖 `.vscode/tasks.json` 解析（注释/尾逗号、忽略非 shell/process、变量替换）、5 种内置问题匹配器、内容哈希信任校验；真实浏览器实测保存带错 `.go`/`.py` 文件在“输出”面板出日志并在编辑器与“问题”面板画红线跳转。
 

@@ -3,9 +3,9 @@
 import { BookmarkIcon, ClockIcon, MessageSquareIcon, PaperclipIcon, SparklesIcon, Trash2Icon, UsersIcon, XIcon, ZapIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition, type DragEvent, type ReactNode } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import type { Item } from "@trizano/proto/node/v1/item";
-import { SendMode, SessionState, type Session, type UpdateSessionRequest } from "@trizano/proto/node/v1/session";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import type { Item } from "@tether/proto/node/v1/item";
+import { SendMode, SessionState, type Session, type UpdateSessionRequest } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";
@@ -304,7 +304,7 @@ export function Composer({
 
   const dragKind = (e: DragEvent): false | "files" | "ref" => {
     const types = Array.from(e.dataTransfer.types);
-    if (types.includes("application/x-trizano-session") || types.includes("application/x-trizano-file")) return "ref";
+    if (types.includes("application/x-tether-session") || types.includes("application/x-tether-file")) return "ref";
     if (canAttach && types.includes("Files")) return "files";
     return false;
   };
@@ -373,18 +373,18 @@ export function Composer({
           dragDepth.current = 0;
           setDragging(false);
           if (kind === "ref") {
-            const rawSession = e.dataTransfer.getData("application/x-trizano-session");
+            const rawSession = e.dataTransfer.getData("application/x-tether-session");
             if (rawSession) {
               try {
                 const parsed = JSON.parse(rawSession) as { nodeId: string; sessionName: string; title: string };
                 const cleanTitle = (parsed.title || parsed.sessionName).replace(/[\[\]()]/g, "");
-                insertAtCaret(`[@${cleanTitle}](trizano-session://${parsed.nodeId}/${parsed.sessionName}) `);
+                insertAtCaret(`[@${cleanTitle}](tether-session://${parsed.nodeId}/${parsed.sessionName}) `);
                 return;
               } catch {
                 // ignore malformed drag payload
               }
             }
-            const filePath = e.dataTransfer.getData("application/x-trizano-file");
+            const filePath = e.dataTransfer.getData("application/x-tether-file");
             if (filePath) {
               insertAtCaret(`@${filePath} `);
               return;

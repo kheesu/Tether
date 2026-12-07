@@ -5,10 +5,10 @@ import { CodeXmlIcon, HistoryIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { create } from "zustand";
 
-import type { SlashCommand } from "@trizano/proto/node/v1/agent";
-import type { Item } from "@trizano/proto/node/v1/item";
-import type { Session } from "@trizano/proto/node/v1/session";
-import { RateLimitStatus } from "@trizano/proto/node/v1/usage";
+import type { SlashCommand } from "@tether/proto/node/v1/agent";
+import type { Item } from "@tether/proto/node/v1/item";
+import type { Session } from "@tether/proto/node/v1/session";
+import { RateLimitStatus } from "@tether/proto/node/v1/usage";
 
 import { formatUsd } from "~/components/session/composer/TelemetryBar";
 import { useSessionHandlers } from "~/components/session/useSessionHandlers";

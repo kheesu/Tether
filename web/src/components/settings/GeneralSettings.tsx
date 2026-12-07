@@ -170,8 +170,8 @@ function NotificationsRow() {
     const perm = await requestPermission();
     if (perm === "granted") return;
     toast(
-      desktop ? tr("The system doesn't allow Trizano to send notifications") : tr("Notification permission was denied by the browser"),
-      desktop ? tr("Allow Trizano to send notifications in the system notification settings.") : tr("You can turn it back on in the site permissions in the address bar; sounds still work."),
+      desktop ? tr("The system doesn't allow Tether to send notifications") : tr("Notification permission was denied by the browser"),
+      desktop ? tr("Allow Tether to send notifications in the system notification settings.") : tr("You can turn it back on in the site permissions in the address bar; sounds still work."),
       { tone: "warning" },
     );
     setSetting("notifications", next === "both" ? "sound" : "off");
@@ -191,15 +191,15 @@ function NotificationsRow() {
       }
       if (desktop) {
         try {
-          await desktopNotify(tr("Trizano test notification"), tr("Approval and finished-conversation alerts are ready."), "test");
+          await desktopNotify(tr("Tether test notification"), tr("Approval and finished-conversation alerts are ready."), "test");
           toast(tr("System test notification sent"), undefined, { tone: "success" });
         } catch (err) {
           toast(tr("Couldn't send the desktop notification"), err instanceof Error ? err.message : String(err), { tone: "error" });
         }
       } else {
-        new Notification(tr("Trizano test notification"), {
+        new Notification(tr("Tether test notification"), {
           body: tr("Approval and finished-conversation alerts are ready."),
-          tag: "trizano-test",
+          tag: "tether-test",
           icon: "/favicon.svg",
         });
         toast(tr("Browser test notification sent"), undefined, { tone: "success" });
@@ -223,7 +223,7 @@ function NotificationsRow() {
                 ? tr("System notification permission not granted yet; click the button on the right to grant it.")
                 : wantsSystem && permission === "denied"
                   ? desktop
-                    ? tr("The system turned off Trizano's notifications; allow them again in system settings.")
+                    ? tr("The system turned off Tether's notifications; allow them again in system settings.")
                     : tr("The browser denied notification permission; allow it again in the site permissions in the address bar.")
                   : null)}</>
       }

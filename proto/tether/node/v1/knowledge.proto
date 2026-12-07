@@ -1,0 +1,285 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+
+// KnowledgeService keeps a workspace's project knowledge: notes, project
+// todos and plans the user writes, shared by every session of the workspace
+// and its worktrees; and lists the agents' own instruction and memory files,
+// which it never copies or rewrites. Every change emits KnowledgeChanged for
+// the workspace.
+//
+// Resource names: "workspaces/{workspace}/notes/{note}",
+// "workspaces/{workspace}/todos/{todo}", "workspaces/{workspace}/plans/{plan}".
+service KnowledgeService {
+  // The workspace's notes (newest first), project todos (in their order,
+  // done ones last) and plans (newest first, without their bodies).
+  rpc GetKnowledge(GetKnowledgeRequest) returns (GetKnowledgeResponse);
+
+  rpc CreateNote(CreateNoteRequest) returns (CreateNoteResponse);
+  rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse);
+  rpc DeleteNote(DeleteNoteRequest) returns (DeleteNoteResponse);
+
+  rpc CreateTodo(CreateTodoRequest) returns (CreateTodoResponse);
+  // Fails with INVALID_ARGUMENT when depends_on names a todo of another plan,
+  // the todo itself, or makes a cycle.
+  rpc UpdateTodo(UpdateTodoRequest) returns (UpdateTodoResponse);
+  // Also drops the todo from the depends_on of the others.
+  rpc DeleteTodo(DeleteTodoRequest) returns (DeleteTodoResponse);
+  // Sets the order of the workspace's todos; names must be all of them.
+  rpc ReorderTodos(ReorderTodosRequest) returns (ReorderTodosResponse);
+  rpc ClearDoneTodos(ClearDoneTodosRequest) returns (ClearDoneTodosResponse);
+
+  // Writes the plan as Markdown under the workspace's .tether/plans/, where
+  // agents edit it with their own file tools.
+  rpc CreatePlan(CreatePlanRequest) returns (CreatePlanResponse);
+  rpc ReadPlan(ReadPlanRequest) returns (ReadPlanResponse);
+  // Fails with FAILED_PRECONDITION when the file on disk is not the one the
+  // caller read (see WritePlanRequest.expected_sha256).
+  rpc WritePlan(WritePlanRequest) returns (WritePlanResponse);
+  // Deletes the file and unlinks the plan's notes and todos.
+  rpc DeletePlan(DeletePlanRequest) returns (DeletePlanResponse);
+  // Records the session Implement or Improve sent the plan to.
+  rpc SetPlanSession(SetPlanSessionRequest) returns (SetPlanSessionResponse);
+
+  // The instruction, rule and memory files of the agents that apply to the
+  // workspace, global ones and the workspace's own, existing or not. Read and
+  // write them with FileService: ReadFile/WriteFile inside the workspace,
+  // ReadExternalFile/WriteExternalFile outside it.
+  rpc ListAgentMemory(ListAgentMemoryRequest) returns (ListAgentMemoryResponse);
+}
+
+message Note {
+  string name = 1;
+  // Markdown; its first non-empty line is the title.
+  string body = 2;
+  NoteSource source = 3;
+  // The session and timeline item the note was taken from, for SOURCE_SELECTION.
+  string origin_session = 4;
+  string origin_item = 5;
+  // The plan the note belongs to, if any.
+  string plan = 6;
+  google.protobuf.Timestamp create_time = 7;
+  google.protobuf.Timestamp update_time = 8;
+}
+
+enum NoteSource {
+  NOTE_SOURCE_UNSPECIFIED = 0;
+  NOTE_SOURCE_MANUAL = 1;
+  // Saved from text selected in a session.
+  NOTE_SOURCE_SELECTION = 2;
+  NOTE_SOURCE_AGENT = 3;
+}
+
+message ProjectTodo {
+  string name = 1;
+  // One line.
+  string text = 2;
+  bool done = 3;
+  // The plan the todo belongs to, if any.
+  string plan = 4;
+  // Todos of the same plan that must be done first.
+  repeated string depends_on = 5;
+  google.protobuf.Timestamp create_time = 6;
+}
+
+message Plan {
+  string name = 1;
+  // From the file's first "# " heading.
+  string title = 2;
+  // Absolute path of the Markdown file on the node.
+  string path = 3;
+  // Ticked and total items of the "## Steps" checklist; unset without one.
+  PlanProgress progress = 4;
+  // The session Implement or Improve last sent the plan to.
+  string session = 5;
+  google.protobuf.Timestamp create_time = 6;
+  google.protobuf.Timestamp update_time = 7;
+}
+
+message PlanProgress {
+  int32 done = 1;
+  int32 total = 2;
+}
+
+message GetKnowledgeRequest {
+  string workspace = 1;
+}
+
+message GetKnowledgeResponse {
+  repeated Note notes = 1;
+  repeated ProjectTodo todos = 2;
+  repeated Plan plans = 3;
+}
+
+message CreateNoteRequest {
+  string workspace = 1;
+  string body = 2;
+  NoteSource source = 3;
+  string origin_session = 4;
+  string origin_item = 5;
+}
+
+message CreateNoteResponse {
+  Note note = 1;
+}
+
+message UpdateNoteRequest {
+  string name = 1;
+  optional string body = 2;
+  // An empty plan unlinks it.
+  optional string plan = 3;
+}
+
+message UpdateNoteResponse {
+  Note note = 1;
+}
+
+message DeleteNoteRequest {
+  string name = 1;
+}
+
+message DeleteNoteResponse {}
+
+message CreateTodoRequest {
+  string workspace = 1;
+  string text = 2;
+  string plan = 3;
+  repeated string depends_on = 4;
+}
+
+message CreateTodoResponse {
+  ProjectTodo todo = 1;
+}
+
+message UpdateTodoRequest {
+  string name = 1;
+  optional string text = 2;
+  optional bool done = 3;
+  // An empty plan unlinks it, which needs depends_on empty too.
+  optional string plan = 4;
+  // Replaces depends_on when set.
+  ProjectTodoDependencies depends_on = 5;
+}
+
+message ProjectTodoDependencies {
+  repeated string names = 1;
+}
+
+message UpdateTodoResponse {
+  ProjectTodo todo = 1;
+}
+
+message DeleteTodoRequest {
+  string name = 1;
+}
+
+message DeleteTodoResponse {}
+
+message ReorderTodosRequest {
+  string workspace = 1;
+  repeated string names = 2;
+}
+
+message ReorderTodosResponse {}
+
+message ClearDoneTodosRequest {
+  string workspace = 1;
+}
+
+message ClearDoneTodosResponse {
+  int32 removed = 1;
+}
+
+message CreatePlanRequest {
+  string workspace = 1;
+  string title = 2;
+  // Markdown below the "# {title}" heading; may be empty.
+  string body = 3;
+}
+
+message CreatePlanResponse {
+  Plan plan = 1;
+}
+
+message ReadPlanRequest {
+  string name = 1;
+}
+
+message ReadPlanResponse {
+  Plan plan = 1;
+  // The whole file, heading included.
+  string text = 2;
+  string sha256 = 3;
+}
+
+message WritePlanRequest {
+  string name = 1;
+  string text = 2;
+  // The sha256 ReadPlan or WritePlan last gave.
+  string expected_sha256 = 3;
+}
+
+message WritePlanResponse {
+  Plan plan = 1;
+  string sha256 = 2;
+}
+
+message DeletePlanRequest {
+  string name = 1;
+}
+
+message DeletePlanResponse {}
+
+message SetPlanSessionRequest {
+  string name = 1;
+  // Resource name of the session; empty clears it.
+  string session = 2;
+}
+
+message SetPlanSessionResponse {
+  Plan plan = 1;
+}
+
+message ListAgentMemoryRequest {
+  string workspace = 1;
+}
+
+message ListAgentMemoryResponse {
+  // Grouped by agent, global files before the workspace's.
+  repeated AgentMemoryFile files = 1;
+}
+
+message AgentMemoryFile {
+  // Agent.id, e.g. "claude", "codex".
+  string agent = 1;
+  AgentMemoryScope scope = 2;
+  AgentMemoryKind kind = 3;
+  // Absolute path on the node.
+  string path = 4;
+  // Missing files are listed so the user can create them.
+  bool exists = 5;
+  int64 size = 6;
+  google.protobuf.Timestamp modify_time = 7;
+}
+
+enum AgentMemoryScope {
+  AGENT_MEMORY_SCOPE_UNSPECIFIED = 0;
+  // Applies to every workspace, e.g. ~/.claude/CLAUDE.md.
+  AGENT_MEMORY_SCOPE_GLOBAL = 1;
+  // Applies to this workspace, e.g. AGENTS.md in it, or Claude's memory of it.
+  AGENT_MEMORY_SCOPE_PROJECT = 2;
+}
+
+enum AgentMemoryKind {
+  AGENT_MEMORY_KIND_UNSPECIFIED = 0;
+  // CLAUDE.md, AGENTS.md, GEMINI.md and the like.
+  AGENT_MEMORY_KIND_INSTRUCTIONS = 1;
+  // A rule file, e.g. .claude/rules/*.md.
+  AGENT_MEMORY_KIND_RULE = 2;
+  // What the agent wrote down for itself, e.g. Claude's memory/*.md.
+  AGENT_MEMORY_KIND_MEMORY = 3;
+}

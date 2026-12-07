@@ -2,7 +2,7 @@ import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { ScriptDialog } from "~/components/session/ScriptDialog";
 import { Button } from "~/components/ui/button";

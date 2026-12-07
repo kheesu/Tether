@@ -2,15 +2,15 @@
 
 > 🌐 [English](Roadmap.md) · **简体中文**
 
-本页如实说明 Trizano 目前已经能用的功能、现阶段存在哪些已知限制，以及接下来可能推进的方向，方便你在上手、部署或参与贡献前做判断。
+本页如实说明 Tether 目前已经能用的功能、现阶段存在哪些已知限制，以及接下来可能推进的方向，方便你在上手、部署或参与贡献前做判断。
 
 ---
 
 ## 目前已经能用的功能
 
-Trizano 已用于日常多机编码智能体协作，以下能力均已实现并配有自动化测试：
+Tether 已用于日常多机编码智能体协作，以下能力均已实现并配有自动化测试：
 
-- **Hub 与多平台节点管理**：一台 Hub（`trizano-carbon`）统一管理本机节点、OpenSSH 远端节点、本机与远端 Windows 上的 WSL 分发、经 SSH 接入的 Windows 原生主机，以及 NAT 后主动连回的反向节点；支持节点程序不可变版本化安装与自动升级（正式版只升不降），以及实时主机监控（CPU、内存、网络、磁盘）。
+- **Hub 与多平台节点管理**：一台 Hub（`tether-hub`）统一管理本机节点、OpenSSH 远端节点、本机与远端 Windows 上的 WSL 分发、经 SSH 接入的 Windows 原生主机，以及 NAT 后主动连回的反向节点；支持节点程序不可变版本化安装与自动升级（正式版只升不降），以及实时主机监控（CPU、内存、网络、磁盘）。
 - **五种内置智能体接入**：Claude Code（`stream-json` 控制协议）、Codex（`codex app-server`），以及走 ACP 的 Antigravity、OpenCode、GitHub Copilot。模型、思考力度、Fast 和权限模式均从各家 CLI 实时探测，并支持在持久化终端里打开任意智能体的原版交互界面。
 - **三端实时同步客户端**：
   - **Web（浏览器）**：零安装完整工作台，HTTPS 下使用 WebAuthn passkey 登录。
@@ -20,21 +20,21 @@ Trizano 已用于日常多机编码智能体协作，以下能力均已实现并
 - **多智能体协作**：
   - **跨节点委派**：智能体通过内置 CLI 或 MCP server 向本机或其他在线节点派生子会话，独立 Worktree 并行干活，完成后自动回报父会话。
   - **脚本化讨论室**：内置五种讨论模式（`committee`、`oxford`、`review`、`knockout`、`moderated`），支持用 Starlark 自定义讨论流程、dry-run 校验、可视化讨论树与房间内审批冒泡。
-- **运维与多入口容灾**：多台入口共享加密签名名册、会话票据跨入口通用、客户端自动故障切换、`trizano-carbon backup`/`restore`（age 加密备份）、`deploy/` 下的 `launchd`/`systemd` 服务模板，以及所有入口离线时直连节点本地 socket 的 `trizano-h3 admin` 应急命令行。
+- **运维与多入口容灾**：多台入口共享加密签名名册、会话票据跨入口通用、客户端自动故障切换、`tether-hub backup`/`restore`（age 加密备份）、`deploy/` 下的 `launchd`/`systemd` 服务模板，以及所有入口离线时直连节点本地 socket 的 `tether-node admin` 应急命令行。
 
 ---
 
 ## 已知限制
 
-在把 Trizano 投入日常或自托管使用前，可以先了解以下现状与边界：
+在把 Tether 投入日常或自托管使用前，可以先了解以下现状与边界：
 
-- **界面目前只有中文**：Web、桌面端和安卓端的界面文案及错误提示目前都只有中文。英文 Wiki 页面会在英文说明旁附带界面对应的中文标签。
-- **Hub 预编译发行包从 `v0.10.0` 起提供**：包含 `trizano-carbon`、`trizano-h3` 和 `dist/` 的 Hub 压缩包（`trizano_<版本>_<系统>_<架构>.tar.gz`，覆盖 `linux/amd64`、`linux/arm64`、`darwin/arm64`、`darwin/amd64`）从 `v0.10.0` 开始随 GitHub Release 发布；更早的 Release 标签里只附带了桌面端安装包和安卓 APK。
+- **界面语言**：界面默认是英文，Web 和桌面端可在 **设置 → 通用 → 语言** 切换到中文，安卓在 **设置 → 语言**。Hub 和节点的提示语言由 `TETHER_LANG` 决定（`en` 或 `zh`）。
+- **Hub 预编译发行包**：包含 `tether-hub`、`tether-node` 和 `dist/` 的 Hub 压缩包（`tether_<版本>_<系统>_<架构>.tar.gz`，覆盖 `linux/amd64`、`linux/arm64`、`darwin/arm64`、`darwin/amd64`）随每个 GitHub Release 发布，和桌面端安装包、安卓 APK 放在一起。
 - **桌面端安装包平台与签名范围**：CI 自动构建 macOS Apple Silicon（`darwin/arm64` `.dmg`）、Windows `x64`（`*-setup-*.exe`）和 Linux `x64`（`.deb`、`.rpm`、`.tar.gz`、`install.sh`）安装包；目前不预构建 Intel Mac 和 Linux `arm64` 桌面安装包，且 macOS / Windows 安装包未做商业代码签名与公证（首次打开会触发系统安全提示）。
-- **安卓端分发渠道与功能边界**：安卓 APK（`trizano_<版本>_android.apk`，要求 Android 12+ / API 31+）仅在 GitHub Releases 直接分发，未上架 Google Play 或 F-Droid。移动端侧重随时监控、对话插话、审批、讨论室和只读查看文件/Diff；交互式终端、IDE 模式、会话回滚与审阅基线仅在 Web 和桌面端提供（完整三端对比见 [日常使用](Daily-Use-zh.md)）。
+- **安卓端分发渠道与功能边界**：安卓 APK（`tether_<版本>_android.apk`，要求 Android 12+ / API 31+）仅在 GitHub Releases 直接分发，未上架 Google Play 或 F-Droid。移动端侧重随时监控、对话插话、审批、讨论室和只读查看文件/Diff；交互式终端、IDE 模式、会话回滚与审阅基线仅在 Web 和桌面端提供（完整三端对比见 [日常使用](Daily-Use-zh.md)）。
 - **单人维护**：项目目前由作者一人在业余时间维护，issue 响应、Bug 修复和 PR 评审均尽力而为，不承诺商业级 SLA。
-- **上游智能体 CLI 协议变动风险**：Trizano 直接驱动外部智能体 CLI。Claude Code 的 `stream-json` 控制协议并非官方承诺的稳定公开 API，Codex 的 `app-server` 协议演进很快，Antigravity（`agy`）为闭源软件且其 ACP 行为会随版本变化——上游 CLI 升级时，驱动层可能偶发需要跟进适配。
-- **大工具输出与外部终端会话实时旁观**：超长工具输出目前仍完整存放在时间线 item 里，尚未实现按引用延迟拉取；对在 Trizano 外部终端直接发起的 CLI 会话，目前仅支持一次性导入接管，不支持实时旁观。
+- **上游智能体 CLI 协议变动风险**：Tether 直接驱动外部智能体 CLI。Claude Code 的 `stream-json` 控制协议并非官方承诺的稳定公开 API，Codex 的 `app-server` 协议演进很快，Antigravity（`agy`）为闭源软件且其 ACP 行为会随版本变化——上游 CLI 升级时，驱动层可能偶发需要跟进适配。
+- **大工具输出与外部终端会话实时旁观**：超长工具输出目前仍完整存放在时间线 item 里，尚未实现按引用延迟拉取；对在 Tether 外部终端直接发起的 CLI 会话，目前仅支持一次性导入接管，不支持实时旁观。
 
 ---
 

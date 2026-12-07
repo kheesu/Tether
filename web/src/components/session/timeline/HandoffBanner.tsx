@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRightIcon, ChevronDownIcon, ExternalLinkIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { SessionHandoff } from "@trizano/proto/node/v1/session";
+import type { SessionHandoff } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { cn } from "~/lib/utils";

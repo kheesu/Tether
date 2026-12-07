@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 3D rotating Trizano tetrahedron Braille frames for setup.sh and setup.ps1.
+"""Generate 3D rotating Tether tetrahedron Braille frames for setup.sh and setup.ps1.
 
 Mirrors docs/assets/logo-dark.svg: central white carbon dot, terracotta Claude bond,
 rainbow Antigravity bond, purple-blue Codex wedge, hashed silver 4th bond, and dashed

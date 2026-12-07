@@ -1,8 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GitStatusSchema } from "@trizano/proto/node/v1/git";
-import { SessionSchema, SessionState } from "@trizano/proto/node/v1/session";
+import { GitStatusSchema } from "@tether/proto/node/v1/git";
+import { SessionSchema, SessionState } from "@tether/proto/node/v1/session";
 
 import { useAppStore, type NodeData } from "~/state/store";
 

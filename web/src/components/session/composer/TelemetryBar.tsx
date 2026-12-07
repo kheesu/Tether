@@ -1,4 +1,4 @@
-import type { ContextUsage } from "@trizano/proto/node/v1/session";
+import type { ContextUsage } from "@tether/proto/node/v1/session";
 import { tr } from "~/lib/i18n";
 
 export interface TelemetryParts {

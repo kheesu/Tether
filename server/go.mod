@@ -1,4 +1,4 @@
-module github.com/1molchuan/trizano/server
+module github.com/kheesu/tether/server
 
 go 1.27.4
 

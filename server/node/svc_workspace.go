@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	wstarget "github.com/1molchuan/trizano/server/node/target"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	wstarget "github.com/kheesu/tether/server/node/target"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // The Connect handlers of WorkspaceService. They only translate requests;

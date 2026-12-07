@@ -8,11 +8,11 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver/elicitation"
-	"github.com/1molchuan/trizano/server/node/driver/rpc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver/elicitation"
+	"github.com/kheesu/tether/server/node/driver/rpc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Request handles Codex asking the client: approvals, questions and MCP
@@ -116,7 +116,7 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 			return c.peer.Reply(id, elicitation.Cancel())
 		}
 	default:
-		return c.peer.ReplyError(id, rpc.MethodNotFound, "Trizano does not handle "+method)
+		return c.peer.ReplyError(id, rpc.MethodNotFound, "Tether does not handle "+method)
 	}
 	it := &nodev1.Item{Id: c.promptID(id), Body: &nodev1.Item_Prompt{Prompt: prompt}}
 	c.items[it.Id] = it

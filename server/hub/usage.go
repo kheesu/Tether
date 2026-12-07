@@ -8,11 +8,11 @@ import (
 	"sync"
 	"time"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/internal/pricing"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/internal/pricing"
 )
 
 type usageService struct{ h *Hub }

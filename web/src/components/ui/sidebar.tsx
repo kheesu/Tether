@@ -22,7 +22,7 @@ import { readText, writeText } from "~/lib/safeStorage";
 import { readNumber, writeNumber } from "~/lib/storage";
 
 /** Whether the desktop sidebar is open, kept across reloads. */
-const SIDEBAR_OPEN_KEY = "trizano:sidebar-open";
+const SIDEBAR_OPEN_KEY = "tether:sidebar-open";
 const SIDEBAR_WIDTH = "16rem";
 // At most max-w-80 (20rem): a tablet keeps a wide strip of the page to tap it shut.
 const SIDEBAR_WIDTH_MOBILE = "calc(100vw - var(--spacing(12)))";

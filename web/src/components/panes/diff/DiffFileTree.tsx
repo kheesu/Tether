@@ -15,7 +15,7 @@ import { readNumber, writeNumber } from "~/lib/storage";
 import { cn } from "~/lib/utils";
 import { tr } from "~/lib/i18n";
 
-const WIDTH_KEY = "trizano:diff-tree-width";
+const WIDTH_KEY = "tether:diff-tree-width";
 const WIDTH_MIN = 180;
 const WIDTH_MAX = 480;
 const KEY_STEP = 16;

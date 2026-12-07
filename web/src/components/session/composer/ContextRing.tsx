@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
-import type { SlashCommand } from "@trizano/proto/node/v1/agent";
-import type { Item } from "@trizano/proto/node/v1/item";
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { SlashCommand } from "@tether/proto/node/v1/agent";
+import type { Item } from "@tether/proto/node/v1/item";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { ContextPopover, FOCUSED, setContextOpen, useContextPopover } from "~/components/session/context/ContextPopover";
 import { Popover, PopoverTrigger } from "~/components/ui/popover";

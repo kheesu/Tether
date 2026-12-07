@@ -11,7 +11,7 @@ import {
   ModeLevel,
   OptionRole,
   type Agent,
-} from "@trizano/proto/node/v1/agent";
+} from "@tether/proto/node/v1/agent";
 
 type ModelInit = MessageInitShape<typeof AgentModelSchema>;
 type OptionInit = MessageInitShape<typeof AgentOptionSchema>;

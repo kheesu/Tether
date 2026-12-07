@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/node"
+	"github.com/kheesu/tether/server/node"
 )
 
 // stopDaemon has the node daemon of layout exit: on Windows its pid cannot be

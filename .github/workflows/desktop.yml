@@ -31,7 +31,7 @@ jobs:
       version: ${{ inputs.tag }}
     secrets: inherit
 
-  # Hub archives (trizano-carbon, trizano-h3 and the node programs in dist/)
+  # Hub archives (tether-hub, tether-node and the node programs in dist/)
   # for macOS and Linux machines that run the hub.
   build-hub:
     if: github.event_name != 'workflow_dispatch' || inputs.include_hub
@@ -60,7 +60,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: trizano-hub
+          name: tether-hub
           path: bin/release/*
           if-no-files-found: error
 
@@ -92,7 +92,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [[ -n "${ANDROID_KEYSTORE_BASE64}" ]]; then
-            KEYSTORE_PATH="${RUNNER_TEMP}/trizano-android.keystore"
+            KEYSTORE_PATH="${RUNNER_TEMP}/tether-android.keystore"
             printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '\n\r ' | base64 --decode > "${KEYSTORE_PATH}"
             echo "ANDROID_KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
           fi
@@ -111,13 +111,13 @@ jobs:
           VERSION=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)
           test -n "${VERSION}"
           mkdir -p ../release-assets
-          cp app/build/outputs/apk/release/app-release.apk "../release-assets/trizano_${VERSION}_android.apk"
+          cp app/build/outputs/apk/release/app-release.apk "../release-assets/tether_${VERSION}_android.apk"
           ls -lh ../release-assets
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: trizano-android
+          name: tether-android
           path: release-assets/*
           if-no-files-found: error
 

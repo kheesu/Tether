@@ -266,7 +266,7 @@ export function ensureJsonSchema(uri: string, schema: Record<string, unknown>): 
       trailingCommas: "error",
       schemaValidation: "error",
       enableSchemaRequest: false,
-      schemas: [{ uri: "trizano-settings://schema.json", fileMatch: [uri], schema }],
+      schemas: [{ uri: "tether-settings://schema.json", fileMatch: [uri], schema }],
     });
     if (alreadyActive) {
       const { setupMode } = await import("monaco-esm/languages/features/json/jsonMode.js");

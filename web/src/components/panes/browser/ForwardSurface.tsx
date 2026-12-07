@@ -94,7 +94,7 @@ export function ForwardSurface({
   }, [containerSize.width, containerSize.height, pageW, pageH, tab.viewportPreset]);
 
   const sendBridgeNav = useCallback((op: "back" | "forward" | "reload" | "location") => {
-    iframeRef.current?.contentWindow?.postMessage({ trizano: 1, op }, "*");
+    iframeRef.current?.contentWindow?.postMessage({ tether: 1, op }, "*");
   }, []);
 
   const callBridge = useCallback(<T,>(payload: Record<string, unknown>, timeoutMs?: number): Promise<T> => {
@@ -114,7 +114,7 @@ export function ForwardSurface({
         }, timeoutMs);
       }
       bridgePending.current.set(id, entry);
-      win.postMessage({ trizano: 1, id, ...payload }, "*");
+      win.postMessage({ tether: 1, id, ...payload }, "*");
     });
   }, []);
 
@@ -132,7 +132,7 @@ export function ForwardSurface({
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
       const data = e.data;
-      if (!data || typeof data !== "object" || data.trizano !== 1) return;
+      if (!data || typeof data !== "object" || data.tether !== 1) return;
       if (data.type === "location" && typeof data.url === "string") {
         forwardTabsStore.updateLocation(nodeId, tab.id, {
           url: data.url,

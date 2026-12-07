@@ -24,13 +24,13 @@ func Main(m *testing.M) {
 			}
 		}
 	}
-	home, err := os.MkdirTemp("", "trizano-test-home")
+	home, err := os.MkdirTemp("", "tether-test-home")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	os.Setenv("HOME", home)
-	os.Setenv("TRIZANO_LANG", "zh")
+	os.Setenv("TETHER_LANG", "zh")
 	code := m.Run()
 	os.RemoveAll(home)
 	os.Exit(code)

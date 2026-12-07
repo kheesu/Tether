@@ -19,10 +19,10 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"golang.org/x/net/http2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/sockpath"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/sockpath"
 )
 
 // Stop has a running daemon exit and returns at once when none runs.
@@ -67,7 +67,7 @@ func TestStop(t *testing.T) {
 }
 
 // A root too deep for a unix socket path, like the desktop's data directory
-// on macOS, keeps its sockets under ~/.trizano/run, the agents' apart from
+// on macOS, keeps its sockets under ~/.tether/run, the agents' apart from
 // the owner's.
 func TestServeDeepRoot(t *testing.T) {
 	t.Setenv("SHELL", "/bin/false")
@@ -88,7 +88,7 @@ func TestServeDeepRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn.Close()
-	run := filepath.Join(home, ".trizano", "run")
+	run := filepath.Join(home, ".tether", "run")
 	owner, agents := filepath.Dir(layout.Socket()), filepath.Dir(layout.OrchSocket())
 	if filepath.Dir(owner) != run || filepath.Dir(agents) != run || owner == agents {
 		t.Errorf("sockets %s and %s, want apart in %s", layout.Socket(), layout.OrchSocket(), run)
@@ -149,9 +149,9 @@ func TestServeCreatesNodeKey(t *testing.T) {
 // which is this test binary, as TestOrchSocketAgent.
 func TestOrchSocket(t *testing.T) {
 	fakeClaude(t)
-	t.Setenv("TRIZANO_TEST_ORCH_AGENT", "1")
+	t.Setenv("TETHER_TEST_ORCH_AGENT", "1")
 	layout := serveDaemon(t)
-	name := startSession(t, layout, "trizano-cli: -test.run=^TestOrchSocketAgent$")
+	name := startSession(t, layout, "tether-cli: -test.run=^TestOrchSocketAgent$")
 	var out string
 	eventually(t, "the CLI to exit", func() bool {
 		out = admin(t, layout, "show", name)
@@ -165,13 +165,13 @@ func TestOrchSocket(t *testing.T) {
 // TestOrchSocketAgent calls the daemon with the environment an agent gets:
 // orch/s.sock serves the orchestration endpoints and none of node.v1.
 func TestOrchSocketAgent(t *testing.T) {
-	if os.Getenv("TRIZANO_TEST_ORCH_AGENT") == "" {
+	if os.Getenv("TETHER_TEST_ORCH_AGENT") == "" {
 		t.Skip("run by TestOrchSocket")
 	}
 	client := &http.Client{Transport: &http2.Transport{
 		AllowHTTP: true,
 		DialTLSContext: func(context.Context, string, string, *tls.Config) (net.Conn, error) {
-			return net.Dial("unix", os.Getenv("TRIZANO_SOCKET"))
+			return net.Dial("unix", os.Getenv("TETHER_SOCKET"))
 		},
 	}}
 	for path, want := range map[string]int{
@@ -179,7 +179,7 @@ func TestOrchSocketAgent(t *testing.T) {
 		nodev1connect.SystemServiceGetInfoProcedure: http.StatusNotFound,
 	} {
 		req, _ := http.NewRequest(http.MethodPost, "http://node"+path, strings.NewReader("{}"))
-		req.Header.Set("Authorization", "Bearer "+os.Getenv("TRIZANO_SESSION_TOKEN"))
+		req.Header.Set("Authorization", "Bearer "+os.Getenv("TETHER_SESSION_TOKEN"))
 		req.Header.Set("Content-Type", "application/json")
 		resp, err := client.Do(req)
 		if err != nil {

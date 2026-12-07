@@ -11,7 +11,7 @@ export interface StashedPrompt {
   createdAt: number;
 }
 
-const STORAGE_KEY = "trizano:prompt-stash:v1";
+const STORAGE_KEY = "tether:prompt-stash:v1";
 const MAX_STASH = 30;
 const EMPTY: StashedPrompt[] = [];
 

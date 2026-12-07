@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { ToolKind, ToolStatus, type Item, type ToolCall } from "@trizano/proto/node/v1/item";
+import { ToolKind, ToolStatus, type Item, type ToolCall } from "@tether/proto/node/v1/item";
 
 import { Markdown, type MediaUrlResolver } from "~/components/Markdown";
 import { Spinner } from "~/components/ui/spinner";

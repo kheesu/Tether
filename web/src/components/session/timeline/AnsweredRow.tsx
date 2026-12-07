@@ -1,4 +1,4 @@
-import { PromptKind, type Item, type Prompt } from "@trizano/proto/node/v1/item";
+import { PromptKind, type Item, type Prompt } from "@tether/proto/node/v1/item";
 
 import { cn } from "~/lib/utils";
 import { entryLabel, refused } from "~/lib/workLog";

@@ -1,5 +1,5 @@
 // Package standalone manages the in-process local Hub and its companion
-// trizano-h3 helper for desktop standalone mode.
+// tether-node helper for desktop standalone mode.
 package standalone
 
 import (
@@ -23,22 +23,22 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/node"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/desktop"
-	"github.com/1molchuan/trizano/desktop-go/internal/store"
+	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/store"
 )
 
 var _ desktop.Standalone = (*Manager)(nil)
 
 // Manager owns the lifecycle of the desktop's in-process Hub and its local
-// trizano-h3 companion.
+// tether-node companion.
 type Manager struct {
 	dataDir     string
 	resourceDir string
@@ -138,7 +138,7 @@ func (m *Manager) Start(ctx context.Context, port uint16, listenAll bool) (uint1
 	}
 	bins, ok := m.findBins()
 	if !ok {
-		return fail(errors.New("未找到内嵌的本机节点程序（trizano-h3），请确认使用完整安装包"))
+		return fail(errors.New("未找到内嵌的本机节点程序（tether-node），请确认使用完整安装包"))
 	}
 
 	hubDir := m.hubDataDir()
@@ -170,7 +170,7 @@ func (m *Manager) Start(ctx context.Context, port uint16, listenAll bool) (uint1
 		Origins:   []string{fmt.Sprintf("http://localhost:%d", actualPort)},
 		Local:     nodes.LocalDialer{Bin: nodeBin, Root: nodeDir},
 		Dist:      nodes.Dist{Dir: bins.dist},
-		RemoteDir: ".trizano",
+		RemoteDir: ".tether",
 	})
 	if err != nil {
 		cancel()
@@ -321,7 +321,7 @@ func (m *Manager) RunningTurns(ctx context.Context) int {
 }
 
 func (m *Manager) findBins() (bundledBins, bool) {
-	nodeName := "trizano-h3"
+	nodeName := "tether-node"
 	if runtime.GOOS == "windows" {
 		nodeName += ".exe"
 	}
@@ -334,7 +334,7 @@ func (m *Manager) findBins() (bundledBins, bool) {
 		dirs = append(dirs, exeDir, filepath.Join(filepath.Dir(exeDir), "Resources"))
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		dirs = append(dirs, filepath.Join(home, ".trizano", "app"))
+		dirs = append(dirs, filepath.Join(home, ".tether", "app"))
 	}
 	for _, dir := range dirs {
 		nodePath := filepath.Join(dir, nodeName)
@@ -363,8 +363,8 @@ func fileBuildID(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil))[:12], nil
 }
 
-// stageNodeBin copies the bundled trizano-h3 executable into
-// <nodeDir>/bin/<build>/trizano-h3[.exe] so a running local daemon never holds
+// stageNodeBin copies the bundled tether-node executable into
+// <nodeDir>/bin/<build>/tether-node[.exe] so a running local daemon never holds
 // open files inside the desktop install directory during self-updates. Older
 // build directories are reclaimed by the node daemon's pruneBuilds.
 func stageNodeBin(src, nodeDir string) (string, error) {
@@ -386,7 +386,7 @@ func stageNodeBin(src, nodeDir string) (string, error) {
 	}
 	defer in.Close()
 
-	tmp, err := os.CreateTemp(dir, ".trizano-h3-*")
+	tmp, err := os.CreateTemp(dir, ".tether-node-*")
 	if err != nil {
 		return "", fmt.Errorf("创建本机节点临时文件失败：%w", err)
 	}
@@ -480,12 +480,12 @@ func waitStaleLock(ctx context.Context, lockPath, pidPath string) error {
 
 	rawPID, err := os.ReadFile(pidPath)
 	if err != nil {
-		return fmt.Errorf("上次运行的本机 Hub 还占用着数据目录，读不到它的进程号（%w），请在任务管理器里结束 trizano-carbon 后重试", err)
+		return fmt.Errorf("上次运行的本机 Hub 还占用着数据目录，读不到它的进程号（%w），请在任务管理器里结束 tether-hub 后重试", err)
 	}
 	pidStr := strings.TrimSpace(string(rawPID))
 	pid, err := strconv.Atoi(pidStr)
 	if err != nil || pid <= 0 {
-		return fmt.Errorf("上次运行的本机 Hub 还占用着数据目录，进程号无效（%q），请在任务管理器里结束 trizano-carbon 后重试", pidStr)
+		return fmt.Errorf("上次运行的本机 Hub 还占用着数据目录，进程号无效（%q），请在任务管理器里结束 tether-hub 后重试", pidStr)
 	}
 	if pid == os.Getpid() {
 		return errors.New("当前进程已占用本机 Hub 数据目录")

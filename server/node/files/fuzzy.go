@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // Scores of a matched character.

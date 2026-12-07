@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 
-import { SessionState, TaskKind, TaskState, type Session } from "@trizano/proto/node/v1/session";
+import { SessionState, TaskKind, TaskState, type Session } from "@tether/proto/node/v1/session";
 
 import { SubagentSpinner } from "~/components/SubagentMarks";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";

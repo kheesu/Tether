@@ -30,13 +30,13 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/roster"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/roster"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -44,10 +44,10 @@ const (
 	renewEvery = time.Hour
 	// renewAfter is the age past which a ticket is renewed.
 	renewAfter = 24 * time.Hour
-	CookieName = "trizano_session"
+	CookieName = "tether_session"
 	// TicketHeader carries a fresh ticket that replaces the one the client
 	// sent (decentralization-spec S10.4).
-	TicketHeader = "X-Trizano-Token"
+	TicketHeader = "X-Tether-Token"
 )
 
 var (
@@ -99,7 +99,7 @@ func New(keyPath string, st *store.Store, origins []string, publish func(*hubv1.
 	if err != nil {
 		return nil, err
 	}
-	cert, err := nodeauth.SelfSignedCert(key, "trizano-carbon")
+	cert, err := nodeauth.SelfSignedCert(key, "tether-hub")
 	if err != nil {
 		return nil, err
 	}

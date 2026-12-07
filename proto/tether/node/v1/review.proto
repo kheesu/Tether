@@ -1,0 +1,135 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "tether/node/v1/item.proto";
+
+option java_multiple_files = true;
+
+// ReviewService tracks what changed in a workspace's directory since its
+// baseline: the state the person last accepted. Whoever changed the files
+// (an agent's edit tools, a shell command, another editor) is all the same to
+// it: the review compares the disk with the baseline. The baseline belongs to
+// the directory, so every session working in it shares one review.
+//
+// The node takes the baseline when a turn starts and nothing awaits review,
+// so changes pile up over turns until they are accepted. Accepting moves the
+// baseline and leaves the disk and git's index alone; rejecting writes the
+// baseline back to the disk.
+service ReviewService {
+  rpc GetReview(GetReviewRequest) returns (GetReviewResponse);
+  // Both texts of one file, for an editor to show as a diff.
+  rpc GetReviewFile(GetReviewFileRequest) returns (GetReviewFileResponse);
+  // Makes the files' state on disk their baseline.
+  rpc AcceptFiles(AcceptFilesRequest) returns (AcceptFilesResponse);
+  // Writes the files' baseline back to the disk; a file the baseline lacks is
+  // removed.
+  rpc RejectFiles(RejectFilesRequest) returns (RejectFilesResponse);
+  // Sets one file's baseline text, as accepting some of its hunks does: the
+  // client, which drew the hunks, works out the text. Fails with
+  // FAILED_PRECONDITION when the baseline is not the one the client saw.
+  rpc SetReviewBase(SetReviewBaseRequest) returns (SetReviewBaseResponse);
+  // Takes the baseline anew from the disk as it is: nothing awaits review.
+  rpc ResetReview(ResetReviewRequest) returns (ResetReviewResponse);
+}
+
+message Review {
+  string workspace = 1;
+  // Grows with every change of the files or the baseline.
+  uint64 rev = 2;
+  ReviewAvailability availability = 3;
+  // The files that differ from the baseline, by path.
+  repeated ReviewFile files = 4;
+  // The baseline was taken at a commit that is no longer HEAD: a branch was
+  // switched, pulled or rebased, so files may differ that nobody edited.
+  bool head_drifted = 5;
+}
+
+enum ReviewAvailability {
+  REVIEW_AVAILABILITY_UNSPECIFIED = 0;
+  REVIEW_AVAILABILITY_AVAILABLE = 1;
+  // The directory is no git work tree (or the node has no git) and holds too
+  // much to snapshot: nothing is tracked, files is empty.
+  REVIEW_AVAILABILITY_TOO_LARGE = 2;
+}
+
+message ReviewFile {
+  // Relative to the workspace's directory, with slashes.
+  string path = 1;
+  FileChangeKind kind = 2;
+  // Lines; zero for a binary file.
+  int32 added = 3;
+  int32 removed = 4;
+  bool binary = 5;
+}
+
+message GetReviewRequest {
+  string workspace = 1;
+}
+
+message GetReviewResponse {
+  Review review = 1;
+}
+
+message GetReviewFileRequest {
+  string workspace = 1;
+  string path = 2;
+}
+
+message GetReviewFileResponse {
+  // The baseline's text; empty when the file was not there then.
+  string base_text = 1;
+  bool base_exists = 2;
+  // Lowercase hex SHA-256 of the baseline's bytes; empty when it is not there.
+  string base_sha256 = 3;
+  // The file on disk now, as ReadFile gives it.
+  string text = 4;
+  bool exists = 5;
+  string sha256 = 6;
+  // Either side is binary: both texts are empty.
+  bool binary = 7;
+  // Either side is longer than ReadFile returns: both texts are empty.
+  bool truncated = 8;
+}
+
+message AcceptFilesRequest {
+  string workspace = 1;
+  // Every file awaiting review when empty.
+  repeated string paths = 2;
+}
+
+message AcceptFilesResponse {
+  Review review = 1;
+}
+
+message RejectFilesRequest {
+  string workspace = 1;
+  // Every file awaiting review when empty.
+  repeated string paths = 2;
+}
+
+message RejectFilesResponse {
+  Review review = 1;
+}
+
+message SetReviewBaseRequest {
+  string workspace = 1;
+  string path = 2;
+  string base_text = 3;
+  // The base_sha256 GetReviewFile or SetReviewBase last gave; empty when the
+  // baseline had no such file.
+  string expected_base_sha256 = 4;
+}
+
+message SetReviewBaseResponse {
+  Review review = 1;
+  string base_sha256 = 2;
+}
+
+message ResetReviewRequest {
+  string workspace = 1;
+}
+
+message ResetReviewResponse {
+  Review review = 1;
+}

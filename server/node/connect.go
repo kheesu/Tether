@@ -20,13 +20,13 @@ import (
 	"github.com/coder/websocket"
 	"golang.org/x/net/http2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/roster"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/roster"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -91,7 +91,7 @@ func (c *ReverseConnector) Run(ctx context.Context, handler http.Handler) {
 		c.setState(ConnectStateRevoked, fmt.Errorf(l10n.T("Invalid entry public key: %w"), err))
 		return
 	}
-	nodeCert, err := nodeauth.SelfSignedCert(c.Key, "trizano-h3")
+	nodeCert, err := nodeauth.SelfSignedCert(c.Key, "tether-node")
 	if err != nil {
 		c.setState(ConnectStateDisconnected, fmt.Errorf(l10n.T("Couldn't generate the node's TLS certificate: %w"), err))
 		return
@@ -216,7 +216,7 @@ func (c *ReverseConnector) connectOnce(
 	dialCancel()
 	if err != nil {
 		// Enter REVOKED strictly when the hub confirms revocation via
-		// X-Trizano-Revoked: 1. Expired challenges (409), proxy/WAF 403s, and
+		// X-Tether-Revoked: 1. Expired challenges (409), proxy/WAF 403s, and
 		// 5xx errors stay retryable.
 		if resp != nil && resp.StatusCode == http.StatusForbidden && resp.Header.Get(nodeauth.HeaderRevoked) == "1" {
 			return time.Time{}, fmt.Errorf("%w (HTTP %d)", errRevoked, resp.StatusCode)

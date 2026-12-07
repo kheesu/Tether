@@ -2,7 +2,7 @@
 
 import { CheckIcon, CopyIcon } from "lucide-react";
 
-import type { FileChange } from "@trizano/proto/node/v1/item";
+import type { FileChange } from "@tether/proto/node/v1/item";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { relativeTo } from "~/lib/git";

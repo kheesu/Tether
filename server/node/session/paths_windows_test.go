@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // The paths an agent on Windows gives a tool call reach clients with forward

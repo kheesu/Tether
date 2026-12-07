@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/auth"
-	"github.com/1molchuan/trizano/server/internal/roster"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/auth"
+	"github.com/kheesu/tether/server/internal/roster"
 )
 
 // TestTicketCheck has requests bring tickets to the entry

@@ -3,9 +3,9 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import { WatchOutcome, type Item } from "@trizano/proto/node/v1/item";
-import { SessionState, type Session, type Task } from "@trizano/proto/node/v1/session";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import { WatchOutcome, type Item } from "@tether/proto/node/v1/item";
+import { SessionState, type Session, type Task } from "@tether/proto/node/v1/session";
 
 import { Spinner } from "~/components/ui/spinner";
 import { useSetting } from "~/lib/settings";

@@ -7,11 +7,11 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // StoredPlan holds the database metadata of a workspace plan whose Markdown
-// body lives under <workspace>/.trizano/plans/<Filename>.
+// body lives under <workspace>/.tether/plans/<Filename>.
 type StoredPlan struct {
 	Workspace  string
 	ID         string

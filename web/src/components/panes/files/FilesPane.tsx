@@ -20,8 +20,8 @@ import { use, useEffect, useMemo, useRef, useState, type DragEvent } from "react
 
 import { useWidth } from "~/hooks/useWidth";
 
-import { SessionState } from "@trizano/proto/node/v1/session";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { SessionState } from "@tether/proto/node/v1/session";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { PaneEmpty } from "~/components/panes/PaneEmpty";
 import { PaneButton, PaneFrame, PanePlacementContext } from "~/components/panes/PaneFrame";

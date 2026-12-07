@@ -1,4 +1,4 @@
-rootProject.name = "trizano"
+rootProject.name = "tether"
 
 pluginManagement {
     repositories {

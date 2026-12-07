@@ -8,12 +8,12 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/version"
-	"github.com/1molchuan/trizano/server/node/driver/proc"
-	"github.com/1molchuan/trizano/server/node/driver/rpc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/version"
+	"github.com/kheesu/tether/server/node/driver/proc"
+	"github.com/kheesu/tether/server/node/driver/rpc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // probed is what app-server tells about its catalog, the user's config and
@@ -69,7 +69,7 @@ func (d *Driver) probe(ctx context.Context) (*probed, error) {
 }
 
 func (d *Driver) withAppServer(ctx context.Context, fn func(peer *rpc.Peer, dir string) error) error {
-	dir, err := os.MkdirTemp("", "trizano-probe-")
+	dir, err := os.MkdirTemp("", "tether-probe-")
 	if err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func (d *Driver) withAppServer(ctx context.Context, fn func(peer *rpc.Peer, dir 
 
 func initialize(ctx context.Context, peer *rpc.Peer) error {
 	if _, err := peer.CallContext(ctx, "initialize", initializeParams{
-		ClientInfo:   clientInfo{Name: "trizano", Title: "Trizano", Version: version.Version},
+		ClientInfo:   clientInfo{Name: "tether", Title: "Tether", Version: version.Version},
 		Capabilities: capabilities{ExperimentalAPI: true, OptOutNotificationMethods: []string{"turn/diff/updated"}},
 	}); err != nil {
 		return fmt.Errorf("codex initialize: %w", err)
@@ -112,7 +112,7 @@ type refuser struct{ peer *rpc.Peer }
 func (r refuser) Notification(string, json.RawMessage) error { return nil }
 
 func (r refuser) Request(id json.RawMessage, method string, _ json.RawMessage) error {
-	return r.peer.ReplyError(id, rpc.MethodNotFound, "Trizano does not handle "+method)
+	return r.peer.ReplyError(id, rpc.MethodNotFound, "Tether does not handle "+method)
 }
 
 var effortTitles = map[string]string{

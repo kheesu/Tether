@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { AlertCircleIcon, CrownIcon, EllipsisIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import type { DiscussionGraph } from "@trizano/proto/node/v1/item";
-import type { DiscussionMode, DiscussionModeInfo } from "@trizano/proto/node/v1/session";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import type { DiscussionGraph } from "@tether/proto/node/v1/item";
+import type { DiscussionMode, DiscussionModeInfo } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { DiscussionModeCreateDialog, type CreateModeTab } from "~/components/DiscussionModeCreateDialog";
@@ -191,12 +191,12 @@ export function DiscussionSetup({
       fromUser
         ? {
             title: tr("Copy into this repo to edit"),
-            description: tr("Creates a copy of the user-level mode \"{0}\" in this repo's .trizano/, replacing the user-level version in this repo. Later changes to the user-level version won't reach the copy; delete the copy to go back to the user-level version. Existing discussion rooms are unaffected.", name),
+            description: tr("Creates a copy of the user-level mode \"{0}\" in this repo's .tether/, replacing the user-level version in this repo. Later changes to the user-level version won't reach the copy; delete the copy to go back to the user-level version. Existing discussion rooms are unaffected.", name),
             action: tr("Create and edit"),
           }
         : {
             title: tr("Customize this mode"),
-            description: tr("Creates an override copy of \"{0}\" in this repo's .trizano/. Later updates to the built-in mode won't be merged automatically; you can \"Restore default\" at any time. Existing discussion rooms are unaffected.", name),
+            description: tr("Creates an override copy of \"{0}\" in this repo's .tether/. Later updates to the built-in mode won't be merged automatically; you can \"Restore default\" at any time. Existing discussion rooms are unaffected.", name),
             action: tr("Create and edit"),
           },
     );
@@ -216,7 +216,7 @@ export function DiscussionSetup({
     if (!nodeId || !workspace) return;
     const yes = await confirm({
       title: tr("Restore default"),
-      description: tr("Removes the override of \"{0}\" from .trizano/discussion-modes.json and restores the built-in version. Existing discussion rooms are unaffected.", mode.title || mode.id),
+      description: tr("Removes the override of \"{0}\" from .tether/discussion-modes.json and restores the built-in version. Existing discussion rooms are unaffected.", mode.title || mode.id),
       action: tr("Restore default"),
       destructive: true,
     });
@@ -244,7 +244,7 @@ export function DiscussionSetup({
     if (!nodeId || !workspace) return;
     const yes = await confirm({
       title: tr("Delete mode"),
-      description: tr("Deletes \"{0}\" and its unreferenced script files from .trizano/discussion-modes.json. Existing discussion rooms are unaffected.", mode.title || mode.id),
+      description: tr("Deletes \"{0}\" and its unreferenced script files from .tether/discussion-modes.json. Existing discussion rooms are unaffected.", mode.title || mode.id),
       action: tr("Delete"),
       destructive: true,
     });

@@ -13,9 +13,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // maxDiff is how long a patch gets; it is cut after the last whole file
@@ -224,7 +224,7 @@ func parseNumstatOrdered(out []byte) []*nodev1.GitDiffFile {
 // add (git add -N), and git diffs the work tree against the copy. The work
 // tree's own index stays as it was. Nested repositories are left out.
 func untrackedDiff(ctx context.Context, t workTree, capBytes int, flags, paths []string) ([]byte, error) {
-	tmp, err := os.MkdirTemp("", "trizano-index-")
+	tmp, err := os.MkdirTemp("", "tether-index-")
 	if err != nil {
 		return nil, err
 	}

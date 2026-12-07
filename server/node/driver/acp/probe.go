@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver/proc"
-	"github.com/1molchuan/trizano/server/node/driver/rpc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver/proc"
+	"github.com/kheesu/tether/server/node/driver/rpc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -201,7 +201,7 @@ func (pr *probe) remove(init initializeResult, sessionID string) {
 
 // Request declines what the agent asks; a probe runs no turn.
 func (pr *probe) Request(id json.RawMessage, method string, _ json.RawMessage) error {
-	return pr.peer.ReplyError(id, rpc.MethodNotFound, "Trizano does not handle "+method)
+	return pr.peer.ReplyError(id, rpc.MethodNotFound, "Tether does not handle "+method)
 }
 
 func (pr *probe) Notification(method string, params json.RawMessage) error {

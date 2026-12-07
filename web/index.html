@@ -11,10 +11,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
       (() => {
-        const stored = window.localStorage.getItem("trizano:theme");
+        const stored = window.localStorage.getItem("tether:theme");
         const theme = stored === "light" || stored === "dark" ? stored : "system";
         let dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        const raw = window.localStorage.getItem("trizano:theme-variant");
+        const raw = window.localStorage.getItem("tether:theme-variant");
         const canvases = {
           codex: ["#ffffff", "#141518"],
           oled: ["#ffffff", "#000000"],
@@ -28,7 +28,7 @@
         const variant = raw && raw in canvases ? raw : "codex";
         let bg = canvases[variant][dark ? 1 : 0];
         try {
-          const customRaw = window.localStorage.getItem("trizano:custom-colors");
+          const customRaw = window.localStorage.getItem("tether:custom-colors");
           if (customRaw) {
             const c = JSON.parse(customRaw);
             if (typeof c?.background === "string" && /^#[0-9a-f]{6}$/i.test(c.background)) {
@@ -46,7 +46,7 @@
         document.documentElement.style.backgroundColor = bg;
       })();
     </script>
-    <title>Trizano</title>
+    <title>Tether</title>
   </head>
   <body>
     <div id="root"></div>

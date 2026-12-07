@@ -12,9 +12,9 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"golang.org/x/net/http2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 )
 
 type fakeSystem struct {

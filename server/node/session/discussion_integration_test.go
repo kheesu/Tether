@@ -12,9 +12,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/store"
 )
 
 type discTestWS map[string]string
@@ -179,7 +179,7 @@ func TestDiscussionSessionLifecycleAndPitfalls(t *testing.T) {
 	var sawRawHashMention bool
 	replyFn := func(c *discMockConn, in driver.Input) {
 		receivedPromptMu.Lock()
-		if strings.Contains(in.Text, "#claude") && !strings.Contains(in.Text, "[trizano orchestration]") {
+		if strings.Contains(in.Text, "#claude") && !strings.Contains(in.Text, "[tether orchestration]") {
 			sawRawHashMention = true
 		}
 		receivedPromptMu.Unlock()
@@ -461,7 +461,7 @@ func TestDiscussionNodeRestartRecovery(t *testing.T) {
 // 7. can_edit 角色的子会话不是只读
 func TestDiscussionCanEditRoleChildSessionNotReadOnly(t *testing.T) {
 	dir := t.TempDir()
-	modeDir := filepath.Join(dir, ".trizano")
+	modeDir := filepath.Join(dir, ".tether")
 	if err := os.MkdirAll(modeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -4,7 +4,7 @@
 import { ServerIcon, Settings2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { IdeButton } from "~/components/ide/IdeButton";
 import { useOpenSettings } from "~/components/settings/navigation";

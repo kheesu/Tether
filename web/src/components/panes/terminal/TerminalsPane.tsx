@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 
-import { TerminalState, type Shell, type Terminal } from "@trizano/proto/node/v1/terminal";
+import { TerminalState, type Shell, type Terminal } from "@tether/proto/node/v1/terminal";
 
 import { PaneEmpty } from "~/components/panes/PaneEmpty";
 import { FindBar } from "~/components/panes/terminal/FindBar";

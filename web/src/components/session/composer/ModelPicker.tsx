@@ -4,7 +4,7 @@ import { SquareTerminalIcon, WorkflowIcon, ZapIcon } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { timestampMs } from "@bufbuild/protobuf/wkt";
-import type { Agent } from "@trizano/proto/node/v1/agent";
+import type { Agent } from "@tether/proto/node/v1/agent";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

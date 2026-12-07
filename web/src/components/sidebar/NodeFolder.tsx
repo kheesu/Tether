@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { PendingUpdateBadge } from "~/components/NodeUpdate";
 import { AggregateDot } from "~/components/SessionBits";

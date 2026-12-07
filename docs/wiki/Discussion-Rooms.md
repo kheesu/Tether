@@ -2,7 +2,7 @@
 
 > 🌐 **English** · [简体中文](Discussion-Rooms-zh.md)
 
-This page covers Trizano's multi-agent Discussion Rooms: how they differ from standard Delegation, the underlying engine and Approval proxy architecture, the five built-in modes, three-tier configuration overrides and Starlark scripting primitives, CLI/MCP entry points, and the Web UI workflow for creating and editing custom modes.
+This page covers Tether's multi-agent Discussion Rooms: how they differ from standard Delegation, the underlying engine and Approval proxy architecture, the five built-in modes, three-tier configuration overrides and Starlark scripting primitives, CLI/MCP entry points, and the Web UI workflow for creating and editing custom modes.
 
 ## What Is a Discussion Room?
 
@@ -67,8 +67,8 @@ A discussion mode consists of a JSONC manifest plus a Starlark script, re-read l
 Entries sharing the same `id` override from lowest to highest priority: **Built-in < User-level < Repository-level**:
 
 1. **Built-in**: Embedded `server/node/session/discussion/modes/discussion-modes.json`.
-2. **User-level**: `<node-root>/discussion-modes.json` (default `~/.trizano/node/discussion-modes.json`).
-3. **Repository-level**: `<workspace>/.trizano/discussion-modes.json` (can be committed to Git and shared with teammates).
+2. **User-level**: `<node-root>/discussion-modes.json` (default `~/.tether/node/discussion-modes.json`).
+3. **Repository-level**: `<workspace>/.tether/discussion-modes.json` (can be committed to Git and shared with teammates).
 
 Notes: Manifests use JSONC (comments and trailing commas allowed, standardized with `hujson.Standardize` and validated strictly with `protojson`; top-level keys are limited to `$schema` and `modes`). Each mode validates independently—an error in one mode attaches the raw error to that card without breaking other modes. When a room is created, its manifest metadata and script source are frozen into `DiscussionConfig.mode_snapshot`, so later edits never affect existing rooms.
 
@@ -82,12 +82,12 @@ The Starlark dialect enables `while`, recursion, `set`, and global reassignment 
   - `room.ask_user(question, options=[]) -> struct(choice, text)`: Emits a question card in the room and pauses the wall-clock budget while waiting for your response.
   - `room.say(text)`: Posts a moderator notice in the timeline.
 - **Display primitives**: `room.stage(name)` switches stages; `room.link(a, b, label="", kind="link")` adds cross edges (`"link"` or `"advance"`); `room.mark(entry, state)` marks an entry `"winner"`, `"eliminated"`, or `"highlight"`.
-- **Built-in helper module**: `load` is restricted to `@trizano//discussion.star`, which exports `all_pass(entries)`, `converged(entries, key="STANCE")`, `majority(entries, key)`, `count(entries, key, value)`, and `can_stop(room)`.
+- **Built-in helper module**: `load` is restricted to `@tether//discussion.star`, which exports `all_pass(entries)`, `converged(entries, key="STANCE")`, `majority(entries, key)`, `count(entries, key, value)`, and `can_stop(room)`.
 
 Minimal repository-level manifest and script example:
 
 ```jsonc
-// <workspace>/.trizano/discussion-modes.json
+// <workspace>/.tether/discussion-modes.json
 {
   "modes": [
     {
@@ -105,8 +105,8 @@ Minimal repository-level manifest and script example:
 ```
 
 ```python
-# <workspace>/.trizano/modes/quick_pair.star
-load("@trizano//discussion.star", "all_pass", "can_stop")
+# <workspace>/.tether/modes/quick_pair.star
+load("@tether//discussion.star", "all_pass", "can_stop")
 
 META = {"STANCE": "text", "STATUS": ["CONTINUE", "PASS"]}
 
@@ -125,20 +125,20 @@ def finale(room):
 
 ## CLI and MCP Entry Points
 
-Agents and users can drive Discussion Rooms and debug custom modes via `trizano-h3 discuss` (`server/cmd/trizano-h3/orch_cli.go`) and the built-in MCP tools (`server/cmd/trizano-h3/mcp.go`).
+Agents and users can drive Discussion Rooms and debug custom modes via `tether-node discuss` (`server/cmd/tether-node/orch_cli.go`) and the built-in MCP tools (`server/cmd/tether-node/mcp.go`).
 
 ### Room Runtime Commands (In-Session Orchestration Channel)
 
 | CLI Subcommand | MCP Tool | Key Flags & Behavior |
 |---|---|---|
-| `discuss start` | `trizano_discuss_start` | `--preset <id>` (default `committee`), `--topic`, `--title`, `--workspace`, repeatable `--participant agent[:model[:role[:name]]]` or `--participants-json`, `--max-rounds`, `--max-wall-seconds`, `--max-cost-usd`, `--chair`, `--watch`, `--note` |
-| `discuss post <ref>` | `trizano_discuss_post` | `--text` (supports `@participant`), `--steer` (mid-turn steer), `--summarize` (stop further rounds and run `finale` immediately), `--watch`, `--note` |
-| `discuss read <ref>` | `trizano_discuss_read` | Read room status, participants, structured entries, chair summary, and pending prompts |
-| `discuss stop <ref>` | `trizano_discuss_stop` | Interrupt the currently running discussion round |
+| `discuss start` | `tether_discuss_start` | `--preset <id>` (default `committee`), `--topic`, `--title`, `--workspace`, repeatable `--participant agent[:model[:role[:name]]]` or `--participants-json`, `--max-rounds`, `--max-wall-seconds`, `--max-cost-usd`, `--chair`, `--watch`, `--note` |
+| `discuss post <ref>` | `tether_discuss_post` | `--text` (supports `@participant`), `--steer` (mid-turn steer), `--summarize` (stop further rounds and run `finale` immediately), `--watch`, `--note` |
+| `discuss read <ref>` | `tether_discuss_read` | Read room status, participants, structured entries, chair summary, and pending prompts |
+| `discuss stop <ref>` | `tether_discuss_stop` | Interrupt the currently running discussion round |
 
 ```bash
 # Start a roundtable discussion with --watch to wake the parent Session on completion
-"$TRIZANO_CLI" discuss start \
+"$TETHER_CLI" discuss start \
   --preset committee --title "Caching strategy evaluation" \
   --participant claude::member:Architect \
   --participant codex::member:PerfReviewer \
@@ -146,51 +146,46 @@ Agents and users can drive Discussion Rooms and debug custom modes via `trizano-
   --topic "Evaluate replacing the current in-memory cache with SQLite WAL."
 
 # Steer mid-run, trigger early summary, and read results
-"$TRIZANO_CLI" discuss post sessions/<id> --steer --text "Also account for Windows file-locking differences."
-"$TRIZANO_CLI" discuss post sessions/<id> --summarize --watch
-"$TRIZANO_CLI" discuss read sessions/<id>
+"$TETHER_CLI" discuss post sessions/<id> --steer --text "Also account for Windows file-locking differences."
+"$TETHER_CLI" discuss post sessions/<id> --summarize --watch
+"$TETHER_CLI" discuss read sessions/<id>
 ```
 
-### Mode Debugging Tool: `trizano-h3 discuss modes`
+### Mode Debugging Tool: `tether-node discuss modes`
 
 `discuss modes` runs locally and **requires no session token**, so you can invoke it from any shell or agent Session:
 
 ```bash
 # List all resolved modes for the current Node and Workspace (including source tier and errors)
-trizano-h3 discuss modes [--root <node-root>]
+tether-node discuss modes [--root <node-root>]
 
 # Print the full embedded custom-mode authoring guide (bundled in the binary; read on demand)
-trizano-h3 discuss modes --guide
+tether-node discuss modes --guide
 
 # Dump any mode's manifest entry and Starlark script for copying and customization
-trizano-h3 discuss modes --dump committee
+tether-node discuss modes --dump committee
 
 # Statically validate user-level and Workspace manifests/scripts (JSONC, fields, roles, Starlark resolve, def run; non-zero exit on error)
-trizano-h3 discuss modes --check
+tether-node discuss modes --check
 
 # Zero-token dry run using the real engine with mock participants; prints stage trace, per-speaker visibility, and an ASCII graph
-trizano-h3 discuss modes --dry-run my-mode --participants claude,codex,opencode --seed 42
+tether-node discuss modes --dry-run my-mode --participants claude,codex,opencode --seed 42
 ```
 
 ## Creating and Editing Modes in the Web UI
 
-![Discussion Room setup page](../assets/shots/discussion.png)
-
-> [!NOTE]
-> The Trizano UI is currently in Chinese. Labels below show the English meaning followed by the exact Chinese text shown in the interface.
-
-The Web client places discovery and launch on the New Session screen and editing/live validation inside the built-in IDE (currently editing repository-level `.trizano/` only; existing rooms are unaffected because their snapshot is frozen):
+The Web client places discovery and launch on the New Session screen and editing/live validation inside the built-in IDE (currently editing repository-level `.tether/` only; existing rooms are unaffected because their snapshot is frozen):
 
 1. **Mode grid and card menu** (`web/src/components/DiscussionSetup.tsx`):
-   - Switching to **Discussion Room** (「讨论室」) calls `ListDiscussionModes`, displays source badges (**Built-in** 「内置」 / **User** 「用户」 / **Repo** 「仓库」 / **Customized** 「已自定义」 when overriding a built-in) and writable badges (**Writable** 「可写」), and renders a schematic flow graph via `PreviewDiscussion` (400 ms debounce).
+   - Switching to **Discussion room** calls `ListDiscussionModes`, displays source badges (**Built-in** / **User** / **Repo** / **Customized** when overriding a built-in) and writable badges (**Writable**), and renders a schematic flow graph via `PreviewDiscussion` (400 ms debounce).
    - Opening the **⋯** menu on any valid card offers:
-     - Built-in modes: **Customize this mode** (「自定义此模式」, calls `CreateDiscussionMode(override=true)` to create a same-ID override in `.trizano/` and opens the IDE) and **New mode based on this** (「基于此新建模式」).
-     - Repo modes: **Edit in IDE** (「在 IDE 中编辑」), **New mode based on this** (「基于此新建模式」), and **Restore default** / **Delete mode** (「恢复默认」/「删除模式」, `DeleteDiscussionMode`).
-     - User-level modes: **Copy to current repo to edit** (「复制到当前仓库以编辑」).
-   - Broken repo mode cards render greyed out with the raw error and a **Fix in IDE** (「在 IDE 中修复」) button jumping straight to the failing manifest or script line.
+     - Built-in modes: **Customize this mode** (calls `CreateDiscussionMode(override=true)` to create a same-ID override in `.tether/` and opens the IDE) and **New mode based on this**.
+     - Repo modes: **Edit in IDE**, **New mode based on this**, and **Restore default** / **Delete mode** (`DeleteDiscussionMode`).
+     - User-level modes: **Copy into this repo to edit**.
+   - Broken repo mode cards render greyed out with the raw error and a **Fix in IDE** button jumping straight to the failing manifest or script line.
 2. **Create custom mode dialog** (`web/src/components/DiscussionModeCreateDialog.tsx`):
-   - Clicking the dashed **New custom mode** (「新建自定义模式」) card at the end of the grid opens a two-tab dialog:
-     - **Have an agent write it** (「让智能体帮我写」): Describe the desired workflow in plain language and click **Open IDE to start writing** (「打开 IDE 开始编写」); Trizano pre-fills the IDE chat draft with a task specifying `--guide`, `--check`, and `--dry-run` verification and opens the IDE.
-     - **Create manually from template** (「手动从模板创建」): Pick the **Blank skeleton** (「空白骨架」, embedded `modes/skeleton.star`) or any valid mode as a template, enter a title and ID, and click **Create and open in IDE** (「创建并在 IDE 中打开」). The Node appends to the manifest via `hujson` patch (preserving existing comments and formatting), writes `.trizano/modes/<id>.star`, and opens it in the IDE.
+   - Clicking the dashed **New custom mode** card at the end of the grid opens a two-tab dialog:
+     - **Have an agent write it**: Describe the desired workflow in plain language and click **Open the IDE to write it**; Tether pre-fills the IDE chat draft with a task specifying `--guide`, `--check`, and `--dry-run` verification and opens the IDE.
+     - **Create from a template**: Pick the **Blank skeleton** (embedded `modes/skeleton.star`) or any valid mode as a template, enter a title and ID, and click **Create and open in IDE**. The Node appends to the manifest via `hujson` patch (preserving existing comments and formatting), writes `.tether/modes/<id>.star`, and opens it in the IDE.
 3. **IDE mode preview bar** (`web/src/components/ide/DiscussionModePreviewBar.tsx`):
-   - Appears automatically when opening `.trizano/discussion-modes.json` or any referenced `.star` file in the IDE. On open and on every save, it re-runs `ListDiscussionModes` and `PreviewDiscussion`, showing the stage chain along with **Re-run dry run** (「重新试跑」), **View flow graph** (「查看流程图」), and **Try in New Session ↗** (「去建房试用 ↗」). Errors highlight in red with clickable file/line jump links.
+   - Appears automatically when opening `.tether/discussion-modes.json` or any referenced `.star` file in the IDE. On open and on every save, it re-runs `ListDiscussionModes` and `PreviewDiscussion`, showing the stage chain along with **Run again**, **View flow chart**, and **Try in New Session ↗**. Errors highlight in red with clickable file/line jump links.

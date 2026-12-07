@@ -1,5 +1,5 @@
 (() => {
-  if (window.__trizanoAnnotate) return;
+  if (window.__tetherAnnotate) return;
 
   const MAX_TEXT = 160;
   const MAX_REGION_ITEMS = 10;
@@ -433,5 +433,5 @@
     };
   }
 
-  window.__trizanoAnnotate = { hit, region };
+  window.__tetherAnnotate = { hit, region };
 })();

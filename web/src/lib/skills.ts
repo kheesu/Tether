@@ -1,8 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { useEffect, useState } from "react";
 
-import { SlashCommandSchema, type SlashCommand } from "@trizano/proto/node/v1/agent";
-import type { Skill } from "@trizano/proto/node/v1/session";
+import { SlashCommandSchema, type SlashCommand } from "@tether/proto/node/v1/agent";
+import type { Skill } from "@tether/proto/node/v1/session";
 
 import { nodeApi } from "~/rpc/client";
 import { tr } from "~/lib/i18n";

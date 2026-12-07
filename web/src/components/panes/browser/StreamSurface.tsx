@@ -6,7 +6,7 @@ import {
   type BrowserFrame,
   type BrowserNavKind,
   type BrowserTab,
-} from "@trizano/proto/node/v1/browser";
+} from "@tether/proto/node/v1/browser";
 
 import { Spinner } from "~/components/ui/spinner";
 import { useIsMobile } from "~/hooks/useMediaQuery";

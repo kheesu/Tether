@@ -70,10 +70,10 @@
   <path d="M 430 226 C 464 226, 464 188, 502 188" stroke="#B58FFF" stroke-width="2" marker-end="url(#arr-violet)"/>
   <path d="M 430 282 C 464 282, 464 340, 502 340" stroke="#2E83FF" stroke-width="2" marker-end="url(#arr-blue)"/>
 
-  <!-- TOP RAIL: Trizano Review Baseline -->
+  <!-- TOP RAIL: Tether Review Baseline -->
   <rect x="508" y="120" width="536" height="162" rx="14" fill="#16181F" stroke="#6C56EB" stroke-opacity="0.65" stroke-width="1.3"/>
     <rect x="524" y="132" width="220" height="22" rx="11.0" fill="#201B33" stroke="#6C56EB" stroke-width="1"/>
-  <text x="634.0" y="146.57" text-anchor="middle" class="t" font-size="10.2" font-weight="600" fill="#B58FFF">TRIZANO 审阅基线（独立于 Git）</text>
+  <text x="634.0" y="146.57" text-anchor="middle" class="t" font-size="10.2" font-weight="600" fill="#B58FFF">TETHER 审阅基线（独立于 Git）</text>
   <text x="524" y="176" class="t" font-size="15" font-weight="700" fill="#F3F4F8">按目录审阅基线（ReviewService）</text>
   <text x="524" y="196" class="t" font-size="11.5" fill="#A6ACBE">Git 仓库存基线提交 + 脏文件覆盖 · 非 Git 目录存快照</text>
 

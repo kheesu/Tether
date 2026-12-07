@@ -29,7 +29,7 @@ func main() {
 	for i := range units {
 		units[i] = binary.LittleEndian.Uint16(b[2*i:])
 	}
-	if !strings.Contains(string(utf16.Decode(units)), "__TRIZANO_WINDOWS__") {
+	if !strings.Contains(string(utf16.Decode(units)), "__TETHER_WINDOWS__") {
 		fail("fakepowershell: not the hub's probe")
 	}
 	exe, err := os.Executable()
@@ -39,10 +39,10 @@ func main() {
 	dir := filepath.Dir(exe)
 	shell, _ := os.ReadFile(filepath.Join(dir, "fakewsl-shell"))
 	list, _ := os.ReadFile(filepath.Join(dir, "fakewsl-distros"))
-	fmt.Print("__TRIZANO_WINDOWS__ AMD64\r\n")
-	fmt.Printf("__TRIZANO_SHELL__ %s\r\n", strings.TrimSpace(string(shell)))
+	fmt.Print("__TETHER_WINDOWS__ AMD64\r\n")
+	fmt.Printf("__TETHER_SHELL__ %s\r\n", strings.TrimSpace(string(shell)))
 	for _, d := range strings.Fields(string(list)) {
-		fmt.Printf("__TRIZANO_WSL__ %s\r\n", d)
+		fmt.Printf("__TETHER_WSL__ %s\r\n", d)
 	}
 }
 

@@ -1,4 +1,4 @@
-load("@trizano//discussion.star", "can_stop")
+load("@tether//discussion.star", "can_stop")
 
 def _pick_least_spoken(members, counts):
     best = members[0]

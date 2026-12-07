@@ -1,37 +1,18 @@
-# 更新日志
+# Changelog
 
-本文件记录 Trizano 各版本的用户可见变更，遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 约定。
+Notable changes to Tether. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For changes up to the fork, see [Trizano's changelog](https://github.com/1molchuan/Trizano/blob/main/CHANGELOG.md).
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-05
+### Added
+- Remote targets: a Claude Code session can run on the hub and work on a workspace on any SSH host. Commands, background jobs, file reads and edits run on the target over SSH and SFTP, and the target needs nothing installed. Add one by typing `host:path` in the workspace dialog. See [Remote Targets](docs/wiki/Remote-Targets.md).
+- English interface by default on Web, Desktop and Android, with Chinese under **Settings → Language**. The hub and node follow `TETHER_LANG` (`en` by default, or `zh`).
+- `tether-hub roster reset --origin URL` moves an entry to a new address, for a hub whose public URL changed.
 
-### 新增
-- 项目知识：右侧工作台新增「项目知识」窗格，按工作区保存笔记、项目待办和计划（计划是工作区 `.trizano/plans/` 下的 Markdown，进度按 `## Steps` 的勾选计算）；笔记和计划可以挂到当前会话，内容有变化时随下一条消息交给智能体；项目待办可一键发到新会话或新 worktree 会话。
-- 记忆与规则：在同一窗格里查看和编辑各家智能体原生的指令与记忆文件（CLAUDE.md、AGENTS.md、GEMINI.md、Claude 记忆目录等），分全局与当前项目，保存时检测磁盘上的改动。
-- 一条命令安装：`setup.sh`（Linux、macOS）和 `setup.ps1`（Windows 反向节点）下载并校验程序，进入终端向导完成 hub、纯入口、备用入口或反向节点的配置，并注册为开机常驻服务；新增 `service`、`logs`、`status`、`bootstrap` 子命令。
-- 首台设备免批准：hub 还没有设备时，向导打印一次性配对链接和二维码，设备完成 passkey 或设备密钥注册后直接登录。
-- 网页「添加机器」：生成一行安装命令，在弹窗里直接审批新节点并等待它上线。
-- 桌面端自动更新：MyGo 签名更新，支持自动检查与后台下载、菜单与托盘「检查更新…」、Web 设置 → 关于中的「桌面应用」区块；本机独立模式有运行中任务时，重启前先确认。
-- 安卓应用内更新：设置 → 关于与更新，从 GitHub 下载 APK、用 SHA256SUMS 校验后调起系统安装器；首页右上角改为「设置」入口。
+### Changed
+- Renamed to Tether: the programs are `tether-hub` and `tether-node`, data lives in `~/.tether`, environment variables start with `TETHER_`, the API packages are `tether.*.v1`, and the Android app id is `io.github.kheesu.tether`. Tether doesn't interoperate with Trizano: its clients, nodes and data directories can't connect to a Trizano hub, or the other way round.
 
-### 变更
-- 侧栏信息密度：待处理和做完未看的会话加粗，运行中显示实时耗时，离线节点变灰，折叠的机器和工作区只显示一个最高优先级的状态点；顶栏显示与上游的 ↑↓。
-- 上下文弹窗分为上下文、费用、环境、额度、上下文来源五个分区，没有数据的分区不显示。
-- 往上翻看历史时，批准与提问卡片折叠成一行，回到底部再展开。
-- 智能体在会话里列的待办改称「本轮步骤」，与项目待办区分。
-- 安卓首页会话列表降低信息密度，运行中显示实时耗时；新增项目知识全屏页。
-
-### 修复
-- 反向节点重启后不再回退到最初安装的程序，而是直接运行 hub 推送过的最新版本。
-- 桌面端独立模式的本机节点程序复制到用户数据目录运行，避免 Windows 自更新时因文件被占用而失败。
-
-### 移除
-- v0.10.0 保留的旧名册签名域迁移和旧 `molchuan-*://` 链接解析。从 v0.10.0 之前的版本升级，需要先升到 v0.10.0。
-
-## [0.10.0]
-
-### 变更
-- 统一协议与客户端命名至 Trizano（`trizano-carbon`、`trizano-h3`、`~/.trizano/`、`trizano.*.v1`）。
-- 桌面端迁移至 MyGo（`desktop-go/`），支持 macOS、Windows 与 Linux 原生外壳、系统托盘与独立/远端双模式。
-- 随 GitHub Release 发布全平台桌面安装包、Hub 压缩包与 Android APK。
+### Fixed
+- Tests no longer write the managed skill into the real home directory.

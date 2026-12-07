@@ -8,17 +8,17 @@ import (
 
 func TestRenderSystemdUnit(t *testing.T) {
 	got := renderSystemdUnit(Unit{
-		Name: "trizano-carbon",
-		Exe:  "/home/dev/.trizano/app/trizano-carbon",
+		Name: "tether-hub",
+		Exe:  "/home/dev/.tether/app/tether-hub",
 		Args: []string{"--origin", "https://code.example.com", "--data", "/home/dev/my hub/100%"},
 	})
 
 	wantContains := []string{
-		"Description=Trizano Hub (trizano-carbon)\n",
+		"Description=Tether Hub (tether-hub)\n",
 		"After=network-online.target\n",
 		"Wants=network-online.target\n",
 		"Type=simple\n",
-		`ExecStart=/home/dev/.trizano/app/trizano-carbon --origin https://code.example.com --data "/home/dev/my hub/100%%"` + "\n",
+		`ExecStart=/home/dev/.tether/app/tether-hub --origin https://code.example.com --data "/home/dev/my hub/100%%"` + "\n",
 		"Restart=on-failure\n",
 		"RestartSec=5\n",
 		"WantedBy=default.target\n",
@@ -30,31 +30,31 @@ func TestRenderSystemdUnit(t *testing.T) {
 	}
 
 	nodeUnit := renderSystemdUnit(Unit{
-		Name: "trizano-h3",
-		Exe:  "/home/dev/.trizano/app/trizano-h3",
+		Name: "tether-node",
+		Exe:  "/home/dev/.tether/app/tether-node",
 		Args: []string{"serve"},
 	})
-	if !strings.Contains(nodeUnit, "Description=Trizano Node (trizano-h3)\n") {
+	if !strings.Contains(nodeUnit, "Description=Tether Node (tether-node)\n") {
 		t.Errorf("node systemd unit missing description:\n%s", nodeUnit)
 	}
-	if !strings.Contains(nodeUnit, "ExecStart=/home/dev/.trizano/app/trizano-h3 serve\n") {
+	if !strings.Contains(nodeUnit, "ExecStart=/home/dev/.tether/app/tether-node serve\n") {
 		t.Errorf("node systemd unit missing ExecStart:\n%s", nodeUnit)
 	}
 }
 
 func TestRenderLaunchdPlist(t *testing.T) {
-	logPath := launchdLogPath("/Users/dev", "trizano-carbon")
-	if want := "/Users/dev/Library/Logs/Trizano/trizano-carbon.log"; logPath != want {
+	logPath := launchdLogPath("/Users/dev", "tether-hub")
+	if want := "/Users/dev/Library/Logs/Tether/tether-hub.log"; logPath != want {
 		t.Fatalf("launchdLogPath = %q, want %q", logPath, want)
 	}
-	plistPath := launchdPlistPath("/Users/dev", "trizano-carbon")
-	if want := "/Users/dev/Library/LaunchAgents/top.onemolchuan.trizano-carbon.plist"; plistPath != want {
+	plistPath := launchdPlistPath("/Users/dev", "tether-hub")
+	if want := "/Users/dev/Library/LaunchAgents/io.github.kheesu.tether-hub.plist"; plistPath != want {
 		t.Fatalf("launchdPlistPath = %q, want %q", plistPath, want)
 	}
 
 	got := renderLaunchdPlist(Unit{
-		Name: "trizano-carbon",
-		Exe:  "/Users/dev/.trizano/app/trizano-carbon",
+		Name: "tether-hub",
+		Exe:  "/Users/dev/.tether/app/tether-hub",
 		Args: []string{"--origin", "https://code.example.com?a=1&b=2", "--no-local-node"},
 	}, logPath)
 
@@ -65,15 +65,15 @@ func TestRenderLaunchdPlist(t *testing.T) {
 	}
 
 	wantContains := []string{
-		"<key>Label</key>\n  <string>top.onemolchuan.trizano-carbon</string>",
-		"<string>/Users/dev/.trizano/app/trizano-carbon</string>",
+		"<key>Label</key>\n  <string>io.github.kheesu.tether-hub</string>",
+		"<string>/Users/dev/.tether/app/tether-hub</string>",
 		"<string>--origin</string>",
 		"<string>https://code.example.com?a=1&amp;b=2</string>",
 		"<string>--no-local-node</string>",
 		"<key>RunAtLoad</key>\n  <true/>",
 		"<key>KeepAlive</key>\n  <true/>",
-		"<key>StandardOutPath</key>\n  <string>/Users/dev/Library/Logs/Trizano/trizano-carbon.log</string>",
-		"<key>StandardErrorPath</key>\n  <string>/Users/dev/Library/Logs/Trizano/trizano-carbon.log</string>",
+		"<key>StandardOutPath</key>\n  <string>/Users/dev/Library/Logs/Tether/tether-hub.log</string>",
+		"<key>StandardErrorPath</key>\n  <string>/Users/dev/Library/Logs/Tether/tether-hub.log</string>",
 	}
 	for _, want := range wantContains {
 		if !strings.Contains(got, want) {

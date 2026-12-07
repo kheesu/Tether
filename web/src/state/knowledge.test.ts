@@ -1,8 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { KnowledgeChangedSchema } from "@trizano/proto/node/v1/event";
-import { NoteSchema, type Note } from "@trizano/proto/node/v1/knowledge";
+import { KnowledgeChangedSchema } from "@tether/proto/node/v1/event";
+import { NoteSchema, type Note } from "@tether/proto/node/v1/knowledge";
 
 import { wsKey } from "./panes";
 import {

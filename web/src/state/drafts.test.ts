@@ -47,8 +47,8 @@ describe("drafts", () => {
   });
 
   it("read nothing from a stored draft of another shape", async () => {
-    held.set("trizano:draft:s", '{"text":3}');
-    held.set("trizano:draft:t", "not json");
+    held.set("tether:draft:s", '{"text":3}');
+    held.set("tether:draft:t", "not json");
     const d = await load();
     expect(d.draftOf("s")).toEqual({ text: "", attachments: [] });
     expect(d.draftOf("t")).toEqual({ text: "", attachments: [] });

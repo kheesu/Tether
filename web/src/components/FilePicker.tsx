@@ -7,7 +7,7 @@ import { useLocation, useParams } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { absolutePath, baseName, charPositions, dirName } from "~/components/panes/files/files";
 import { fileIcon } from "~/lib/fileIcon";

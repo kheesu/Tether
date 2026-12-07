@@ -22,7 +22,7 @@ export function SidebarHeader() {
         className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
-        <span className="truncate font-semibold text-[15px] tracking-tight text-sidebar-foreground">Trizano</span>
+        <span className="truncate font-semibold text-[15px] tracking-tight text-sidebar-foreground">Tether</span>
       </Link>
       <Hint label={tr("Collapse sidebar (⌘B)")} side="bottom">
         <SidebarTrigger className="size-7 text-sidebar-muted-foreground hover:text-sidebar-foreground" />

@@ -3,7 +3,7 @@
 
 import { PanelRightCloseIcon, PanelRightIcon, PanelRightOpenIcon } from "lucide-react";
 
-import { TaskState, type Session } from "@trizano/proto/node/v1/session";
+import { TaskState, type Session } from "@tether/proto/node/v1/session";
 
 import { PANE_KINDS, PANES } from "~/components/panes/registry";
 import { Hint } from "~/components/ui/hint";

@@ -1,12 +1,12 @@
-// Workspace scripts fetched via ListScripts (app + .trizano/scripts.json +
+// Workspace scripts fetched via ListScripts (app + .tether/scripts.json +
 // node scripts.json), cached by wsKey and reloaded on WorkspaceChanged or after
-// saving .trizano/scripts.json.
+// saving .tether/scripts.json.
 
 import { ConnectError } from "@connectrpc/connect";
 import { useEffect } from "react";
 import { create } from "zustand";
 
-import type { ProjectScript } from "@trizano/proto/node/v1/workspace";
+import type { ProjectScript } from "@tether/proto/node/v1/workspace";
 
 import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";

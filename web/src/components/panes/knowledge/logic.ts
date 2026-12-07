@@ -1,4 +1,4 @@
-import type { AgentMemoryFile, Note, Plan, PlanProgress, ProjectTodo } from "@trizano/proto/node/v1/knowledge";
+import type { AgentMemoryFile, Note, Plan, PlanProgress, ProjectTodo } from "@tether/proto/node/v1/knowledge";
 
 import { isWithin, slashPath } from "~/lib/paths";
 import { tr } from "~/lib/i18n";

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/buildid"
 )
 
 func TestPruneBuilds(t *testing.T) {
@@ -36,7 +36,7 @@ func TestPruneBuilds(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exe := filepath.Join(root, build, "trizano-h3")
+	exe := filepath.Join(root, build, "tether-node")
 	if err := os.Rename(program, exe); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestPruneBuilds(t *testing.T) {
 	}
 
 	// A program outside a build directory leaves its directory alone.
-	other := filepath.Join(t.TempDir(), "trizano-h3")
+	other := filepath.Join(t.TempDir(), "tether-node")
 	os.WriteFile(other, []byte("node program"), 0o700)
 	os.Mkdir(filepath.Join(filepath.Dir(other), "dddddddddddd"), 0o700)
 	pruneBuilds(other)
@@ -68,7 +68,7 @@ func TestPruneBuilds(t *testing.T) {
 }
 
 func TestSelectNewestBuild(t *testing.T) {
-	binName := "trizano-h3"
+	binName := "tether-node"
 	if runtime.GOOS == "windows" {
 		binName += ".exe"
 	}

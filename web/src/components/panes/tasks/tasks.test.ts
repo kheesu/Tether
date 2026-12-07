@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { describe, expect, it } from "vitest";
 
-import { TaskSchema, TaskState } from "@trizano/proto/node/v1/session";
+import { TaskSchema, TaskState } from "@tether/proto/node/v1/session";
 
 import { clearedThrough, finishedTasks } from "./tasks";
 

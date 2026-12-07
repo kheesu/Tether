@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 
-import type { ProjectScript, Workspace } from "@trizano/proto/node/v1/workspace";
+import type { ProjectScript, Workspace } from "@tether/proto/node/v1/workspace";
 
 import { activeEditor, editorModels, useEditorStatus } from "~/components/editor";
 import { useNavHistory } from "~/components/ide/history";

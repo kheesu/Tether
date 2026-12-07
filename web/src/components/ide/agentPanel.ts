@@ -1,8 +1,8 @@
 // What the IDE window's agent panel offers (docs/ide.md §16.3): the
 // workspace's conversations for its title menu, and whom "新对话" starts with.
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { listed, sortSessions } from "~/components/sidebar/model";
 import { isDiscussionSession } from "~/lib/discussion";

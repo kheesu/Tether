@@ -15,11 +15,11 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/files"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/files"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 //go:embed annotate.js
@@ -694,7 +694,7 @@ func (m *Manager) CaptureAnnotation(ctx context.Context, req *nodev1.CaptureAnno
 	var pad float64
 	if req.Rect.Width <= 0 || req.Rect.Height <= 0 {
 		var hit jsHitResult
-		expr := fmt.Sprintf("window.__trizanoAnnotate.hit(%v, %v)", req.Rect.X, req.Rect.Y)
+		expr := fmt.Sprintf("window.__tetherAnnotate.hit(%v, %v)", req.Rect.X, req.Rect.Y)
 		if err := evalJSON(ctx, cdp, sid, expr, &hit); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 		}
@@ -713,7 +713,7 @@ func (m *Manager) CaptureAnnotation(ctx context.Context, req *nodev1.CaptureAnno
 		pad = 8
 	} else {
 		var reg jsRegionResult
-		expr := fmt.Sprintf("window.__trizanoAnnotate.region({x:%v,y:%v,width:%v,height:%v})", req.Rect.X, req.Rect.Y, req.Rect.Width, req.Rect.Height)
+		expr := fmt.Sprintf("window.__tetherAnnotate.region({x:%v,y:%v,width:%v,height:%v})", req.Rect.X, req.Rect.Y, req.Rect.Width, req.Rect.Height)
 		if err := evalJSON(ctx, cdp, sid, expr, &reg); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 		}

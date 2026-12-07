@@ -39,9 +39,9 @@ type ThemeSnapshot = {
   systemDark: boolean;
 };
 
-const STORAGE_KEY = "trizano:theme";
-const VARIANT_STORAGE_KEY = "trizano:theme-variant";
-const CUSTOM_COLORS_KEY = "trizano:custom-colors";
+const STORAGE_KEY = "tether:theme";
+const VARIANT_STORAGE_KEY = "tether:theme-variant";
+const CUSTOM_COLORS_KEY = "tether:custom-colors";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const THEME_KEYS: ReadonlySet<string> = new Set([STORAGE_KEY, VARIANT_STORAGE_KEY, CUSTOM_COLORS_KEY]);
 const EMPTY_CUSTOM: CustomThemeColors = {};

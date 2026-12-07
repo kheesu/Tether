@@ -3,7 +3,7 @@
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
-import type { AgentModel, AgentOption } from "@trizano/proto/node/v1/agent";
+import type { AgentModel, AgentOption } from "@tether/proto/node/v1/agent";
 
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
 import { choiceTitle, isBoolean, shortModelTitle, valueOf, type OptionLayout, type OptionValues } from "~/lib/agentOptions";

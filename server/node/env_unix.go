@@ -13,7 +13,7 @@ import (
 
 const (
 	loginShellTimeout = 5 * time.Second
-	pathMarker        = "__TRIZANO_PATH__"
+	pathMarker        = "__TETHER_PATH__"
 )
 
 // loginPath returns the PATH of the user's interactive login shell, where

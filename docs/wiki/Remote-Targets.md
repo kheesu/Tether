@@ -1,0 +1,105 @@
+# Remote Targets
+
+> 🌐 **English** · [简体中文](Remote-Targets-zh.md)
+
+A remote target lets an agent run on the hub machine while working on files that live on another machine. The agent CLI is installed and signed in once, on the hub. Its shell commands and file edits are sent to the target over SSH, and the target needs nothing installed beyond `sshd`.
+
+This suits machines that sleep or drop off the network, such as a laptop or a handheld: the session, its history and the agent process stay on the hub, and the target only has to be reachable while a command or edit runs.
+
+How it differs from a node:
+
+| | Node on the machine | Remote target |
+|---|---|---|
+| Where the agent runs | On the machine | On the hub |
+| What the machine needs | `tether-node` (installed by the hub) and a signed-in agent CLI | `sshd` and a POSIX shell |
+| If the machine goes offline | Its sessions go offline with it | Sessions stay on the hub; tool calls fail until it returns |
+
+## Requirements
+
+- **Agent**: Claude Code. Codex, Antigravity, OpenCode and Copilot can't use remote targets yet.
+- **On the hub machine**, as the user the hub runs as:
+  - `claude` installed and signed in;
+  - an SSH key that works without a passphrase prompt (or a running `ssh-agent`), because the node connects with `BatchMode=yes`;
+  - a `Host` entry for the target in `~/.ssh/config`, with the target's host key already accepted.
+- **On the target**: `sshd` with the `sftp` subsystem enabled (the default), and your public key in `~/.ssh/authorized_keys`.
+
+## Set up a target
+
+On the hub machine, as the hub's user:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/tether_targets -N ''
+ssh-copy-id -i ~/.ssh/tether_targets.pub me@laptop.example
+cat >> ~/.ssh/config <<'CONF'
+Host laptop
+    HostName laptop.example
+    User me
+    IdentityFile ~/.ssh/tether_targets
+CONF
+ssh laptop true     # accept the host key once
+```
+
+Then add the workspace in the Web or Desktop client:
+
+1. In the sidebar, click **Add workspace** on the hub's own machine.
+2. Click **Edit path** (`⌘/Ctrl+L`) and type the host alias and a path, such as `laptop:~` or `laptop:/srv/project`, then press Enter. The dialog browses the target over SSH.
+3. Pick the directory and start a Claude Code session in it.
+
+The agent is told which host and directory it works in, and reads the project's `CLAUDE.md` or `AGENTS.md` from the target. Approvals work as usual: shell commands and edits on the target ask for permission according to the session's permission mode.
+
+## What works today
+
+| Feature | Remote workspace |
+|---|---|
+| Sessions, approvals, history, notifications | Yes |
+| Agent shell commands, background jobs, file reads and edits, search | Yes, on the target |
+| Files, Git, terminal and review panes | Not yet; they report that the workspace is remote |
+| Git worktrees and delegation into a worktree | Not yet |
+| Adding the workspace from Android | No (Android can't add workspaces); using it works |
+
+## Machines behind a VPN or NAT
+
+If the hub can't reach the target directly but the target can make outgoing connections, let the target open a reverse SSH tunnel to the hub machine:
+
+```
+target ──ssh -R──▶ hub machine (port 2223 on its loopback → target:22)
+hub    ──ssh──▶ localhost:2223 → target's sshd     (an ordinary remote target)
+```
+
+1. **On the hub machine**, create a user that can do nothing but hold that port open. Its `~/.ssh/authorized_keys` line:
+
+   ```
+   restrict,port-forwarding,permitlisten="localhost:2223" ssh-ed25519 AAAA… tunnel
+   ```
+
+2. **On the target**, keep the tunnel up, for example with `autossh` from a systemd user service or a `@reboot` cron job:
+
+   ```bash
+   autossh -M 0 -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
+     -R 2223:localhost:22 tunnel@hub.example
+   ```
+
+3. **On the hub machine**, point the host alias at the tunnel:
+
+   ```
+   Host lab
+       HostName localhost
+       Port 2223
+       User me
+       IdentityFile ~/.ssh/tether_targets
+       HostKeyAlias lab
+   ```
+
+Check your organisation's rules before tunnelling out of its network.
+
+## Shared accounts
+
+A target can be an account that other people also use. Only the commands and edits reach that account; the agent's sign-in stays on the hub. Keep in mind:
+
+- Anyone else on the account can read and change your files, see and stop the agent's processes, and remove your key. Work in your own directory and keep secrets out of it.
+- The agent's commands run with the account's full rights. Prefer plan mode or approving each action over auto-accept.
+
+## See also
+
+- [Hub-run agents design](../hub-agents.md): how the target layer, the MCP tool server and the Claude driver fit together, and what is planned next.
+- [Network Topology](Network-Topology.md) for nodes, reverse nodes and entries.

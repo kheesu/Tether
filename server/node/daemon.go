@@ -21,24 +21,24 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"golang.org/x/net/http2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/internal/sockpath"
-	"github.com/1molchuan/trizano/server/internal/sysproc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/internal/sockpath"
+	"github.com/kheesu/tether/server/internal/sysproc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Layout is where a node keeps its files.
 type Layout struct{ Root string }
 
-// DefaultLayout is ~/.trizano/node.
+// DefaultLayout is ~/.tether/node.
 func DefaultLayout() (Layout, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return Layout{}, err
 	}
-	return Layout{Root: filepath.Join(home, ".trizano", "node")}, nil
+	return Layout{Root: filepath.Join(home, ".tether", "node")}, nil
 }
 
 // Socket is the owner's socket, beside tmux.sock in <root>/run unless the
@@ -55,7 +55,7 @@ func (l Layout) OrchSocket() string {
 	return filepath.Join(sockpath.Dir(l.OrchDir(), len("s.sock")), "s.sock")
 }
 func (l Layout) OrchCLI() string {
-	name := "trizano-h3"
+	name := "tether-node"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
@@ -64,7 +64,7 @@ func (l Layout) OrchCLI() string {
 
 // BuildBin is where InstallBuild places an executable for build.
 func (l Layout) BuildBin(build string) string {
-	name := "trizano-h3"
+	name := "tether-node"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/internal/sshdtest"
-	"github.com/1molchuan/trizano/server/node/target"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/sshdtest"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 func call(t *testing.T, tl *Tools, name string, args any) Result {

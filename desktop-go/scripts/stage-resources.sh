@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the six cross-platform trizano-h3 binaries and lay them out under
+# Build the six cross-platform tether-node binaries and lay them out under
 # desktop-go/resources/ for `mygo build`:
-#   - resources/dist/trizano-h3_<os>_<arch>[.exe]  (shipped to every target)
-#   - resources/<os>-<arch>/trizano-h3[.exe]       (shipped to that target only)
+#   - resources/dist/tether-node_<os>_<arch>[.exe]  (shipped to every target)
+#   - resources/<os>-<arch>/tether-node[.exe]       (shipped to that target only)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -13,7 +13,7 @@ RES_DIR="${RESOURCES_DIR:-$DESKTOP_DIR/resources}"
 
 VERSION="${1:-${VERSION:-$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' "$DESKTOP_DIR/mygo.json" | head -n 1)}}"
 VERSION="${VERSION#v}"
-LDFLAGS="-s -w -X github.com/1molchuan/trizano/server/internal/version.Version=${VERSION}"
+LDFLAGS="-s -w -X github.com/kheesu/tether/server/internal/version.Version=${VERSION}"
 
 TARGETS=(
   linux/amd64
@@ -35,9 +35,9 @@ for target in "${TARGETS[@]}"; do
   if [[ "$goos" == "windows" ]]; then
     ext=".exe"
   fi
-  dist_bin="$RES_DIR/dist/trizano-h3_${goos}_${goarch}${ext}"
-  CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "$LDFLAGS" -o "$dist_bin" ./cmd/trizano-h3
+  dist_bin="$RES_DIR/dist/tether-node_${goos}_${goarch}${ext}"
+  CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "$LDFLAGS" -o "$dist_bin" ./cmd/tether-node
 
   mkdir -p "$RES_DIR/${goos}-${goarch}"
-  cp "$dist_bin" "$RES_DIR/${goos}-${goarch}/trizano-h3${ext}"
+  cp "$dist_bin" "$RES_DIR/${goos}-${goarch}/tether-node${ext}"
 done

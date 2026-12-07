@@ -5,7 +5,7 @@
 import { ChevronDownIcon, ListIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { TaskState } from "@trizano/proto/node/v1/session";
+import { TaskState } from "@tether/proto/node/v1/session";
 
 import { PaneEmpty } from "~/components/panes/PaneEmpty";
 import { PaneButton, PaneFrame } from "~/components/panes/PaneFrame";

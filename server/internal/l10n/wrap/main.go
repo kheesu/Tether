@@ -29,7 +29,7 @@ import (
 
 var cjk = regexp.MustCompile(`[\x{3000}-\x{303f}\x{4e00}-\x{9fff}\x{ff00}-\x{ffef}]`)
 
-const importPath = "github.com/1molchuan/trizano/server/internal/l10n"
+const importPath = "github.com/kheesu/tether/server/internal/l10n"
 
 type edit struct {
 	start, end int

@@ -15,26 +15,26 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"golang.org/x/net/http2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const adminUsage = `usage:
-  trizano-h3 admin [--root DIR] sessions
-  trizano-h3 admin [--root DIR] show [--last N] <session>
-  trizano-h3 admin [--root DIR] prompts
-  trizano-h3 admin [--root DIR] answer [--option ID] [--text T] <session> <item>
-  trizano-h3 admin [--root DIR] send --text T <session>
-  trizano-h3 admin [--root DIR] cancel <session>`
+  tether-node admin [--root DIR] sessions
+  tether-node admin [--root DIR] show [--last N] <session>
+  tether-node admin [--root DIR] prompts
+  tether-node admin [--root DIR] answer [--option ID] [--text T] <session> <item>
+  tether-node admin [--root DIR] send --text T <session>
+  tether-node admin [--root DIR] cancel <session>`
 
 // RunAdminCLI runs the owner emergency CLI against the node daemon's owner
 // unix socket (<root>/run/node.sock). It never auto-starts the daemon.
 func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("admin", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	rootFlag := fs.String("root", "", "state directory (default ~/.trizano/node)")
+	rootFlag := fs.String("root", "", "state directory (default ~/.tether/node)")
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("%w\n%s", err, adminUsage)
 	}
@@ -63,7 +63,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 	switch sub {
 	case "sessions":
 		if len(subArgs) > 0 {
-			return errors.New("usage: trizano-h3 admin [--root DIR] sessions")
+			return errors.New("usage: tether-node admin [--root DIR] sessions")
 		}
 		res, err := sessions.ListSessions(ctx, &nodev1.ListSessionsRequest{})
 		if err != nil {
@@ -85,7 +85,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 		sfs.SetOutput(io.Discard)
 		last := sfs.Int("last", 20, "number of trailing items to print")
 		if err := sfs.Parse(subArgs); err != nil || sfs.NArg() != 1 {
-			return errors.New("usage: trizano-h3 admin [--root DIR] show [--last N] <session>")
+			return errors.New("usage: tether-node admin [--root DIR] show [--last N] <session>")
 		}
 		view, err := sessions.GetSessionView(ctx, &nodev1.GetSessionViewRequest{Name: normalizeAdminSession(sfs.Arg(0))})
 		if err != nil {
@@ -105,7 +105,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 
 	case "prompts":
 		if len(subArgs) > 0 {
-			return errors.New("usage: trizano-h3 admin [--root DIR] prompts")
+			return errors.New("usage: tether-node admin [--root DIR] prompts")
 		}
 		list, err := sessions.ListSessions(ctx, &nodev1.ListSessionsRequest{})
 		if err != nil {
@@ -140,7 +140,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 		option := afs.String("option", "", "prompt option id (defaults to allow/submit)")
 		text := afs.String("text", "", "optional answer text")
 		if err := afs.Parse(subArgs); err != nil || afs.NArg() != 2 {
-			return errors.New("usage: trizano-h3 admin [--root DIR] answer [--option ID] [--text T] <session> <item>")
+			return errors.New("usage: tether-node admin [--root DIR] answer [--option ID] [--text T] <session> <item>")
 		}
 		name, itemID := normalizeAdminSession(afs.Arg(0)), afs.Arg(1)
 		if _, err := sessions.AnswerPrompt(ctx, &nodev1.AnswerPromptRequest{
@@ -159,7 +159,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 		sfs.SetOutput(io.Discard)
 		text := sfs.String("text", "", "message text")
 		if err := sfs.Parse(subArgs); err != nil || sfs.NArg() != 1 || strings.TrimSpace(*text) == "" {
-			return errors.New("usage: trizano-h3 admin [--root DIR] send --text T <session>")
+			return errors.New("usage: tether-node admin [--root DIR] send --text T <session>")
 		}
 		name := normalizeAdminSession(sfs.Arg(0))
 		res, err := sessions.SendMessage(ctx, &nodev1.SendMessageRequest{Session: name, Text: *text})
@@ -171,7 +171,7 @@ func RunAdminCLI(ctx context.Context, args []string, out io.Writer) error {
 
 	case "cancel":
 		if len(subArgs) != 1 {
-			return errors.New("usage: trizano-h3 admin [--root DIR] cancel <session>")
+			return errors.New("usage: tether-node admin [--root DIR] cancel <session>")
 		}
 		name := normalizeAdminSession(subArgs[0])
 		if _, err := sessions.Interrupt(ctx, &nodev1.InterruptRequest{Session: name}); err != nil {

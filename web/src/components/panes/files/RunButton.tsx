@@ -4,7 +4,7 @@
 import { ChevronDownIcon, PlayIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { ProjectScript, Workspace } from "@trizano/proto/node/v1/workspace";
+import type { ProjectScript, Workspace } from "@tether/proto/node/v1/workspace";
 
 import { editorModels } from "~/components/editor";
 import { Hint } from "~/components/ui/hint";

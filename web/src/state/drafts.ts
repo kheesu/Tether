@@ -43,7 +43,7 @@ const EMPTY: Draft = { text: "", attachments: [] };
 const drafts = new Map<string, Draft>();
 const listeners = new Set<() => void>();
 
-const storageKey = (scope: string) => `trizano:draft:${scope}`;
+const storageKey = (scope: string) => `tether:draft:${scope}`;
 
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 

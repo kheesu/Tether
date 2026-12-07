@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+
+// UsageService exposes persisted per-turn token and cost usage recorded by this
+// node, and the rate limits of the accounts its agents are signed in with.
+service UsageService {
+  rpc QueryUsage(QueryUsageRequest) returns (QueryUsageResponse);
+  // GetRateLimits returns what the node last learned of each agent's account
+  // limits. refresh asks the agents again first.
+  rpc GetRateLimits(GetRateLimitsRequest) returns (GetRateLimitsResponse);
+}
+
+message UsageRecord {
+  string id = 1;
+  string session = 2;
+  string agent = 3;
+  string model = 4;
+  int64 input_tokens = 5;
+  int64 output_tokens = 6;
+  int64 cache_read_tokens = 7;
+  int64 cache_write_tokens = 8;
+  double cost_usd = 9;
+  int64 duration_ms = 10;
+  double output_tokens_per_sec = 11;
+  google.protobuf.Timestamp create_time = 12;
+}
+
+message QueryUsageRequest {
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+  string agent = 3;
+}
+
+message QueryUsageResponse {
+  repeated UsageRecord records = 1;
+}
+
+message GetRateLimitsRequest {
+  bool refresh = 1;
+}
+
+message GetRateLimitsResponse {
+  // One per agent that reports its account's limits; agents with no way to
+  // tell them are absent.
+  repeated AgentRateLimits agents = 1;
+}
+
+// AgentRateLimits is what one agent on this node tells of its account's limits.
+message AgentRateLimits {
+  string agent = 1;
+  // Identifies the account across nodes: its email when the agent tells it.
+  // Empty when it does not; clients then keep it apart per node.
+  string account_key = 2;
+  // Shown for the account: its email, else the plan.
+  string account_label = 3;
+  // The plan as the agent names it, e.g. "pro", "max". Empty when unknown.
+  string plan = 4;
+  RateLimitStatus status = 5;
+  // Why asking failed, for RATE_LIMIT_STATUS_ERROR.
+  string error = 6;
+  repeated RateLimitWindow windows = 7;
+  // Set when the agent reports credits beside the windows.
+  RateLimitCredits credits = 8;
+  // When the windows were learned.
+  google.protobuf.Timestamp update_time = 9;
+}
+
+enum RateLimitStatus {
+  RATE_LIMIT_STATUS_UNSPECIFIED = 0;
+  RATE_LIMIT_STATUS_OK = 1;
+  // The account has no subscription limits: it is billed per use, as with an
+  // API key. windows is empty.
+  RATE_LIMIT_STATUS_USAGE_BILLED = 2;
+  // The last ask failed; windows and update_time are from the one before.
+  RATE_LIMIT_STATUS_ERROR = 3;
+}
+
+// RateLimitWindow is one limit that resets on a rolling window.
+message RateLimitWindow {
+  // Stable for the agent, e.g. "five_hour", "seven_day", "codex/primary".
+  string id = 1;
+  // The limit's own name when it is not the account's main limit, e.g. a
+  // model's. Empty for the main limits.
+  string name = 2;
+  int32 window_minutes = 3;
+  // 0 to 100.
+  double used_percent = 4;
+  google.protobuf.Timestamp reset_time = 5;
+}
+
+message RateLimitCredits {
+  bool has_credits = 1;
+  bool unlimited = 2;
+  // As the agent formats it.
+  string balance = 3;
+}

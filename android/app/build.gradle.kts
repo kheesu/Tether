@@ -9,11 +9,11 @@ plugins {
 }
 
 android {
-    namespace = "top.onemolchuan.code"
+    namespace = "io.github.kheesu.tether"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "top.onemolchuan.code"
+        applicationId = "io.github.kheesu.tether"
         minSdk = 31 // the owner's phone: HarmonyOS 4.3 = Android 12
         targetSdk = 34
         versionCode = 20

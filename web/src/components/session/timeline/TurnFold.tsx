@@ -3,8 +3,8 @@
 import { ArrowRightLeftIcon, Undo2Icon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
-import { WatchOutcome, type Item, type TurnEnd, type WatchCallback } from "@trizano/proto/node/v1/item";
-import { SessionState } from "@trizano/proto/node/v1/session";
+import { WatchOutcome, type Item, type TurnEnd, type WatchCallback } from "@tether/proto/node/v1/item";
+import { SessionState } from "@tether/proto/node/v1/session";
 
 import { cn } from "~/lib/utils";
 import {

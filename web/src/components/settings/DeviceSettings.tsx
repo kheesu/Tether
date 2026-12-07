@@ -13,7 +13,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { ConnectError } from "@connectrpc/connect";
-import { DeviceKind, type Device } from "@trizano/proto/hub/v1/auth";
+import { DeviceKind, type Device } from "@tether/proto/hub/v1/auth";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -442,7 +442,7 @@ export function DeviceSettings() {
           </Dialog>
         </SettingsSection>
       )}
-      <p className="px-3 text-muted-foreground text-xs sm:px-4">{tr("These devices work with every entry of this hub. When a new device starts pairing, click \"Approve\" on a signed-in device, or run this on an entry's machine:")}{" "}<code className="font-mono">{tr("trizano-carbon approve <pairing code>")}</code>{tr(".")}</p>
+      <p className="px-3 text-muted-foreground text-xs sm:px-4">{tr("These devices work with every entry of this hub. When a new device starts pairing, click \"Approve\" on a signed-in device, or run this on an entry's machine:")}{" "}<code className="font-mono">{tr("tether-hub approve <pairing code>")}</code>{tr(".")}</p>
       <SettingsSection
         id="devices"
         title={tr("Authorized devices")}

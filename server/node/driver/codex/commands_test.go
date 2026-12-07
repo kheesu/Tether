@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
 var skillsList = map[string]any{"data": []any{map[string]any{"cwd": "/w", "errors": []any{}, "skills": []any{

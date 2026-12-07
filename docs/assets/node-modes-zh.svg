@@ -59,13 +59,13 @@
 
   <rect x="56" y="150" width="176" height="96" rx="11" fill="#1C1F29" stroke="#6C56EB" stroke-opacity="0.6" stroke-width="1.2"/>
   <text x="144" y="182" text-anchor="middle" class="t" font-size="15" font-weight="700" fill="#F3F4F8">Hub</text>
-  <text x="144" y="202" text-anchor="middle" class="m" font-size="11.5" fill="#B58FFF">trizano-carbon</text>
+  <text x="144" y="202" text-anchor="middle" class="m" font-size="11.5" fill="#B58FFF">tether-hub</text>
   <text x="144" y="226" text-anchor="middle" class="t" font-size="11" fill="#7A8198">主动发起连接</text>
 
   <!-- Arrow Hub -> 4 Nodes (solid terracotta shaft) -->
   <line x1="238" y1="198" x2="394" y2="198" stroke="#D97757" stroke-width="2.4" marker-end="url(#arr-terra)"/>
   <text x="315" y="185" text-anchor="middle" class="m" font-size="11.5" font-weight="600" fill="#F29F7A">stdio → h2c</text>
-  <text x="315" y="218" text-anchor="middle" class="t" font-size="11" fill="#A6ACBE">自动分发 trizano-h3</text>
+  <text x="315" y="218" text-anchor="middle" class="t" font-size="11" fill="#A6ACBE">自动分发 tether-node</text>
 
   <!-- 2x2 Grid of 4 Dial-out Node Types -->
   <rect x="404" y="146" width="302" height="48" rx="9" fill="#0D0E11" stroke="#3FC076" stroke-opacity="0.4" stroke-width="1"/>
@@ -108,11 +108,11 @@
 
   <!-- Reverse Node card on Right (x=572..1022, w=450) -->
   <rect x="572" y="336" width="450" height="102" rx="11" fill="#0D0E11" stroke="#6C56EB" stroke-opacity="0.65" stroke-width="1.2"/>
-  <text x="588" y="358" class="t" font-size="13.5" font-weight="700" fill="#F3F4F8">反向节点（trizano-h3）</text>
+  <text x="588" y="358" class="t" font-size="13.5" font-weight="700" fill="#F3F4F8">反向节点（tether-node）</text>
   <text x="1006" y="358" text-anchor="end" class="t" font-size="11" fill="#7A8198">例：家里或公司内网的 win-pc / gpu-box</text>
   <line x1="588" y1="368" x2="1006" y2="368" stroke="#262934" stroke-width="1"/>
-  <text x="588" y="391" class="m" font-size="11.2" font-weight="600" fill="#F29F7A">1. trizano-h3 join https://...</text>
+  <text x="588" y="391" class="m" font-size="11.2" font-weight="600" fill="#F29F7A">1. tether-node join https://...</text>
   <text x="812" y="391" class="t" font-size="11" fill="#A6ACBE">核对 6 位码批准 → 写入 entries.json</text>
-  <text x="588" y="418" class="m" font-size="11.2" font-weight="600" fill="#3FC076">2. trizano-h3 serve</text>
+  <text x="588" y="418" class="m" font-size="11.2" font-weight="600" fill="#3FC076">2. tether-node serve</text>
   <text x="812" y="418" class="t" font-size="11" fill="#A6ACBE">常驻并自动连向名册中所有入口</text>
 </svg>

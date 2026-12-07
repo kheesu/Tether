@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/1molchuan/trizano/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")

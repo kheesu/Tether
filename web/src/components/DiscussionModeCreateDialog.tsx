@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { FileCode2Icon, SparklesIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { DiscussionMode } from "@trizano/proto/node/v1/session";
+import type { DiscussionMode } from "@tether/proto/node/v1/session";
 
 import { ideLayout } from "~/components/ide/layout";
 import { ideLink } from "~/components/ide/route";
@@ -261,7 +261,7 @@ function CreateModeForm({
               />
             </label>
 
-            <p className="text-muted-foreground text-xs">{tr("Files are written to this repo's .trizano/")}</p>
+            <p className="text-muted-foreground text-xs">{tr("Files are written to this repo's .tether/")}</p>
 
             {error && <p className="text-destructive text-xs">{error}</p>}
           </form>

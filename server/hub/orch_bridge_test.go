@@ -16,14 +16,14 @@ import (
 	"golang.org/x/net/http2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/internal/orch"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/session"
-	nodestore "github.com/1molchuan/trizano/server/node/store"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/internal/orch"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/session"
+	nodestore "github.com/kheesu/tether/server/node/store"
 )
 
 type fakeBridgeNode struct {

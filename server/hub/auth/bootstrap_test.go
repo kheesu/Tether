@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/internal/roster"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/internal/roster"
 )
 
 type emptyRoster struct{}
@@ -64,7 +64,7 @@ func TestBootstrapExpiredFallsBackToNormalPairing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	msg := "trizano-pair-v1\n" + start.Pairing + "\n" + b64(start.GetChallenge())
+	msg := "tether-pair-v1\n" + start.Pairing + "\n" + b64(start.GetChallenge())
 	sum := sha256.Sum256([]byte(msg))
 	sig, err := ecdsa.SignASN1(rand.Reader, key, sum[:])
 	if err != nil {

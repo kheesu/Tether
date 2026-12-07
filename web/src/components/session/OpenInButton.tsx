@@ -7,7 +7,7 @@
 import { CheckIcon, ChevronDownIcon, FolderIcon, MonitorIcon, PencilIcon, PlusIcon, SquareTerminalIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { copyText } from "~/components/session/SessionActions";
 import { ScriptDialog } from "~/components/session/ScriptDialog";

@@ -1,6 +1,6 @@
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 
-import { TaskState, type Task } from "@trizano/proto/node/v1/session";
+import { TaskState, type Task } from "@tether/proto/node/v1/session";
 
 const endOf = (t: Task) => timestampMs(t.endTime!);
 

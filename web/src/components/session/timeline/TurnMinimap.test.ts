@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { ItemSchema } from "@trizano/proto/node/v1/item";
+import { ItemSchema } from "@tether/proto/node/v1/item";
 
 import { extractMinimapTurns, plainSnippet, tickAt } from "./TurnMinimap";
 

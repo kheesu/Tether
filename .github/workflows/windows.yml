@@ -70,13 +70,13 @@ jobs:
       - name: Default shell cmd.exe
         working-directory: server
         env:
-          TRIZANO_TEST_WINDOWS_SSH: win
+          TETHER_TEST_WINDOWS_SSH: win
         run: go test -count=1 -v -run "^TestWindowsSSHNode$" ./hub/
 
       - name: Default shell Windows PowerShell
         working-directory: server
         env:
-          TRIZANO_TEST_WINDOWS_SSH: win
+          TETHER_TEST_WINDOWS_SSH: win
         run: |
           New-ItemProperty -Path HKLM:\SOFTWARE\OpenSSH -Name DefaultShell -Value "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force | Out-Null
           go test -count=1 -v -run "^TestWindowsSSHNode$" ./hub/
@@ -84,7 +84,7 @@ jobs:
       - name: Default shell PowerShell 7
         working-directory: server
         env:
-          TRIZANO_TEST_WINDOWS_SSH: win
+          TETHER_TEST_WINDOWS_SSH: win
         run: |
           New-ItemProperty -Path HKLM:\SOFTWARE\OpenSSH -Name DefaultShell -Value "C:\Program Files\PowerShell\7\pwsh.exe" -PropertyType String -Force | Out-Null
           go test -count=1 -v -run "^TestWindowsSSHNode$" ./hub/

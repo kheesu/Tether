@@ -1,9 +1,9 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import type { Event as HubEvent } from "@trizano/proto/hub/v1/event";
-import { NodeState, type Node } from "@trizano/proto/hub/v1/node";
-import type { Event as NodeEvent } from "@trizano/proto/node/v1/event";
-import type { GetSessionViewResponse, Session } from "@trizano/proto/node/v1/session";
+import type { Event as HubEvent } from "@tether/proto/hub/v1/event";
+import { NodeState, type Node } from "@tether/proto/hub/v1/node";
+import type { Event as NodeEvent } from "@tether/proto/node/v1/event";
+import type { GetSessionViewResponse, Session } from "@tether/proto/node/v1/session";
 
 import { getDesktopState, isDesktop } from "~/lib/desktop";
 import { moveLocalPrefs } from "~/lib/prefs";

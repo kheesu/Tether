@@ -2,11 +2,11 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EventSchema as HubEventSchema } from "@trizano/proto/hub/v1/event";
-import { NodeSchema, NodeState } from "@trizano/proto/hub/v1/node";
-import { EventSchema as NodeEventSchema } from "@trizano/proto/node/v1/event";
-import { ItemSchema } from "@trizano/proto/node/v1/item";
-import { GetSessionViewResponseSchema, SessionSchema, type GetSessionViewResponse } from "@trizano/proto/node/v1/session";
+import { EventSchema as HubEventSchema } from "@tether/proto/hub/v1/event";
+import { NodeSchema, NodeState } from "@tether/proto/hub/v1/node";
+import { EventSchema as NodeEventSchema } from "@tether/proto/node/v1/event";
+import { ItemSchema } from "@tether/proto/node/v1/item";
+import { GetSessionViewResponseSchema, SessionSchema, type GetSessionViewResponse } from "@tether/proto/node/v1/session";
 
 import { findSessionLeaf, splitSession, useSplitSession } from "./split";
 import { resetAppStore, showTimeline, useAppStore, type NodeData } from "./store";

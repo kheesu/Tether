@@ -9,8 +9,8 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver/proc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver/proc"
 )
 
 // probeArgs start a CLI that answers control requests without hooks, a
@@ -70,7 +70,7 @@ func (d *Driver) probe(ctx context.Context) (*initializeResponse, *settingsRespo
 }
 
 func (d *Driver) probeControl(ctx context.Context, reqs []probeReq) error {
-	dir, err := os.MkdirTemp("", "trizano-probe-")
+	dir, err := os.MkdirTemp("", "tether-probe-")
 	if err != nil {
 		return err
 	}

@@ -9,8 +9,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 )
 
 func TestSessionKnowledgePinning(t *testing.T) {
@@ -136,12 +136,12 @@ func TestSessionKnowledgePinning(t *testing.T) {
 		t.Fatalf("turn 1 UserMessage.Pinned = %+v", u1.Pinned)
 	}
 	for _, want := range []string{
-		"<trizano-pinned>",
+		"<tether-pinned>",
 		`<note title="Auth Rules">`,
 		"Always check P-256 signatures.",
 		`<plan title="Sync Plan" path="` + planRes.Plan.Path + `">`,
 		"- [ ] wire pins",
-		"</trizano-pinned>",
+		"</tether-pinned>",
 		"hello first",
 	} {
 		if !strings.Contains(a1, want) {
@@ -154,7 +154,7 @@ func TestSessionKnowledgePinning(t *testing.T) {
 	if u2.Text != "hello second" || len(u2.Pinned) != 0 {
 		t.Fatalf("turn 2 user = %+v, want clean text and no pinned", u2)
 	}
-	if strings.Contains(a2, "<trizano-pinned>") || a2 != "echo: hello second" {
+	if strings.Contains(a2, "<tether-pinned>") || a2 != "echo: hello second" {
 		t.Fatalf("turn 2 agent input unexpectedly carried pinned block:\n%s", a2)
 	}
 

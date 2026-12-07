@@ -4,10 +4,10 @@
 
 本页带你用 **5 分钟** 走完从零安装到发出第一个任务、批准操作并验收代码改动的全流程。
 
-Trizano 就像一间「编码智能体控制室」：你在一块统一的界面里指挥电脑或服务器上的 Claude Code、Codex、Antigravity、OpenCode、GitHub Copilot 等编码智能体干活。你可以先在自己电脑上单机体验，也可以搭一台常开机器做总控台，让浏览器、桌面端和手机随时同步控制多台机器。
+Tether 就像一间「编码智能体控制室」：你在一块统一的界面里指挥电脑或服务器上的 Claude Code、Codex、Antigravity、OpenCode、GitHub Copilot 等编码智能体干活。你可以先在自己电脑上单机体验，也可以搭一台常开机器做总控台，让浏览器、桌面端和手机随时同步控制多台机器。
 
 > [!TIP]
-> **开始前自检（10 秒）**：Trizano 直接调用你机器上已经装好的智能体 CLI，本身不代管账号也不收费。先在目标机器的终端里确认至少有一个 CLI 已经装好并登录过：
+> **开始前自检（10 秒）**：Tether 直接调用你机器上已经装好的智能体 CLI，本身不代管账号也不收费。先在目标机器的终端里确认至少有一个 CLI 已经装好并登录过：
 > ```bash
 > which claude codex agy opencode copilot
 > claude --version   # 或换成你平时用的那一个
@@ -42,7 +42,7 @@ Trizano 就像一间「编码智能体控制室」：你在一块统一的界面
 > [!NOTE]
 > Linux 运行桌面端需要系统装有 WebKitGTK 4.1（Debian/Ubuntu 包名 `libwebkit2gtk-4.1-0`，Fedora 包名 `webkit2gtk4.1`）和托盘库 `libayatana-appindicator3-1`；Windows 需要已安装 Microsoft Edge WebView2 运行时。
 
-2. 安装并打开 Trizano，启动页默认选中左侧的 **「本机独立端点」**。
+2. 安装并打开 Tether，启动页默认选中左侧的 **「本机独立端点」**。
 3. 端口默认为 `47910`（被占用时会自动向后顺延寻找可用端口，最多尝试 25 个）；如果希望同一局域网下的其他设备也能访问，可打开 **「局域网访问」** 开关。
 4. 点击 **「启动本机端点并进入」**，几秒后就会自动进入主界面。
 5. 启动后，你也可以随时在本机浏览器打开 `http://localhost:47910`（以实际端口为准），或在系统托盘菜单里打开本地网页端。
@@ -52,34 +52,34 @@ Trizano 就像一间「编码智能体控制室」：你在一块统一的界面
 如果你有一台常开的 Mac mini 或 Linux VPS，直接运行统一安装脚本——它会自动下载校验程序、配置 **Tailscale Serve**（或填写你自己的 HTTPS 域名）、注册开机自启服务、完成健康检查，并为首台设备打印一次性二维码与链接：
 
 ```bash
-curl -fsSL https://github.com/1molchuan/Trizano/releases/latest/download/setup.sh | sh
+curl -fsSL https://github.com/kheesu/Tether/releases/latest/download/setup.sh | sh
 ```
 
 1. **选择角色**：按提示选 **Hub + 本机节点（推荐）**（也可按需选纯入口、备用入口或反向节点）。
 2. **配置 HTTPS**：检测到已登录 Tailscale 时，向导默认自动执行 `tailscale serve --bg http://127.0.0.1:47900` 并以 `https://<机器名>.<tailnet>.ts.net` 作为入口地址；否则可手填已有的 `https://` 域名，或先仅在本机 `http://localhost:47900` 运行。
-3. **首台设备免输码配对**：当 Hub 还没有任何已配对设备时，`trizano-carbon setup` 会生成一次性链接（`https://<入口地址>/#bootstrap=<令牌>`，10 分钟有效）并同时输出终端二维码和纯文本链接。用浏览器打开该链接（或将完整链接粘贴进安卓端 **「Hub 地址」**），完成 passkey 或指纹/锁屏设备密钥注册后即自动批准并作废令牌。
-4. **后续巡检与重配**：运行 `trizano-carbon status` 一屏查看服务、入口、设备与节点状态（加 `--json` 供脚本读取），`trizano-carbon logs` 查看日志；如果跳过了首台配对，之后随时可运行 `trizano-carbon bootstrap` 重新生成一次性链接。
+3. **首台设备免输码配对**：当 Hub 还没有任何已配对设备时，`tether-hub setup` 会生成一次性链接（`https://<入口地址>/#bootstrap=<令牌>`，10 分钟有效）并同时输出终端二维码和纯文本链接。用浏览器打开该链接（或将完整链接粘贴进安卓端 **「Hub 地址」**），完成 passkey 或指纹/锁屏设备密钥注册后即自动批准并作废令牌。
+4. **后续巡检与重配**：运行 `tether-hub status` 一屏查看服务、入口、设备与节点状态（加 `--json` 供脚本读取），`tether-hub logs` 查看日志；如果跳过了首台配对，之后随时可运行 `tether-hub bootstrap` 重新生成一次性链接。
 
-> 想手动管理服务模板（macOS `launchd` / Linux `systemd`）、换用 Cloudflare Tunnel 或 Caddy，以及接入更多 SSH / WSL / Windows / NAT 后反向节点（`trizano-h3 setup`），详见 [部署与运维](Deployment-zh.md)。
+> 想手动管理服务模板（macOS `launchd` / Linux `systemd`）、换用 Cloudflare Tunnel 或 Caddy，以及接入更多 SSH / WSL / Windows / NAT 后反向节点（`tether-node setup`），详见 [部署与运维](Deployment-zh.md)。
 
 ### 路径三：把更多客户端连到已有 Hub
 
 当你已经有一个运行中的 Hub 地址（例如 `https://mac-mini.tailnet.ts.net` 或本机 `http://localhost:47900`），可以按需接入三种客户端：
 
 - **浏览器（Web）**：打开 Hub 网址，点 **「配对这台设备」**，给设备起个好认的名字，点 **「创建 passkey 并请求批准」** 并完成指纹/面容/系统密码验证（需 Chrome 132+、Safari 18.4+ 或其他支持现代 WebAuthn JSON 接口的浏览器）。
-- **安卓手机（Android）**：从 GitHub Releases 下载 `trizano_<version>_android.apk`（要求 Android 12 及以上）。打开后在 **「连接 Hub」** 页填入 **「Hub 地址」** 和 **「设备名称（审批时显示）」**，点 **「配对设备」** 并验证指纹或锁屏。安卓不依赖 Google 推送服务（GMS）。
+- **安卓手机（Android）**：从 GitHub Releases 下载 `tether_<version>_android.apk`（要求 Android 12 及以上）。打开后在 **「连接 Hub」** 页填入 **「Hub 地址」** 和 **「设备名称（审批时显示）」**，点 **「配对设备」** 并验证指纹或锁屏。安卓不依赖 Google 推送服务（GMS）。
 - **桌面端（连接远程 Hub）**：在启动页切换到 **「连接已有 Hub」**，填入目标网址和当前设备名称，点 **「将当前设备配对到此 Hub」**。如果之前用的是「本机独立端点」，之后也可以在 **设置 → 设备** 里点 **「切换到网址…」** 改连远程 Hub（切换会停止本机独立端点和它的节点）。
 
 #### 首次配对与批准
 
-除了桌面端单机模式会自动批准本机、以及全新 Hub 上首台设备可通过一次性 `#bootstrap=` 链接（`trizano-carbon setup` / `trizano-carbon bootstrap` 生成，10 分钟有效、用后即废，仍须完成 passkey 或设备密钥注册）免输码完成配对外，每台新设备第一次连入 Hub 都要走一次 6 位码配对：
+除了桌面端单机模式会自动批准本机、以及全新 Hub 上首台设备可通过一次性 `#bootstrap=` 链接（`tether-hub setup` / `tether-hub bootstrap` 生成，10 分钟有效、用后即废，仍须完成 passkey 或设备密钥注册）免输码完成配对外，每台新设备第一次连入 Hub 都要走一次 6 位码配对：
 
 ![6 位验证码配对三步流程](../assets/pairing-flow-zh.svg)
 
 1. 新设备提交设备名并完成本地验证，屏幕上出现 **6 位数字验证码**（有效期 3 分钟），等待你批准。
 2. 核对 6 位码一致后，任选一种方式放行：
    - **已有登录设备**：任意已登录的浏览器、桌面端或安卓手机顶部都会弹出配对卡片，核对信息后直接点 **「批准」**。
-   - **第一台设备**：在 Hub 所在机器终端里执行 `trizano-carbon pairings`（可选，查看待批列表）和 `trizano-carbon approve <6位码>`。
+   - **第一台设备**：在 Hub 所在机器终端里执行 `tether-hub pairings`（可选，查看待批列表）和 `tether-hub approve <6位码>`。
 3. 批准后几秒内新设备自动进入主界面。之后再次登录直接用 passkey、指纹或本地设备密钥一键登录，不用再配对。安全与密钥机制详见 [安全模型](Security-zh.md)。
 
 > [!IMPORTANT]
@@ -90,8 +90,6 @@ curl -fsSL https://github.com/1molchuan/Trizano/releases/latest/download/setup.s
 ## 2:00 — 认识界面并发起第一个任务
 
 进入主界面后，先花 30 秒认识屏幕上的六个关键区域：
-
-![Trizano 主界面区域标注](../assets/ui-anatomy-zh.png)
 
 - **① 侧栏（机器与工作区）**：按「机器（节点）→ 工作区 → 会话」三级折叠，在线状态和活跃会话一眼可见。
 - **② 当前会话与 Worktree**：顶栏显示当前所在节点、工作区、分支以及快捷操作按钮。

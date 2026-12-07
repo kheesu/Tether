@@ -2,9 +2,9 @@ import { create } from "@bufbuild/protobuf";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { SlashCommandSchema } from "@trizano/proto/node/v1/agent";
-import { ItemSchema, PromptKind, PromptOptionKind, PromptState } from "@trizano/proto/node/v1/item";
-import { QueuedMessageSchema, SessionSchema, SessionState } from "@trizano/proto/node/v1/session";
+import { SlashCommandSchema } from "@tether/proto/node/v1/agent";
+import { ItemSchema, PromptKind, PromptOptionKind, PromptState } from "@tether/proto/node/v1/item";
+import { QueuedMessageSchema, SessionSchema, SessionState } from "@tether/proto/node/v1/session";
 
 import { claude, codex } from "~/lib/__fixtures__/agents";
 
@@ -262,7 +262,7 @@ describe("Composer", () => {
         running={false}
         onSend={async () => true}
         footer={null}
-        text="请让 [#Codex · Mac](trizano-delegate://mac/codex) 跑一下测试"
+        text="请让 [#Codex · Mac](tether-delegate://mac/codex) 跑一下测试"
         onTextChange={() => undefined}
       />,
     );
@@ -282,12 +282,12 @@ describe("queue", () => {
 
   it("keeps each session's queue in sessionStorage", () => {
     setQueue("n1/sessions/a", [{ text: "一" }, { text: "二" }]);
-    expect(stored.get("trizano:queue:n1/sessions/a")).toBe('[{"text":"一"},{"text":"二"}]');
+    expect(stored.get("tether:queue:n1/sessions/a")).toBe('[{"text":"一"},{"text":"二"}]');
     expect(queueOf("n1/sessions/a")).toEqual([{ text: "一" }, { text: "二" }]);
     setQueue("n1/sessions/a", []);
-    expect(stored.has("trizano:queue:n1/sessions/a")).toBe(false);
+    expect(stored.has("tether:queue:n1/sessions/a")).toBe(false);
     // Legacy string[] format in sessionStorage still upgrades cleanly.
-    stored.set("trizano:queue:n1/sessions/b", '["刷新前写的"]');
+    stored.set("tether:queue:n1/sessions/b", '["刷新前写的"]');
     expect(queueOf("n1/sessions/b")).toEqual([{ text: "刷新前写的" }]);
   });
 

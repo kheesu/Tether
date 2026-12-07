@@ -7,9 +7,9 @@ import { ConnectError } from "@connectrpc/connect";
 import { useEffect } from "react";
 import { create } from "zustand";
 
-import type { KnowledgeChanged } from "@trizano/proto/node/v1/event";
-import type { AgentMemoryFile, Note, Plan, ProjectTodo } from "@trizano/proto/node/v1/knowledge";
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { KnowledgeChanged } from "@tether/proto/node/v1/event";
+import type { AgentMemoryFile, Note, Plan, ProjectTodo } from "@tether/proto/node/v1/knowledge";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { resolveVisiblePins, type KnowledgeTab } from "~/components/panes/knowledge/logic";
 import { nodeApi } from "~/rpc/client";

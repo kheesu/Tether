@@ -4,7 +4,7 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { ScriptIcon, ScriptSource, type ProjectScript, type Workspace } from "@trizano/proto/node/v1/workspace";
+import { ScriptIcon, ScriptSource, type ProjectScript, type Workspace } from "@tether/proto/node/v1/workspace";
 
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "~/components/ui/dialog";
@@ -141,7 +141,7 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
               <p className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-destructive text-xs">{trx("Couldn't read the script list: {0}", manifestError)}</p>
             )}
             {repoScripts.length > 0 && (
-              <ManifestScriptGroup title={tr("Repo scripts (read-only)")} file=".trizano/scripts.json" scripts={repoScripts} />
+              <ManifestScriptGroup title={tr("Repo scripts (read-only)")} file=".tether/scripts.json" scripts={repoScripts} />
             )}
             {nodeScripts.length > 0 && (
               <ManifestScriptGroup title={tr("Machine scripts (read-only)")} file={tr("scripts.json in the node root")} scripts={nodeScripts} />
@@ -149,7 +149,7 @@ function ScriptForm(props: Parameters<typeof ScriptDialog>[0] & { added: React.R
           </div>
         )}
         {!manifestError && repoScripts.length === 0 && nodeScripts.length === 0 && (
-          <p className="mt-1 border-divider border-t pt-2.5 text-muted-foreground text-xs">{tr("Read-only scripts can also go in the workspace's ")}{" "}<code className="font-mono">.trizano/scripts.json</code>{" "}{tr(" or the node root's ")}{" "}<code className="font-mono">scripts.json</code>{" "}{tr(" file.")}</p>
+          <p className="mt-1 border-divider border-t pt-2.5 text-muted-foreground text-xs">{tr("Read-only scripts can also go in the workspace's ")}{" "}<code className="font-mono">.tether/scripts.json</code>{" "}{tr(" or the node root's ")}{" "}<code className="font-mono">scripts.json</code>{" "}{tr(" file.")}</p>
         )}
       </DialogPanel>
       <DialogFooter>

@@ -2,8 +2,8 @@
 // subagents (child items under the spawning tool, and its Task) and delegated
 // child sessions (their own Session and timeline).
 
-import { PromptState, ToolStatus, TurnOutcome, type Item, type ToolCall } from "@trizano/proto/node/v1/item";
-import { SessionState, TaskState, type Session, type Task } from "@trizano/proto/node/v1/session";
+import { PromptState, ToolStatus, TurnOutcome, type Item, type ToolCall } from "@tether/proto/node/v1/item";
+import { SessionState, TaskState, type Session, type Task } from "@tether/proto/node/v1/session";
 
 import { entryLabel } from "./workLog";
 import { tr } from "~/lib/i18n";

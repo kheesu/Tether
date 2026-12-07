@@ -1,9 +1,9 @@
 {
-  "name": "@trizano/proto",
+  "name": "@tether/proto",
   "private": true,
   "type": "module",
   "exports": {
-    "./*": "./src/gen/trizano/*_pb.ts"
+    "./*": "./src/gen/tether/*_pb.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2"

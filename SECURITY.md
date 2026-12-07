@@ -16,16 +16,16 @@ Security fixes are applied only to the **latest release**. Older releases are no
 Report security issues privately using GitHub's **Private vulnerability reporting**:
 
 - Go to the repository's **Security** tab → **Advisories** → **Report a vulnerability**, or open:
-  `https://github.com/1molchuan/Trizano/security/advisories/new`
+  `https://github.com/kheesu/Tether/security/advisories/new`
 
 Please include as much of the following as you can:
 
-- Affected component (Hub `trizano-carbon`, Node `trizano-h3`, Web, Desktop, or Android) and Trizano version
+- Affected component (Hub `tether-hub`, Node `tether-node`, Web, Desktop, or Android) and Tether version
 - Clear reproduction steps or a minimal proof of concept
 - Expected impact and any suggested remediation
 
-Trizano is maintained by a single maintainer on a best-effort basis. Reports will be acknowledged as promptly as possible, and we will coordinate a fix and disclosure timeline with you before any public advisory.
+Tether is maintained by one person on a best-effort basis. Reports are acknowledged as promptly as possible, and I will coordinate a fix and disclosure timeline with you before any public advisory.
 
 ## Security Model & Scope
 
-Before reporting, please review the [Security Model](https://github.com/1molchuan/Trizano/wiki/Security) ([简体中文](https://github.com/1molchuan/Trizano/wiki/Security-zh)) to understand what Trizano defends against and what is explicitly outside its threat model (for example, unsandboxed coding agents run as the local Node user by design, and any paired client device has full administrative control over the Hub).
+Before reporting, please review the [Security Model](docs/wiki/Security.md) ([简体中文](docs/wiki/Security-zh.md)) to understand what Tether defends against and what is explicitly outside its threat model (for example, unsandboxed coding agents run as the local Node user by design, and any paired client device has full administrative control over the Hub).

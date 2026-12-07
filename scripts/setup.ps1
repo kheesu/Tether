@@ -1,17 +1,17 @@
-﻿# Trizano Windows reverse node setup script.
-# Downloads trizano-h3_windows_<arch>.exe, verifies SHA256SUMS, installs into
-# %LOCALAPPDATA%\Trizano\bin, updates user PATH, and launches `trizano-h3 setup`.
+﻿# Tether Windows reverse node setup script.
+# Downloads tether-node_windows_<arch>.exe, verifies SHA256SUMS, installs into
+# %LOCALAPPDATA%\Tether\bin, updates user PATH, and launches `tether-node setup`.
 param(
-  [string]$Hub = $env:TRIZANO_HUB,
-  [string]$Version = $env:TRIZANO_VERSION,
-  [switch]$Yes = ($env:TRIZANO_YES -eq "1" -or $env:TRIZANO_YES -eq "true")
+  [string]$Hub = $env:TETHER_HUB,
+  [string]$Version = $env:TETHER_VERSION,
+  [switch]$Yes = ($env:TETHER_YES -eq "1" -or $env:TETHER_YES -eq "true")
 )
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Repo = "1molchuan/Trizano"
+$Repo = "kheesu/Tether"
 
 # Detect CPU architecture (amd64 / arm64).
 $Arch = $null
@@ -191,8 +191,8 @@ function Show-LogoFrame {
 }
 
 function Resolve-BaseUrl {
-  if ($env:TRIZANO_RELEASE_BASE) {
-    $base = $env:TRIZANO_RELEASE_BASE.TrimEnd("/")
+  if ($env:TETHER_RELEASE_BASE) {
+    $base = $env:TETHER_RELEASE_BASE.TrimEnd("/")
     $tag = if ($Version) { if ($Version.StartsWith("v")) { $Version } else { "v$Version" } } else { "local" }
     return @{ Base = $base; Tag = $tag }
   }
@@ -202,7 +202,7 @@ function Resolve-BaseUrl {
   }
   $req = [Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
   $req.AllowAutoRedirect = $true
-  $req.UserAgent = "Trizano-Setup"
+  $req.UserAgent = "Tether-Setup"
   $resp = $req.GetResponse()
   try {
     $finalUri = $resp.ResponseUri.AbsoluteUri
@@ -219,9 +219,9 @@ function Resolve-BaseUrl {
 $Resolved = Resolve-BaseUrl
 $BaseUrl = $Resolved.Base
 $DisplayVer = $Resolved.Tag
-$Asset = "trizano-h3_windows_$Arch.exe"
+$Asset = "tether-node_windows_$Arch.exe"
 
-$TmpDir = Join-Path ([IO.Path]::GetTempPath()) ("trizano-setup-" + [Guid]::NewGuid().ToString("N"))
+$TmpDir = Join-Path ([IO.Path]::GetTempPath()) ("tether-setup-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $TmpDir -Force | Out-Null
 
 try {
@@ -253,7 +253,7 @@ try {
   # Download binary with animated logo when interactive.
   if ($UseAnim) {
     $e = $script:Esc
-    $titleLine = "${e}[1mTrizano Windows 节点安装${e}[0m ${e}[2m$DisplayVer${e}[0m"
+    $titleLine = "${e}[1mTether Windows 节点安装${e}[0m ${e}[2m$DisplayVer${e}[0m"
     $metaLine  = "${e}[2mwindows/$Arch · 反向节点${e}[0m"
     $spinLine  = "${e}[38;2;227;143;115m↻${e}[0m ${e}[2m正在下载 $Asset…${e}[0m"
 
@@ -308,11 +308,11 @@ try {
     Write-Output "[setup] sha256 ok: $Asset ($ActualSha)"
   }
 
-  # Install into %LOCALAPPDATA%\Trizano\bin\trizano-h3.exe.
-  $BinDir = Join-Path $env:LOCALAPPDATA "Trizano\bin"
+  # Install into %LOCALAPPDATA%\Tether\bin\tether-node.exe.
+  $BinDir = Join-Path $env:LOCALAPPDATA "Tether\bin"
   New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
-  $Target = Join-Path $BinDir "trizano-h3.exe"
-  $OldTarget = Join-Path $BinDir "trizano-h3.exe.old"
+  $Target = Join-Path $BinDir "tether-node.exe"
+  $OldTarget = Join-Path $BinDir "tether-node.exe.old"
   if (Test-Path $OldTarget) {
     Remove-Item -Force -ErrorAction SilentlyContinue $OldTarget
   }
@@ -341,7 +341,7 @@ try {
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $TmpDir
 }
 
-# Hand off to trizano-h3 setup.
+# Hand off to tether-node setup.
 $SetupArgs = @("setup")
 if ($Hub) {
   $SetupArgs += @("--hub", $Hub)

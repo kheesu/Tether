@@ -2,15 +2,15 @@
 
 > 🌐 **English** · [简体中文](Roadmap-zh.md)
 
-This page gives a straightforward picture of what works in Trizano today, the current limitations you should know before adopting it, and what is planned or considered next.
+This page gives a straightforward picture of what works in Tether today, the current limitations you should know before adopting it, and what is planned or considered next.
 
 ---
 
 ## What Works Today
 
-Trizano is used daily for multi-machine agent workflows. The following capabilities are implemented and covered by automated tests:
+Tether is used daily for multi-machine agent workflows. The following capabilities are implemented and covered by automated tests:
 
-- **Hub + multi-platform Nodes**: One Hub (`trizano-carbon`) manages local Nodes, OpenSSH Nodes, local and remote Windows WSL distros, native Windows hosts over SSH, and outbound Reverse Nodes behind NAT—with automatic immutable versioned upgrades (forward-only for releases) and live host telemetry (CPU, memory, network, disk).
+- **Hub + multi-platform Nodes**: One Hub (`tether-hub`) manages local Nodes, OpenSSH Nodes, local and remote Windows WSL distros, native Windows hosts over SSH, and outbound Reverse Nodes behind NAT—with automatic immutable versioned upgrades (forward-only for releases) and live host telemetry (CPU, memory, network, disk).
 - **Five built-in agent integrations**: Claude Code (`stream-json` + control protocol), Codex (`codex app-server`), and ACP agents (Antigravity, OpenCode, GitHub Copilot). Models, reasoning effort, fast mode, and permission modes are probed live from each CLI, and any agent's native interactive TUI can be launched in a terminal.
 - **Three synced clients**:
   - **Web**: Full workbench over HTTPS with WebAuthn passkeys.
@@ -20,21 +20,21 @@ Trizano is used daily for multi-machine agent workflows. The following capabilit
 - **Multi-agent collaboration**:
   - **Cross-node delegation**: Agents spawn Subagent sessions on local or remote Nodes via CLI or built-in MCP server, with isolated Git Worktrees and automatic handoff back to the parent Session.
   - **Scripted Discussion Rooms**: Five built-in modes (`committee`, `oxford`, `review`, `knockout`, `moderated`), custom Starlark workflow modes with dry-run validation, interactive discussion graph, and in-room approval bubbling.
-- **Operations & failover**: Multi-entry deployments sharing a signed Roster, cross-entry session tickets, automatic client failover, `trizano-carbon backup`/`restore` (age-encrypted), `deploy/` templates for `launchd`/`systemd`, and `trizano-h3 admin` for Hub-less emergency control over a Node's local Unix socket.
+- **Operations & failover**: Multi-entry deployments sharing a signed Roster, cross-entry session tickets, automatic client failover, `tether-hub backup`/`restore` (age-encrypted), `deploy/` templates for `launchd`/`systemd`, and `tether-node admin` for Hub-less emergency control over a Node's local Unix socket.
 
 ---
 
 ## Known Limitations
 
-Before deploying or building workflows around Trizano, keep these current constraints in mind:
+Before deploying or building workflows around Tether, keep these current constraints in mind:
 
-- **Chinese-only UI**: All client interfaces (Web, Desktop, and Android) and user-facing error messages are currently in Chinese only. English documentation in this Wiki includes the matching Chinese UI labels alongside English descriptions.
-- **Hub release bundles start at `v0.10.0`**: Prebuilt Hub archives (`trizano_<version>_<os>_<arch>.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `darwin/amd64`, containing `trizano-carbon`, `trizano-h3`, and `dist/`) are attached to GitHub Releases starting with `v0.10.0`. Earlier tags only attached Desktop installers and the Android APK.
+- **Interface language**: The interface is in English by default. Chinese is available from **Settings → General → Language** on Web and Desktop, and from **Settings → Language** on Android. Hub and Node messages follow `TETHER_LANG` (`en` or `zh`).
+- **Hub release bundles**: Prebuilt Hub archives (`tether_<version>_<os>_<arch>.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `darwin/amd64`, containing `tether-hub`, `tether-node`, and `dist/`) are attached to each GitHub Release alongside the Desktop installers and the Android APK.
 - **Desktop installer platform & signing coverage**: Automated release builds produce installers for macOS Apple Silicon (`darwin/arm64` `.dmg`), Windows `x64` (`*-setup-*.exe`), and Linux `x64` (`.deb`, `.rpm`, `.tar.gz`, `install.sh`). Intel macOS and Linux `arm64` desktop packages are not prebuilt in CI, and macOS/Windows installers are currently unsigned (OS security prompts apply on first launch).
-- **Android distribution & mobile scope**: The Android app (`trizano_<version>_android.apk`, Android 12+ / API 31+) is distributed directly via GitHub Releases—it is not published on Google Play or F-Droid. Mobile focuses on monitoring, messaging, approvals, Discussion Rooms, and read-only file/diff viewing; interactive terminals, IDE mode, Session Rewind, and the review baseline are Web/Desktop features (see the full matrix in [Daily Use](Daily-Use.md)).
-- **Single-maintainer project**: Trizano is currently developed and maintained by a single maintainer. Bug fixes, feature requests, and PR reviews are handled on a best-effort basis.
-- **Upstream agent CLI protocol churn**: Trizano drives external agent CLIs directly. Claude Code's `stream-json` control protocol is not a formally guaranteed public API, Codex's `app-server` protocol evolves rapidly, and Antigravity (`agy`) is closed-source whose ACP behavior can change between releases. Upstream CLI updates may occasionally require driver updates.
-- **Large tool outputs and external CLI observation**: Oversized tool outputs are currently stored inline in timeline items rather than fetched on demand by reference, and live real-time observation of sessions started outside Trizano is not implemented (only one-shot import of existing local CLI sessions is supported).
+- **Android distribution & mobile scope**: The Android app (`tether_<version>_android.apk`, Android 12+ / API 31+) is distributed directly via GitHub Releases—it is not published on Google Play or F-Droid. Mobile focuses on monitoring, messaging, approvals, Discussion Rooms, and read-only file/diff viewing; interactive terminals, IDE mode, Session Rewind, and the review baseline are Web/Desktop features (see the full matrix in [Daily Use](Daily-Use.md)).
+- **Single-maintainer project**: Tether is currently developed and maintained by a single maintainer. Bug fixes, feature requests, and PR reviews are handled on a best-effort basis.
+- **Upstream agent CLI protocol churn**: Tether drives external agent CLIs directly. Claude Code's `stream-json` control protocol is not a formally guaranteed public API, Codex's `app-server` protocol evolves rapidly, and Antigravity (`agy`) is closed-source whose ACP behavior can change between releases. Upstream CLI updates may occasionally require driver updates.
+- **Large tool outputs and external CLI observation**: Oversized tool outputs are currently stored inline in timeline items rather than fetched on demand by reference, and live real-time observation of sessions started outside Tether is not implemented (only one-shot import of existing local CLI sessions is supported).
 
 ---
 

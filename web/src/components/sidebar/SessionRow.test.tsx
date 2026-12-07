@@ -2,8 +2,8 @@ import { create } from "@bufbuild/protobuf";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NodeSchema } from "@trizano/proto/hub/v1/node";
-import { SessionSchema, SessionState } from "@trizano/proto/node/v1/session";
+import { NodeSchema } from "@tether/proto/hub/v1/node";
+import { SessionSchema, SessionState } from "@tether/proto/node/v1/session";
 
 import { resetAppStore, useAppStore } from "~/state/store";
 
@@ -34,7 +34,7 @@ describe("AgentRoleBadge", () => {
   });
 
   it("labels delegated sessions as 子代理 and includes parent title in tooltip", () => {
-    const parent = create(SessionSchema, { name: "sessions/root", title: "改名Trizano重写文档和wiki", state: SessionState.RUNNING });
+    const parent = create(SessionSchema, { name: "sessions/root", title: "改名Tether重写文档和wiki", state: SessionState.RUNNING });
     const child = create(SessionSchema, {
       name: "sessions/sub1",
       title: "Wiki A: 新手指引",
@@ -59,6 +59,6 @@ describe("AgentRoleBadge", () => {
     });
     const html = renderToStaticMarkup(<AgentRoleBadge nodeId="n1" session={child} />);
     expect(html).toContain("子代理");
-    expect(html).toContain('title="子代理 · 主代理：改名Trizano重写文档和wiki"');
+    expect(html).toContain('title="子代理 · 主代理：改名Tether重写文档和wiki"');
   });
 });

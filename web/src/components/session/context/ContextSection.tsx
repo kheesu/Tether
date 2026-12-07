@@ -1,5 +1,5 @@
-import type { SlashCommand } from "@trizano/proto/node/v1/agent";
-import { SessionState } from "@trizano/proto/node/v1/session";
+import type { SlashCommand } from "@tether/proto/node/v1/agent";
+import { SessionState } from "@tether/proto/node/v1/session";
 
 import { cacheHitPercent, formatTps } from "~/components/session/composer/TelemetryBar";
 import { Button } from "~/components/ui/button";

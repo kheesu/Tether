@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
 func TestRemoteArgs(t *testing.T) {
-	spec := driver.Spec{ReadOnly: true, Remote: &driver.Remote{Target: "ssh:deck", Dir: "/home/deck/game", Tools: []string{"/n/trizano-h3", "mcp-target", "--target", "ssh:deck"}}}
+	spec := driver.Spec{ReadOnly: true, Remote: &driver.Remote{Target: "ssh:deck", Dir: "/home/deck/game", Tools: []string{"/n/tether-node", "mcp-target", "--target", "ssh:deck"}}}
 	a := args(spec, "s1")
 	flag := func(name string) []string {
 		var vals []string
@@ -32,7 +32,7 @@ func TestRemoteArgs(t *testing.T) {
 	if err := json.Unmarshal([]byte(flag("--mcp-config")[0]), &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if s := cfg.MCPServers["target"]; !s.AlwaysLoad || s.Command != "/n/trizano-h3" || !slices.Equal(s.Args, []string{"mcp-target", "--target", "ssh:deck"}) {
+	if s := cfg.MCPServers["target"]; !s.AlwaysLoad || s.Command != "/n/tether-node" || !slices.Equal(s.Args, []string{"mcp-target", "--target", "ssh:deck"}) {
 		t.Fatalf("mcp config %+v", cfg)
 	}
 	disallowed := strings.Join(flag("--disallowedTools"), ",")

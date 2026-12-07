@@ -1,5 +1,5 @@
 // Package knowledge manages per-workspace notes, project todos, Markdown plans
-// under .trizano/plans/, and agent memory file discovery.
+// under .tether/plans/, and agent memory file discovery.
 package knowledge
 
 import (
@@ -17,12 +17,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/files"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/files"
+	"github.com/kheesu/tether/server/node/store"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Workspaces resolves workspace resource names to directories.
@@ -461,7 +461,7 @@ func (m *Manager) CreatePlan(req *nodev1.CreatePlanRequest) (*nodev1.Plan, error
 		return nil, err
 	}
 	defer root.Close()
-	rel := filepath.Join(".trizano", "plans", filename)
+	rel := filepath.Join(".tether", "plans", filename)
 	if err := files.WriteBytes(root, rel, []byte(content), 0o644, false); err != nil {
 		return nil, err
 	}
@@ -506,7 +506,7 @@ func (m *Manager) ReadPlan(name string) (*nodev1.ReadPlanResponse, error) {
 		return nil, err
 	}
 	defer root.Close()
-	rel := filepath.Join(".trizano", "plans", row.Filename)
+	rel := filepath.Join(".tether", "plans", row.Filename)
 	data, err := root.ReadFile(rel)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan file not found: %s"), filepath.ToSlash(filepath.Join(wsDir, rel)))
@@ -549,7 +549,7 @@ func (m *Manager) WritePlan(req *nodev1.WritePlanRequest) (*nodev1.WritePlanResp
 		return nil, err
 	}
 	defer root.Close()
-	rel := filepath.Join(".trizano", "plans", row.Filename)
+	rel := filepath.Join(".tether", "plans", row.Filename)
 	perm := fs.FileMode(0o644)
 	existed := false
 	cur, err := root.ReadFile(rel)
@@ -630,10 +630,10 @@ func (m *Manager) DeletePlan(name string) error {
 	if _, err := m.store.DeleteKnowledgePlan(ws, id, unlinkedNotes, unlinkedTodos); err != nil {
 		return err
 	}
-	absPath := filepath.Join(wsDir, ".trizano", "plans", row.Filename)
+	absPath := filepath.Join(wsDir, ".tether", "plans", row.Filename)
 	delete(m.planCache, absPath)
 	if root, err := os.OpenRoot(wsDir); err == nil {
-		_ = root.Remove(filepath.Join(".trizano", "plans", row.Filename))
+		_ = root.Remove(filepath.Join(".tether", "plans", row.Filename))
 		root.Close()
 	}
 	m.emit(ws)
@@ -771,7 +771,7 @@ func (m *Manager) ResolvePins(workspace string, names []string) ([]Pin, error) {
 				return nil, err
 			}
 		}
-		rel := filepath.Join(".trizano", "plans", row.Filename)
+		rel := filepath.Join(".tether", "plans", row.Filename)
 		data, err := root.ReadFile(rel)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -811,7 +811,7 @@ func (m *Manager) checkPlanExistsLocked(workspace, planName string) error {
 }
 
 func (m *Manager) buildPlanLocked(wsDir string, row store.StoredPlan) (*nodev1.Plan, bool, error) {
-	rel := filepath.Join(".trizano", "plans", row.Filename)
+	rel := filepath.Join(".tether", "plans", row.Filename)
 	absPath := filepath.Join(wsDir, rel)
 	info, err := os.Stat(absPath)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -836,7 +836,7 @@ func (m *Manager) buildPlanLocked(wsDir string, row store.StoredPlan) (*nodev1.P
 }
 
 func (m *Manager) cacheAndBuildPlanLocked(wsDir string, row store.StoredPlan, info fs.FileInfo, text string) *nodev1.Plan {
-	absPath := filepath.Join(wsDir, ".trizano", "plans", row.Filename)
+	absPath := filepath.Join(wsDir, ".tether", "plans", row.Filename)
 	title, progress := parsePlan(text, strings.TrimSuffix(row.Filename, ".md"))
 	m.planCache[absPath] = cachedPlan{
 		modTime:  info.ModTime(),

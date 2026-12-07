@@ -11,14 +11,14 @@ import (
 
 	"golang.org/x/sys/windows/registry"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/node"
 )
 
 // TestWindowsSSHNode adds this Windows machine over its own OpenSSH Server
@@ -26,16 +26,16 @@ import (
 // OpenSSH's default shell, whichever the CI set, its daemon breaking away
 // from the session's job and so outliving the session, and running an
 // agent session. It does so with --remote-dir relative to the home and
-// absolute. $TRIZANO_TEST_WINDOWS_SSH names an ssh host of this machine
+// absolute. $TETHER_TEST_WINDOWS_SSH names an ssh host of this machine
 // whose user is the test's.
 func TestWindowsSSHNode(t *testing.T) {
-	host := os.Getenv("TRIZANO_TEST_WINDOWS_SSH")
+	host := os.Getenv("TETHER_TEST_WINDOWS_SSH")
 	if host == "" {
-		t.Skip("set TRIZANO_TEST_WINDOWS_SSH to an ssh host that reaches this machine")
+		t.Skip("set TETHER_TEST_WINDOWS_SSH to an ssh host that reaches this machine")
 	}
 	dist := t.TempDir()
-	distBin := filepath.Join(dist, fmt.Sprintf("trizano-h3_windows_%s.exe", runtime.GOARCH))
-	build(t, distBin, "../cmd/trizano-h3")
+	distBin := filepath.Join(dist, fmt.Sprintf("tether-node_windows_%s.exe", runtime.GOARCH))
+	build(t, distBin, "../cmd/tether-node")
 	wantBuild, err := buildid.Of(distBin)
 	if err != nil {
 		t.Fatal(err)
@@ -54,13 +54,13 @@ func TestWindowsSSHNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ name, remoteDir, root string }{
-		{"relative", ".trizano-ci", filepath.Join(home, ".trizano-ci")},
+		{"relative", ".tether-ci", filepath.Join(home, ".tether-ci")},
 		{"absolute", filepath.ToSlash(temp) + "/remote", filepath.Join(temp, "remote")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			layout := node.Layout{Root: filepath.Join(tc.root, "node")}
 			t.Cleanup(func() { stopDaemon(t, layout) })
-			_, statErr := os.Stat(filepath.Join(tc.root, "bin", wantBuild, "trizano-h3.exe"))
+			_, statErr := os.Stat(filepath.Join(tc.root, "bin", wantBuild, "tether-node.exe"))
 			fresh := os.IsNotExist(statErr)
 
 			th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: dist}, RemoteDir: tc.remoteDir})
@@ -84,7 +84,7 @@ func TestWindowsSSHNode(t *testing.T) {
 			if info.GetOs() != "windows" || info.GetBuild() != wantBuild || installed != fresh {
 				t.Fatalf("info %v, installed %v; want build %s, installed %v", info, installed, wantBuild, fresh)
 			}
-			if _, err := os.Stat(filepath.Join(tc.root, "bin", wantBuild, "trizano-h3.exe")); err != nil {
+			if _, err := os.Stat(filepath.Join(tc.root, "bin", wantBuild, "tether-node.exe")); err != nil {
 				t.Fatal(err)
 			}
 

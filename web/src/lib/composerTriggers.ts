@@ -2,7 +2,7 @@
 // of the message, files after an @ that starts a word.
 // Follows t3code (MIT License, see web/LICENSE-t3code): apps/web/src/composer-logic.ts.
 
-import type { SlashCommand } from "@trizano/proto/node/v1/agent";
+import type { SlashCommand } from "@tether/proto/node/v1/agent";
 
 /** start is the trigger character's index; end is where its word ends, which may be past the caret. */
 export type Trigger = { kind: "slash" | "mention" | "delegate"; query: string; start: number; end: number };
@@ -34,7 +34,7 @@ export function detectTrigger(text: string, caret: number): Trigger | null {
   if (mention) return { kind: "mention", query: mention[2]!, start: caret - mention[2]!.length - 1, end };
   // # or full-width ＃ summons agents & sessions — works directly after CJK characters without a space,
   // while avoiding URL/identifier fragments like foo#bar or http://x#y, markdown headings (##), and the
-  // delegation links already written ([#claude](trizano-delegate://…)).
+  // delegation links already written ([#claude](tether-delegate://…)).
   const delegate = /(^|[^a-zA-Z0-9_/.:#＃[])[#＃]([^\s#＃[\]()]*)$/.exec(before);
   if (delegate) return { kind: "delegate", query: delegate[2]!, start: caret - delegate[2]!.length - 1, end };
   return null;

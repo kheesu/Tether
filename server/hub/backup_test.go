@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/hub/auth"
-	"github.com/1molchuan/trizano/server/hub/store"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/hub/auth"
+	"github.com/kheesu/tether/server/hub/store"
 )
 
 // TestBackupRestore backs up a data directory holding an identity key and

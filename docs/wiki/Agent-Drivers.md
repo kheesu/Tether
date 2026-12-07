@@ -2,7 +2,7 @@
 
 > 🌐 **English** · [简体中文](Agent-Drivers-zh.md)
 
-This page documents the Node-side agent driver layer in Trizano: the required and optional `driver.Driver` / `driver.Conn` interfaces, the three built-in driver implementations, live capability and rate-limit probing, native session discovery and import, idle reclamation, event normalization, and how to integrate a new ACP-compatible agent. It is aimed at contributors and advanced users customizing agent integrations.
+This page documents the Node-side agent driver layer in Tether: the required and optional `driver.Driver` / `driver.Conn` interfaces, the three built-in driver implementations, live capability and rate-limit probing, native session discovery and import, idle reclamation, event normalization, and how to integrate a new ACP-compatible agent. It is aimed at contributors and advanced users customizing agent integrations.
 
 ## Overall Architecture
 
@@ -96,7 +96,7 @@ Key implementation details:
 - **Opening and resuming Sessions**: After `initialize`, the driver prefers `session/resume` when advertised, then `session/load` (ignoring replayed `session/update` frames during load so already-persisted Node items are not duplicated), falling back to `session/new` with a notice if neither is available or both fail.
 - **Permissions and forms**: The client does not advertise filesystem or terminal proxy capabilities; agents use their own tools and emit `session/request_permission` (plus optional `elicitation` forms), mapped to `Prompt` cards. Pending requests are cancelled per protocol on Turn end or interruption.
 - **Configuration negotiation**: Parses `configOptions` (matching `category` or `id` such as `model`, `mode`, `thought_level`, `thinking`, `model_config`, with fallback for legacy `models`/`modes`), dynamically updating available options via `driver.Catalog` and `driver.Selection`.
-- **Antigravity specifics**: Automatically passes `<root>/orch/` via `--add-dir` into the sandbox so the agent can invoke `"$TRIZANO_CLI"` directly, supports injecting orchestration guidance via `systemPrompt.append`, and provides a `dangerously-skip-permissions` mode (returning `ErrRestart` when toggled so the Session restarts and resumes).
+- **Antigravity specifics**: Automatically passes `<root>/orch/` via `--add-dir` into the sandbox so the agent can invoke `"$TETHER_CLI"` directly, supports injecting orchestration guidance via `systemPrompt.append`, and provides a `dangerously-skip-permissions` mode (returning `ErrRestart` when toggled so the Session restarts and resumes).
 
 ### Shared JSON-RPC Layer (`server/node/driver/rpc/rpc.go`)
 
@@ -129,7 +129,7 @@ Opening an agent's native terminal UI is not a separate driver—it reuses the N
 
 ## Native Session Discovery and Import
 
-Trizano can import historical conversations started outside the Trizano UI on the Node host into regular, resumable Trizano Sessions (`server/node/session/discover.go`):
+Tether can import historical conversations started outside the Tether UI on the Node host into regular, resumable Tether Sessions (`server/node/session/discover.go`):
 
 - **Discovery (`DiscoverNativeSessions`)**:
   - **Claude Code and Codex**: Scans on-disk transcripts read-only (`~/.claude/projects/*/*.jsonl` and `~/.codex/sessions/**`) matching the normalized Workspace path without spawning any subprocess. Files modified within the last 3 seconds are flagged as active.
@@ -150,7 +150,7 @@ To keep long-running Nodes from exhausting memory, process slots, or inotify wat
 Drivers translate CLI output into `driver.Event`, and the Session actor normalizes, batches, persists, and broadcasts them in `Session.apply()` (`server/node/session/session.go`):
 
 1. **Driver event kinds**: `Upsert` (insert or replace an item), `Delta` (append streaming text to an item), `Handle` (persist native resume handle), `Catalog`/`Selection` (update available options and current selection), `Context` (context window usage), `TaskUpdate`, `Commands`, `RateLimits`, and `TurnEnded` (close the Turn with token, cost, and throughput totals).
-2. **Unified `Item` model** (`proto/trizano/node/v1/item.proto`): Every item has a per-Session `id`, `turn`, timestamp, and optional `parent_tool_id` (nesting native subagent steps under their parent tool call). Its `body` covers `UserMessage`, `AssistantText`, `Reasoning` (the Node computes `duration` when reasoning finishes), `ToolCall` (`ShellDetail`, `FileChangesDetail`, `SubagentDetail`), `Prompt` (tool Approval, question, plan), `TodoList`, `Notice`, `TurnEnd`, and Discussion Room items.
+2. **Unified `Item` model** (`proto/tether/node/v1/item.proto`): Every item has a per-Session `id`, `turn`, timestamp, and optional `parent_tool_id` (nesting native subagent steps under their parent tool call). Its `body` covers `UserMessage`, `AssistantText`, `Reasoning` (the Node computes `duration` when reasoning finishes), `ToolCall` (`ShellDetail`, `FileChangesDetail`, `SubagentDetail`), `Prompt` (tool Approval, question, plan), `TodoList`, `Notice`, `TurnEnd`, and Discussion Room items.
 3. **50 ms streaming batching**: `Delta` chunks are not broadcast character by character. They accumulate in memory for up to `streamWindow = 50ms` and flush as a single `ItemDelta` per item; any non-`Delta` event or incoming request flushes immediately so streaming deltas stay strictly ordered with `rev`.
 
 ## Adding a New ACP Agent
@@ -162,5 +162,5 @@ If a coding CLI implements standard ACP (JSON-RPC 2.0 over stdio), integrating i
    - If the agent uses mode IDs not covered by `modeLevel()` in `server/node/driver/acp/config.go`, map them to `ModeLevel` (`READ_ONLY`/`ASK`/`ACCEPT_EDITS`/`AUTO`/`FULL_ACCESS`) so Delegation and read-only Discussion Rooms pick the right mode.
    - If the agent's `session/prompt` response reports `usage.inputTokens` excluding cached tokens and omits `totalTokens`, add its `agentID` to `normalizeACPUsage()` in `acp.go`.
 3. **Register `#agent` delegation aliases (if needed)**: Add the agent ID to `builtinAgentIDs` (and optional `aliases`) in `server/node/session/policy.go` so `#node/agent` mention rewriting recognizes it.
-4. **Add client brand icons (optional)**: Add an icon in `web/src/components/AgentIcon.tsx` (Web/desktop) and `android/app/src/main/kotlin/top/onemolchuan/code/ui/AgentBrand.kt` (Android); otherwise clients fall back to a generic icon.
-5. **Rebuild and verify**: Follow [Development](Development.md) to rebuild `trizano-h3` (including `bin/dist/*`) and test `Probe`, chat, Approvals, and native import.
+4. **Add client brand icons (optional)**: Add an icon in `web/src/components/AgentIcon.tsx` (Web/desktop) and `android/app/src/main/kotlin/io/github/kheesu/tether/ui/AgentBrand.kt` (Android); otherwise clients fall back to a generic icon.
+5. **Rebuild and verify**: Follow [Development](Development.md) to rebuild `tether-node` (including `bin/dist/*`) and test `Probe`, chat, Approvals, and native import.

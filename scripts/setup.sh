@@ -1,10 +1,10 @@
 #!/bin/sh
-# Trizano unified setup script (POSIX sh).
+# Tether unified setup script (POSIX sh).
 # Downloads the minimal artifact for the selected role, verifies SHA256SUMS,
-# installs into ~/.trizano/app with symlinks in ~/.local/bin, and execs the wizard.
+# installs into ~/.tether/app with symlinks in ~/.local/bin, and execs the wizard.
 set -eu
 
-REPO="1molchuan/Trizano"
+REPO="kheesu/Tether"
 ROLE=""
 HUB=""
 VERSION=""
@@ -20,10 +20,10 @@ usage() {
   --hub URL        反向节点接入的 Hub 地址（--role node 时传给向导）
   --version VER    指定发布版本（如 v0.11.0，默认最新）
   --yes, -y        非交互模式（不提问、不播放动画）
-  --               其后参数原样传给 trizano-carbon setup 或 trizano-h3 setup
+  --               其后参数原样传给 tether-hub setup 或 tether-node setup
 
 环境变量:
-  TRIZANO_RELEASE_BASE  覆盖发布文件下载基地址（用于镜像或本地测试）
+  TETHER_RELEASE_BASE  覆盖发布文件下载基地址（用于镜像或本地测试）
   NO_COLOR              禁用彩色输出与动画
 EOF
 }
@@ -355,8 +355,8 @@ trap cleanup EXIT INT TERM
 
 # Resolve release base URL and tag.
 TAG=""
-if [ -n "${TRIZANO_RELEASE_BASE:-}" ]; then
-  BASE_URL="${TRIZANO_RELEASE_BASE%/}"
+if [ -n "${TETHER_RELEASE_BASE:-}" ]; then
+  BASE_URL="${TETHER_RELEASE_BASE%/}"
   if [ -n "$VERSION" ]; then
     case "$VERSION" in
       v*) TAG="$VERSION" ;;
@@ -393,23 +393,23 @@ download_file "$BASE_URL/SHA256SUMS" "$SUMS_FILE" || die "下载 SHA256SUMS 失�
 
 # Determine asset filename for this role.
 if [ "$ROLE" = "node" ]; then
-  ASSET="trizano-h3_${OS}_${ARCH}"
+  ASSET="tether-node_${OS}_${ARCH}"
 else
   if [ -n "$TAG" ]; then
     VER="${TAG#v}"
-    ASSET="trizano_${VER}_${OS}_${ARCH}.tar.gz"
+    ASSET="tether_${VER}_${OS}_${ARCH}.tar.gz"
   else
     ASSET=$(awk -v suffix="_${OS}_${ARCH}.tar.gz" '{
       f = $2
       sub(/^\*/, "", f)
       sub(/^\.\//, "", f)
-      if (index(f, "trizano_") == 1 && substr(f, length(f) - length(suffix) + 1) == suffix) {
+      if (index(f, "tether_") == 1 && substr(f, length(f) - length(suffix) + 1) == suffix) {
         print f
         exit
       }
     }' "$SUMS_FILE")
     [ -n "$ASSET" ] || die "SHA256SUMS 中未找到匹配 ${OS}/${ARCH} 的 Hub 归档" 1
-    VER="${ASSET#trizano_}"
+    VER="${ASSET#tether_}"
     VER="${VER%_${OS}_${ARCH}.tar.gz}"
     TAG="v$VER"
   fi
@@ -423,7 +423,7 @@ ASSET_PATH="$TMP_DIR/$ASSET"
 DL_ERR="$TMP_DIR/dl.err"
 
 if [ "$USE_ANIM" = 1 ]; then
-  TITLE_LINE=$(printf '\033[1mTrizano 安装脚本\033[0m \033[2m%s\033[0m' "$DISPLAY_VER")
+  TITLE_LINE=$(printf '\033[1mTether 安装脚本\033[0m \033[2m%s\033[0m' "$DISPLAY_VER")
   META_LINE=$(printf '\033[2m%s/%s · 角色: %s\033[0m' "$OS" "$ARCH" "$ROLE_LABEL")
   SPIN_LINE=$(printf '\033[38;2;227;143;115m↻\033[0m \033[2m正在下载 %s…\033[0m' "$ASSET")
 
@@ -484,32 +484,32 @@ else
   printf '[setup] sha256 ok: %s (%s)\n' "$ASSET" "$ACTUAL_SHA"
 fi
 
-# Install into ~/.trizano/app and symlink into ~/.local/bin.
-APP_DIR="$HOME/.trizano/app"
+# Install into ~/.tether/app and symlink into ~/.local/bin.
+APP_DIR="$HOME/.tether/app"
 BIN_DIR="$HOME/.local/bin"
-mkdir -p "$HOME/.trizano" "$BIN_DIR"
+mkdir -p "$HOME/.tether" "$BIN_DIR"
 
 if [ "$ROLE" = "node" ]; then
   mkdir -p "$APP_DIR"
-  STAGE_BIN="$APP_DIR/.trizano-h3.tmp.$$"
+  STAGE_BIN="$APP_DIR/.tether-node.tmp.$$"
   cp "$ASSET_PATH" "$STAGE_BIN"
   chmod 755 "$STAGE_BIN"
-  mv -f "$STAGE_BIN" "$APP_DIR/trizano-h3"
-  ln -sf "$APP_DIR/trizano-h3" "$BIN_DIR/trizano-h3"
-  TARGET="$APP_DIR/trizano-h3"
-  INSTALLED_MSG="$BIN_DIR/trizano-h3"
+  mv -f "$STAGE_BIN" "$APP_DIR/tether-node"
+  ln -sf "$APP_DIR/tether-node" "$BIN_DIR/tether-node"
+  TARGET="$APP_DIR/tether-node"
+  INSTALLED_MSG="$BIN_DIR/tether-node"
 else
-  STAGE_DIR="$HOME/.trizano/.app-stage-$$"
-  OLD_DIR="$HOME/.trizano/.app-old-$$"
+  STAGE_DIR="$HOME/.tether/.app-stage-$$"
+  OLD_DIR="$HOME/.tether/.app-old-$$"
   rm -rf "$STAGE_DIR" "$OLD_DIR"
   mkdir -p "$STAGE_DIR"
   tar -xzf "$ASSET_PATH" -C "$STAGE_DIR"
-  if [ -d "$STAGE_DIR/trizano_${OS}_${ARCH}" ]; then
-    EXTRACTED="$STAGE_DIR/trizano_${OS}_${ARCH}"
+  if [ -d "$STAGE_DIR/tether_${OS}_${ARCH}" ]; then
+    EXTRACTED="$STAGE_DIR/tether_${OS}_${ARCH}"
   else
     EXTRACTED="$STAGE_DIR"
   fi
-  [ -f "$EXTRACTED/trizano-carbon" ] || die "归档中未找到 trizano-carbon" 1
+  [ -f "$EXTRACTED/tether-hub" ] || die "归档中未找到 tether-hub" 1
   if [ -e "$APP_DIR" ]; then
     mv "$APP_DIR" "$OLD_DIR"
   fi
@@ -521,15 +521,15 @@ else
     die "替换 $APP_DIR 失败" 1
   fi
   rm -rf "$OLD_DIR" "$STAGE_DIR"
-  chmod 755 "$APP_DIR/trizano-carbon"
-  ln -sf "$APP_DIR/trizano-carbon" "$BIN_DIR/trizano-carbon"
-  INSTALLED_MSG="$BIN_DIR/trizano-carbon"
-  if [ -f "$APP_DIR/trizano-h3" ]; then
-    chmod 755 "$APP_DIR/trizano-h3"
-    ln -sf "$APP_DIR/trizano-h3" "$BIN_DIR/trizano-h3"
-    INSTALLED_MSG="$BIN_DIR/trizano-carbon、$BIN_DIR/trizano-h3"
+  chmod 755 "$APP_DIR/tether-hub"
+  ln -sf "$APP_DIR/tether-hub" "$BIN_DIR/tether-hub"
+  INSTALLED_MSG="$BIN_DIR/tether-hub"
+  if [ -f "$APP_DIR/tether-node" ]; then
+    chmod 755 "$APP_DIR/tether-node"
+    ln -sf "$APP_DIR/tether-node" "$BIN_DIR/tether-node"
+    INSTALLED_MSG="$BIN_DIR/tether-hub、$BIN_DIR/tether-node"
   fi
-  TARGET="$APP_DIR/trizano-carbon"
+  TARGET="$APP_DIR/tether-hub"
 fi
 
 if [ "$USE_ANIM" = 1 ]; then

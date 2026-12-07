@@ -17,5 +17,5 @@ Chinese to the catalog. A line marked `i18n-ignore` is left alone (text that
 parses what agents write, for example).
 
 Language: web and Android have a setting (English by default); the server
-reads `TRIZANO_LANG` (`en` by default). Tests run in Chinese, the language
+reads `TETHER_LANG` (`en` by default). Tests run in Chinese, the language
 upstream's tests check.

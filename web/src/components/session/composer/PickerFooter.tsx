@@ -3,7 +3,7 @@
 import { TriangleAlertIcon, WorkflowIcon, ZapIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { AgentOption } from "@trizano/proto/node/v1/agent";
+import type { AgentOption } from "@tether/proto/node/v1/agent";
 
 import { Segmented, SegmentedItem } from "~/components/ui/segmented";
 import { Switch } from "~/components/ui/switch";

@@ -21,10 +21,10 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -311,7 +311,7 @@ func WriteBytes(root *os.Root, rel string, data []byte, perm fs.FileMode, preser
 			return fileError(err)
 		}
 	}
-	tmp := filepath.Join(parent, ".trizano-write-"+ids.New())
+	tmp := filepath.Join(parent, ".tether-write-"+ids.New())
 	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
 	if err != nil {
 		return fileError(err)

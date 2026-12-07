@@ -21,12 +21,12 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/internal/roster"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/roster"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -198,7 +198,7 @@ func (a *Auth) FinishPairing(req *hubv1.FinishPairingRequest, info requestInfo) 
 		if p.kind != hubv1.DeviceKind_DEVICE_KIND_DEVICE_KEY {
 			return connect.NewError(connect.CodeInvalidArgument, "this pairing expects a passkey")
 		}
-		msg := fmt.Sprintf("trizano-pair-v1\n%s\n%s", p.id, b64(p.challenge))
+		msg := fmt.Sprintf("tether-pair-v1\n%s\n%s", p.id, b64(p.challenge))
 		if !verify(p.publicKey, msg, proof.Signature) {
 			return connect.NewError(connect.CodePermissionDenied, l10n.T("Wrong signature"))
 		}
@@ -237,7 +237,7 @@ func (a *Auth) FinishPairing(req *hubv1.FinishPairingRequest, info requestInfo) 
 		return nil
 	}
 	slog.Info("a device waits for approval", "title", p.title, "from", p.remoteAddr, "code", p.code,
-		"approve", "trizano-carbon approve "+p.code)
+		"approve", "tether-hub approve "+p.code)
 	a.publishPairingsLocked()
 	return nil
 }
@@ -486,7 +486,7 @@ func (a *Auth) FinishLogin(req *hubv1.FinishLoginRequest, info requestInfo) (*hu
 		if err != nil {
 			return nil, err
 		}
-		if !verify(pub, fmt.Sprintf("trizano-login-v1\n%s\n%s", req.Login, b64(l.challenge)), proof.Signature) {
+		if !verify(pub, fmt.Sprintf("tether-login-v1\n%s\n%s", req.Login, b64(l.challenge)), proof.Signature) {
 			return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("Wrong signature"))
 		}
 		return a.issue(l.device)
@@ -548,7 +548,7 @@ func newParty(origin string) (*webauthn.WebAuthn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return webauthn.New(&webauthn.Config{RPID: u.Hostname(), RPDisplayName: "Trizano", RPOrigins: []string{origin}})
+	return webauthn.New(&webauthn.Config{RPID: u.Hostname(), RPDisplayName: "Tether", RPOrigins: []string{origin}})
 }
 
 // passkeyUser is a passkey device as WebAuthn sees it: a user of its own,

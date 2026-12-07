@@ -7,9 +7,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
 )
 
 // TestWindowsSessionThroughHub runs the hub and its local node on Windows:
@@ -36,12 +36,12 @@ func TestWindowsSessionThroughHub(t *testing.T) {
 		t.Errorf("workspace path %q", ws.Workspace.Path)
 	}
 	created, err := nodev1connect.NewTerminalServiceClient(api).CreateTerminal(th.ctx, &nodev1.CreateTerminalRequest{
-		Workspace: ws.Workspace.Name, Command: "[string]::Concat('trizano-', 6*7)",
+		Workspace: ws.Workspace.Name, Command: "[string]::Concat('tether-', 6*7)",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/trizano.node.v1.TerminalService/AttachTerminal"
+	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.TerminalService/AttachTerminal"
 	conn, _, err := websocket.Dial(th.ctx, wsURL, &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {"Bearer " + th.token}}})
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestWindowsSessionThroughHub(t *testing.T) {
 	tc := &terminalConn{t: t, ctx: th.ctx, conn: conn}
 	tc.send(&nodev1.AttachTerminalRequest{Kind: &nodev1.AttachTerminalRequest_Start{Start: &nodev1.AttachTerminalStart{Name: created.Terminal.Name}}})
 	tc.output = append(tc.output, tc.receive().GetSnapshot()...)
-	tc.outputUntil("trizano-42")
+	tc.outputUntil("tether-42")
 	tc.input("exit\r")
 	tc.outputUntilExit()
 

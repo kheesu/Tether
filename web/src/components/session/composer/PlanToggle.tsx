@@ -1,6 +1,6 @@
 import { BotIcon, PencilRulerIcon } from "lucide-react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
+import type { Agent } from "@tether/proto/node/v1/agent";
 
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";

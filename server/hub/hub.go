@@ -24,21 +24,21 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"google.golang.org/protobuf/proto"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/auth"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/hub/webui"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/internal/eventlog"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/sysproc"
-	"github.com/1molchuan/trizano/server/internal/version"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/auth"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/hub/webui"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/eventlog"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/sysproc"
+	"github.com/kheesu/tether/server/internal/version"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -158,7 +158,7 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 			if err != nil {
 				return nil, fmt.Errorf("resolve local node root: %w", err)
 			}
-			localRoot = filepath.Join(home, ".trizano", "node")
+			localRoot = filepath.Join(home, ".tether", "node")
 		}
 		if h.localInstanceHash, err = nodeauth.InstanceHash(hostname, localRoot); err != nil {
 			return nil, fmt.Errorf("compute local node instance hash: %w", err)
@@ -328,7 +328,7 @@ func public(path string) bool {
 		path == "/nodes-connect" {
 		return true
 	}
-	return !strings.HasPrefix(path, "/trizano.") && !strings.HasPrefix(path, "/nodes/")
+	return !strings.HasPrefix(path, "/tether.") && !strings.HasPrefix(path, "/nodes/")
 }
 
 // AdminHandler serves DeviceService and NodeService to the owner on the admin socket.

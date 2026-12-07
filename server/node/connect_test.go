@@ -22,9 +22,9 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/coder/websocket"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 )
 
 func TestValidateHubURL(t *testing.T) {
@@ -242,7 +242,7 @@ func TestReverseConnectorRevokedVsTransientErrors(t *testing.T) {
 		backsOff(t, srv, &calls)
 	})
 
-	t.Run("HTTP 403 with X-Trizano-Revoked: 1 backs off", func(t *testing.T) {
+	t.Run("HTTP 403 with X-Tether-Revoked: 1 backs off", func(t *testing.T) {
 		var calls atomic.Int32
 		srv := newFakeHub(t, &fakeEnrollServer{
 			onStartConnect: func(req *hubv1.StartNodeConnectRequest) (*hubv1.StartNodeConnectResponse, error) {

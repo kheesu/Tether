@@ -4,17 +4,14 @@
 
 This guide takes about **5 minutes** to go from installation to running your first coding-agent task, approving an action, and reviewing the resulting diff.
 
-Trizano gives you one control surface for the coding agents installed on your machines—Claude Code, Codex, Antigravity, OpenCode, and GitHub Copilot. You can start locally on a single computer with the desktop app, or run an always-on Hub so your browser, desktop app, and Android phone stay in sync across multiple hosts.
+Tether gives you one control surface for the coding agents installed on your machines—Claude Code, Codex, Antigravity, OpenCode, and GitHub Copilot. You can start locally on a single computer with the desktop app, or run an always-on Hub so your browser, desktop app, and Android phone stay in sync across multiple hosts.
 
 > [!TIP]
-> **10-second preflight check**: Trizano invokes the agent CLIs already installed on your machine—it does not proxy accounts or charge fees. Verify that at least one CLI is installed and authenticated on your target machine:
+> **10-second preflight check**: Tether invokes the agent CLIs already installed on your machine—it does not proxy accounts or charge fees. Verify that at least one CLI is installed and authenticated on your target machine:
 > ```bash
 > which claude codex agy opencode copilot
 > claude --version   # or whichever CLI you use
 > ```
-
-> [!NOTE]
-> The Trizano UI is currently in Chinese. Throughout this Wiki, button and panel labels are written in English followed by the exact Chinese label shown in the interface—for example, **Pair this device** (「配对这台设备」).
 
 ---
 
@@ -45,9 +42,9 @@ In standalone mode, the desktop app starts a local Hub and local Node in the bac
 > [!NOTE]
 > On Linux, the desktop app requires WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu, `webkit2gtk4.1` on Fedora) and `libayatana-appindicator3-1` for tray support. On Windows, the Microsoft Edge WebView2 Runtime is required.
 
-2. Install and launch Trizano. The start screen defaults to **Local standalone endpoint** (「本机独立端点」) on the left.
-3. The default port is `47910` (if busy, Trizano increments and tries up to 25 ports). Enable **LAN access** (「局域网访问」) if you want other devices on the same local network to connect.
-4. Click **Start local endpoint and enter** (「启动本机端点并进入」). The main workspace opens in a few seconds.
+2. Install and launch Tether. The start screen defaults to **Standalone local endpoint** on the left.
+3. The default port is `47910` (if busy, Tether increments and tries up to 25 ports). Enable **LAN access** if you want other devices on the same local network to connect.
+4. Click **Start local endpoint and enter**. The main workspace opens in a few seconds.
 5. Once running, you can also open `http://localhost:47910` (or the active port) in your local browser, or launch the local web UI from the system tray menu.
 
 ### Path 2: Always-On Hub + Mobile Access (One-Command Setup Wizard)
@@ -55,34 +52,34 @@ In standalone mode, the desktop app starts a local Hub and local Node in the bac
 If you have an always-on Mac mini or Linux VPS, run the unified setup script—it downloads the verified binaries, configures **Tailscale Serve** (or your own HTTPS domain), registers the background service, runs a health check, and prints a one-time QR code and link for your first device:
 
 ```bash
-curl -fsSL https://github.com/1molchuan/Trizano/releases/latest/download/setup.sh | sh
+curl -fsSL https://github.com/kheesu/Tether/releases/latest/download/setup.sh | sh
 ```
 
-1. **Choose a role**: Select **Hub + Local Node (Recommended)** (「Hub + 本机节点（推荐）」), or pick entry-only / backup entry / reverse node.
+1. **Choose a role**: Select **Hub + local node (recommended)**, or pick entry-only / backup entry / reverse node.
 2. **Configure HTTPS**: When Tailscale is signed in, the wizard defaults to configuring `tailscale serve --bg http://127.0.0.1:47900` automatically and uses `https://<machine>.<tailnet>.ts.net` as the Hub origin; otherwise enter your own `https://` origin or keep local `http://localhost:47900` for now.
-3. **Pair your first device without typing a code**: When the Hub has 0 paired devices, `trizano-carbon setup` generates a one-time link (`https://<origin>/#bootstrap=<token>`, valid for 10 minutes) and renders a terminal QR code alongside the plain-text URL. Open it in a browser (or paste the full link into the Android app's **Hub URL** field) and complete passkey or biometric device-key registration—the Hub approves it automatically and invalidates the token.
-4. **Inspect or re-pair later**: Run `trizano-carbon status` for a one-screen health summary (`--json` for scripts), `trizano-carbon logs` for service logs, or `trizano-carbon bootstrap` to generate a fresh first-device link if you exited before pairing.
+3. **Pair your first device without typing a code**: When the Hub has 0 paired devices, `tether-hub setup` generates a one-time link (`https://<origin>/#bootstrap=<token>`, valid for 10 minutes) and renders a terminal QR code alongside the plain-text URL. Open it in a browser (or paste the full link into the Android app's **Hub URL** field) and complete passkey or biometric device-key registration—the Hub approves it automatically and invalidates the token.
+4. **Inspect or re-pair later**: Run `tether-hub status` for a one-screen health summary (`--json` for scripts), `tether-hub logs` for service logs, or `tether-hub bootstrap` to generate a fresh first-device link if you exited before pairing.
 
-> For manual service templates (`launchd` / `systemd`), Cloudflare Tunnel or Caddy HTTPS setups, and adding SSH, WSL, Windows, or Reverse Nodes (`trizano-h3 setup`), see [Deployment](Deployment.md).
+> For manual service templates (`launchd` / `systemd`), Cloudflare Tunnel or Caddy HTTPS setups, and adding SSH, WSL, Windows, or Reverse Nodes (`tether-node setup`), see [Deployment](Deployment.md).
 
 ### Path 3: Connect More Clients to an Existing Hub
 
 Once you have a running Hub URL (such as `https://mac-mini.tailnet.ts.net` or local `http://localhost:47900`), you can connect any combination of clients:
 
-- **Browser (Web)**: Open the Hub URL, click **Pair this device** (「配对这台设备」), enter a recognizable device name, click **Create passkey and request approval** (「创建 passkey 并请求批准」), and complete biometric or system-password verification. Requires Chrome 132+, Safari 18.4+, or another browser supporting modern WebAuthn JSON APIs.
-- **Android**: Download `trizano_<version>_android.apk` from GitHub Releases (requires Android 12+). On the **Connect to Hub** (「连接 Hub」) screen, fill in **Hub URL** (「Hub 地址」) and **Device name (shown during approval)** (「设备名称（审批时显示）」), tap **Pair device** (「配对设备」), and verify your fingerprint or screen lock. Google Play Services (GMS) is not required.
-- **Desktop App (remote Hub)**: On the start screen, switch to **Connect to existing Hub** (「连接已有 Hub」), enter the Hub URL and device name, and click **Pair this device to this Hub** (「将当前设备配对到此 Hub」). If you started in standalone mode, you can switch later under **Settings → Devices** (「设置 → 设备」) by clicking **Switch to URL…** (「切换到网址…」)—this stops the local standalone Hub and its Node.
+- **Browser (Web)**: Open the Hub URL, click **Pair this device**, enter a recognizable device name, click **Create passkey and request approval**, and complete biometric or system-password verification. Requires Chrome 132+, Safari 18.4+, or another browser supporting modern WebAuthn JSON APIs.
+- **Android**: Download `tether_<version>_android.apk` from GitHub Releases (requires Android 12+). On the **Connect to hub** screen, fill in **Hub address** and **Device name (shown when approving)**, tap **Pair device**, and verify your fingerprint or screen lock. Google Play Services (GMS) is not required.
+- **Desktop App (remote Hub)**: On the start screen, switch to **Connect to an existing hub**, enter the Hub URL and device name, and click **Pair this device with the hub**. If you started in standalone mode, you can switch later under **Settings → Devices** by clicking **Switch to address…**—this stops the local standalone Hub and its Node.
 
 #### First-Time Pairing and Approval
 
-Aside from standalone desktop mode (which auto-approves itself) and the first device paired via a fresh Hub's one-time `#bootstrap=` link (`trizano-carbon setup` / `trizano-carbon bootstrap`, valid 10 minutes, spent on first use, still requiring passkey or device-key registration), every new client completes a one-time 6-digit pairing handshake:
+Aside from standalone desktop mode (which auto-approves itself) and the first device paired via a fresh Hub's one-time `#bootstrap=` link (`tether-hub setup` / `tether-hub bootstrap`, valid 10 minutes, spent on first use, still requiring passkey or device-key registration), every new client completes a one-time 6-digit pairing handshake:
 
 ![Three-step 6-digit pairing flow](../assets/pairing-flow-en.svg)
 
 1. The new device submits its name, completes local authentication, and displays a **6-digit verification code** (valid for 3 minutes).
 2. Confirm the code matches, then approve using either method:
-   - **An already-signed-in client**: An approval banner appears at the top of any signed-in browser, desktop, or Android client. Verify the details and click **Approve** (「批准」).
-   - **First device on a fresh Hub**: Run `trizano-carbon pairings` (optional, to list pending requests) and `trizano-carbon approve <6-digit-code>` in a terminal on the Hub host.
+   - **An already-signed-in client**: An approval banner appears at the top of any signed-in browser, desktop, or Android client. Verify the details and click **Approve**.
+   - **First device on a fresh Hub**: Run `tether-hub pairings` (optional, to list pending requests) and `tether-hub approve <6-digit-code>` in a terminal on the Hub host.
 3. Within seconds, the new client opens the main view. Subsequent logins use your passkey, biometrics, or local device key without re-pairing. See [Security Model](Security.md) for details on keys and credentials.
 
 > [!IMPORTANT]
@@ -94,21 +91,19 @@ Aside from standalone desktop mode (which auto-approves itself) and the first de
 
 Take 30 seconds to locate the six main areas of the workspace:
 
-![Trizano main UI anatomy](../assets/ui-anatomy-en.png)
-
 - **① Sidebar (Machines & Workspaces)**: Three-level tree of Machine (Node) → Workspace → Session, showing online status and active work at a glance.
 - **② Session Header & Worktree**: Displays the active Node, Workspace, Git branch, and quick actions.
 - **③ Conversation Timeline**: Streams thinking steps, tool calls, and final responses by Turn; completed historical Turns collapse automatically.
 - **④ Approval & Review Dock**: Pending tool approvals and unreviewed file diffs stay pinned directly above the composer so scrolling up never hides them.
 - **⑤ Composer & Controls**: Supports `/` slash commands, `@` file/session references, pasted images, model and permission-mode pickers, message queuing, and mid-turn steering.
-- **⑥ Right Workbench & IDE Toggle**: Opens panels for Terminal, Files, Git Diff, Services, Browser preview, or switches to full **IDE ↗** (「IDE ↗」) mode.
+- **⑥ Right Workbench & IDE Toggle**: Opens panels for Terminal, Files, Git Diff, Services, Browser preview, or switches to full **IDE ↗** mode.
 
 Now send your first task:
 
-1. Click **New Session** (「新会话」) at the top of the sidebar (`⌘+Shift+O` / `Ctrl+Shift+O`).
+1. Click **New session** at the top of the sidebar (`⌘+Shift+O` / `Ctrl+Shift+O`).
 2. Choose a **Machine (Node)** (defaults to the local machine in standalone mode).
 3. Select a **Workspace** (a project directory on that machine; add one if this is your first run).
-4. Leave the mode on **Single Agent** (「单智能体」), pick an installed agent (such as Claude Code or Codex), and choose a model and permission mode if desired.
+4. Leave the mode on **Single agent**, pick an installed agent (such as Claude Code or Codex), and choose a model and permission mode if desired.
 5. Paste the prompt below into the composer and press `Enter`:
 
 ```text
@@ -125,16 +120,16 @@ The Node launches the agent CLI and streams its reasoning, file reads, and final
 
 Under default permissions, an agent pauses before running shell commands, editing files, or invoking sensitive tools and asks for an **Approval**.
 
-- An approval card docks above the composer titled **Approval required: …** (「需要批准：…」) with a preview of the command or edit. An inline marker also appears in the timeline—clicking it jumps to the card.
-- Click **Allow once** (「允许一次」), **Always allow** (「始终允许」) (at the scope offered by the agent), or **Deny** (「拒绝」). When focus is outside the text box, press `Enter` to allow once or `Esc` to deny.
+- An approval card docks above the composer titled **Approval required: …** with a preview of the command or edit. An inline marker also appears in the timeline—clicking it jumps to the card.
+- Click **Allow once**, **Always allow** (at the scope offered by the agent), or **Deny**. When focus is outside the text box, press `Enter` to allow once or `Esc` to deny.
 - Approvals sync across every signed-in client: approving from your phone immediately dismisses the card on your desktop and lets the agent proceed.
 
 ### Reviewing File Edits
 
-When an agent modifies files, a `+N −M` diff badge appears in the top-right header and a **N files to review** (「N 个文件待审阅」) bar docks above the composer:
+When an agent modifies files, a `+N −M` diff badge appears in the top-right header and a **N files to review** bar docks above the composer:
 
-1. Click **View** (「查看」) to inspect the diff hunk by hunk.
-2. Click **Accept** (「接受」) (or **Accept all** / 「全部接受」) on changes you want to keep, or **Reject** (「拒绝」) to revert them (use **Reject with reason** / 「拒绝并说明原因」 to revert and tell the agent why).
+1. Click **View** to inspect the diff hunk by hunk.
+2. Click **Accept** (or **Accept all**) on changes you want to keep, or **Deny** to revert them (use **Reject with reason** to revert and tell the agent why).
 3. Accepting only marks a change as reviewed by you—it does **not** touch your Git staging area. You remain in full control of when and what to `git commit`.
 
 ---

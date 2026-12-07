@@ -9,10 +9,10 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/coder/websocket"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
 )
 
 // TestSettingsThroughHub turns an agent off in the node's settings and sees
@@ -77,7 +77,7 @@ func TestScriptTerminalThroughHub(t *testing.T) {
 	}
 	updated, err := workspaces.UpdateWorkspace(th.ctx, &nodev1.UpdateWorkspaceRequest{
 		Name:    created.Workspace.Name,
-		Scripts: &nodev1.ProjectScripts{Scripts: []*nodev1.ProjectScript{{Name: "回答", Command: "echo trizano-$((6*7))"}}},
+		Scripts: &nodev1.ProjectScripts{Scripts: []*nodev1.ProjectScript{{Name: "回答", Command: "echo tether-$((6*7))"}}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestScriptTerminalThroughHub(t *testing.T) {
 		t.Errorf("terminal %v", term.Terminal)
 	}
 
-	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/trizano.node.v1.TerminalService/AttachTerminal"
+	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.TerminalService/AttachTerminal"
 	conn, _, err := websocket.Dial(th.ctx, wsURL, &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {"Bearer " + th.token}}})
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +108,7 @@ func TestScriptTerminalThroughHub(t *testing.T) {
 	tc := &terminalConn{t: t, ctx: th.ctx, conn: conn}
 	tc.send(&nodev1.AttachTerminalRequest{Kind: &nodev1.AttachTerminalRequest_Start{Start: &nodev1.AttachTerminalStart{Name: term.Terminal.Name}}})
 	tc.output = tc.receive().GetSnapshot()
-	tc.outputUntil("trizano-42")
+	tc.outputUntil("tether-42")
 
 	if _, err := terminals.UpdateTerminal(th.ctx, &nodev1.UpdateTerminalRequest{Name: term.Terminal.Name, Title: "开发服务器"}); err != nil {
 		t.Fatal(err)

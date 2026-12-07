@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/driver/acp"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver/acp"
 )
 
 // exitingACP starts a manager whose agent is exitingacp, which exits on what

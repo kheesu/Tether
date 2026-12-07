@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { PromptState } from "@trizano/proto/node/v1/item";
-import { SessionState } from "@trizano/proto/node/v1/session";
+import { PromptState } from "@tether/proto/node/v1/item";
+import { SessionState } from "@tether/proto/node/v1/session";
 
 import { Markdown } from "~/components/Markdown";
 import { PaneButton, PaneFrame } from "~/components/panes/PaneFrame";
@@ -43,7 +43,7 @@ import { tr, trx } from "~/lib/i18n";
 const FOLLOW_PX = 48;
 
 /** The side session of a conversation, kept in this tab across a reload. */
-const sideKey = (scope: string) => `trizano:sidechat:${scope}`;
+const sideKey = (scope: string) => `tether:sidechat:${scope}`;
 
 /** Where the excerpts picked to ask about in the side chat of a conversation wait for the question. */
 const quotesScope = (scope: string) => `sidechat:${scope}`;

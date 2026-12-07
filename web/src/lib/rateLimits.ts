@@ -1,6 +1,6 @@
 import { timestampMs, type Timestamp } from "@bufbuild/protobuf/wkt";
 
-import { RateLimitStatus, type AgentRateLimits, type RateLimitWindow } from "@trizano/proto/node/v1/usage";
+import { RateLimitStatus, type AgentRateLimits, type RateLimitWindow } from "@tether/proto/node/v1/usage";
 
 import type { NodeData } from "~/state/store";
 import { tr } from "~/lib/i18n";

@@ -16,7 +16,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
-import { SessionState } from "@trizano/proto/node/v1/session";
+import { SessionState } from "@tether/proto/node/v1/session";
 
 import { codeBlockActions, prepareTerminalCommand, type TerminalCommandMode } from "~/components/markdownCode";
 import { SubagentDoneMark, SubagentSpinner } from "~/components/SubagentMarks";
@@ -39,7 +39,7 @@ export type MediaUrlResolver = (path: string, opts?: { download?: boolean }) => 
 
 interface MarkdownActions {
   onOpenFile?: (path: string, line?: number) => void;
-  /** Opens a `trizano-session://` (or legacy scheme) link to a delegated child session in the subagent overlay. */
+  /** Opens a `tether-session://` (or legacy scheme) link to a delegated child session in the subagent overlay. */
   onOpenSubagent?: (ref: SubagentRef) => void;
   onRunCommand?: (command: string, mode?: TerminalCommandMode) => void;
   resolveMediaUrl?: MediaUrlResolver;
@@ -61,23 +61,23 @@ const FILE_REF_RE =
 const MIME_RE = /^(?:application|text|image|audio|video|font|multipart|message|model)\/(?:[\w-]+|(?:vnd|x|prs)[.-][\w.+-]+|[\w.-]+\+[\w.-]+)$/i;
 const FILE_EXT_RE = /\.[a-zA-Z0-9]{1,8}$/;
 const EXTERNAL_PROTO_RE = /^(https?:|mailto:|tel:|javascript:|data:|blob:|#)/i;
-const SESSION_LINK_RE = /^trizano-session:\/\/([^/\s]+)\/(sessions\/[^\s#?]+)$/i;
+const SESSION_LINK_RE = /^tether-session:\/\/([^/\s]+)\/(sessions\/[^\s#?]+)$/i;
 
-/** Parses `trizano-session://<node>/sessions/<id>` links to delegated child sessions. */
+/** Parses `tether-session://<node>/sessions/<id>` links to delegated child sessions. */
 function parseSubagentLinkHref(href: string | undefined): { nodeId: string; session: string } | undefined {
   const m = SESSION_LINK_RE.exec(href ?? "");
   return m ? { nodeId: m[1]!, session: m[2]! } : undefined;
 }
 
 /**
- * Lets `file://` and `trizano-session://` links through, which react-markdown's
+ * Lets `file://` and `tether-session://` links through, which react-markdown's
  * default sanitizer strips to "", and inline `data:image/` sources other than SVG.
  * A link never gets a `data:` URL.
  */
 export function markdownUrlTransform(url: string, key?: string): string {
   const trimmed = url.trim();
   if (/^file:\/\//i.test(trimmed)) return trimmed;
-  if (key !== "src" && /^trizano-session:\/\//i.test(trimmed)) return trimmed;
+  if (key !== "src" && /^tether-session:\/\//i.test(trimmed)) return trimmed;
   if (key === "src" && /^data:image\//i.test(trimmed) && !/^data:image\/svg/i.test(trimmed)) return trimmed;
   if (/^[A-Za-z]:[\\/]/.test(trimmed)) return trimmed;
   return defaultUrlTransform(url);

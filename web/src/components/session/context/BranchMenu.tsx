@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, CheckIcon, FileDiffIcon, GitBranchPlusIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { Branch } from "@trizano/proto/node/v1/git";
+import type { Branch } from "@tether/proto/node/v1/git";
 
 import { Button } from "~/components/ui/button";
 import { confirm } from "~/components/ui/confirm";

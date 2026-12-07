@@ -11,7 +11,7 @@ export const MAX_PANES = 4;
 export const MIN_PANE_WIDTH = 320;
 export const MIN_PANE_HEIGHT = 260;
 export const SPLIT_MIN_STAGE_WIDTH = 900;
-export const SPLIT_STORAGE_KEY = "trizano:split:v1";
+export const SPLIT_STORAGE_KEY = "tether:split:v1";
 
 export type SplitDir = "row" | "col";
 export type DropZone = "left" | "right" | "top" | "bottom" | "center";

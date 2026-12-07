@@ -17,12 +17,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/store"
-	wstarget "github.com/1molchuan/trizano/server/node/target"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/store"
+	wstarget "github.com/kheesu/tether/server/node/target"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // workspaces are the directories sessions run in.
@@ -247,7 +247,7 @@ func (w *workspaces) update(name string, title *string, scripts *nodev1.ProjectS
 	return ws, nil
 }
 
-// listScripts merges scripts from the app, the workspace's .trizano/scripts.json,
+// listScripts merges scripts from the app, the workspace's .tether/scripts.json,
 // and the node's scripts.json in that order.
 func (w *workspaces) listScripts(name string) ([]*nodev1.ProjectScript, error) {
 	ws, err := w.get(name)
@@ -256,7 +256,7 @@ func (w *workspaces) listScripts(name string) ([]*nodev1.ProjectScript, error) {
 	}
 	var repo []*nodev1.ProjectScript
 	if ws.Target == "" { // a remote repository's manifest is not read yet
-		repo, err = loadScriptManifest(filepath.Join(ws.Path, ".trizano", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+		repo, err = loadScriptManifest(filepath.Join(ws.Path, ".tether", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
 		if err != nil {
 			return nil, err
 		}
@@ -281,7 +281,7 @@ func (w *workspaces) script(name, id string) (*nodev1.ProjectScript, error) {
 	var list []*nodev1.ProjectScript
 	switch {
 	case strings.HasPrefix(id, "repo:") && ws.Target == "":
-		list, err = loadScriptManifest(filepath.Join(ws.Path, ".trizano", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+		list, err = loadScriptManifest(filepath.Join(ws.Path, ".tether", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
 	case strings.HasPrefix(id, "node:"):
 		list, err = loadScriptManifest(w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)
 	default:

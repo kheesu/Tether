@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ItemSchema, PromptKind, PromptOptionKind, PromptState, type Item } from "@trizano/proto/node/v1/item";
+import { ItemSchema, PromptKind, PromptOptionKind, PromptState, type Item } from "@tether/proto/node/v1/item";
 
 import type { PromptDraft } from "~/state/drafts";
 

@@ -4,7 +4,7 @@
 import { XIcon } from "lucide-react";
 import { use, type ReactNode } from "react";
 
-import { ToolKind, ToolStatus, type Item } from "@trizano/proto/node/v1/item";
+import { ToolKind, ToolStatus, type Item } from "@tether/proto/node/v1/item";
 
 import { InIdeWindow } from "~/components/ide/context";
 import { Markdown } from "~/components/Markdown";

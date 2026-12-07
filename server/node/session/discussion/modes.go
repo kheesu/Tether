@@ -19,16 +19,16 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
 	// ManifestFilename is the JSONC manifest listing discussion modes.
 	ManifestFilename = "discussion-modes.json"
 	// HelperModule is the only Starlark module that mode scripts may load in P1.
-	HelperModule = "@trizano//discussion.star"
+	HelperModule = "@tether//discussion.star"
 )
 
 // StarlarkOptions configures the Starlark dialect used by discussion mode scripts.
@@ -78,7 +78,7 @@ func Guide() string {
 	return string(b)
 }
 
-// HelperScript returns the embedded `@trizano//discussion.star` source.
+// HelperScript returns the embedded `@tether//discussion.star` source.
 func HelperScript() string {
 	b, err := builtinModesFS.ReadFile("modes/discussion.star")
 	if err != nil {
@@ -88,7 +88,7 @@ func HelperScript() string {
 }
 
 // LoadModes reads discussion modes from built-in assets, `<nodeRoot>/discussion-modes.json`,
-// and `<workspaceDir>/.trizano/discussion-modes.json`, overriding by id with
+// and `<workspaceDir>/.tether/discussion-modes.json`, overriding by id with
 // precedence workspace > user > builtin. Invalid entries are returned with a
 // non-empty Error without affecting sibling modes.
 func LoadModes(nodeRoot, workspaceDir string) []*nodev1.DiscussionModeInfo {
@@ -128,7 +128,7 @@ func LoadModes(nodeRoot, workspaceDir string) []*nodev1.DiscussionModeInfo {
 		merge(loadDiskModes(filepath.Join(nodeRoot, ManifestFilename), "user"))
 	}
 	if workspaceDir != "" {
-		merge(loadDiskModes(filepath.Join(workspaceDir, ".trizano", ManifestFilename), "workspace"))
+		merge(loadDiskModes(filepath.Join(workspaceDir, ".tether", ManifestFilename), "workspace"))
 	}
 	return out
 }
@@ -418,7 +418,7 @@ func isSingleParamDef(def *syntax.DefStmt) bool {
 }
 
 // CreateMode writes either a workspace override of a built-in/user mode or a
-// brand-new workspace mode into `<workspaceDir>/.trizano/`.
+// brand-new workspace mode into `<workspaceDir>/.tether/`.
 func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeRequest) (*nodev1.CreateDiscussionModeResponse, error) {
 	infos := LoadModes(nodeRoot, workspaceDir)
 	from := strings.ToLower(strings.TrimSpace(req.From))
@@ -504,8 +504,8 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 	}
 
 	scriptRel := "modes/" + strings.ReplaceAll(id, "-", "_") + ".star"
-	wsScriptPath := ".trizano/" + scriptRel
-	cfgDir := filepath.Join(workspaceDir, ".trizano")
+	wsScriptPath := ".tether/" + scriptRel
+	cfgDir := filepath.Join(workspaceDir, ".tether")
 	scriptDisk := filepath.Join(cfgDir, filepath.FromSlash(scriptRel))
 	if _, err := os.Stat(scriptDisk); err == nil {
 		return nil, connect.Errorf(connect.CodeAlreadyExists, l10n.T("Script file %q already exists"), wsScriptPath)
@@ -535,24 +535,24 @@ func CreateMode(nodeRoot, workspaceDir string, req *nodev1.CreateDiscussionModeR
 	}
 
 	return &nodev1.CreateDiscussionModeResponse{
-		ManifestPath: ".trizano/" + ManifestFilename,
+		ManifestPath: ".tether/" + ManifestFilename,
 		ScriptPath:   wsScriptPath,
 		Id:           id,
 	}, nil
 }
 
-// DeleteMode removes a workspace mode from `<workspaceDir>/.trizano/discussion-modes.json`
+// DeleteMode removes a workspace mode from `<workspaceDir>/.tether/discussion-modes.json`
 // using a hujson Patch (preserving comments and formatting), removes the manifest
-// when no modes remain, deletes the script file when it lives inside `.trizano/`
-// and is unreferenced by siblings, and prunes empty `.trizano/modes/` and
-// `.trizano/` directories. It returns the workspace-relative paths modified or deleted.
+// when no modes remain, deletes the script file when it lives inside `.tether/`
+// and is unreferenced by siblings, and prunes empty `.tether/modes/` and
+// `.tether/` directories. It returns the workspace-relative paths modified or deleted.
 func DeleteMode(workspaceDir, id string) ([]string, error) {
 	key := strings.ToLower(strings.TrimSpace(id))
 	if key == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The mode id can't be empty"))
 	}
 
-	cfgDir := filepath.Join(workspaceDir, ".trizano")
+	cfgDir := filepath.Join(workspaceDir, ".tether")
 	manifestDisk := filepath.Join(cfgDir, ManifestFilename)
 	raw, err := os.ReadFile(manifestDisk)
 	if err != nil {
@@ -592,7 +592,7 @@ func DeleteMode(workspaceDir, id string) ([]string, error) {
 		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Mode %q doesn't exist in this repo"), id)
 	}
 
-	paths := []string{".trizano/" + ManifestFilename}
+	paths := []string{".tether/" + ManifestFilename}
 	if len(parsed.Modes) == 1 {
 		if err := os.Remove(manifestDisk); err != nil {
 			return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't delete the manifest file: %v"), err)
@@ -624,7 +624,7 @@ func DeleteMode(workspaceDir, id string) ([]string, error) {
 			}
 			if !referenced {
 				if err := os.Remove(targetDisk); err == nil {
-					paths = append(paths, ".trizano/"+filepath.ToSlash(rel))
+					paths = append(paths, ".tether/"+filepath.ToSlash(rel))
 				} else if !errors.Is(err, os.ErrNotExist) {
 					return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't delete the script file: %v"), err)
 				}

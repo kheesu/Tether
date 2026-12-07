@@ -14,7 +14,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 func systemdUnitPath(home, name string) string {

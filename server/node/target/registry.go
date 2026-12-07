@@ -3,7 +3,7 @@ package target
 import (
 	"sync"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
+	"github.com/kheesu/tether/server/hub/sshx"
 )
 
 // Registry keeps one open Target per id, so their connections are shared.

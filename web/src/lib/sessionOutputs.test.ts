@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { describe, expect, it } from "vitest";
 
-import { FileChangeKind, ItemSchema, ToolStatus, type Item } from "@trizano/proto/node/v1/item";
+import { FileChangeKind, ItemSchema, ToolStatus, type Item } from "@tether/proto/node/v1/item";
 
 import { sessionOutputs } from "./sessionOutputs";
 

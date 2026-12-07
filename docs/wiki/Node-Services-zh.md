@@ -2,16 +2,16 @@
 
 > 🌐 [English](Node-Services.md) · **简体中文**
 
-本页列出 `proto/trizano/node/v1/*.proto` 定义的全部节点服务，并逐一拆解节点为客户端提供的工作台能力——文件、项目知识、审阅基线、Git 与 worktree、端口发现、预览隧道、托管浏览器、主机遥测、用量与订阅额度、项目脚本，以及节点上的非 RPC HTTP 端点。适合查阅节点 API 契约或修改对应服务的开发者。
+本页列出 `proto/tether/node/v1/*.proto` 定义的全部节点服务，并逐一拆解节点为客户端提供的工作台能力——文件、项目知识、审阅基线、Git 与 worktree、端口发现、预览隧道、托管浏览器、主机遥测、用量与订阅额度、项目脚本，以及节点上的非 RPC HTTP 端点。适合查阅节点 API 契约或修改对应服务的开发者。
 
 ## 节点服务总览
 
-节点 `n.Handler()`（`server/node/node.go`）在属主通道和反向连接上挂载以下全部 14 个 `trizano.node.v1` 服务，客户端通过 `/nodes/{node}/<procedure>` 访问：
+节点 `n.Handler()`（`server/node/node.go`）在属主通道和反向连接上挂载以下全部 14 个 `tether.node.v1` 服务，客户端通过 `/nodes/{node}/<procedure>` 访问：
 
 | 服务 | Proto 文件 | 核心职责 | 详述位置 |
 |---|---|---|---|
 | `FileService` | `file.proto` | 工作区目录浏览、读写、文件/内容搜索与工作区外智能体文件读写 | 本页下文 |
-| `KnowledgeService` | `knowledge.proto` | 工作区笔记、项目待办、`.trizano/plans/` 计划文件与原生智能体记忆发现 | 本页下文 |
+| `KnowledgeService` | `knowledge.proto` | 工作区笔记、项目待办、`.tether/plans/` 计划文件与原生智能体记忆发现 | 本页下文 |
 | `ReviewService` | `review.proto` | 独立于 git 暂存区的按目录审阅基线与接受/拒绝 | 本页下文 |
 | `GitService` | `git.proto` | Git 状态、diff、提交历史、分支、暂存提交推送与 worktree | 本页下文 |
 | `PortService` | `port.proto` | 按需发现节点本机开发服务器监听端口与终止进程 | 本页下文 |
@@ -55,11 +55,11 @@
 
 - **存储与计划解析**：
   - 笔记（`knowledge_notes`）和项目待办（`knowledge_todos`）存在节点 SQLite `state.db` 中，按工作区资源名隔离。`GetKnowledge` 按最新在前返回笔记和计划，待办按自定义顺序排列并将已完成项置底。
-  - 计划正文以 Markdown 存在工作区 `.trizano/plans/<slug>-<id>.md` 下，智能体可直接用自身文件工具编辑；SQLite（`knowledge_plans`）只存 ID、文件名、关联会话与创建时间。标题取文件首个 `# ` 标题，进度仅统计 `## Steps` 小节下的 `- [ ]` / `- [x]` 勾选框（忽略其他清单与代码块），读列表时按文件修改时间与大小做内存缓存。
+  - 计划正文以 Markdown 存在工作区 `.tether/plans/<slug>-<id>.md` 下，智能体可直接用自身文件工具编辑；SQLite（`knowledge_plans`）只存 ID、文件名、关联会话与创建时间。标题取文件首个 `# ` 标题，进度仅统计 `## Steps` 小节下的 `- [ ]` / `- [x]` 勾选框（忽略其他清单与代码块），读列表时按文件修改时间与大小做内存缓存。
 - **待办依赖与计划解除**：
   - `depends_on` 仅允许指向同一计划下的待办，禁止自依赖与成环（违者返回 `INVALID_ARGUMENT`）。删除待办时自动从其余待办的 `depends_on` 中移除；删除计划时删除磁盘文件、解除关联笔记与待办并清空这些待办的依赖。
 - **原生记忆发现（`ListAgentMemory`）**：
-  - 仅列出节点上已探测到的智能体（按智能体分组，全局文件在前、项目文件在后），Trizano 不存副本也不额外注入：
+  - 仅列出节点上已探测到的智能体（按智能体分组，全局文件在前、项目文件在后），Tether 不存副本也不额外注入：
     - **Claude**：全局 `~/.claude/CLAUDE.md`；项目 `CLAUDE.md`、`CLAUDE.local.md`、`.claude/rules/*.md`；自动记忆 `~/.claude/projects/<编码后的工作区路径>/memory/*.md`。
     - **Codex**：全局 `~/.codex/AGENTS.md`、`~/.codex/AGENTS.override.md`；项目 `AGENTS.md`、`AGENTS.override.md`。
     - **Antigravity**：全局 `~/.gemini/GEMINI.md`；项目 `GEMINI.md`。
@@ -68,14 +68,14 @@
   - 各家主指令文件（`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`.github/copilot-instructions.md`）不存在时也以 `exists=false` 列出便于新建；覆盖文件与通配文件仅列已存在的。客户端对工作区内文件走 `ReadFile`/`WriteFile`，工作区外走 `ReadExternalFile`/`WriteExternalFile`。
 - **会话挂接（`Session.knowledge_pins`）**：
   - `SessionService.UpdateSession` 设置并持久化会话的 `knowledge_pins`（须为本工作区的笔记或计划）。
-  - 发送用户消息（含排队消息真正发出及原生 steer）时，节点解析当前挂接项及正文并计算哈希；若与该会话上次附上的哈希（持久化在 `sessions.pinned_state`）不同，则在发给智能体的文本前插入 `<trizano-pinned>` 块（含 `<note>`、`<plan title="..." path="...">` 以及取消挂接时的 `No longer attached: ... (stop relying on them)`）。时间线的 `UserMessage.text` 只保留用户原文，`UserMessage.pinned` 记录附上的条目（`attached=true`）和取消挂接条目（`attached=false`）；内容未变则不再重复附带。
+  - 发送用户消息（含排队消息真正发出及原生 steer）时，节点解析当前挂接项及正文并计算哈希；若与该会话上次附上的哈希（持久化在 `sessions.pinned_state`）不同，则在发给智能体的文本前插入 `<tether-pinned>` 块（含 `<note>`、`<plan title="..." path="...">` 以及取消挂接时的 `No longer attached: ... (stop relying on them)`）。时间线的 `UserMessage.text` 只保留用户原文，`UserMessage.pinned` 记录附上的条目（`attached=true`）和取消挂接条目（`attached=false`）；内容未变则不再重复附带。
 
 | RPC | 作用 |
 |---|---|
 | `GetKnowledge` | 获取工作区的笔记（最新在前）、项目待办（已完成沉底）和计划列表（最新在前，含 `## Steps` 进度） |
 | `CreateNote` / `UpdateNote` / `DeleteNote` | Markdown 笔记增删改（支持来源信息与可选计划关联） |
 | `CreateTodo` / `UpdateTodo` / `DeleteTodo` / `ReorderTodos` / `ClearDoneTodos` | 项目待办增删改、排序、依赖校验与清除已完成 |
-| `CreatePlan` / `ReadPlan` / `WritePlan` / `DeletePlan` / `SetPlanSession` | 管理 `.trizano/plans/` 下的 Markdown 计划；`WritePlan` 用 `expected_sha256` 乐观锁（不符返回 `FAILED_PRECONDITION`）与临时文件原子改名 |
+| `CreatePlan` / `ReadPlan` / `WritePlan` / `DeletePlan` / `SetPlanSession` | 管理 `.tether/plans/` 下的 Markdown 计划；`WritePlan` 用 `expected_sha256` 乐观锁（不符返回 `FAILED_PRECONDITION`）与临时文件原子改名 |
 | `ListAgentMemory` | 列出节点上已探测智能体的全局与项目指令、规则和记忆文件 |
 
 ## 审阅基线（`ReviewService`）
@@ -120,7 +120,7 @@ flowchart LR
     subgraph Path1["路径 A：桌面端 / 安卓本地端口转发"]
         PClient["客户端本地监听 127.0.0.1:PORT"]
         PHub["hub WS: PreviewService/Dial"]
-        PNode["node previewService (annotate=true 时经 net.Pipe 注入 /__trizano/annotate.js)"]
+        PNode["node previewService (annotate=true 时经 net.Pipe 注入 /__tether/annotate.js)"]
         PClient <-->|"WS 二进制 Protobuf"| PHub <-->|"h2c bidi"| PNode <-->|"TCP"| DevSrv
     end
 
@@ -146,14 +146,14 @@ flowchart LR
 
 `PreviewService`（`server/node/svc_preview.go`）只包含一条双向流 RPC `Dial`，用于把远端节点 `127.0.0.1:<port>` 映射为桌面端或安卓本机同号端口，节点无需对外开放端口。
 
-- **协议与半关闭**：客户端经 hub WebSocket（`/nodes/{node}/trizano.node.v1.PreviewService/Dial`）建连，首帧必须发送 `DialOpen{port, annotate}`（端口限 `1–65535`，主机写死 `127.0.0.1` 不可指定）。后续收发 `data` 字节块，任意一端写完发送 `close_write` 实现 TCP 半关闭，双端均 EOF 后流才正常关闭，因此 HTTP keep-alive 与 WebSocket 升级可原样透传。
-- **批注脚本注入（`annotate=true`）**：节点通过 `net.Pipe` 将流接到单连接 `http.Server` 跑 HTTP/1.1 反向代理；对文档/iframe 请求删除 `Accept-Encoding`，对未压缩的 `text/html` 响应在 `<head>` 标签后（无 `<head>` 则在开头）注入 `<script src="/__trizano/annotate.js"></script>`，并移除 `Content-Length` 与 `Content-Security-Policy`；同时直接响应 `GET /__trizano/annotate.js`，输出共享的 `annotate.js` 与 `server/node/preview_bridge.js`（在 iframe 中通过 `postMessage` 响应父窗口的点选/框选、导航与地址变化事件）。
+- **协议与半关闭**：客户端经 hub WebSocket（`/nodes/{node}/tether.node.v1.PreviewService/Dial`）建连，首帧必须发送 `DialOpen{port, annotate}`（端口限 `1–65535`，主机写死 `127.0.0.1` 不可指定）。后续收发 `data` 字节块，任意一端写完发送 `close_write` 实现 TCP 半关闭，双端均 EOF 后流才正常关闭，因此 HTTP keep-alive 与 WebSocket 升级可原样透传。
+- **批注脚本注入（`annotate=true`）**：节点通过 `net.Pipe` 将流接到单连接 `http.Server` 跑 HTTP/1.1 反向代理；对文档/iframe 请求删除 `Accept-Encoding`，对未压缩的 `text/html` 响应在 `<head>` 标签后（无 `<head>` 则在开头）注入 `<script src="/__tether/annotate.js"></script>`，并移除 `Content-Length` 与 `Content-Security-Policy`；同时直接响应 `GET /__tether/annotate.js`，输出共享的 `annotate.js` 与 `server/node/preview_bridge.js`（在 iframe 中通过 `postMessage` 响应父窗口的点选/框选、导航与地址变化事件）。
 
 ### 托管浏览器（`BrowserService`）
 
 `BrowserService`（`server/node/svc_browser.go`、`server/node/browser/`）让任意客户端（尤其是纯 Web 浏览器或访问外网 URL 时）直接操控运行在节点上的无头浏览器。
 
-- **进程管理与生命周期**：`browser.Manager` 以单 owner actor 管理 Chromium 实例与标签页。按需探测系统已安装的 Chrome / Chromium / Edge（支持环境变量 `TRIZANO_BROWSER_BIN`，绝不自动下载，未安装时返回 `FAILED_PRECONDITION` 与平台安装指引），以 `--headless=new --remote-debugging-port=0` 在持久化目录 `<root>/browser/profile` 下拉起（root 运行自动加 `--no-sandbox`），纳入 `sysproc.Group` 托管进程树。无标签持续 60 秒或无观察者持续 10 分钟后自动关闭浏览器省资源（休眠时保留标签 URL）。
+- **进程管理与生命周期**：`browser.Manager` 以单 owner actor 管理 Chromium 实例与标签页。按需探测系统已安装的 Chrome / Chromium / Edge（支持环境变量 `TETHER_BROWSER_BIN`，绝不自动下载，未安装时返回 `FAILED_PRECONDITION` 与平台安装指引），以 `--headless=new --remote-debugging-port=0` 在持久化目录 `<root>/browser/profile` 下拉起（root 运行自动加 `--no-sandbox`），纳入 `sysproc.Group` 托管进程树。无标签持续 60 秒或无观察者持续 10 分钟后自动关闭浏览器省资源（休眠时保留标签 URL）。
 - **CDP 串流与批注**：内置基于 `coder/websocket` 的轻量 `cdpClient`，在单条浏览器 WebSocket 上使用 `flatten` 会话多路复用；通过 `Page.startScreencast` 串流画面，以递增 `seq` 与客户端 `frame_ack` 保持最多 2 帧在途背压，键鼠输入 16 ms 合批；内置 `annotate.js` 穿透 open Shadow DOM 定位源码与组件。标签变更经 `EventService.Watch` 广播 `BrowserTabChanged` / `BrowserTabRemoved`。
 - **RPC**：`ListTabs`、`CreateTab`、`CloseTab`、`AttachTab`（双向流，经 hub WS 桥接，承载视口、导航、键鼠、文本输入、`hit_test` 与帧回执）、`CaptureAnnotation`（点选或框选返回 DOM/组件/源码信息，勾选 `with_screenshot` 时裁剪长边 ≤ 1024 px 的 PNG 并直接保存为 `/attachments` 附件）。
 
@@ -170,7 +170,7 @@ flowchart LR
 
 ## 用量统计与订阅额度（`UsageService`）
 
-token/费用统计与账号订阅额度分布在节点 `trizano.node.v1.UsageService` 与 hub `trizano.hub.v1.UsageService` 两层协作：
+token/费用统计与账号订阅额度分布在节点 `tether.node.v1.UsageService` 与 hub `tether.hub.v1.UsageService` 两层协作：
 
 - **节点侧用量持久化（`QueryUsage`）**：每个普通会话轮次结束时，节点将 token、费用、耗时与生成吞吐写入 SQLite `usage_records`（讨论室本身不写，避免与参与者子会话重复统计）；`QueryUsage` 按 `since`/`until`/`agent` 返回原始记录。
 - **节点侧订阅额度（`GetRateLimits`、`server/node/rate_limits.go`）**：`rateLimits` 单 owner actor 负责向实现 `driver.RateLimitReader` 的驱动读取订阅窗口，只在节点启动、每轮结束、运行中会话收到被动额度事件及 `GetRateLimits{refresh: true}` 时更新（单次超时 20 秒，从不定时轮询）；内容变化才发 `RateLimitsChanged` 事件。API 计费账号标为 `RATE_LIMIT_STATUS_USAGE_BILLED`；读取失败时保留上次有效窗口并置 `RATE_LIMIT_STATUS_ERROR`。
@@ -184,7 +184,7 @@ token/费用统计与账号订阅额度分布在节点 `trizano.node.v1.UsageSer
 
 - **三层来源与合并顺序**：`WorkspaceService.ListScripts` 按顺序返回三类脚本：
   1. 工作区自身在应用内保存的脚本（通过 `UpdateWorkspace` 增删改，`SCRIPT_SOURCE_UNSPECIFIED`）；
-  2. 仓库级清单 `<workspace>/.trizano/scripts.json`（ID 自动加 `repo:` 前缀，`SCRIPT_SOURCE_REPOSITORY`）；
+  2. 仓库级清单 `<workspace>/.tether/scripts.json`（ID 自动加 `repo:` 前缀，`SCRIPT_SOURCE_REPOSITORY`）；
   3. 节点级清单 `<root>/scripts.json`（对本节点所有工作区生效，ID 自动加 `node:` 前缀，`SCRIPT_SOURCE_NODE`）。
 - **校验规则**：清单文件不存在视为无脚本；存在但 JSON 非法，或条目缺少必填项 `id`/`name`/`command`、`id` 重复、`icon` 非法（允许 `play`/`test`/`lint`/`build`/`debug`/`configure`）、`extensions` 未以 `.` 开头时，直接返回带文件路径与行项说明的 `INVALID_ARGUMENT`。
 - **变量展开**：经 `TerminalService.CreateTerminal` 运行脚本时，节点自动展开 `${workspaceFolder}`，并在带文件上下文时展开 `${file}`、`${relativeFile}`、`${fileDirname}`、`${fileBasenameNoExtension}` 与 `${lineNumber}`，按目标终端（POSIX shell 或 PowerShell）自动完成单引号转义；若脚本含文件变量却未传文件参数则直接报错。

@@ -2,10 +2,10 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NodeSchema } from "@trizano/proto/hub/v1/node";
-import { ReadExternalFileResponseSchema } from "@trizano/proto/node/v1/file";
-import { SessionSchema } from "@trizano/proto/node/v1/session";
-import { WorkspaceSchema } from "@trizano/proto/node/v1/workspace";
+import { NodeSchema } from "@tether/proto/hub/v1/node";
+import { ReadExternalFileResponseSchema } from "@tether/proto/node/v1/file";
+import { SessionSchema } from "@tether/proto/node/v1/session";
+import { WorkspaceSchema } from "@tether/proto/node/v1/workspace";
 
 import { usePanes } from "~/state/panes";
 import { useToastStore } from "~/state/toast";

@@ -8,13 +8,13 @@ import (
 
 // AppIdentifier is inherited from the earlier Tauri desktop so existing data
 // (device_key.pem, hubs.json, standalone-hub/, standalone-node/) is read directly.
-const AppIdentifier = "top.onemolchuan.code.desktop"
+const AppIdentifier = "io.github.kheesu.tether.desktop"
 
 // DataDir returns the application data directory (layout inherited from the
 // earlier Tauri desktop so existing data is read directly):
-//   - macOS:   ~/Library/Application Support/top.onemolchuan.code.desktop
-//   - Windows: %APPDATA%\top.onemolchuan.code.desktop
-//   - Linux:   $XDG_DATA_HOME/top.onemolchuan.code.desktop (default ~/.local/share/...)
+//   - macOS:   ~/Library/Application Support/io.github.kheesu.tether.desktop
+//   - Windows: %APPDATA%\io.github.kheesu.tether.desktop
+//   - Linux:   $XDG_DATA_HOME/io.github.kheesu.tether.desktop (default ~/.local/share/...)
 func DataDir() (string, error) {
 	base, err := userDataDir()
 	if err != nil {

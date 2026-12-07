@@ -17,7 +17,7 @@ const Alias = "test-target"
 
 // Start runs sshd as the current user with a key of its own and returns an
 // ssh config file that reaches it as Alias. It skips t unless
-// TRIZANO_TEST_SSHD=1 and sshd is installed. PATH on the server is
+// TETHER_TEST_SSHD=1 and sshd is installed. PATH on the server is
 // pathPrefix (if any) and the usual directories; HOME is home.
 //
 // The server runs as the current user, so sftp's working directory, and
@@ -25,8 +25,8 @@ const Alias = "test-target"
 // not home: tests must not write there.
 func Start(t *testing.T, pathPrefix, home string) string {
 	t.Helper()
-	if os.Getenv("TRIZANO_TEST_SSHD") != "1" {
-		t.Skip("set TRIZANO_TEST_SSHD=1 to run a temporary sshd")
+	if os.Getenv("TETHER_TEST_SSHD") != "1" {
+		t.Skip("set TETHER_TEST_SSHD=1 to run a temporary sshd")
 	}
 	sshd, err := exec.LookPath("sshd")
 	if err != nil {

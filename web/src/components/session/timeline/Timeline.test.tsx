@@ -3,7 +3,7 @@ import { durationFromMs, timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NodeSchema } from "@trizano/proto/hub/v1/node";
+import { NodeSchema } from "@tether/proto/hub/v1/node";
 import {
   ItemSchema,
   PromptKind,
@@ -13,8 +13,8 @@ import {
   ToolStatus,
   TurnOutcome,
   WatchOutcome,
-} from "@trizano/proto/node/v1/item";
-import { SessionSchema, SessionState, TaskSchema, TaskState } from "@trizano/proto/node/v1/session";
+} from "@tether/proto/node/v1/item";
+import { SessionSchema, SessionState, TaskSchema, TaskState } from "@tether/proto/node/v1/session";
 
 import { resetSettings, setSetting } from "~/lib/settings";
 import { resetAppStore, useAppStore } from "~/state/store";
@@ -197,7 +197,7 @@ describe("Timeline", () => {
           item("t1", {
             case: "user",
             value: {
-              text: "[trizano watch] child done",
+              text: "[tether watch] child done",
               watchCallbacks: [
                 {
                   nodeId: "vps-89",
@@ -333,7 +333,7 @@ describe("Timeline", () => {
       item(turn, {
         case: "user",
         value: {
-          text: `[trizano watch] ${note}`,
+          text: `[tether watch] ${note}`,
           watchCallbacks: [{ nodeId, session, title, agent: "claude", outcome: WatchOutcome.NEEDS_INPUT, note }],
         },
       });
@@ -389,7 +389,7 @@ describe("Timeline", () => {
         item("t2", {
           case: "user",
           value: {
-            text: "[trizano watch] done",
+            text: "[tether watch] done",
             watchCallbacks: [
               { nodeId: "", session: "sessions/c3", title: "后台任务", agent: "claude", outcome: WatchOutcome.COMPLETED, note: "ok" },
             ],
@@ -419,7 +419,7 @@ describe("Timeline", () => {
         item("t1", {
           case: "user",
           value: {
-            text: "[trizano watch] stalled",
+            text: "[tether watch] stalled",
             watchCallbacks: [
               {
                 nodeId: "",

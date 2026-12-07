@@ -2,7 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { NodeKind, NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeKind, NodeState } from "@tether/proto/hub/v1/node";
 
 import { pendingUpdate } from "~/components/NodeUpdate";
 import { Badge } from "~/components/ui/badge";

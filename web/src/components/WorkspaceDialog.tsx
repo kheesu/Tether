@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
-import type { BrowseDirectoryResponse } from "@trizano/proto/node/v1/workspace";
+import type { BrowseDirectoryResponse } from "@tether/proto/node/v1/workspace";
 
 import { Highlight } from "~/components/CommandPalette";
 import { Button } from "~/components/ui/button";

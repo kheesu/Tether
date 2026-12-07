@@ -8,16 +8,16 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // detectBinary resolves the Chromium/Chrome/Edge binary without downloading.
 func detectBinary() (string, error) {
-	if env := os.Getenv("TRIZANO_BROWSER_BIN"); env != "" {
+	if env := os.Getenv("TETHER_BROWSER_BIN"); env != "" {
 		if info, err := os.Stat(env); err == nil && !info.IsDir() {
 			return env, nil
 		}
-		return "", connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The browser set in TRIZANO_BROWSER_BIN doesn't exist: %s"), env)
+		return "", connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The browser set in TETHER_BROWSER_BIN doesn't exist: %s"), env)
 	}
 
 	for _, p := range platformCandidates() {
@@ -85,10 +85,10 @@ func pathNames() []string {
 func installHint() string {
 	switch runtime.GOOS {
 	case "darwin":
-		return l10n.T("No usable browser found (Chrome / Chromium / Edge). Install Google Chrome or run brew install --cask chromium, or set the path with TRIZANO_BROWSER_BIN.")
+		return l10n.T("No usable browser found (Chrome / Chromium / Edge). Install Google Chrome or run brew install --cask chromium, or set the path with TETHER_BROWSER_BIN.")
 	case "windows":
-		return l10n.T("No usable browser found (Edge / Chrome). Install Microsoft Edge or Google Chrome, or set the path with TRIZANO_BROWSER_BIN.")
+		return l10n.T("No usable browser found (Edge / Chrome). Install Microsoft Edge or Google Chrome, or set the path with TETHER_BROWSER_BIN.")
 	default:
-		return l10n.T("No usable browser found (Chromium / Chrome / Edge). Install a browser first (e.g. apt install chromium fonts-noto-cjk; fonts-noto-cjk keeps CJK text from showing as boxes), or set the path with TRIZANO_BROWSER_BIN.")
+		return l10n.T("No usable browser found (Chromium / Chrome / Edge). Install a browser first (e.g. apt install chromium fonts-noto-cjk; fonts-noto-cjk keeps CJK text from showing as boxes), or set the path with TETHER_BROWSER_BIN.")
 	}
 }

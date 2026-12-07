@@ -24,18 +24,18 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/store"
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
+	"github.com/kheesu/tether/desktop-go/internal/store"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 )
 
 const (
 	// ticketHeader carries a renewed ticket from an entry; kept by the proxy
 	// and stripped before the response reaches the page.
-	ticketHeader = "X-Trizano-Token"
+	ticketHeader = "X-Tether-Token"
 
 	helloMaxSkewMs     int64 = 5 * 60 * 1000
 	happyEyeballsDelay       = 250 * time.Millisecond
-	watchPath                = "/trizano.hub.v1.EventService/Watch"
+	watchPath                = "/tether.hub.v1.EventService/Watch"
 	watchAnswerTimeout       = 5 * time.Second
 )
 
@@ -429,7 +429,7 @@ func (s *Server) hello(ctx context.Context, base, pinned string) (string, error)
 	if err != nil {
 		return "", err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/trizano.hub.v1.AuthService/Hello", bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/tether.hub.v1.AuthService/Hello", bytes.NewReader(payload))
 	if err != nil {
 		return "", err
 	}
@@ -453,7 +453,7 @@ func (s *Server) hello(ctx context.Context, base, pinned string) (string, error)
 	if diff < -helloMaxSkewMs || diff > helloMaxSkewMs {
 		return "", errors.New("入口的时钟与本机相差超过 5 分钟")
 	}
-	msg := fmt.Sprintf("trizano-hello-v1\n%s\n%s",
+	msg := fmt.Sprintf("tether-hello-v1\n%s\n%s",
 		base64.RawURLEncoding.EncodeToString(nonce[:]),
 		strconv.FormatInt(res.Timestamp, 10),
 	)
@@ -488,7 +488,7 @@ func (s *Server) listEntries(ctx context.Context, hubID string) error {
 		return errors.New("指定的 Hub 不存在")
 	}
 	hdr := http.Header{"Content-Type": {"application/json"}}
-	resp, _, err := s.sendUpstream(ctx, route, http.MethodPost, "/trizano.hub.v1.DeviceService/ListEntries", hdr, false, []byte("{}"))
+	resp, _, err := s.sendUpstream(ctx, route, http.MethodPost, "/tether.hub.v1.DeviceService/ListEntries", hdr, false, []byte("{}"))
 	if err != nil {
 		return err
 	}
@@ -563,7 +563,7 @@ func (s *Server) dialPreviewTunnel(ctx context.Context, node string) (*websocket
 	if !ok {
 		return nil, errors.New("请先选择启动模式或配置 Hub 地址")
 	}
-	path := fmt.Sprintf("/nodes/%s/trizano.node.v1.PreviewService/Dial", node)
+	path := fmt.Sprintf("/nodes/%s/tether.node.v1.PreviewService/Dial", node)
 	return s.dialUpstreamWS(ctx, route, path)
 }
 

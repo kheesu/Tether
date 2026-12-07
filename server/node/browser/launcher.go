@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/1molchuan/trizano/server/internal/sysproc"
+	"github.com/kheesu/tether/server/internal/sysproc"
 )
 
 const launchTimeout = 15 * time.Second

@@ -19,9 +19,9 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
-import type { Session } from "@trizano/proto/node/v1/session";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { NodeState } from "@tether/proto/hub/v1/node";
+import type { Session } from "@tether/proto/node/v1/session";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { useStartSession } from "~/components/AppSidebar";
 import { AgentIcon } from "~/components/AgentIcon";

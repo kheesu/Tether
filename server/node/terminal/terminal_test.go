@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // events collects what a manager publishes.
@@ -40,7 +40,7 @@ func TestScriptTerminal(t *testing.T) {
 	// Bash's line editor shows the line it reads, so the tty must not have
 	// echoed it already.
 	t.Setenv("SHELL", "/bin/bash")
-	script := &nodev1.ProjectScript{Id: "s1", Name: "回答", Command: "echo trizano-$((6*7))"}
+	script := &nodev1.ProjectScript{Id: "s1", Name: "回答", Command: "echo tether-$((6*7))"}
 	created, err := m.Create(Spec{Workspace: "workspaces/w", Dir: t.TempDir(), Script: script})
 	if err != nil {
 		t.Fatal(err)
@@ -57,7 +57,7 @@ func TestScriptTerminal(t *testing.T) {
 	// The echoed line holds the command, not its output.
 	seen := snapshot
 	deadline := time.After(10 * time.Second)
-	for !bytes.Contains(seen, []byte("trizano-42")) {
+	for !bytes.Contains(seen, []byte("tether-42")) {
 		select {
 		case chunk := <-out:
 			seen = append(seen, chunk...)
@@ -65,7 +65,7 @@ func TestScriptTerminal(t *testing.T) {
 			t.Fatalf("no script output in %q", seen)
 		}
 	}
-	if n := bytes.Count(seen, []byte("echo trizano-")); n != 1 {
+	if n := bytes.Count(seen, []byte("echo tether-")); n != 1 {
 		t.Errorf("the command shows %d times in %q", n, seen)
 	}
 	if exited, _ := term.Exited(); exited {

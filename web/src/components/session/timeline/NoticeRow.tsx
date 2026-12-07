@@ -1,6 +1,6 @@
 import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
 
-import { NoticeLevel, type Notice } from "@trizano/proto/node/v1/item";
+import { NoticeLevel, type Notice } from "@tether/proto/node/v1/item";
 
 import { cn } from "~/lib/utils";
 

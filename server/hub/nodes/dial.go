@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/internal/sysproc"
-	"github.com/1molchuan/trizano/server/internal/version"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/sysproc"
+	"github.com/kheesu/tether/server/internal/version"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Link is a byte stream to a node daemon, attached by a program of a known build.
@@ -66,7 +66,7 @@ func (d LocalDialer) Dial(ctx context.Context, phase func(string)) (*Link, error
 }
 
 // attachCommand starts cmd, whose stdio is attached to a node daemon:
-// `trizano-h3 attach`, locally, over ssh or in WSL.
+// `tether-node attach`, locally, over ssh or in WSL.
 func attachCommand(cmd *exec.Cmd) (net.Conn, error) {
 	stdinR, stdinW, err := os.Pipe()
 	if err != nil {

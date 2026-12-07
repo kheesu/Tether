@@ -1,6 +1,6 @@
 // How the context window is spent, as the popover over the composer shows it.
 
-import { ContextCategoryKind, type ContextCategory, type ContextFile, type ContextUsage } from "@trizano/proto/node/v1/session";
+import { ContextCategoryKind, type ContextCategory, type ContextFile, type ContextUsage } from "@tether/proto/node/v1/session";
 import { tr } from "~/lib/i18n";
 
 interface Look {

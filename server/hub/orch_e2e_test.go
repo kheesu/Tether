@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
 )
 
 func TestOrchestrationThroughHub(t *testing.T) {
@@ -30,7 +30,7 @@ func TestOrchestrationThroughHub(t *testing.T) {
 
 	// Start a parent session that delegates a watched child session via the real injected CLI.
 	sessions := nodev1connect.NewSessionServiceClient(th.client("/nodes/" + th.local))
-	parentName := createSession(t, th, th.local, "trizano-cli: delegate start --agent claude --task-name ChildAudit --watch --task sub_work")
+	parentName := createSession(t, th, th.local, "tether-cli: delegate start --agent claude --task-name ChildAudit --watch --task sub_work")
 	waitFor(t, th.events, "parent initial turn ended", turnEnded(parentName))
 	initialView, err := sessions.GetSessionView(th.ctx, &nodev1.GetSessionViewRequest{Name: parentName})
 	if err != nil {
@@ -72,10 +72,10 @@ func TestOrchestrationThroughHub(t *testing.T) {
 		t.Fatalf("expected child session linked to %s, got %+v", parentName, list.Sessions)
 	}
 
-	// Verify node->hub OpenControlBridge works via `trizano-h3 nodes`.
+	// Verify node->hub OpenControlBridge works via `tether-node nodes`.
 	if _, err := sessions.SendMessage(th.ctx, &nodev1.SendMessageRequest{
 		Session: parentName,
-		Text:    "trizano-cli: nodes",
+		Text:    "tether-cli: nodes",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestOrchestrationThroughHub(t *testing.T) {
 			Session:  "sessions/p0",
 			HopCount: 1,
 		},
-		Text: "trizano-cli: delegate start --node other-box --agent claude --task grand_child",
+		Text: "tether-cli: delegate start --node other-box --agent claude --task grand_child",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestWatchNeedsInputAnswerCompletedThroughHub(t *testing.T) {
 
 	// Parent delegates a child running `run` (triggers Bash approval prompt in fakeclaude)
 	// with --watch and a custom --note.
-	parentName := createSession(t, th, th.local, "trizano-cli: delegate start --agent claude --task-name ApprovalChild --watch --note keep-note --task run")
+	parentName := createSession(t, th, th.local, "tether-cli: delegate start --agent claude --task-name ApprovalChild --watch --note keep-note --task run")
 	waitFor(t, th.events, "parent initial turn ended", turnEnded(parentName))
 
 	// Parent wakes up with NEEDS_INPUT carrying prompt details and preserving --note.
@@ -247,7 +247,7 @@ func TestWatchNeedsInputAnswerCompletedThroughHub(t *testing.T) {
 	// Parent answers the prompt WITHOUT re-watching; watch must stay active and deliver COMPLETED.
 	if _, err := sessions.SendMessage(th.ctx, &nodev1.SendMessageRequest{
 		Session: parentName,
-		Text:    "trizano-cli: thread answer " + childName + " --item " + promptItemID + " --option allow",
+		Text:    "tether-cli: thread answer " + childName + " --item " + promptItemID + " --option allow",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -275,7 +275,7 @@ func TestWatchNeedsInputAnswerCompletedThroughHub(t *testing.T) {
 	// Verify thread unwatch removes an active watch cleanly via CLI.
 	if _, err := sessions.SendMessage(th.ctx, &nodev1.SendMessageRequest{
 		Session: parentName,
-		Text:    "trizano-cli: delegate start --agent claude --task-name UnwatchChild --watch --task run",
+		Text:    "tether-cli: delegate start --agent claude --task-name UnwatchChild --watch --task run",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +310,7 @@ func TestWatchNeedsInputAnswerCompletedThroughHub(t *testing.T) {
 	waitFor(t, th.events, "parent idle before unwatch", sessionIdle(parentName))
 	if _, err := sessions.SendMessage(th.ctx, &nodev1.SendMessageRequest{
 		Session: parentName,
-		Text:    "trizano-cli: thread unwatch " + unwatchChild,
+		Text:    "tether-cli: thread unwatch " + unwatchChild,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ func TestDelegateStartRecordsParentTaskItem(t *testing.T) {
 	waitFor(t, th.events, "local node online", nodeOnline("nodes/"+th.local))
 	sessions := nodev1connect.NewSessionServiceClient(th.client("/nodes/" + th.local))
 
-	parentName := createSession(t, th, th.local, "trizano-cli: delegate start --agent claude --task-name ChildAudit --task sub_work")
+	parentName := createSession(t, th, th.local, "tether-cli: delegate start --agent claude --task-name ChildAudit --task sub_work")
 	waitFor(t, th.events, "parent turn ended", turnEnded(parentName))
 
 	list, err := sessions.ListSessions(th.ctx, &nodev1.ListSessionsRequest{})

@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"time"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/driver/proc"
-	"github.com/1molchuan/trizano/server/node/driver/rpc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver/proc"
+	"github.com/kheesu/tether/server/node/driver/rpc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Conversations lists what the agent keeps for cwd with session/list. An

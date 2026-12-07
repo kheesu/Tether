@@ -8,9 +8,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/store"
-	wstarget "github.com/1molchuan/trizano/server/node/target"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/store"
+	wstarget "github.com/kheesu/tether/server/node/target"
 )
 
 func TestScriptManifest(t *testing.T) {
@@ -101,7 +101,7 @@ func TestListScriptsMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repoManifestDir := filepath.Join(wsDir, ".trizano")
+	repoManifestDir := filepath.Join(wsDir, ".tether")
 	if err := os.MkdirAll(repoManifestDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

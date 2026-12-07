@@ -1,5 +1,5 @@
 // Package cliui provides lightweight inline terminal prompts, status lines,
-// spinners, and QR rendering shared by trizano-carbon and trizano-h3 wizards.
+// spinners, and QR rendering shared by tether-hub and tether-node wizards.
 package cliui
 
 import (
@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 var (

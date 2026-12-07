@@ -1,4 +1,4 @@
-import { NodeKind } from "@trizano/proto/hub/v1/node";
+import { NodeKind } from "@tether/proto/hub/v1/node";
 
 import { keysLabel } from "~/lib/keybindings";
 import { defaultEditorHost, EDITORS } from "~/lib/openIn";

@@ -18,11 +18,11 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/node/browser"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/node/browser"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // wsaeconnrefused is Winsock's "connection refused"; on Windows
@@ -30,8 +30,8 @@ import (
 const wsaeconnrefused = syscall.Errno(10061)
 
 const (
-	annotateScriptPath = "/__trizano/annotate.js"
-	annotateScriptTag  = `<script src="/__trizano/annotate.js"></script>`
+	annotateScriptPath = "/__tether/annotate.js"
+	annotateScriptTag  = `<script src="/__tether/annotate.js"></script>`
 )
 
 //go:embed preview_bridge.js
@@ -42,7 +42,7 @@ var (
 	headTagRe           = regexp.MustCompile(`(?i)<head(\s[^>]*)?>`)
 )
 
-// previewService implements trizano.node.v1.PreviewService: a byte tunnel to
+// previewService implements tether.node.v1.PreviewService: a byte tunnel to
 // a loopback port on this node, optionally running an HTTP/1.1 reverse proxy
 // that injects the in-page annotation script.
 type previewService struct{}

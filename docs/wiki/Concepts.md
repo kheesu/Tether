@@ -2,11 +2,9 @@
 
 > 🌐 **English** · [简体中文](Concepts-zh.md)
 
-This page introduces Trizano's mental model in two layers—five terms you need on day one, followed by advanced concepts you will encounter when adding remote hosts, coordinating multiple agents, or setting up failover—and ends with an end-to-end walkthrough.
+This page introduces Tether's mental model in two layers—five terms you need on day one, followed by advanced concepts you will encounter when adding remote hosts, coordinating multiple agents, or setting up failover—and ends with an end-to-end walkthrough.
 
-![Hub connecting multiple machines and a mobile client](../assets/concept-studio.png)
-
-Think of Trizano as a studio with a front desk and several on-site crews:
+Think of Tether as a studio with a front desk and several on-site crews:
 
 - Your browser, desktop app, and Android phone are **radios**;
 - The **Hub** is the **front desk** that authenticates you and routes messages;
@@ -22,15 +20,13 @@ Clients only ever talk to the **Hub**—they never connect directly to worker ma
 
 Here is where each concept shows up in the interface:
 
-![Core concepts mapped to the main UI](../assets/ui-anatomy-en.png)
-
-### 1. Hub (`trizano-carbon`)
+### 1. Hub (`tether-hub`)
 
 The **Hub** is the single control-plane process that serves clients. By default it binds only to loopback (`127.0.0.1:47900`), leaving external HTTPS to Tailscale Serve, Cloudflare Tunnel, or Caddy.
 
 The Hub handles device authentication, serves the web UI, manages Node connections, and fans out real-time events to every connected client. **The Hub never runs coding agents itself.** Even if the Hub runs on a tiny VPS—or restarts—active agent processes continue running uninterrupted on their Nodes.
 
-### 2. Node (`trizano-h3`)
+### 2. Node (`tether-node`)
 
 A **Node** is the background daemon running on each machine that does actual work (listed as a machine in the sidebar).
 
@@ -38,16 +34,16 @@ It launches agent CLIs (Claude Code, Codex, Antigravity, OpenCode, GitHub Copilo
 
 ### 3. Workspace
 
-A **Workspace** is a project directory on a Node (for example `/srv/backend` or `~/trizano`), shown nested under its machine in the sidebar. A single Node can register many Workspaces; file trees, diffs, review baselines, and default terminal working directories all scope to the active Workspace.
+A **Workspace** is a project directory on a Node (for example `/srv/backend` or `~/tether`), shown nested under its machine in the sidebar. A single Node can register many Workspaces; file trees, diffs, review baselines, and default terminal working directories all scope to the active Workspace.
 
 ### 4. Session and Turn
 
 - **Session**: A persistent thread between you and an agent (or a Discussion Room) inside a specific Node and Workspace. Each Session tracks its title, agent, model, full event timeline, and optional dedicated Git Worktree branch so two Sessions can edit the same repository concurrently without colliding.
-- **Turn**: One complete round trip—your prompt, the agent's reasoning and tool calls, and its final reply. Finished Turns collapse into a single summary line (「已工作 …」) plus the final answer to keep long threads readable. **Fork** and **Rewind** both anchor to specific Turn numbers.
+- **Turn**: One complete round trip—your prompt, the agent's reasoning and tool calls, and its final reply. Finished Turns collapse into a single summary line plus the final answer to keep long threads readable. **Fork** and **Rewind** both anchor to specific Turn numbers.
 
 ### 5. Approval
 
-An **Approval** is the pause point where an agent asks permission before running a risky action such as executing a shell command, modifying a file, or calling an external tool. You can choose **Allow once** (「允许一次」), **Always allow** (「始终允许」), or **Deny** (「拒绝」). Responding from any client—phone, desktop, or browser—clears the pending prompt everywhere in real time.
+An **Approval** is the pause point where an agent asks permission before running a risky action such as executing a shell command, modifying a file, or calling an external tool. You can choose **Allow once**, **Always allow**, or **Deny**. Responding from any client—phone, desktop, or browser—clears the pending prompt everywhere in real time.
 
 ---
 
@@ -61,8 +57,8 @@ Once you are comfortable with single-machine use and start adding hosts, delegat
 
 Nodes connect to the Hub in one of two directions:
 
-- **Local / SSH / WSL / Windows Nodes**: The Hub initiates the connection—directly over a local socket for the local host, or via system OpenSSH (auto-uploading and starting `trizano-h3`) for remote hosts.
-- **Reverse Nodes**: For machines behind corporate firewalls or home NAT where the Hub cannot reach them over SSH, you register the host with `trizano-h3 join` and run `trizano-h3 serve`. The Node opens an **outbound** connection to the Hub—no public IP and no SSH keys on the Hub required. See [Deployment](Deployment.md).
+- **Local / SSH / WSL / Windows Nodes**: The Hub initiates the connection—directly over a local socket for the local host, or via system OpenSSH (auto-uploading and starting `tether-node`) for remote hosts.
+- **Reverse Nodes**: For machines behind corporate firewalls or home NAT where the Hub cannot reach them over SSH, you register the host with `tether-node join` and run `tether-node serve`. The Node opens an **outbound** connection to the Hub—no public IP and no SSH keys on the Hub required. See [Deployment](Deployment.md).
 
 ### Delegation and Subagent Sessions
 
@@ -79,7 +75,7 @@ A **Discussion Room** is a multi-agent Session: instead of a one-on-one chat, yo
 
 ### Builds and Auto-Update
 
-Every Node reports its `trizano-h3` version and build fingerprint (first 12 characters of its SHA-256) when connecting. Whenever the Hub carries a newer Node binary, it automatically upgrades the Node as soon as no Turns are actively running—keeping Hub and Node protocols aligned without manual SSH maintenance. See [Node Internals](Node-Internals.md).
+Every Node reports its `tether-node` version and build fingerprint (first 12 characters of its SHA-256) when connecting. Whenever the Hub carries a newer Node binary, it automatically upgrades the Node as soon as no Turns are actively running—keeping Hub and Node protocols aligned without manual SSH maintenance. See [Node Internals](Node-Internals.md).
 
 ---
 
@@ -89,7 +85,7 @@ Here is how those pieces work together in practice:
 
 > You are away from your desk and notice an intermittent 500 error in a production backend endpoint, and you also want to verify a script's compatibility on macOS.
 
-1. **Connect from your phone**: You open the Trizano Android app, unlock with your fingerprint, and connect to the **Hub (Entry)** running on `mac-mini` at home.
+1. **Connect from your phone**: You open the Tether Android app, unlock with your fingerprint, and connect to the **Hub (Entry)** running on `mac-mini` at home.
 2. **Assign work to a cloud Node**: In the `backend` **Workspace** on the **`vps-1` Node**, you create a **Session** with **Claude Code** and send Turn 1: *"Investigate the intermittent 500 on the login endpoint; after fixing it, have Codex on `mac-mini` run the compatibility script to verify."*
 3. **Local fix and cross-node Delegation**: The `vps-1` Node runs Claude Code, which reads logs, locates the bug, and patches the code. Claude Code then uses the Node's built-in orchestration tool to **delegate** verification through the Hub to `mac-mini` (connected as a **Reverse Node**), spawning a **Subagent session** running **Codex** in the matching Workspace.
 4. **Approve from the lock screen**: Before running the test script, Codex on `mac-mini` requests an **Approval**. Even with your phone locked in your pocket, the Android foreground service keeps the event stream alive and raises a notification. You unlock and tap Allow directly from the notification shade.

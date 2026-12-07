@@ -10,12 +10,12 @@ import (
 
 func unitDescription(name string) string {
 	switch name {
-	case "trizano-carbon":
-		return "Trizano Hub (trizano-carbon)"
-	case "trizano-h3":
-		return "Trizano Node (trizano-h3)"
+	case "tether-hub":
+		return "Tether Hub (tether-hub)"
+	case "tether-node":
+		return "Tether Node (tether-node)"
 	default:
-		return fmt.Sprintf("Trizano (%s)", name)
+		return fmt.Sprintf("Tether (%s)", name)
 	}
 }
 
@@ -62,7 +62,7 @@ func quoteSystemdArg(s string) string {
 }
 
 func launchdLabel(name string) string {
-	return "top.onemolchuan." + name
+	return "io.github.kheesu." + name
 }
 
 func launchdPlistPath(home, name string) string {
@@ -70,7 +70,7 @@ func launchdPlistPath(home, name string) string {
 }
 
 func launchdLogPath(home, name string) string {
-	return filepath.Join(home, "Library", "Logs", "Trizano", name+".log")
+	return filepath.Join(home, "Library", "Logs", "Tether", name+".log")
 }
 
 // renderLaunchdPlist generates a macOS LaunchAgent plist for u.

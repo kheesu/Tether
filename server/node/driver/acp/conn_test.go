@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
 // configAgent stands in for an agent with config options: it answers each

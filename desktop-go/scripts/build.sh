@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Stage bundled trizano-h3 resources and invoke `mygo build` with embedweb
+# Stage bundled tether-node resources and invoke `mygo build` with embedweb
 # and the matching server version ldflag. Extra arguments are forwarded to
 # `mygo build` (e.g. -platform linux/amd64,windows/amd64).
 
@@ -20,7 +20,7 @@ else
   MYGO=(go run "github.com/egoist/mygo/cmd/mygo@${MYGO_VERSION}")
 fi
 
-VER_LDFLAG="-X github.com/1molchuan/trizano/server/internal/version.Version=${VERSION}"
+VER_LDFLAG="-X github.com/kheesu/tether/server/internal/version.Version=${VERSION}"
 
 cd "$DESKTOP_DIR"
 # nsis/makensis patches the Windows installer's script before compiling it.

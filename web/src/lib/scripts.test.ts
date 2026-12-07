@@ -1,9 +1,9 @@
 import { create } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NodeSchema } from "@trizano/proto/hub/v1/node";
-import { TerminalSchema, TerminalState } from "@trizano/proto/node/v1/terminal";
-import { ProjectScriptSchema, WorkspaceSchema } from "@trizano/proto/node/v1/workspace";
+import { NodeSchema } from "@tether/proto/hub/v1/node";
+import { TerminalSchema, TerminalState } from "@tether/proto/node/v1/terminal";
+import { ProjectScriptSchema, WorkspaceSchema } from "@tether/proto/node/v1/workspace";
 
 import { usePanes } from "~/state/panes";
 import { useAppStore } from "~/state/store";

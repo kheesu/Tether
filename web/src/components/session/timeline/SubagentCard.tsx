@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { Item, ToolCall } from "@trizano/proto/node/v1/item";
+import type { Item, ToolCall } from "@tether/proto/node/v1/item";
 
 import { SubagentSpinner } from "~/components/SubagentMarks";
 import type { SubagentRef } from "~/lib/subagents";

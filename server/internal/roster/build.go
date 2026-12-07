@@ -6,7 +6,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
 )
 
 // NewEpoch signs the statement that starts epoch with members. Only the root

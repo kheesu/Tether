@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { pendingUpdate } from "~/components/NodeUpdate";
 import {
@@ -211,7 +211,7 @@ function DesktopAppSection() {
           id="about-desktop-version"
           title={
             <>
-              <span>{tr("Trizano desktop")}</span>
+              <span>{tr("Tether desktop")}</span>
               {platform && <Badge variant="secondary">{PLATFORM_LABELS[platform]}</Badge>}
             </>
           }
@@ -238,7 +238,7 @@ function DesktopAppSection() {
         <SettingsRow
           id="about-desktop-auto-download"
           title={tr("Download and install updates automatically")}
-          description={tr("Downloads and verifies new versions in the background; they take effect the next time Trizano starts")}
+          description={tr("Downloads and verifies new versions in the background; they take effect the next time Tether starts")}
           control={
             <Switch
               checked={update?.automaticDownloads ?? false}
@@ -361,7 +361,7 @@ function renderUpdateStatus(
             <Badge variant="success">{tr("Restart pending")}</Badge>
           </>
         ),
-        description: tr("Trizano {0} is downloaded and verified; it takes effect after a restart", avail),
+        description: tr("Tether {0} is downloaded and verified; it takes effect after a restart", avail),
         control: (
           <Button size="sm" onClick={actions.onRelaunchClick} disabled={busy}>{tr("Restart now")}</Button>
         ),

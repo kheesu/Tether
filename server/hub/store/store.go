@@ -9,7 +9,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
 )
 
 // migrations[i] moves the database from user_version i to i+1.

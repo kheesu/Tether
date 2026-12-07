@@ -1,7 +1,7 @@
 // The directory browser of WorkspaceDialog apart from React: its history, how
 // it ranks and finds directories, and what keys do in it.
 
-import type { DirectoryEntry } from "@trizano/proto/node/v1/workspace";
+import type { DirectoryEntry } from "@tether/proto/node/v1/workspace";
 
 import { fuzzyMatch } from "~/lib/fuzzy";
 import { isWithin } from "~/lib/paths";

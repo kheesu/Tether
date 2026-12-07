@@ -19,7 +19,7 @@ import (
 func TestMain(m *testing.M) {
 	switch os.Getenv("SYSPROC_HELPER") {
 	case "detacher":
-		// As `trizano-h3 attach` starts the daemon.
+		// As `tether-node attach` starts the daemon.
 		child := exec.Command(os.Args[0])
 		child.Env = append(os.Environ(), "SYSPROC_HELPER=child")
 		if err := SetDetached(child); err != nil {

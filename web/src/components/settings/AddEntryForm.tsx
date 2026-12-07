@@ -1,7 +1,7 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { Entry } from "@trizano/proto/hub/v1/auth";
+import type { Entry } from "@tether/proto/hub/v1/auth";
 
 import { Button } from "~/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogTitle } from "~/components/ui/dialog";
@@ -33,7 +33,7 @@ export function AddEntryForm({
 
   const existing = existingOrigin.trim().replace(/\/+$/, "") || tr("<existing entry address>");
   const next = newOrigin.trim().replace(/\/+$/, "") || tr("<new entry address>");
-  const joinCommand = `trizano-carbon entry join ${existing} --origin ${next}`;
+  const joinCommand = `tether-hub entry join ${existing} --origin ${next}`;
 
   const copyJoin = async () => {
     try {
@@ -80,9 +80,9 @@ export function AddEntryForm({
           </div>
         </div>
         <div className="flex flex-col gap-1 text-muted-foreground text-xs">
-          <span>{tr("2. The new machine shows a 6-digit code. Approve it on a signed-in device, or run this on an existing entry's machine:")}{" "}<code className="font-mono text-foreground">{tr("trizano-carbon approve <code>")}</code>{tr(".")}</span>
-          <span>{tr("3. Once approved, start the entry on the new machine:")}<code className="font-mono text-foreground">trizano-carbon --origin {next} --no-local-node</code>{tr("(If this machine should run agents too, drop")}{" "}<code className="font-mono text-foreground">--no-local-node</code>{tr(".)")}</span>
-          <span className="mt-1 text-[11px] text-muted-foreground/80">{tr("Phones and desktops discover the new entry automatically, with no re-pairing. The first entry's key is the roster's final authority; back it up with ")}{" "}<code className="font-mono">trizano-carbon backup</code>{" "}{tr(" regularly.")}</span>
+          <span>{tr("2. The new machine shows a 6-digit code. Approve it on a signed-in device, or run this on an existing entry's machine:")}{" "}<code className="font-mono text-foreground">{tr("tether-hub approve <code>")}</code>{tr(".")}</span>
+          <span>{tr("3. Once approved, start the entry on the new machine:")}<code className="font-mono text-foreground">tether-hub --origin {next} --no-local-node</code>{tr("(If this machine should run agents too, drop")}{" "}<code className="font-mono text-foreground">--no-local-node</code>{tr(".)")}</span>
+          <span className="mt-1 text-[11px] text-muted-foreground/80">{tr("Phones and desktops discover the new entry automatically, with no re-pairing. The first entry's key is the roster's final authority; back it up with ")}{" "}<code className="font-mono">tether-hub backup</code>{" "}{tr(" regularly.")}</span>
         </div>
       </DialogPanel>
       <DialogFooter>

@@ -14,10 +14,10 @@ import (
 
 	"filippo.io/age"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
-const backupHeader = "trizano-backup-v1\n"
+const backupHeader = "tether-backup-v1\n"
 
 // Backup writes the hub's state in dataDir, identity.pem and a consistent
 // snapshot of hub.db, to a new file at outPath: backupHeader, then a tar
@@ -27,7 +27,7 @@ func Backup(dataDir, outPath, passphrase string) error {
 	if err != nil {
 		return err
 	}
-	snapDir, err := os.MkdirTemp("", "trizano-backup-*")
+	snapDir, err := os.MkdirTemp("", "tether-backup-*")
 	if err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func Restore(dataDir, inPath, passphrase string, force bool) error {
 		return fmt.Errorf(l10n.T("Couldn't read the backup file header: %w"), err)
 	}
 	if string(header) != backupHeader {
-		return fmt.Errorf(l10n.T("%s isn't a trizano-backup-v1 backup"), inPath)
+		return fmt.Errorf(l10n.T("%s isn't a tether-backup-v1 backup"), inPath)
 	}
 	id, err := age.NewScryptIdentity(passphrase)
 	if err != nil {

@@ -6,8 +6,8 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { create } from "zustand";
 
-import type { FileInfo, ReadExternalFileResponse } from "@trizano/proto/node/v1/file";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { FileInfo, ReadExternalFileResponse } from "@tether/proto/node/v1/file";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { isExternalPath, slashPath } from "~/lib/paths";
 import { uploadWorkspaceFile } from "~/lib/uploads";

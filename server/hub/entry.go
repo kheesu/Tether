@@ -14,15 +14,15 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/roster"
-	"github.com/1molchuan/trizano/server/internal/version"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/roster"
+	"github.com/kheesu/tether/server/internal/version"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // JoinEntry has the entry on dataDir join the roster of the entry at
@@ -91,7 +91,7 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	fmt.Fprintf(out, l10n.T("  Entry fingerprint: %s\n"), nodeauth.KeyFingerprint(start.HubPublicKey))
 	fmt.Fprintf(out, l10n.T("  This entry:        %s\n"), hostname)
 	fmt.Fprintf(out, l10n.T("  Code:              %s\n"), start.Code)
-	fmt.Fprintf(out, l10n.T("Enter this 6-digit code in a signed-in web or Android app to approve it, or run on that entry's machine:\n  trizano-carbon approve %s\n"), start.Code)
+	fmt.Fprintf(out, l10n.T("Enter this 6-digit code in a signed-in web or Android app to approve it, or run on that entry's machine:\n  tether-hub approve %s\n"), start.Code)
 
 	var res *hubv1.AwaitNodeEnrollmentResponse
 	for res == nil || res.State == hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_PENDING {
@@ -103,7 +103,7 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	case hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_DENIED:
 		return errors.New(l10n.T("The join request was denied"))
 	case hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_EXPIRED:
-		return errors.New(l10n.T("The join request expired; run trizano-carbon entry join again"))
+		return errors.New(l10n.T("The join request expired; run tether-hub entry join again"))
 	}
 
 	set := roster.NewSet()
@@ -127,6 +127,6 @@ func JoinEntry(ctx context.Context, dataDir, entryURL, origin string, out io.Wri
 	if err := st.SetMeta(rosterRootKey, res.Root); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, l10n.T("Joined; this entry's roster ID is %s. Run trizano-carbon to start it.\n"), me.ID)
+	fmt.Fprintf(out, l10n.T("Joined; this entry's roster ID is %s. Run tether-hub to start it.\n"), me.ID)
 	return nil
 }

@@ -1,4 +1,4 @@
-# Trizano Wiki
+# Tether Wiki
 
 > 🌐 [English](Home.md) · **简体中文**
 
@@ -6,15 +6,15 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="../assets/logo-light.svg" />
-    <img alt="Trizano Logo" src="../assets/logo-light.svg" width="80" />
+    <img alt="Tether Logo" src="../assets/logo-light.svg" width="80" />
   </picture>
 </p>
 
-Trizano 是一套自托管的多机编码智能体工作台。一台常开的机器跑 Hub（`trizano-carbon`），你的电脑、云服务器、WSL 和 Windows 主机各跑一个节点（`trizano-h3`）；Claude Code、Codex、Antigravity、OpenCode、GitHub Copilot 等智能体在各自节点上干活，你用浏览器、桌面端或安卓手机随时统一指挥，各端实时同步。
+Tether 是一套自托管的多机编码智能体工作台。一台常开的机器跑 Hub（`tether-hub`），你的电脑、云服务器、WSL 和 Windows 主机各跑一个节点（`tether-node`）；Claude Code、Codex、Antigravity、OpenCode、GitHub Copilot 等智能体在各自节点上干活，你用浏览器、桌面端或安卓手机随时统一指挥，各端实时同步。
 
-名字取自正四面体 `CT₄` 分子：中心的碳原子是 Hub，四周的氚原子是分布在各处的节点。
+Tether 是 [Trizano](https://github.com/1molchuan/Trizano) 的分支，新增了[远程目标](Remote-Targets-zh.md)：智能体也可以跑在 hub 上，经 SSH 在另一台机器上工作，那台机器上什么都不用装。
 
-![Trizano 系统架构](../assets/arch-zh.svg)
+![Tether 系统架构](../assets/arch-zh.svg)
 
 ## 按读者角色导航
 

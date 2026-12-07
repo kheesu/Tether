@@ -1,14 +1,14 @@
 {
-  "name": "Trizano",
-  "slug": "trizano",
-  "identifier": "top.onemolchuan.code.desktop",
+  "name": "Tether",
+  "slug": "tether",
+  "identifier": "io.github.kheesu.tether.desktop",
   "version": "0.11.0",
   "icon": "./icon.png",
-  "main": "./cmd/trizano",
+  "main": "./cmd/tether",
   "out": "build",
   "updates": {
     "publicKey": "RNr1z1cV64hpPVSxlI6H+WXZepEHO0oY7FZxgxNuYxQ=",
-    "github": "1molchuan/Trizano",
+    "github": "kheesu/Tether",
     "changelog": "../CHANGELOG.md"
   },
   "macos": {
@@ -21,11 +21,11 @@
     }
   },
   "linux": {
-    "maintainer": "1molchuan",
-    "comment": "Trizano multi-machine AI coding workstation",
+    "maintainer": "1tether",
+    "comment": "Tether multi-machine AI coding workstation",
     "categories": ["Development"],
     "depends": ["libayatana-appindicator3-1"],
-    "command": "trizano",
+    "command": "tether",
     "formats": ["deb", "rpm"]
   }
 }

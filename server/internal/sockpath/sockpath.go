@@ -14,8 +14,8 @@ import (
 var Max = len(syscall.RawSockaddrUnix{}.Path) - 1
 
 // Dir returns dir when a socket name of n bytes fits under it, and otherwise
-// ~/.trizano/run/<hash of dir>. A deep directory overflows: the desktop's
-// ~/Library/Application Support/top.onemolchuan.code.desktop/standalone-node
+// ~/.tether/run/<hash of dir>. A deep directory overflows: the desktop's
+// ~/Library/Application Support/io.github.kheesu.tether.desktop/standalone-node
 // leaves macOS room for a user name of 9 bytes. /tmp and $TMPDIR are no
 // alternative, since macOS deletes files there that go unaccessed for days.
 func Dir(dir string, n int) string {
@@ -26,5 +26,5 @@ func Dir(dir string, n int) string {
 	// (the desktop's data directory), so it resolves.
 	home, _ := os.UserHomeDir()
 	sum := sha256.Sum256([]byte(dir))
-	return filepath.Join(home, ".trizano", "run", hex.EncodeToString(sum[:6]))
+	return filepath.Join(home, ".tether", "run", hex.EncodeToString(sum[:6]))
 }

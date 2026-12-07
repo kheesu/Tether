@@ -2,7 +2,7 @@
 // Follows the t3code environments map aesthetic (MIT License, see web/LICENSE-t3code):
 // this device -> hub (local node) -> directly connected machines -> nested remote WSL distros.
 
-import { NodeKind, NodeState, type Node } from "@trizano/proto/hub/v1/node";
+import { NodeKind, NodeState, type Node } from "@tether/proto/hub/v1/node";
 import { tr } from "~/lib/i18n";
 
 export const CLIENT = { w: 152, h: 64 };

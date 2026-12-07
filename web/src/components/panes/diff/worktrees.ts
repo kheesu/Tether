@@ -3,8 +3,8 @@
 
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 
-import type { Worktree } from "@trizano/proto/node/v1/git";
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import type { Worktree } from "@tether/proto/node/v1/git";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { worktreeOf } from "~/lib/git";
 import { tr } from "~/lib/i18n";

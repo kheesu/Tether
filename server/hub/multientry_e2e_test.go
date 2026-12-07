@@ -19,15 +19,15 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"golang.org/x/net/http2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
-	"github.com/1molchuan/trizano/server/internal/roster"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/internal/nodeauth"
+	"github.com/kheesu/tether/server/internal/roster"
+	"github.com/kheesu/tether/server/node"
 )
 
 // TestTwoEntries runs entry A, with its local node and an origin, and entry
@@ -111,7 +111,7 @@ func TestTwoEntries(t *testing.T) {
 
 	// With A down, A's local node delegates to the node: the call goes out
 	// over B's bridge, and so does the node's report back.
-	parent := createSession(t, b, a.local, "trizano-cli: delegate start --node "+n+" --agent claude --task-name Child --watch --task hello")
+	parent := createSession(t, b, a.local, "tether-cli: delegate start --node "+n+" --agent claude --task-name Child --watch --task hello")
 	waitFor(t, b.events, "the delegating turn's end", turnEnded(parent))
 	view, err := nodev1connect.NewSessionServiceClient(b.client("/nodes/"+a.local)).GetSessionView(b.ctx, &nodev1.GetSessionViewRequest{Name: parent})
 	if err != nil {
@@ -251,7 +251,7 @@ func joinNode(t *testing.T, th *testHub, layout node.Layout) node.Entries {
 // prints for the owner to approve.
 type approveCode chan string
 
-var approveLine = regexp.MustCompile(`trizano-carbon approve (\d{6})`)
+var approveLine = regexp.MustCompile(`tether-hub approve (\d{6})`)
 
 func (c approveCode) Write(p []byte) (int, error) {
 	if m := approveLine.FindSubmatch(p); m != nil {
@@ -268,7 +268,7 @@ func serveNode(t *testing.T, bin string, layout node.Layout) int {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { log.Close() })
-	cmd := exec.Command(filepath.Join(bin, "trizano-h3"+exe), "serve", "--root", layout.Root)
+	cmd := exec.Command(filepath.Join(bin, "tether-node"+exe), "serve", "--root", layout.Root)
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

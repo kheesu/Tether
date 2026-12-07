@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/1molchuan/trizano/server/internal/version"
+	"github.com/kheesu/tether/server/internal/version"
 )
 
 type request struct {
@@ -85,7 +85,7 @@ func (t *Tools) handle(ctx context.Context, req request) response {
 		resp.Result = map[string]any{
 			"protocolVersion": cmpOr(p.ProtocolVersion, "2025-06-18"),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "trizano-target", "version": version.Version},
+			"serverInfo":      map[string]any{"name": "tether-target", "version": version.Version},
 			"instructions":    t.Instructions(),
 		}
 	case "ping":

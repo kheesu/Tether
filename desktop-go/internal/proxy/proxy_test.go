@@ -21,12 +21,12 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/desktop"
-	"github.com/1molchuan/trizano/desktop-go/internal/forward"
-	"github.com/1molchuan/trizano/desktop-go/internal/proxy"
-	"github.com/1molchuan/trizano/desktop-go/internal/store"
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/hub"
+	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/forward"
+	"github.com/kheesu/tether/desktop-go/internal/proxy"
+	"github.com/kheesu/tether/desktop-go/internal/store"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/hub"
 )
 
 const testSecret = "test-secret-123"
@@ -111,11 +111,13 @@ func (*fakeStandalone) Status(cfg store.StandaloneConfig) store.StandaloneStatus
 		HasToken:         cfg.Token != "",
 	}
 }
-func (*fakeStandalone) Start(_ context.Context, port uint16, _ bool) (uint16, error) { return port, nil }
-func (*fakeStandalone) Stop()                                                        {}
-func (*fakeStandalone) StopNode(context.Context) error                               { return nil }
-func (*fakeStandalone) AutoApprove(context.Context, string) error                    { return nil }
-func (f *fakeStandalone) RunningTurns(context.Context) int                           { return int(f.runningTurns.Load()) }
+func (*fakeStandalone) Start(_ context.Context, port uint16, _ bool) (uint16, error) {
+	return port, nil
+}
+func (*fakeStandalone) Stop()                                     {}
+func (*fakeStandalone) StopNode(context.Context) error            { return nil }
+func (*fakeStandalone) AutoApprove(context.Context, string) error { return nil }
+func (f *fakeStandalone) RunningTurns(context.Context) int        { return int(f.runningTurns.Load()) }
 
 type fakeUpdater struct {
 	mu             sync.Mutex
@@ -290,7 +292,7 @@ func handleSignedHello(key *store.DeviceKey, skew, delay time.Duration) http.Han
 			return
 		}
 		ts := time.Now().Add(skew).UnixMilli()
-		msg := fmt.Sprintf("trizano-hello-v1\n%s\n%s",
+		msg := fmt.Sprintf("tether-hello-v1\n%s\n%s",
 			base64.RawURLEncoding.EncodeToString(req.Nonce),
 			strconv.FormatInt(ts, 10),
 		)
@@ -318,11 +320,11 @@ func TestProxySecurityAndControlAPI(t *testing.T) {
 	entryKey := newEntryKey(t, "entry")
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/trizano.hub.v1.AuthService/Hello":
+		case "/tether.hub.v1.AuthService/Hello":
 			handleSignedHello(entryKey, 0, 0)(w, r)
-		case "/trizano.hub.v1.AuthService/Me":
+		case "/tether.hub.v1.AuthService/Me":
 			_, _ = w.Write([]byte(r.Header.Get("Authorization")))
-		case "/trizano.hub.v1.DeviceService/ListEntries":
+		case "/tether.hub.v1.DeviceService/ListEntries":
 			_, _ = w.Write([]byte(`{"entries":[]}`))
 		default:
 			http.NotFound(w, r)
@@ -365,7 +367,7 @@ func TestProxySecurityAndControlAPI(t *testing.T) {
 	}
 
 	// 3. DNS rebinding (wrong Host) and cross-origin requests are rejected with 403.
-	meURL := env.srv.Origin() + "/trizano.hub.v1.AuthService/Me"
+	meURL := env.srv.Origin() + "/tether.hub.v1.AuthService/Me"
 	req, _ := http.NewRequest(http.MethodPost, meURL, nil)
 	req.Host = fmt.Sprintf("evil.example:%d", env.srv.Port())
 	resp, err = env.client.Do(req)
@@ -478,14 +480,14 @@ func TestProxyHelloVerifyAndPin(t *testing.T) {
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/trizano.hub.v1.AuthService/Hello":
+		case "/tether.hub.v1.AuthService/Hello":
 			handleSignedHello(currentKey.Load(), 0, 0)(w, r)
-		case "/trizano.hub.v1.AuthService/Me":
+		case "/tether.hub.v1.AuthService/Me":
 			if r.Header.Get("Authorization") != "" {
 				tokenLeaked.Store(true)
 			}
 			w.WriteHeader(http.StatusOK)
-		case "/trizano.hub.v1.DeviceService/ListEntries":
+		case "/tether.hub.v1.DeviceService/ListEntries":
 			_, _ = w.Write([]byte(`{"entries":[]}`))
 		default:
 			http.NotFound(w, r)
@@ -512,7 +514,7 @@ func TestProxyHelloVerifyAndPin(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	resp, err = env.client.Post(env.srv.Origin()+"/trizano.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
+	resp, err = env.client.Post(env.srv.Origin()+"/tether.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -537,14 +539,14 @@ func TestProxyMultiEntryFailover(t *testing.T) {
 	mkEntry := func(tag string, key *store.DeviceKey, helloDelay time.Duration) *httptest.Server {
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.URL.Path {
-			case "/trizano.hub.v1.AuthService/Hello":
+			case "/tether.hub.v1.AuthService/Hello":
 				handleSignedHello(key, 0, helloDelay)(w, r)
-			case "/trizano.hub.v1.AuthService/Me":
+			case "/tether.hub.v1.AuthService/Me":
 				_, _ = fmt.Fprintf(w, "%s|%s", tag, r.Header.Get("Authorization"))
-			case "/trizano.hub.v1.DeviceService/ListEntries":
+			case "/tether.hub.v1.DeviceService/ListEntries":
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = w.Write([]byte(listEntriesResp.Load().(string)))
-			case "/trizano.hub.v1.EventService/Watch":
+			case "/tether.hub.v1.EventService/Watch":
 				// Emit a single Connect JSON envelope carrying RosterChanged.
 				payload := []byte(`{"event":{"roster":{}}}`)
 				hdr := make([]byte, 5)
@@ -611,7 +613,7 @@ func TestProxyMultiEntryFailover(t *testing.T) {
 	listEntriesResp.Store(string(listPayload))
 
 	// 1. First request goes to current entry A.
-	resp, err := env.client.Post(env.srv.Origin()+"/trizano.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
+	resp, err := env.client.Post(env.srv.Origin()+"/tether.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -623,7 +625,7 @@ func TestProxyMultiEntryFailover(t *testing.T) {
 
 	// 2. Entry A shuts down -> next request fails over to entry B and updates Current.
 	entryA.Close()
-	resp, err = env.client.Post(env.srv.Origin()+"/trizano.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
+	resp, err = env.client.Post(env.srv.Origin()+"/tether.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -666,7 +668,7 @@ func TestProxyMultiEntryFailover(t *testing.T) {
 	})
 	listEntriesResp.Store(string(updatedList))
 
-	resp, err = env.client.Post(env.srv.Origin()+"/trizano.hub.v1.EventService/Watch", "application/connect+json", strings.NewReader(""))
+	resp, err = env.client.Post(env.srv.Origin()+"/tether.hub.v1.EventService/Watch", "application/connect+json", strings.NewReader(""))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -717,7 +719,7 @@ func TestProxyMultiEntryFailover(t *testing.T) {
 	}
 
 	start := time.Now()
-	resp, err = raceEnv.client.Post(raceEnv.srv.Origin()+"/trizano.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
+	resp, err = raceEnv.client.Post(raceEnv.srv.Origin()+"/tether.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -736,15 +738,15 @@ func TestProxyTicketRenewalPersisted(t *testing.T) {
 	entryKey := newEntryKey(t, "renew")
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/trizano.hub.v1.AuthService/Hello":
+		case "/tether.hub.v1.AuthService/Hello":
 			handleSignedHello(entryKey, 0, 0)(w, r)
-		case "/trizano.hub.v1.DeviceService/ListDevices":
-			w.Header().Set("X-Trizano-Token", "tt1.renewed")
+		case "/tether.hub.v1.DeviceService/ListDevices":
+			w.Header().Set("X-Tether-Token", "tt1.renewed")
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{}`))
-		case "/trizano.hub.v1.AuthService/Me":
+		case "/tether.hub.v1.AuthService/Me":
 			_, _ = w.Write([]byte(r.Header.Get("Authorization")))
-		case "/trizano.hub.v1.DeviceService/ListEntries":
+		case "/tether.hub.v1.DeviceService/ListEntries":
 			_, _ = w.Write([]byte(`{"entries":[]}`))
 		default:
 			http.NotFound(w, r)
@@ -760,8 +762,8 @@ func TestProxyTicketRenewalPersisted(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Upstream returns X-Trizano-Token -> stripped from page response, saved to disk.
-	resp, err := env.client.Post(env.srv.Origin()+"/trizano.hub.v1.DeviceService/ListDevices", "application/json", strings.NewReader("{}"))
+	// Upstream returns X-Tether-Token -> stripped from page response, saved to disk.
+	resp, err := env.client.Post(env.srv.Origin()+"/tether.hub.v1.DeviceService/ListDevices", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -769,8 +771,8 @@ func TestProxyTicketRenewalPersisted(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("ListDevices status = %d, want 200", resp.StatusCode)
 	}
-	if got := resp.Header.Get("X-Trizano-Token"); got != "" {
-		t.Fatalf("X-Trizano-Token leaked to page: %q", got)
+	if got := resp.Header.Get("X-Tether-Token"); got != "" {
+		t.Fatalf("X-Tether-Token leaked to page: %q", got)
 	}
 
 	// Reload hubs.json from disk to verify persistence.
@@ -784,7 +786,7 @@ func TestProxyTicketRenewalPersisted(t *testing.T) {
 	}
 
 	// Subsequent request uses the renewed token.
-	resp, err = env.client.Post(env.srv.Origin()+"/trizano.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
+	resp, err = env.client.Post(env.srv.Origin()+"/tether.hub.v1.AuthService/Me", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
 	}

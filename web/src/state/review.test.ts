@@ -1,9 +1,9 @@
 import { create } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReviewChangedSchema } from "@trizano/proto/node/v1/event";
-import { FileChangeKind } from "@trizano/proto/node/v1/item";
-import { ReviewAvailability, ReviewFileSchema, ReviewSchema, type Review } from "@trizano/proto/node/v1/review";
+import { ReviewChangedSchema } from "@tether/proto/node/v1/event";
+import { FileChangeKind } from "@tether/proto/node/v1/item";
+import { ReviewAvailability, ReviewFileSchema, ReviewSchema, type Review } from "@tether/proto/node/v1/review";
 
 import { wsKey } from "./panes";
 import { applyReviewChanged, reloadNodeReviews, resetReviews, useReviewStore, watchReview } from "./review";

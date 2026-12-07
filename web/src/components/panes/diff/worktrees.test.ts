@@ -2,8 +2,8 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { describe, expect, it, vi } from "vitest";
 
-import { WorktreeSchema, type Worktree } from "@trizano/proto/node/v1/git";
-import { SessionSchema, SessionState, type Session } from "@trizano/proto/node/v1/session";
+import { WorktreeSchema, type Worktree } from "@tether/proto/node/v1/git";
+import { SessionSchema, SessionState, type Session } from "@tether/proto/node/v1/session";
 
 vi.mock("~/rpc/client", () => ({}));
 

@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 
 // In development the hub serves the API and Vite serves the client; the
 // built client is embedded into the hub (go build -tags embedweb).
-const hub = process.env.TRIZANO_HUB ?? "http://127.0.0.1:47900";
+const hub = process.env.TETHER_HUB ?? "http://127.0.0.1:47900";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -23,7 +23,7 @@ export default defineConfig({
     port: Number(process.env.PORT ?? 5733),
     strictPort: true,
     proxy: {
-      "/trizano.hub.v1.": hub,
+      "/tether.hub.v1.": hub,
       "/nodes/": { target: hub, ws: true },
     },
   },

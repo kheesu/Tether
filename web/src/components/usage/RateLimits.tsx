@@ -1,7 +1,7 @@
 import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 
-import { RateLimitStatus, type RateLimitWindow } from "@trizano/proto/node/v1/usage";
+import { RateLimitStatus, type RateLimitWindow } from "@tether/proto/node/v1/usage";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

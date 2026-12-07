@@ -36,7 +36,7 @@ func TestProxyStripsAuthAndHardensResponses(t *testing.T) {
 		seenCookie = req.Header.Get("Cookie")
 		h := make(http.Header)
 		h.Set("Content-Type", "text/html")
-		h.Add("Set-Cookie", "trizano_session=evil; Path=/")
+		h.Add("Set-Cookie", "tether_session=evil; Path=/")
 		return &http.Response{
 			StatusCode: http.StatusOK,
 			Header:     h,
@@ -47,7 +47,7 @@ func TestProxyStripsAuthAndHardensResponses(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "http://hub/nodes/rev/raw?workspace=w&path=evil.html", nil)
 	req.Header.Set("Authorization", "Bearer super-secret-device-token")
-	req.Header.Set("Cookie", "trizano_session=super-secret-cookie")
+	req.Header.Set("Cookie", "tether_session=super-secret-cookie")
 	rec := httptest.NewRecorder()
 	proxy.ServeHTTP(rec, req)
 

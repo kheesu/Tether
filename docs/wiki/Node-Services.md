@@ -2,16 +2,16 @@
 
 > 🌐 **English** · [简体中文](Node-Services-zh.md)
 
-This page lists all Node RPC services defined under `proto/trizano/node/v1/*.proto` and walks through the workbench capabilities a Node exposes to clients—files, project knowledge, review baselines, Git and worktrees, port discovery, preview tunnels, managed headless browser, host telemetry, usage and subscription rate limits, project scripts, and non-RPC HTTP endpoints. It is aimed at developers inspecting Node API contracts or modifying these services.
+This page lists all Node RPC services defined under `proto/tether/node/v1/*.proto` and walks through the workbench capabilities a Node exposes to clients—files, project knowledge, review baselines, Git and worktrees, port discovery, preview tunnels, managed headless browser, host telemetry, usage and subscription rate limits, project scripts, and non-RPC HTTP endpoints. It is aimed at developers inspecting Node API contracts or modifying these services.
 
 ## Service Overview
 
-`n.Handler()` (`server/node/node.go`) mounts all 14 `trizano.node.v1` services on both the owner socket and reverse connections. Clients reach them via `/nodes/{node}/<procedure>`:
+`n.Handler()` (`server/node/node.go`) mounts all 14 `tether.node.v1` services on both the owner socket and reverse connections. Clients reach them via `/nodes/{node}/<procedure>`:
 
 | Service | Proto file | Core responsibility | Detailed in |
 |---|---|---|---|
 | `FileService` | `file.proto` | Workspace directory listing, file read/write, file/content search, and external agent file read/write | Below |
-| `KnowledgeService` | `knowledge.proto` | Per-workspace notes, project todos, Markdown plans under `.trizano/plans/`, and native agent memory discovery | Below |
+| `KnowledgeService` | `knowledge.proto` | Per-workspace notes, project todos, Markdown plans under `.tether/plans/`, and native agent memory discovery | Below |
 | `ReviewService` | `review.proto` | Per-directory review baselines independent of Git staging, plus accept/reject | Below |
 | `GitService` | `git.proto` | Git status, diff, commit history, branches, stage/commit/push, and worktrees | Below |
 | `PortService` | `port.proto` | On-demand discovery of local dev-server listening ports and process termination | Below |
@@ -55,7 +55,7 @@ This page lists all Node RPC services defined under `proto/trizano/node/v1/*.pro
 
 - **Storage and plan parsing**:
   - Notes (`knowledge_notes`) and project todos (`knowledge_todos`) are stored in the Node's SQLite `state.db` keyed by Workspace resource name. `GetKnowledge` returns notes and plans newest first, and todos in user order with completed ones last.
-  - Plans live as Markdown files under `<workspace>/.trizano/plans/<slug>-<id>.md` so agents can edit them directly with native file tools; SQLite (`knowledge_plans`) stores only ID, filename, linked session, and creation time. Plan titles come from the first `# ` heading, and `progress` counts `- [ ]` / `- [x]` items strictly under the `## Steps` section (ignoring other checklists and fenced code blocks), cached in memory by file modification time and size.
+  - Plans live as Markdown files under `<workspace>/.tether/plans/<slug>-<id>.md` so agents can edit them directly with native file tools; SQLite (`knowledge_plans`) stores only ID, filename, linked session, and creation time. Plan titles come from the first `# ` heading, and `progress` counts `- [ ]` / `- [x]` items strictly under the `## Steps` section (ignoring other checklists and fenced code blocks), cached in memory by file modification time and size.
 - **Todo dependencies and plan unlinking**:
   - `depends_on` may reference only todos belonging to the same plan, with self-references and cycles rejected (`INVALID_ARGUMENT`). Deleting a todo drops it from all other todos' `depends_on`; deleting a plan removes its file, unlinks associated notes and todos, and clears those todos' dependencies.
 - **Native agent memory discovery (`ListAgentMemory`)**:
@@ -68,14 +68,14 @@ This page lists all Node RPC services defined under `proto/trizano/node/v1/*.pro
   - Primary instruction files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`) are listed even when missing (`exists=false`) so clients can create them; override and glob entries are listed only when present. Clients read and write workspace files via `ReadFile`/`WriteFile` and external files via `ReadExternalFile`/`WriteExternalFile`.
 - **Session pinning (`Session.knowledge_pins`)**:
   - `SessionService.UpdateSession` sets `knowledge_pins` (validated to be notes or plans of the session's workspace) and persists them on the session.
-  - When a user message is actually sent to the agent (including when a queued message is dequeued or sent via native steer), the Node resolves the pinned items and hashes their content. If the hash differs from the session's last attached digest (persisted in `sessions.pinned_state`), the Node prepends a `<trizano-pinned>` block containing `<note>`, `<plan title="..." path="...">`, and `No longer attached: ... (stop relying on them)` lines to the agent prompt. The timeline's `UserMessage.text` keeps only the user's original text while `UserMessage.pinned` records attached (`attached=true`) and detached (`attached=false`) entries. Unchanged pins are not re-attached.
+  - When a user message is actually sent to the agent (including when a queued message is dequeued or sent via native steer), the Node resolves the pinned items and hashes their content. If the hash differs from the session's last attached digest (persisted in `sessions.pinned_state`), the Node prepends a `<tether-pinned>` block containing `<note>`, `<plan title="..." path="...">`, and `No longer attached: ... (stop relying on them)` lines to the agent prompt. The timeline's `UserMessage.text` keeps only the user's original text while `UserMessage.pinned` records attached (`attached=true`) and detached (`attached=false`) entries. Unchanged pins are not re-attached.
 
 | RPC | Purpose |
 |---|---|
 | `GetKnowledge` | Returns the Workspace's notes (newest first), todos (done last), and plans (newest first, metadata + `## Steps` progress) |
 | `CreateNote` / `UpdateNote` / `DeleteNote` | CRUD for Markdown notes (supports source metadata and optional plan link) |
 | `CreateTodo` / `UpdateTodo` / `DeleteTodo` / `ReorderTodos` / `ClearDoneTodos` | CRUD, ordering, dependency validation, and done-item cleanup for project todos |
-| `CreatePlan` / `ReadPlan` / `WritePlan` / `DeletePlan` / `SetPlanSession` | Manage Markdown plans under `.trizano/plans/`; `WritePlan` enforces `expected_sha256` optimistic locking (`FAILED_PRECONDITION` on mismatch) with atomic temp-file rename |
+| `CreatePlan` / `ReadPlan` / `WritePlan` / `DeletePlan` / `SetPlanSession` | Manage Markdown plans under `.tether/plans/`; `WritePlan` enforces `expected_sha256` optimistic locking (`FAILED_PRECONDITION` on mismatch) with atomic temp-file rename |
 | `ListAgentMemory` | Lists global and project instruction, rule, and memory files for detected agents on the Node |
 
 ## Review Baselines (`ReviewService`)
@@ -120,7 +120,7 @@ flowchart LR
     subgraph Path1["Path A: Desktop / Android local port forwarding"]
         PClient["Client binds 127.0.0.1:PORT locally"]
         PHub["Hub WS: PreviewService/Dial"]
-        PNode["Node previewService (injects /__trizano/annotate.js via net.Pipe when annotate=true)"]
+        PNode["Node previewService (injects /__tether/annotate.js via net.Pipe when annotate=true)"]
         PClient <-->|"WS binary Protobuf"| PHub <-->|"h2c bidi"| PNode <-->|"TCP"| DevSrv
     end
 
@@ -146,14 +146,14 @@ flowchart LR
 
 `PreviewService` (`server/node/svc_preview.go`) exposes a single bidirectional streaming RPC, `Dial`, which maps a remote Node's `127.0.0.1:<port>` to the same port locally on desktop or Android without opening any network port on the Node.
 
-- **Protocol and half-close**: Clients connect via Hub WebSocket (`/nodes/{node}/trizano.node.v1.PreviewService/Dial`) and must send `DialOpen{port, annotate}` as the first message (`port` in `1–65535`; target host is hardcoded to `127.0.0.1`). Subsequent messages carry `data` byte chunks; either side sends `close_write` for TCP half-close, and the stream closes cleanly only once both sides reach EOF—preserving HTTP keep-alive and WebSocket upgrades transparently.
-- **Annotation script injection (`annotate=true`)**: The Node pipes the stream via `net.Pipe` into a single-connection HTTP/1.1 reverse proxy (`http.Server`). For document/iframe requests it strips `Accept-Encoding`; for uncompressed `text/html` responses it injects `<script src="/__trizano/annotate.js"></script>` right after `<head>` (or at the start if `<head>` is absent) and strips `Content-Length` and `Content-Security-Policy`. It also serves `GET /__trizano/annotate.js` directly by combining the shared `annotate.js` with `server/node/preview_bridge.js` (which handles click/marquee selection, navigation, and URL updates via `postMessage` inside the iframe).
+- **Protocol and half-close**: Clients connect via Hub WebSocket (`/nodes/{node}/tether.node.v1.PreviewService/Dial`) and must send `DialOpen{port, annotate}` as the first message (`port` in `1–65535`; target host is hardcoded to `127.0.0.1`). Subsequent messages carry `data` byte chunks; either side sends `close_write` for TCP half-close, and the stream closes cleanly only once both sides reach EOF—preserving HTTP keep-alive and WebSocket upgrades transparently.
+- **Annotation script injection (`annotate=true`)**: The Node pipes the stream via `net.Pipe` into a single-connection HTTP/1.1 reverse proxy (`http.Server`). For document/iframe requests it strips `Accept-Encoding`; for uncompressed `text/html` responses it injects `<script src="/__tether/annotate.js"></script>` right after `<head>` (or at the start if `<head>` is absent) and strips `Content-Length` and `Content-Security-Policy`. It also serves `GET /__tether/annotate.js` directly by combining the shared `annotate.js` with `server/node/preview_bridge.js` (which handles click/marquee selection, navigation, and URL updates via `postMessage` inside the iframe).
 
 ### Managed Browser (`BrowserService`)
 
 `BrowserService` (`server/node/svc_browser.go`, `server/node/browser/`) lets any client—particularly plain web browsers or sessions inspecting external URLs—drive a headless browser running directly on the Node.
 
-- **Process lifecycle**: `browser.Manager` runs a single owner actor managing the Chromium instance and tabs. On demand, it probes installed Chrome / Chromium / Edge binaries (honoring `TRIZANO_BROWSER_BIN`, never auto-downloading; returns `FAILED_PRECONDITION` with platform install instructions if absent) and launches `--headless=new --remote-debugging-port=0` with a persistent profile at `<root>/browser/profile` (adding `--no-sandbox` when running as root), contained inside a `sysproc.Group`. Chromium shuts down automatically after 60 seconds with no open tabs or 10 minutes with no attached viewers (preserving tab URLs across sleep).
+- **Process lifecycle**: `browser.Manager` runs a single owner actor managing the Chromium instance and tabs. On demand, it probes installed Chrome / Chromium / Edge binaries (honoring `TETHER_BROWSER_BIN`, never auto-downloading; returns `FAILED_PRECONDITION` with platform install instructions if absent) and launches `--headless=new --remote-debugging-port=0` with a persistent profile at `<root>/browser/profile` (adding `--no-sandbox` when running as root), contained inside a `sysproc.Group`. Chromium shuts down automatically after 60 seconds with no open tabs or 10 minutes with no attached viewers (preserving tab URLs across sleep).
 - **CDP streaming and annotations**: Uses a lightweight `coder/websocket`-based `cdpClient` multiplexing sessions with `flatten` over one browser WebSocket. Frames stream via `Page.startScreencast` with monotonic `seq` numbers and client `frame_ack` backpressure capped at 2 in-flight frames; mouse/keyboard input batches over 16 ms windows. Built-in `annotate.js` pierces open Shadow DOM trees to resolve component and source locations. Tab changes broadcast `BrowserTabChanged` / `BrowserTabRemoved` over `EventService.Watch`.
 - **RPCs**: `ListTabs`, `CreateTab`, `CloseTab`, `AttachTab` (bidirectional stream over Hub WebSocket carrying viewport sizing, navigation, input events, `hit_test`, and frame acks), and `CaptureAnnotation` (point or box selection returning DOM/component/source metadata; when `with_screenshot` is set, crops a PNG ≤ 1024 px on its longest edge and saves it directly as an `/attachments` upload).
 
@@ -170,7 +170,7 @@ Host telemetry is driven by the single-owner `healthSampler` actor (`server/node
 
 ## Usage Accounting and Subscription Rate Limits (`UsageService`)
 
-Token/cost tracking and subscription quota windows span `trizano.node.v1.UsageService` on Nodes and `trizano.hub.v1.UsageService` on the Hub:
+Token/cost tracking and subscription quota windows span `tether.node.v1.UsageService` on Nodes and `tether.hub.v1.UsageService` on the Hub:
 
 - **Node usage persistence (`QueryUsage`)**: At the end of every regular Session Turn, the Node writes tokens, cost, duration, and throughput into SQLite `usage_records` (Discussion Room coordinator Turns are excluded to avoid double-counting participant subagent Sessions). `QueryUsage` returns raw records filtered by `since`, `until`, and `agent`.
 - **Node subscription rate limits (`GetRateLimits`, `server/node/rate_limits.go`)**: The single-owner `rateLimits` actor reads quota windows from drivers implementing `driver.RateLimitReader`. It refreshes only on Node startup, Turn completion, passive rate-limit events from active Sessions, and explicit `GetRateLimits{refresh: true}` calls (20 s timeout per call, never polled on a timer), emitting `RateLimitsChanged` only when values change. Usage-billed API accounts report `RATE_LIMIT_STATUS_USAGE_BILLED`; read failures retain the last valid window and report `RATE_LIMIT_STATUS_ERROR`.
@@ -184,7 +184,7 @@ Project scripts let you launch common commands into a Workspace terminal in one 
 
 - **Three-layer merge order**: `WorkspaceService.ListScripts` returns scripts in order from:
   1. Workspace-local scripts saved in the app (edited via `UpdateWorkspace`, `SCRIPT_SOURCE_UNSPECIFIED`);
-  2. Repository manifest `<workspace>/.trizano/scripts.json` (IDs prefixed with `repo:`, `SCRIPT_SOURCE_REPOSITORY`);
+  2. Repository manifest `<workspace>/.tether/scripts.json` (IDs prefixed with `repo:`, `SCRIPT_SOURCE_REPOSITORY`);
   3. Node-wide manifest `<root>/scripts.json` (applied to all Workspaces on this Node; IDs prefixed with `node:`, `SCRIPT_SOURCE_NODE`).
 - **Validation**: Missing manifest files are treated as empty. Invalid JSON, missing required fields (`id`, `name`, `command`), duplicate `id`s, unknown `icon` values (allowed: `play`, `test`, `lint`, `build`, `debug`, `configure`), or `extensions` not starting with `.` return `INVALID_ARGUMENT` with file path and entry details.
 - **Variable expansion**: When running a script via `TerminalService.CreateTerminal`, the Node expands `${workspaceFolder}` and—when file context is supplied—`${file}`, `${relativeFile}`, `${fileDirname}`, `${fileBasenameNoExtension}`, and `${lineNumber}`, single-quoting values appropriately for the target shell (POSIX shell or PowerShell). Referencing a file variable without providing file context returns an error.

@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 func windowsTaskName(name string) string {
-	return `\Trizano\` + name
+	return `\Tether\` + name
 }
 
 func windowsTaskCommand(u Unit) string {
@@ -34,10 +34,10 @@ func quoteWindowsArg(s string) string {
 }
 
 func windowsLogPath(home, name string) string {
-	if name == "trizano-carbon" {
-		return filepath.Join(home, ".trizano", "hub", "hub.log")
+	if name == "tether-hub" {
+		return filepath.Join(home, ".tether", "hub", "hub.log")
 	}
-	return filepath.Join(home, ".trizano", "node", "node.log")
+	return filepath.Join(home, ".tether", "node", "node.log")
 }
 
 func installPlatform(u Unit) error {

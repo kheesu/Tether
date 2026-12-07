@@ -1,4 +1,4 @@
-# Trizano Wiki
+# Tether Wiki
 
 > 🌐 **English** · [简体中文](Home-zh.md)
 
@@ -6,15 +6,15 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="../assets/logo-light.svg" />
-    <img alt="Trizano Logo" src="../assets/logo-light.svg" width="80" />
+    <img alt="Tether Logo" src="../assets/logo-light.svg" width="80" />
   </picture>
 </p>
 
-Trizano is a self-hosted workbench for running coding agents across multiple machines. One always-on host runs the Hub (`trizano-carbon`), while each workstation, cloud VM, WSL distro, and Windows host runs a Node (`trizano-h3`). Agents such as Claude Code, Codex, Antigravity, OpenCode, and GitHub Copilot execute directly on their respective Nodes, and you control them from a browser, desktop app, or Android phone with real-time sync across every client.
+Tether is a self-hosted workbench for running coding agents across multiple machines. One always-on host runs the Hub (`tether-hub`), while each workstation, cloud VM, WSL distro, and Windows host runs a Node (`tether-node`). Agents such as Claude Code, Codex, Antigravity, OpenCode, and GitHub Copilot execute directly on their respective Nodes, and you control them from a browser, desktop app, or Android phone with real-time sync across every client.
 
-The name comes from the tetrahedral `CT₄` molecule: a carbon atom at the center (the Hub) bonded to tritium atoms around it (the Nodes).
+Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano). It adds [Remote Targets](Remote-Targets.md): an agent can also run on the hub and work on another machine over SSH, with nothing installed there.
 
-![Trizano System Architecture](../assets/arch-en.svg)
+![Tether System Architecture](../assets/arch-en.svg)
 
 ## Where to Start (By Role)
 
@@ -36,6 +36,6 @@ The name comes from the tetrahedral `CT₄` molecule: a carbon atom at the cente
 
 ## Other Documentation
 
-Topic-specific design documents (`docs/tech-route.md`, `docs/decentralization.md`, `docs/decentralization-spec.md`, `docs/discussion-modes.md`, `docs/ide.md`, etc.) live in the repository's `docs/` directory and are written in **Chinese**. The Wiki documents how Trizano works today and how to use it; design docs capture historical rationale. When the two diverge, the code and the Wiki take precedence.
+Topic-specific design documents (`docs/tech-route.md`, `docs/decentralization.md`, `docs/decentralization-spec.md`, `docs/discussion-modes.md`, `docs/ide.md`, etc.) live in the repository's `docs/` directory and are written in **Chinese**. The Wiki documents how Tether works today and how to use it; design docs capture historical rationale. When the two diverge, the code and the Wiki take precedence.
 
 Wiki source files live under `docs/wiki/` in the repository and are reviewed alongside code changes. See [Contributing](Contributing.md) for how to submit documentation edits.

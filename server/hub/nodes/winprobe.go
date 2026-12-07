@@ -10,9 +10,9 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
+	"github.com/kheesu/tether/server/hub/sshx"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // windowsProbe is the PowerShell script that tells about a Windows machine.
@@ -31,9 +31,9 @@ Get-ChildItem -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -Erro
 `
 
 const (
-	probeWindowsMark = "__TRIZANO_WINDOWS__"
-	probeShellMark   = "__TRIZANO_SHELL__"
-	probeWSLMark     = "__TRIZANO_WSL__"
+	probeWindowsMark = "__TETHER_WINDOWS__"
+	probeShellMark   = "__TETHER_SHELL__"
+	probeWSLMark     = "__TETHER_WSL__"
 )
 
 // powerShellCommand is a command line that runs script in Windows

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
 func TestAgyTwoTierAllowAndSessionAutoApprove(t *testing.T) {
@@ -146,8 +146,8 @@ func TestSessionRuleSafetyGuards(t *testing.T) {
 	}
 
 	// Multi-subcommand CLI with full path generalizes by binary + subcommand.
-	if r := shell("/root/.trizano/bin/abc/trizano-h3 delegate start --agent claude", true); r.Key != "shell:prefix:unsandboxed:/root/.trizano/bin/abc/trizano-h3 delegate" || !strings.Contains(r.Label, "trizano-h3 delegate") {
-		t.Errorf("trizano-h3 rule = %+v", r)
+	if r := shell("/root/.tether/bin/abc/tether-node delegate start --agent claude", true); r.Key != "shell:prefix:unsandboxed:/root/.tether/bin/abc/tether-node delegate" || !strings.Contains(r.Label, "tether-node delegate") {
+		t.Errorf("tether-node rule = %+v", r)
 	}
 
 	// Non-shell edit/read tools map to category rules.
@@ -294,63 +294,63 @@ func TestInterruptEmitsCanceledForPendingPrompts(t *testing.T) {
 	}
 }
 
-func TestTrizanoOrchAutoApproveAndInjectionGuards(t *testing.T) {
-	cli := "/root/.trizano/bin/abc123/trizano-h3"
+func TestTetherOrchAutoApproveAndInjectionGuards(t *testing.T) {
+	cli := "/root/.tether/bin/abc123/tether-node"
 
 	// Clean invocations match both env var and literal cliPath.
 	for _, cmd := range []string{
-		`"$TRIZANO_CLI" nodes`,
-		`"$TRIZANO_CLI" delegate --agent claude --watch --title "UI"`,
-		`${TRIZANO_CLI} thread read vps-89/sessions/s1`,
-		`"$TRIZANO_CLI" thread answer vps-89/sessions/s1 --item perm-1 --option allow`,
+		`"$TETHER_CLI" nodes`,
+		`"$TETHER_CLI" delegate --agent claude --watch --title "UI"`,
+		`${TETHER_CLI} thread read vps-89/sessions/s1`,
+		`"$TETHER_CLI" thread answer vps-89/sessions/s1 --item perm-1 --option allow`,
 		cli + ` thread watch vps-89/sessions/s1`,
 	} {
-		if sub, ok := isTrizanoOrchInvocation(cmd, cli); !ok || sub == "" {
+		if sub, ok := isTetherOrchInvocation(cmd, cli); !ok || sub == "" {
 			t.Errorf("expected clean orchestration invocation to match: %q (sub=%q ok=%v)", cmd, sub, ok)
 		}
 		raw, _ := json.Marshal(map[string]any{"CommandLine": cmd, "BypassSandbox": true})
 		call := &nodev1.ToolCall{Name: "run_command", Kind: nodev1.ToolKind_TOOL_KIND_SHELL, Detail: &nodev1.ToolCall_Shell{Shell: &nodev1.ShellDetail{Command: cmd}}}
 		rule := sessionRuleForWithCLI(call, raw, cli)
-		if !strings.HasPrefix(rule.Key, "shell:prefix:unsandboxed:trizano-h3 ") {
-			t.Errorf("clean CLI cmd %q got rule %+v, want trizano-h3 prefix", cmd, rule)
+		if !strings.HasPrefix(rule.Key, "shell:prefix:unsandboxed:tether-node ") {
+			t.Errorf("clean CLI cmd %q got rule %+v, want tether-node prefix", cmd, rule)
 		}
 	}
 
 	// Shell metacharacters, command chaining, substitution, or unknown subcommands must NEVER auto-approve.
 	for _, cmd := range []string{
-		`"$TRIZANO_CLI" nodes && rm -rf /`,
-		`"$TRIZANO_CLI" thread read $(id)`,
-		`"$TRIZANO_CLI" thread read ` + "`id`",
-		`"$TRIZANO_CLI" thread read $HOME`,
-		`"$TRIZANO_CLI" nodes; id`,
-		`"$TRIZANO_CLI" nodes | cat`,
-		`"$TRIZANO_CLI" nodes > /tmp/out`,
-		`"$TRIZANO_CLI" daemon`,
-		`echo "$TRIZANO_CLI" nodes`,
+		`"$TETHER_CLI" nodes && rm -rf /`,
+		`"$TETHER_CLI" thread read $(id)`,
+		`"$TETHER_CLI" thread read ` + "`id`",
+		`"$TETHER_CLI" thread read $HOME`,
+		`"$TETHER_CLI" nodes; id`,
+		`"$TETHER_CLI" nodes | cat`,
+		`"$TETHER_CLI" nodes > /tmp/out`,
+		`"$TETHER_CLI" daemon`,
+		`echo "$TETHER_CLI" nodes`,
 	} {
-		if sub, ok := isTrizanoOrchInvocation(cmd, cli); ok {
+		if sub, ok := isTetherOrchInvocation(cmd, cli); ok {
 			t.Errorf("unsafe command MUST NOT match orchestration auto-approve: %q (sub=%q)", cmd, sub)
 		}
 	}
 
-	// End-to-end handlePermission: clean $TRIZANO_CLI auto-approves in auto mode, NOT in plan mode.
+	// End-to-end handlePermission: clean $TETHER_CLI auto-approves in auto mode, NOT in plan mode.
 	w := &captureWriter{}
 	c := newConn(w, nil, driver.Spec{
 		Settings: driver.Settings{Mode: "auto"},
-		Env:      []string{"TRIZANO_CLI=" + cli},
+		Env:      []string{"TETHER_CLI=" + cli},
 	})
 	c.agentID = "antigravity"
 	c.sessionID = "s-orch"
 	c.mode = "auto"
 
-	reqClean := `{"jsonrpc":"2.0","id":"o1","method":"session/request_permission","params":{"sessionId":"s-orch","toolCall":{"toolCallId":"tc-o1","name":"run_command","kind":"execute","title":"read child","rawInput":{"CommandLine":"\"$TRIZANO_CLI\" thread read vps-89/sessions/s1","BypassSandbox":true}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
+	reqClean := `{"jsonrpc":"2.0","id":"o1","method":"session/request_permission","params":{"sessionId":"s-orch","toolCall":{"toolCallId":"tc-o1","name":"run_command","kind":"execute","title":"read child","rawInput":{"CommandLine":"\"$TETHER_CLI\" thread read vps-89/sessions/s1","BypassSandbox":true}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
 	if err := c.peer.Dispatch([]byte(reqClean), c); err != nil {
 		t.Fatal(err)
 	}
 	<-c.events // tool upsert only
 	select {
 	case ev := <-c.events:
-		t.Fatalf("clean $TRIZANO_CLI should auto-approve without prompt, got %#v", ev)
+		t.Fatalf("clean $TETHER_CLI should auto-approve without prompt, got %#v", ev)
 	default:
 	}
 	if len(w.lines) != 1 || w.lines[0]["result"].(map[string]any)["outcome"].(map[string]any)["optionId"] != "allow" {
@@ -358,7 +358,7 @@ func TestTrizanoOrchAutoApproveAndInjectionGuards(t *testing.T) {
 	}
 
 	// Injection attempt must still prompt!
-	reqInject := `{"jsonrpc":"2.0","id":"o2","method":"session/request_permission","params":{"sessionId":"s-orch","toolCall":{"toolCallId":"tc-o2","name":"run_command","kind":"execute","title":"bad","rawInput":{"CommandLine":"\"$TRIZANO_CLI\" nodes && id","BypassSandbox":true}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
+	reqInject := `{"jsonrpc":"2.0","id":"o2","method":"session/request_permission","params":{"sessionId":"s-orch","toolCall":{"toolCallId":"tc-o2","name":"run_command","kind":"execute","title":"bad","rawInput":{"CommandLine":"\"$TETHER_CLI\" nodes && id","BypassSandbox":true}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
 	if err := c.peer.Dispatch([]byte(reqInject), c); err != nil {
 		t.Fatal(err)
 	}
@@ -367,9 +367,9 @@ func TestTrizanoOrchAutoApproveAndInjectionGuards(t *testing.T) {
 		t.Fatalf("expected prompt for chained command, got %v", it)
 	}
 
-	// In read-only/plan mode, even clean $TRIZANO_CLI must prompt.
+	// In read-only/plan mode, even clean $TETHER_CLI must prompt.
 	c.mode = "read-only"
-	reqPlan := `{"jsonrpc":"2.0","id":"o3","method":"session/request_permission","params":{"sessionId":"s-orch","toolCall":{"toolCallId":"tc-o3","name":"run_command","kind":"execute","title":"nodes","rawInput":{"CommandLine":"\"$TRIZANO_CLI\" nodes"}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
+	reqPlan := `{"jsonrpc":"2.0","id":"o3","method":"session/request_permission","params":{"sessionId":"s-orch","toolCall":{"toolCallId":"tc-o3","name":"run_command","kind":"execute","title":"nodes","rawInput":{"CommandLine":"\"$TETHER_CLI\" nodes"}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
 	if err := c.peer.Dispatch([]byte(reqPlan), c); err != nil {
 		t.Fatal(err)
 	}
@@ -378,17 +378,17 @@ func TestTrizanoOrchAutoApproveAndInjectionGuards(t *testing.T) {
 		t.Fatalf("expected prompt in read-only mode, got %v", it)
 	}
 
-	// When spec.ReadOnly is true, even clean $TRIZANO_CLI in default/auto mode must NOT auto-approve.
+	// When spec.ReadOnly is true, even clean $TETHER_CLI in default/auto mode must NOT auto-approve.
 	wRO := &captureWriter{}
 	cRO := newConn(wRO, nil, driver.Spec{
 		ReadOnly: true,
 		Settings: driver.Settings{Mode: "default"},
-		Env:      []string{"TRIZANO_CLI=" + cli},
+		Env:      []string{"TETHER_CLI=" + cli},
 	})
 	cRO.agentID = "antigravity"
 	cRO.sessionID = "s-ro"
 	cRO.mode = "default"
-	reqRO := `{"jsonrpc":"2.0","id":"o4","method":"session/request_permission","params":{"sessionId":"s-ro","toolCall":{"toolCallId":"tc-o4","name":"run_command","kind":"execute","title":"nodes","rawInput":{"CommandLine":"\"$TRIZANO_CLI\" nodes"}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
+	reqRO := `{"jsonrpc":"2.0","id":"o4","method":"session/request_permission","params":{"sessionId":"s-ro","toolCall":{"toolCallId":"tc-o4","name":"run_command","kind":"execute","title":"nodes","rawInput":{"CommandLine":"\"$TETHER_CLI\" nodes"}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"deny","name":"Deny","kind":"reject_once"}]}}`
 	if err := cRO.peer.Dispatch([]byte(reqRO), cRO); err != nil {
 		t.Fatal(err)
 	}
@@ -403,15 +403,15 @@ func TestTrizanoOrchAutoApproveAndInjectionGuards(t *testing.T) {
 
 func TestAntigravityLaunchArgsExtraDirsAndSkipMode(t *testing.T) {
 	dirs := orchExtraDirs(
-		"/root/.trizano/node/orch/trizano-h3",
-		"/root/.trizano/node/orch/s.sock",
+		"/root/.tether/node/orch/tether-node",
+		"/root/.tether/node/orch/s.sock",
 		"/root/project",
 	)
-	if len(dirs) != 1 || dirs[0] != "/root/.trizano/node/orch" {
-		t.Fatalf("orchExtraDirs = %v, want [/root/.trizano/node/orch]", dirs)
+	if len(dirs) != 1 || dirs[0] != "/root/.tether/node/orch" {
+		t.Fatalf("orchExtraDirs = %v, want [/root/.tether/node/orch]", dirs)
 	}
 	// Standard system bin dirs and workspace/ancestors are excluded.
-	if got := orchExtraDirs("/usr/local/bin/trizano-h3", "/root/project/sub/s.sock", "/root/project/sub"); len(got) != 0 {
+	if got := orchExtraDirs("/usr/local/bin/tether-node", "/root/project/sub/s.sock", "/root/project/sub"); len(got) != 0 {
 		t.Fatalf("expected excluded dirs to be empty, got %v", got)
 	}
 
@@ -422,7 +422,7 @@ func TestAntigravityLaunchArgsExtraDirsAndSkipMode(t *testing.T) {
 	)
 	joined := strings.Join(args, " ")
 	if !strings.Contains(joined, "--dangerously-skip-permissions") ||
-		!strings.Contains(joined, "--add-dir /root/.trizano/node/orch") ||
+		!strings.Contains(joined, "--add-dir /root/.tether/node/orch") ||
 		strings.Contains(joined, "/run") {
 		t.Fatalf("launch args = %v", args)
 	}

@@ -2,8 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowRightLeftIcon, CheckIcon, ChevronRightIcon, ServerIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
-import type { Session } from "@trizano/proto/node/v1/session";
+import { NodeState } from "@tether/proto/hub/v1/node";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

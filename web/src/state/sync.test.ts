@@ -1,12 +1,12 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it, vi } from "vitest";
 
-import { EntrySchema, type Entry } from "@trizano/proto/hub/v1/auth";
-import { EventSchema as HubEventSchema } from "@trizano/proto/hub/v1/event";
-import { NodeSchema } from "@trizano/proto/hub/v1/node";
-import { EventSchema as NodeEventSchema } from "@trizano/proto/node/v1/event";
-import { ItemSchema } from "@trizano/proto/node/v1/item";
-import { GetSessionViewResponseSchema, SessionSchema, TaskSchema, TaskState } from "@trizano/proto/node/v1/session";
+import { EntrySchema, type Entry } from "@tether/proto/hub/v1/auth";
+import { EventSchema as HubEventSchema } from "@tether/proto/hub/v1/event";
+import { NodeSchema } from "@tether/proto/hub/v1/node";
+import { EventSchema as NodeEventSchema } from "@tether/proto/node/v1/event";
+import { ItemSchema } from "@tether/proto/node/v1/item";
+import { GetSessionViewResponseSchema, SessionSchema, TaskSchema, TaskState } from "@tether/proto/node/v1/session";
 
 import type { DesktopState } from "~/lib/desktop";
 

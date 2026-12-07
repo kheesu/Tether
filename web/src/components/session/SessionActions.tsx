@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { archiveUndo } from "~/components/sidebar/archiveUndo";
 import { confirmWithOption } from "~/components/ui/confirm";

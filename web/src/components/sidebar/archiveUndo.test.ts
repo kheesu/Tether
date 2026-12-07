@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SessionSchema } from "@trizano/proto/node/v1/session";
+import { SessionSchema } from "@tether/proto/node/v1/session";
 
 import { archiveUndo, UNDO_MS, useArchiveUndo } from "./archiveUndo";
 

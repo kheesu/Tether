@@ -11,7 +11,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/1molchuan/trizano/server/internal/sysproc"
+	"github.com/kheesu/tether/server/internal/sysproc"
 )
 
 // Local is the machine this process runs on.

@@ -176,7 +176,7 @@ func TestWriteExternal(t *testing.T) {
 	}{
 		{name: "relative", path: ".claude/CLAUDE.md", code: connect.CodeInvalidArgument},
 		{name: "outside agent dirs", path: "~/private/new.md", code: connect.CodePermissionDenied},
-		{name: "tmp not writable", path: "/tmp/trizano-test-note.md", code: connect.CodePermissionDenied},
+		{name: "tmp not writable", path: "/tmp/tether-test-note.md", code: connect.CodePermissionDenied},
 		{name: "escape by dots", path: "~/.claude/../private/new.md", code: connect.CodePermissionDenied},
 		{name: "symlink escape", path: "~/.claude/escape/new.md", code: connect.CodePermissionDenied},
 		{name: "ssh dir", path: "~/.ssh/config", code: connect.CodePermissionDenied},

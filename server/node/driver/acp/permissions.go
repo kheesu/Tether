@@ -5,14 +5,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // sessionAllowPrefix marks a synthetic driver-level ALLOW_ALWAYS option added
 // when an ACP agent (such as agy 1.5.x) only offers allow_once + reject_once.
-const sessionAllowPrefix = "__trizano_session_allow__:"
+const sessionAllowPrefix = "__tether_session_allow__:"
 
 const maxSecurityWarningRunes = 512
 
@@ -91,7 +91,7 @@ var multiSubcommandCLIs = map[string]bool{
 	"buf": true, "tauri": true, "gradle": true, "gradlew": true, "brew": true,
 	"apt": true, "apt-get": true, "systemctl": true, "uv": true, "pip": true, "pip3": true,
 	"poetry": true, "bazel": true, "blaze": true, "adb": true, "fastboot": true,
-	"trizano-carbon": true, "trizano-h3": true, "agy": true, "claude": true, "codex": true,
+	"tether-hub": true, "tether-node": true, "agy": true, "claude": true, "codex": true,
 	"opencode": true, "cmake": true, "mvn": true, "dotnet": true, "rustup": true,
 	"gcloud": true, "aws": true, "az": true, "terraform": true, "flyctl": true,
 	"wrangler": true, "tailscale": true,
@@ -124,29 +124,29 @@ var scriptInterpreters = map[string]bool{
 // unsafeSubcommands are mutating or destructive subcommands that should never
 // generalize across arguments.
 var unsafeSubcommands = map[string]map[string]bool{
-	"git":        {"push": true, "reset": true, "clean": true, "rebase": true, "checkout": true, "branch": true, "tag": true, "rm": true},
-	"docker":     {"rm": true, "rmi": true, "system": true, "volume": true, "prune": true},
-	"kubectl":    {"delete": true, "apply": true, "patch": true, "replace": true, "exec": true},
-	"helm":       {"uninstall": true, "delete": true, "upgrade": true, "install": true},
-	"terraform":  {"apply": true, "destroy": true, "import": true},
-	"systemctl":  {"start": true, "stop": true, "restart": true, "reload": true, "enable": true, "disable": true},
-	"trizano-h3": {"serve": true, "attach": true, "stop": true, "join": true, "admin": true},
+	"git":         {"push": true, "reset": true, "clean": true, "rebase": true, "checkout": true, "branch": true, "tag": true, "rm": true},
+	"docker":      {"rm": true, "rmi": true, "system": true, "volume": true, "prune": true},
+	"kubectl":     {"delete": true, "apply": true, "patch": true, "replace": true, "exec": true},
+	"helm":        {"uninstall": true, "delete": true, "upgrade": true, "install": true},
+	"terraform":   {"apply": true, "destroy": true, "import": true},
+	"systemctl":   {"start": true, "stop": true, "restart": true, "reload": true, "enable": true, "disable": true},
+	"tether-node": {"serve": true, "attach": true, "stop": true, "join": true, "admin": true},
 }
 
-// trizanoOrchSubcommands are the authenticated local orchestration subcommands
-// exposed by $TRIZANO_CLI for multi-agent coordination.
-var trizanoOrchSubcommands = map[string]bool{
+// tetherOrchSubcommands are the authenticated local orchestration subcommands
+// exposed by $TETHER_CLI for multi-agent coordination.
+var tetherOrchSubcommands = map[string]bool{
 	"nodes":    true,
 	"delegate": true,
 	"thread":   true,
 }
 
-// isTrizanoOrchInvocation reports whether cmd is a clean single invocation of
-// $TRIZANO_CLI (or the session's injected cliPath) calling one of the
+// isTetherOrchInvocation reports whether cmd is a clean single invocation of
+// $TETHER_CLI (or the session's injected cliPath) calling one of the
 // orchestration subcommands, with no shell control operators, redirections,
 // subshells, or extra variable expansions in its arguments.
-func isTrizanoOrchInvocation(cmd, cliPath string) (sub string, ok bool) {
-	rest, matched := stripTrizanoCLILead(strings.TrimSpace(cmd), cliPath)
+func isTetherOrchInvocation(cmd, cliPath string) (sub string, ok bool) {
+	rest, matched := stripTetherCLILead(strings.TrimSpace(cmd), cliPath)
 	if !matched {
 		return "", false
 	}
@@ -157,18 +157,18 @@ func isTrizanoOrchInvocation(cmd, cliPath string) (sub string, ok bool) {
 	if !ok || len(args) == 0 {
 		return "", false
 	}
-	if !trizanoOrchSubcommands[args[0]] {
+	if !tetherOrchSubcommands[args[0]] {
 		return "", false
 	}
 	return args[0], true
 }
 
-func stripTrizanoCLILead(cmd, cliPath string) (string, bool) {
+func stripTetherCLILead(cmd, cliPath string) (string, bool) {
 	prefixes := []string{
-		`"$TRIZANO_CLI"`,
-		`"${TRIZANO_CLI}"`,
-		`$TRIZANO_CLI`,
-		`${TRIZANO_CLI}`,
+		`"$TETHER_CLI"`,
+		`"${TETHER_CLI}"`,
+		`$TETHER_CLI`,
+		`${TETHER_CLI}`,
 	}
 	if cliPath != "" {
 		prefixes = append(prefixes, `"`+cliPath+`"`, `'`+cliPath+`'`, cliPath)
@@ -223,10 +223,10 @@ func shellSessionRule(cmd string, bypassSandbox bool, cliPath string) sessionAll
 		tierNote = l10n.T("No sandbox:")
 	}
 
-	if sub, ok := isTrizanoOrchInvocation(cmd, cliPath); ok {
+	if sub, ok := isTetherOrchInvocation(cmd, cliPath); ok {
 		return sessionAllowRule{
-			Key:   "shell:prefix:" + tier + ":trizano-h3 " + sub,
-			Label: l10n.T("Allow similar commands in this session (") + tierNote + "trizano-h3 " + sub + l10n.T(" …)"),
+			Key:   "shell:prefix:" + tier + ":tether-node " + sub,
+			Label: l10n.T("Allow similar commands in this session (") + tierNote + "tether-node " + sub + l10n.T(" …)"),
 		}
 	}
 

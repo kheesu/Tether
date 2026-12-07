@@ -11,10 +11,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 )
 
 // TestEntrySyncPushesNewDeviceWithoutNodes runs two entries with no nodes
@@ -55,7 +55,7 @@ func TestEntrySyncRejectsUnlistedEntry(t *testing.T) {
 	}
 	ts := time.Now().UnixMilli()
 	sum := sha256.Sum256(bSPKI)
-	sig, err := nodeauth.Sign(stranger, fmt.Sprintf("trizano-entry-sync-v1\n%s\n%d", nodeauth.B64(sum[:]), ts))
+	sig, err := nodeauth.Sign(stranger, fmt.Sprintf("tether-entry-sync-v1\n%s\n%d", nodeauth.B64(sum[:]), ts))
 	if err != nil {
 		t.Fatal(err)
 	}

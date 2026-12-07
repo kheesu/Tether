@@ -13,6 +13,7 @@
 
 - [Deployment & Operations](Deployment.md)
 - [Network Topology](Network-Topology.md)
+- [Remote Targets](Remote-Targets.md)
 - [Multi-Entry & Failover](Multi-Entry.md)
 - [Security Model](Security.md)
 
@@ -56,6 +57,7 @@
 
 - [部署与运维](Deployment-zh.md)
 - [网络拓扑与数据路径](Network-Topology-zh.md)
+- [远程目标](Remote-Targets-zh.md)
 - [多入口与容灾](Multi-Entry-zh.md)
 - [安全模型](Security-zh.md)
 

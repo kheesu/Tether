@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // DiscoverSkills scans standard global and workspace SKILL.md directories across

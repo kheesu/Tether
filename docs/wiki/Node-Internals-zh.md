@@ -2,22 +2,22 @@
 
 > 🌐 [English](Node-Internals.md) · **简体中文**
 
-本页深入剖析节点守护进程 `trizano-h3` 的内部结构：双 socket 隔离、全部子命令、会话 actor 模型、终端与 SQLite 状态库、构建替换流程，以及 SSH / WSL / Windows 原生节点的引导与进程管理机制。适合需要调试或修改节点端代码的开发者。
+本页深入剖析节点守护进程 `tether-node` 的内部结构：双 socket 隔离、全部子命令、会话 actor 模型、终端与 SQLite 状态库、构建替换流程，以及 SSH / WSL / Windows 原生节点的引导与进程管理机制。适合需要调试或修改节点端代码的开发者。
 
 ## 守护进程与目录布局
 
-节点守护进程（`server/cmd/trizano-h3/`、`server/node/`）是运行在每台受管机器上的单实例后台程序，状态默认存放在 `~/.trizano/node`（可通过 `--root` 覆盖），通过排他文件锁 `run/node.lock` 保证同一状态目录只有一个守护进程存活。
+节点守护进程（`server/cmd/tether-node/`、`server/node/`）是运行在每台受管机器上的单实例后台程序，状态默认存放在 `~/.tether/node`（可通过 `--root` 覆盖），通过排他文件锁 `run/node.lock` 保证同一状态目录只有一个守护进程存活。
 
 ```mermaid
 flowchart LR
     subgraph External["外部调用方"]
-        Attach["trizano-h3 attach (本机 / SSH / WSL)"]
-        Admin["trizano-h3 admin / stop"]
+        Attach["tether-node attach (本机 / SSH / WSL)"]
+        Admin["tether-node admin / stop"]
         Agent["沙箱内智能体 CLI / MCP"]
         Entry["远端入口 hub (/nodes-connect)"]
     end
 
-    subgraph Daemon["trizano-h3 serve 守护进程"]
+    subgraph Daemon["tether-node serve 守护进程"]
         OwnerSock["属主通道 run/node.sock (0600, owner 上下文)"]
         OrchSock["智能体通道 orch/s.sock (0600)"]
         RevConn["反向连接器 connectors (出站 WS + 内层 mTLS)"]
@@ -47,7 +47,7 @@ flowchart LR
 | `run/node.lock` | 排他文件锁（内含当前守护进程 PID），新进程启动时最多等待 10 秒让旧进程释放 |
 | `run/tmux.sock` | 节点专用 tmux 服务器 socket（Unix 且宿主机有 tmux 时使用） |
 | `orch/s.sock` | 智能体编排通道 Unix socket（权限 `0600`） |
-| `orch/trizano-h3` | 启动时原子复制的自身二进制副本（`0700`，Windows 为 `.exe`），供沙箱仅挂载 `orch/` 目录 |
+| `orch/tether-node` | 启动时原子复制的自身二进制副本（`0700`，Windows 为 `.exe`），供沙箱仅挂载 `orch/` 目录 |
 | `state.db` | SQLite 状态库（工作区、会话、时间线、任务、名册、审阅基线、用量等） |
 | `node.log` | `StartDaemon` 拉起后台守护进程时的标准输出与错误日志 |
 | `node_key.pem` | 节点长期 ECDSA P-256 身份私钥（`0600`，所有类型的节点均持有） |
@@ -58,23 +58,23 @@ flowchart LR
 | `browser/profile/` | 托管无头 Chromium 的持久化用户配置目录 |
 | `scripts.json` | 节点级共享脚本清单，对本节点所有工作区生效 |
 
-守护进程启动时还会合并登录环境的 `PATH`（Unix 读取交互式登录 shell 的 `$PATH`，Windows 读取注册表系统与用户 `Path`），并将托管技能 `trizano-delegation` 写入 `~/.claude/skills` 与 `~/.agents/skills`。
+守护进程启动时还会合并登录环境的 `PATH`（Unix 读取交互式登录 shell 的 `$PATH`，Windows 读取注册表系统与用户 `Path`），并将托管技能 `tether-delegation` 写入 `~/.claude/skills` 与 `~/.agents/skills`。
 
 ## 两个 Unix Socket 与权限隔离
 
 节点严格隔离“节点属主/入口管理面”与“智能体子进程编排面”，两者监听不同的 Unix socket 且挂载完全不同的 HTTP Handler（`server/node/daemon.go`、`server/node/node.go`）：
 
 - **属主通道 `run/node.sock`（0600）**：
-  - 挂载 `n.Handler()`，开放全部 13 个 `trizano.node.v1` Connect 服务以及 `/raw`、`/media`、`/attachments` 非 RPC 端点。
+  - 挂载 `n.Handler()`，开放全部 13 个 `tether.node.v1` Connect 服务以及 `/raw`、`/media`、`/attachments` 非 RPC 端点。
   - 经该通道进入的请求上下文会打上 `ownerKey` 标记（`withOwner`）。`SystemService.Shutdown` **只认属主通道**，反向连接或编排通道调用会直接返回 `PermissionDenied`。
   - `OpenControlBridge` 在属主通道收到某入口的 `BridgeHello` 时，会自动暂停对该入口的反向连接器，避免同一入口建立双连接。
 - **智能体通道 `orch/s.sock`（0600）**：
-  - 挂载 `n.OrchHandler()`，**仅开放** `POST /internal/orch/{method}`，不暴露任何 `trizano.node.v1` 管理或文件接口。
-  - 节点向智能体子进程注入 `TRIZANO_CLI`（指向 `orch/trizano-h3`）与 `TRIZANO_SOCKET`（指向 `orch/s.sock`）。沙箱化的智能体只需挂载 `orch/` 目录即可完成委派与讨论室编排，无法触及 `run/node.sock` 强关守护进程或篡改节点配置。
+  - 挂载 `n.OrchHandler()`，**仅开放** `POST /internal/orch/{method}`，不暴露任何 `tether.node.v1` 管理或文件接口。
+  - 节点向智能体子进程注入 `TETHER_CLI`（指向 `orch/tether-node`）与 `TETHER_SOCKET`（指向 `orch/s.sock`）。沙箱化的智能体只需挂载 `orch/` 目录即可完成委派与讨论室编排，无法触及 `run/node.sock` 强关守护进程或篡改节点配置。
 
 ## 子命令一览
 
-`trizano-h3` 是多用途单一二进制，所有子命令在 `server/cmd/trizano-h3/main.go` 中分发：
+`tether-node` 是多用途单一二进制，所有子命令在 `server/cmd/tether-node/main.go` 中分发：
 
 | 子命令 | 参数与作用 |
 |---|---|
@@ -83,7 +83,7 @@ flowchart LR
 | `attach` | `[--root DIR]` 将 stdin/stdout 双向桥接到 `run/node.sock`；若守护进程未运行，先调用 `StartDaemon` 在后台脱离拉起并在 15 秒内轮询连接。hub 连本机节点与 SSH/WSL/Windows 节点都通过此子命令 |
 | `stop` | `[--root DIR]` 若守护进程正持有锁，通过 `run/node.sock` 调用 `SystemService.Shutdown`，并阻塞等待锁释放（守护进程停止全部智能体后退出） |
 | `admin` | `[--root DIR] <sessions\|show\|prompts\|answer\|send\|cancel>` 不经 hub、直连 `run/node.sock` 的属主应急 CLI（从不自动拉起守护进程），纯文本输出：列会话、看最近 N 条（默认 20）记录、列待批准/提问项、回答提示、发消息、取消当前轮次（`server/node/admin_cli.go`） |
-| `nodes` / `delegate` / `thread` / `discuss` | 面向会话内智能体的编排 CLI，通过 `TRIZANO_SOCKET` 与 HMAC 会话令牌访问 `orch/s.sock`（`discuss modes` 可离线校验与 `--dry-run`）。详见 [多智能体编排](Orchestration-zh.md) 与 [讨论室](Discussion-Rooms-zh.md) |
+| `nodes` / `delegate` / `thread` / `discuss` | 面向会话内智能体的编排 CLI，通过 `TETHER_SOCKET` 与 HMAC 会话令牌访问 `orch/s.sock`（`discuss modes` 可离线校验与 `--dry-run`）。详见 [多智能体编排](Orchestration-zh.md) 与 [讨论室](Discussion-Rooms-zh.md) |
 | `mcp` | 在 stdio 上运行内置 MCP server，将编排能力以工具形式暴露给支持 MCP 的智能体 |
 
 ## 会话 Actor 与资源回收
@@ -121,7 +121,7 @@ flowchart LR
 
 ## 构建标识与无感替换
 
-节点的“构建（build）”定义为其可执行文件 SHA-256 哈希的前 12 位十六进制字符串（`server/internal/buildid`），同时编译期通过 `-ldflags` 注入 `internal/version.Version`。远端节点与反向节点的程序按不可变目录存放于 `bin/<build>/trizano-h3`（Windows 带 `.exe`）。
+节点的“构建（build）”定义为其可执行文件 SHA-256 哈希的前 12 位十六进制字符串（`server/internal/buildid`），同时编译期通过 `-ldflags` 注入 `internal/version.Version`。远端节点与反向节点的程序按不可变目录存放于 `bin/<build>/tether-node`（Windows 带 `.exe`）。
 
 ### 替换判定与延迟机制（`server/hub/nodes/node.go`）
 
@@ -134,7 +134,7 @@ flowchart LR
 ### 两类替换路径与旧构建回收
 
 - **本机与 SSH / WSL / Windows 节点**：hub 在节点状态切为「更新节点程序」后，打开一条临时 `EventService.Watch`，随后通过属主通道调用 `SystemService.Shutdown` 让旧守护进程停掉所有智能体并退出（延迟 200 ms 让响应先送达）；待 Watch 流因进程退出断开后，hub 立即用新构建执行 `attach` 拉起新守护进程。
-- **反向节点**：空闲时入口通过 `SystemService.InstallBuild` 客户端流按 1 MiB 分块推送 `dist/` 中对应平台的二进制（`server/node/svc_system.go`）。节点将其写入 `<root>/bin/` 下的临时文件并实时计算大小与 SHA-256，三项（大小、SHA-256、构建 ID）全部校验一致后原子重命名至 `<root>/bin/<build>/trizano-h3`（`0755`），随后将新路径存入 `n.restart` 并走与 `Shutdown` 相同的优雅停机流程。`Serve` 释放锁与数据库后返回 `node.Restart{Exe}`，由 `main` 执行平台切换：
+- **反向节点**：空闲时入口通过 `SystemService.InstallBuild` 客户端流按 1 MiB 分块推送 `dist/` 中对应平台的二进制（`server/node/svc_system.go`）。节点将其写入 `<root>/bin/` 下的临时文件并实时计算大小与 SHA-256，三项（大小、SHA-256、构建 ID）全部校验一致后原子重命名至 `<root>/bin/<build>/tether-node`（`0755`），随后将新路径存入 `n.restart` 并走与 `Shutdown` 相同的优雅停机流程。`Serve` 释放锁与数据库后返回 `node.Restart{Exe}`，由 `main` 执行平台切换：
   - **Unix（`restart_unix.go`）**：调用 `syscall.Exec(exe, ...)` 原地替换当前进程映像，PID 保持不变，对 systemd/launchd 完全透明。
   - **Windows（`restart_windows.go`）**：调用 `node.StartDaemon(exe, layout)` 拉起新的分离守护进程后退出旧进程。
 - **旧构建回收（`server/node/builds.go`）**：新守护进程启动拿到锁后调用 `pruneBuilds(exe)`。若自身位于以自己 12 位构建哈希命名的 `bin/<build>/` 目录中，则扫描同级所有 12 位十六进制构建目录，按修改时间仅保留**当前构建与最近一个旧构建**（便于回滚或等待旧进程收尾），其余全部删除。
@@ -149,10 +149,10 @@ flowchart LR
 
 为兼容 Windows OpenSSH 默认 shell 与各类 POSIX 环境，引导的**每一步都只执行单个可执行文件加纯参数，不拼装 shell 脚本**：
 
-1. **探测（30 秒超时）**：执行 `uname -sm` 识别 `os`/`arch` 并匹配 `dist/trizano-h3_<os>_<arch>`；若目标为 WSL 分发且 `--remote-dir` 为相对路径，额外执行 `printenv HOME` 拼出绝对路径（防止外层 Windows shell 把 `~` 误展开成 Windows 家目录）。
-2. **检查安装**：执行 `test -x <remote-dir>/bin/<build>/trizano-h3`（退出码 `1` 表示缺失）。
+1. **探测（30 秒超时）**：执行 `uname -sm` 识别 `os`/`arch` 并匹配 `dist/tether-node_<os>_<arch>`；若目标为 WSL 分发且 `--remote-dir` 为相对路径，额外执行 `printenv HOME` 拼出绝对路径（防止外层 Windows shell 把 `~` 误展开成 Windows 家目录）。
+2. **检查安装**：执行 `test -x <remote-dir>/bin/<build>/tether-node`（退出码 `1` 表示缺失）。
 3. **流式上传与校验（5 分钟超时）**：不依赖 SFTP，依次执行 `mkdir -p`、`dd of=<bin>.partial bs=65536`（纯数字块大小以兼容 macOS BSD `dd`）、`chmod 700`、`sha256sum`（macOS 为 `shasum -a 256`）核对完整摘要，最后原子 `mv` 到位。
-4. **接入与保活**：执行 `<remote-dir>/bin/<build>/trizano-h3 attach --root <remote-dir>/node`，hub 将子进程的 stdin/stdout 包装为 `net.Conn` 在其上跑 h2c，开启 10 秒空闲 ping 与 5 秒超时；断线时调用 `sshx.CloseMaster` 关闭失效的 OpenSSH ControlMaster 复用连接，再按 1 秒至 30 秒指数退避重连（稳定在线 60 秒后重置退避）。
+4. **接入与保活**：执行 `<remote-dir>/bin/<build>/tether-node attach --root <remote-dir>/node`，hub 将子进程的 stdin/stdout 包装为 `net.Conn` 在其上跑 h2c，开启 10 秒空闲 ping 与 5 秒超时；断线时调用 `sshx.CloseMaster` 关闭失效的 OpenSSH ControlMaster 复用连接，再按 1 秒至 30 秒指数退避重连（稳定在线 60 秒后重置退避）。
 
 ### WSL 节点适配
 
@@ -166,7 +166,7 @@ flowchart LR
 若用户未填写 WSL 分发名，则走 Windows 原生节点路径（`server/hub/nodes/windows.go`）：
 
 - **Shell 校验与安装**：要求 OpenSSH 的 `DefaultShell` 为 `cmd.exe`、`powershell.exe` 或 `pwsh.exe`（保证二进制 stdio 透传）。使用 PowerShell `Test-Path` 检查二进制是否存在；缺失时因 Windows 无 `dd`，改走 `sftp -b -` 批处理建目录、`put` 至 `.partial` 并 `rename` 到位（支持相对家目录或 `/C:/...` 绝对路径）。
-- **命令行格式**：启动命令固定使用反斜杠且相对路径带 `.\` 前缀（如 `.\.trizano\bin\<build>\trizano-h3.exe attach --root .\.trizano\node`），避免 `cmd.exe` 将 `/` 误认作开关或 PowerShell 将 `.trizano` 解析为小数。连接成功后在内存中记住该主机为 Windows，重连直达本路径，拨号失败时清除记忆重新探测。
+- **命令行格式**：启动命令固定使用反斜杠且相对路径带 `.\` 前缀（如 `.\.tether\bin\<build>\tether-node.exe attach --root .\.tether\node`），避免 `cmd.exe` 将 `/` 误认作开关或 PowerShell 将 `.tether` 解析为小数。连接成功后在内存中记住该主机为 Windows，重连直达本路径，拨号失败时清除记忆重新探测。
 - **脱离 OpenSSH 作业对象与进程树托管（`server/internal/sysproc/sysproc_windows.go`）**：
   - Win32-OpenSSH 会为每个 SSH 会话分配带 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK` 的作业对象，SSH 断开即杀尽子进程。`attach` 拉起守护进程时调用 `sysproc.SetDetached`，查询当前作业限制标志，在作业会随关闭杀进程且允许脱离时加上 `CREATE_BREAKAWAY_FROM_JOB`，配合 `CREATE_NO_WINDOW` 创建无窗口控制台（避免弹出黑框，同时让其派生的控制台子进程共享该隐藏控制台）；若所在作业会杀进程却禁止脱离则明确报错。
   - 所有受管子进程（智能体、托管浏览器、hub 拉起的 `ssh`/`attach`）均通过 `sysproc.Start` 以 `CREATE_SUSPENDED` 创建，先加入新建的独立作业对象（`KILL_ON_JOB_CLOSE | BREAKAWAY_OK`）再恢复线程，确保退出或终止时整个进程树被彻底清理。

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
 func fixtureCatalog(t *testing.T) *nodev1.Agent {

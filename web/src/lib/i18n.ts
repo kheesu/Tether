@@ -18,7 +18,7 @@ export const LANGUAGES: { value: Language; label: string }[] = [
 
 // The device settings' key (lib/settings.ts); read here directly so this
 // module needs nothing else at start.
-const SETTINGS_KEY = "trizano:settings:v1";
+const SETTINGS_KEY = "tether:settings:v1";
 
 function stored(): Language | undefined {
   try {

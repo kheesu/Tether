@@ -7,11 +7,11 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/internal/version"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/version"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // dialWindows reaches a node running on the Windows machine at Host
@@ -39,7 +39,7 @@ func (d *RemoteDialer) dialWindows(ctx context.Context, phase func(string), win 
 	if err != nil {
 		return nil, err
 	}
-	program := root.join("bin", build, "trizano-h3.exe")
+	program := root.join("bin", build, "tether-node.exe")
 
 	installed, err := d.installedOnWindows(ctx, program)
 	if err != nil {
@@ -67,7 +67,7 @@ func (d *RemoteDialer) dialWindows(ctx context.Context, phase func(string), win 
 	return &Link{Conn: conn, Build: build, Version: version.Version}, nil
 }
 
-const installedMark = "__TRIZANO_INSTALLED__"
+const installedMark = "__TETHER_INSTALLED__"
 
 // installedOnWindows tells whether the node program is at program.
 func (d *RemoteDialer) installedOnWindows(ctx context.Context, program windowsDir) (bool, error) {
@@ -94,7 +94,7 @@ func uploadBatch(bin string, program windowsDir) string {
 }
 
 // windowsDir is a path on a Windows machine: relative to the home
-// directory, as .trizano, or absolute, as C:/trizano.
+// directory, as .tether, or absolute, as C:/tether.
 type windowsDir struct {
 	// drive is like "C:" for an absolute path, empty for a relative one.
 	drive string
@@ -136,7 +136,7 @@ func (d windowsDir) join(elems ...string) windowsDir {
 }
 
 // sftp is the path as Win32-OpenSSH's sftp-server takes it: relative, or
-// /C:/trizano.
+// /C:/tether.
 func (d windowsDir) sftp() string {
 	if d.drive == "" {
 		return strings.Join(d.parts, "/")
@@ -145,8 +145,8 @@ func (d windowsDir) sftp() string {
 }
 
 // cmd is the path as cmd.exe and PowerShell take it on a command line:
-// .\.trizano\... (PowerShell runs no program by a bare relative name, and
-// reads .trizano as a number), or C:\trizano\... .
+// .\.tether\... (PowerShell runs no program by a bare relative name, and
+// reads .tether as a number), or C:\tether\... .
 func (d windowsDir) cmd() string {
 	if d.drive == "" {
 		return `.\` + strings.Join(d.parts, `\`)

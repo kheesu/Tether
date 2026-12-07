@@ -87,7 +87,7 @@ function pausedFollow(s: PanesState, wsKey: string, switched: boolean): Partial<
   return switched && ideWindow?.wsKey === wsKey && ideWindow.scope ? { followAgent: { ...s.followAgent, [ideWindow.scope]: false } } : {};
 }
 const MAX_LAYOUTS = 200;
-const STORAGE_KEY = "trizano:panes:v1";
+const STORAGE_KEY = "tether:panes:v1";
 
 export const EMPTY_LAYOUT: PaneLayout = { columns: [], maximized: null, lastColumn: 0 };
 export const DEFAULT_FILES: FilesState = { tabs: [], active: null, tree: true, treeSide: "right", treeWidth: 240 };

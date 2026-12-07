@@ -2,184 +2,129 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-light.svg" />
-    <img alt="Trizano Logo" src="docs/assets/logo-light.svg" width="96" />
+    <img alt="Tether logo" src="docs/assets/logo-light.svg" width="96" />
   </picture>
 </p>
 
-<h1 align="center">Trizano</h1>
+<h1 align="center">Tether</h1>
 
 <p align="center">
-  <strong>Self-hosted multi-machine workbench for coding agents.</strong><br />
-  Run Claude Code, Codex, Antigravity, OpenCode, and GitHub Copilot across all your machines — synced in real time across Web, Desktop, and Android.
+  <strong>A self-hosted hub for coding agents.</strong><br />
+  Sign in to Claude Code, Codex and friends once, on one always-on machine, and point them at any machine you can SSH into. Follow, steer and approve from the browser, desktop or Android.
 </p>
 
 <p align="center">
-  <a href="https://github.com/1molchuan/Trizano/releases"><img src="https://img.shields.io/github/v/release/1molchuan/Trizano?style=flat-square&color=6c56eb" alt="Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/1molchuan/Trizano?style=flat-square&color=d97757" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kheesu/Tether?style=flat-square&color=d97757" alt="License" /></a>
   <img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.27+" />
   <img src="https://img.shields.io/badge/Clients-Web%20%7C%20Desktop%20%7C%20Android-3fc076?style=flat-square" alt="Clients: Web, Desktop, Android" />
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#quick-start">Quick Start</a> ·
-  <a href="https://github.com/1molchuan/Trizano/wiki">Wiki</a> ·
-  <a href="https://github.com/1molchuan/Trizano/releases">Releases</a>
+  <a href="docs/wiki/Home.md">Documentation</a> ·
+  <a href="docs/wiki/Remote-Targets.md">Remote targets</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-<p align="center">
-  <img src="docs/assets/shots/session.png" alt="Trizano main session timeline" width="100%" />
-  <br />
-  <sub><em>Named after the tetrahedral <code>CT₄</code> molecule: one central Hub (<code>trizano-carbon</code>) coordinating distributed agent Nodes (<code>trizano-h3</code>) everywhere.</em></sub>
-</p>
+Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) by 1molchuan. It keeps Trizano's hub, nodes, clients and multi-agent features, and adds two things:
+
+- **Agents run on the hub and work on remote machines.** A workspace can live on any SSH host (`deck:~/project`). The agent runs on the hub, where its CLI is installed and signed in, while its shell commands and file edits happen on the remote machine, which needs nothing installed. Sessions and their history stay on the hub, so they survive a laptop that sleeps or a machine that drops off the network. See [Remote targets](docs/wiki/Remote-Targets.md).
+- **English interface.** The Web, Desktop and Android clients, the hub and the node default to English. Chinese stays available under **Settings → Language**.
 
 ## Highlights
 
-<table>
-  <tr>
-    <td colspan="2" valign="top">
-      <img src="docs/assets/shots/machines.png" alt="Multi-machine topology and live host telemetry" width="100%" />
-      <p><strong>All Your Machines in One Sidebar</strong><br />
-      <sub>Manage local machines, SSH servers, WSL distros, native Windows hosts, and NAT-behind Reverse Nodes in one topology view with live CPU, memory, network, and disk telemetry. The Hub installs and upgrades remote Node binaries automatically.</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/assets/shots/subagents.png" alt="Subagent session tree and isolated Git worktrees" width="100%" />
-      <p><strong>Cross-Node Delegation</strong><br />
-      <sub>Agents delegate subtasks to other agents on local or remote machines, each running as a first-class Subagent session in its own Git worktree and reporting back automatically.</sub></p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/assets/shots/discussion.png" alt="Multi-agent Discussion Room setup" width="100%" />
-      <p><strong>Scripted Discussion Rooms</strong><br />
-      <sub>Bring Claude Code, Codex, Antigravity, OpenCode, or Copilot into one room for roundtables, debates, reviews, or tournaments — or author your own Starlark workflows.</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/assets/shots/ide.png" alt="Built-in IDE and review workbench" width="100%" />
-      <p><strong>Built-in IDE &amp; Review Baseline</strong><br />
-      <sub>Switch into a Monaco workbench with hunk-by-hunk review independent of <code>git stage</code>, persistent tmux terminals, dev-server preview with element annotation, and a managed headless browser.</sub></p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/assets/shots/git-graph.png" alt="Worktree-aware Git commit graph with agent badges" width="100%" />
-      <p><strong>Worktree-Aware Git Graph</strong><br />
-      <sub>Track parallel branches, active worktrees, and which agent owns each branch right beside your session timeline.</sub></p>
-    </td>
-  </tr>
-</table>
+- **All your machines in one place.** Manage local machines, SSH servers, WSL distros, Windows hosts and reverse nodes behind NAT from one sidebar, with live CPU, memory, network and disk figures. The hub installs and upgrades nodes on its own.
+- **Remote targets.** Run an agent on the hub against a workspace on another machine, over plain SSH.
+- **Pick up from any device.** Start a session at your desk, then approve a tool call, queue follow-ups or steer a running turn from your phone. The Android app keeps its connection without Google Play Services and can approve or deny straight from a notification.
+- **Agent controls probed live.** Models, reasoning effort, fast mode and permission modes are read from each CLI, never hard-coded. Any agent's own TUI can also be opened in a persistent terminal.
+- **Cross-node delegation.** Agents hand subtasks to other agents on local or remote machines. Each runs as a subagent session in its own Git worktree and reports back.
+- **Discussion rooms.** Put Claude Code, Codex, Antigravity, OpenCode or Copilot in one room for round tables, debates, reviews or tournaments, or script your own flow in Starlark.
+- **Built-in IDE and review.** A Monaco workbench with hunk-by-hunk review independent of `git stage`, persistent tmux terminals, dev-server preview with element annotation, and a worktree-aware Git graph.
+- **Passwordless and multi-entry.** The Web client signs in with passkeys, Desktop and Android with device keys. Several entry machines can share one signed roster, and clients fail over when one goes down.
 
-- **Live-probed agent controls**: Models, reasoning effort, fast mode, and permission modes are probed live from each CLI — never hardcoded. You can also launch any agent's native TUI directly inside a persistent terminal.
-- **Pick up from any device**: Start a session at your desk, approve a tool call, queue follow-ups, or steer mid-turn from your phone. Android stays connected without Google Play Services (GMS) and lets you approve or deny directly from notifications.
-- **Multi-entry failover**: Run multiple Entry machines sharing one signed Roster; if your home machine goes offline, Desktop and Android fail over to a backup Entry automatically.
-- **Passwordless auth**: Web uses WebAuthn passkeys; Desktop and Android use device keys. New devices show a 6-digit pairing code that you approve from any signed-in device or the Hub CLI.
+## Agents and clients
 
-## Supported Agents & Clients
+Tether drives the agent CLIs that are already installed and signed in. It never stores or proxies your model accounts or API keys.
 
-### Agents
-
-Trizano drives the agent CLIs already installed and signed in on each machine — it never stores or proxies your model accounts or API keys.
-
-| Agent | CLI command | Driver protocol |
-|---|---|---|
-| **Claude Code** | `claude` | `stream-json` with the control protocol |
-| **Codex** | `codex` | `codex app-server` JSON-RPC |
-| **Antigravity** | `agy` | ACP (`agy acp`) |
-| **OpenCode** | `opencode` | ACP (`opencode acp`) |
-| **GitHub Copilot** | `copilot` | ACP (`copilot --acp`) |
-
-Sessions can be forked, rewound, and imported from the agent's own history where the CLI keeps one. Claude Code and Codex additionally report account rate limits and accept messages mid-turn.
-
-### Clients
-
-| Client | Platforms & Releases | Auth & Failover | Highlights |
+| Agent | CLI | Protocol | Remote targets |
 |---|---|---|---|
-| **Web** | Any modern browser (Chrome 132+, Safari 18.4+) | WebAuthn passkey (single origin) | Zero install; full workbench (timeline, tmux terminal, review, IDE, up to 4 split panes, machines, usage) + remote Chromium preview |
-| **Desktop (MyGo)** | macOS Apple Silicon (`trizano-<ver>-arm64.dmg`)<br />Windows x64 (`trizano-setup-<ver>-amd64.exe`)<br />Linux x64 (`.deb`, `.rpm`, `.tar.gz` + `install.sh`) | Local P-256 device key + multi-entry failover | Full workbench, built-in **Local Standalone Endpoint** (in-process Hub + local Node), system tray, native notifications, local port-forward preview |
-| **Android** | Android 12+ / API 31+ (`trizano_<ver>_android.apk`, no GMS) | Biometric hardware key + multi-entry failover | Background foreground-service notifications with approve/deny actions, chat/queue/steer, Discussion Rooms, fork & import, read-only files/diffs, touch-annotated preview, machines & usage |
+| **Claude Code** | `claude` | `stream-json` with the control protocol | Yes |
+| **Codex** | `codex` | `codex app-server` JSON-RPC | Not yet |
+| **Antigravity** | `agy` | ACP (`agy acp`) | Not yet |
+| **OpenCode** | `opencode` | ACP (`opencode acp`) | Not yet |
+| **GitHub Copilot** | `copilot` | ACP (`copilot --acp`) | Not yet |
+
+| Client | Platforms | Sign-in |
+|---|---|---|
+| **Web** | Any current browser (Chrome 132+, Safari 18.4+) | Passkey |
+| **Desktop** | macOS (Apple Silicon), Windows x64, Linux x64 | Device key, with failover between entries |
+| **Android** | Android 12+ (API 31+), no Google Play Services needed | Hardware-backed device key, with failover between entries |
 
 ## Architecture
 
 <p align="center">
-  <img src="docs/assets/arch-en.svg" alt="Trizano Architecture Diagram" width="96%" />
+  <img src="docs/assets/arch-en.svg" alt="Tether architecture" width="96%" />
 </p>
 
-- **Hub (`trizano-carbon`)** binds only to `127.0.0.1` (default port `47900`) behind HTTPS (Tailscale Serve, Cloudflare Tunnel, or Caddy). It handles auth, APIs, Web UI, and event aggregation — it never runs agents itself.
-- **Nodes (`trizano-h3`)** run on local, SSH, WSL, Windows, or NAT-behind Reverse Node hosts, owning agent processes, terminals, files, and Git.
-- **Single-entry routing**: Clients talk only to the Hub; requests route to each Node by path prefix (`/nodes/{node}/`). See [Architecture](https://github.com/1molchuan/Trizano/wiki/Architecture) and [Network Topology](https://github.com/1molchuan/Trizano/wiki/Network-Topology).
+- **Hub (`tether-hub`)** listens only on `127.0.0.1` (port `47900` by default), behind HTTPS from Tailscale Serve, a Cloudflare Tunnel or Caddy. It handles sign-in, the API, the Web UI and event aggregation.
+- **Nodes (`tether-node`)** run on local, SSH, WSL, Windows or reverse-connected hosts and own agent processes, terminals, files and Git. The hub's own node also runs the agents for workspaces on remote targets.
+- **One entry point.** Clients talk only to the hub, which routes requests to each node by path prefix (`/nodes/{node}/`). See [Architecture](docs/wiki/Architecture.md) and [Network Topology](docs/wiki/Network-Topology.md).
 
 ## Quick Start
 
-Make sure at least one agent CLI (`claude`, `codex`, `agy`, `opencode`, or `copilot`) is installed and logged in on the machine where it will run. Step-by-step walkthrough: [Getting Started](https://github.com/1molchuan/Trizano/wiki/Getting-Started).
+Install at least one agent CLI (`claude`, `codex`, `agy`, `opencode` or `copilot`) and sign in to it on the machine where it will run.
 
-| Path | Best For | How to Start |
-|---|---|---|
-| **1. Single machine** | Try Trizano locally in 1 minute | Download the MyGo Desktop installer from [Releases](https://github.com/1molchuan/Trizano/releases) and pick **Local Standalone Endpoint**. It runs the Hub and local Node in-process and pairs automatically. |
-| **2. Always-on Hub / Reverse Node** | Control multiple machines from Web & phone | Run on Linux or macOS:<br />`curl -fsSL https://github.com/1molchuan/Trizano/releases/latest/download/setup.sh \| sh`<br />Pick Hub + local Node, entry-only, backup Entry, or Reverse Node; the script downloads and verifies the minimal binary and starts the setup wizard (Windows Reverse Node: `irm https://github.com/1molchuan/Trizano/releases/latest/download/setup.ps1 \| iex`). See [Deployment](https://github.com/1molchuan/Trizano/wiki/Deployment). |
-| **3. Existing Hub** | Add another browser, phone, or desktop | Open the Hub URL in a browser (use `localhost`, never `127.0.0.1`, locally), install `trizano_<ver>_android.apk`, or choose **Connect to Hub** in Desktop. |
+Build from source (Go 1.27, Node 24, pnpm 12 and `buf`):
 
-Approve the first device's 6-digit pairing code on the Hub host with `trizano-carbon approve <code>`; every device after that can be approved in one click from any signed-in client.
+```bash
+git clone https://github.com/kheesu/Tether.git && cd Tether
+pnpm install
+make build              # bin/: the hub with the Web UI, the local node, node binaries for six platforms
+bin/tether-hub setup    # guided setup: hub and local node, entry only, backup entry, or reverse node
+```
+
+Or, from a published release:
+
+```bash
+curl -fsSL https://github.com/kheesu/Tether/releases/latest/download/setup.sh | sh
+```
+
+Then open the hub's URL in a browser (locally, use `localhost`, not `127.0.0.1`), install the Android APK, or choose **Connect to hub** in the Desktop app. Approve the first device's six-digit pairing code on the hub machine with `tether-hub approve <code>`; after that, any signed-in client approves new devices in one click.
+
+[Getting Started](docs/wiki/Getting-Started.md) walks through it step by step, and [Deployment](docs/wiki/Deployment.md) covers always-on setups.
 
 ## Documentation
 
-Full documentation lives on the [Trizano Wiki](https://github.com/1molchuan/Trizano/wiki) (source files in [`docs/wiki/`](docs/wiki/)).
-
-| Audience | Recommended Pages |
+| For | Pages |
 |---|---|
-| **First-time users** | [Getting Started](https://github.com/1molchuan/Trizano/wiki/Getting-Started) · [Core Concepts](https://github.com/1molchuan/Trizano/wiki/Concepts) |
-| **Daily workflow** | [Daily Use](https://github.com/1molchuan/Trizano/wiki/Daily-Use) · [FAQ](https://github.com/1molchuan/Trizano/wiki/FAQ) |
-| **Self-hosting & ops** | [Deployment](https://github.com/1molchuan/Trizano/wiki/Deployment) · [Network Topology](https://github.com/1molchuan/Trizano/wiki/Network-Topology) · [Multi-Entry Failover](https://github.com/1molchuan/Trizano/wiki/Multi-Entry) · [Security Model](https://github.com/1molchuan/Trizano/wiki/Security) |
-| **Internals & development** | [Architecture](https://github.com/1molchuan/Trizano/wiki/Architecture) · [Event Sync](https://github.com/1molchuan/Trizano/wiki/Event-Sync) · [Node Internals](https://github.com/1molchuan/Trizano/wiki/Node-Internals) · [Node Services](https://github.com/1molchuan/Trizano/wiki/Node-Services) · [Agent Drivers](https://github.com/1molchuan/Trizano/wiki/Agent-Drivers) · [Orchestration](https://github.com/1molchuan/Trizano/wiki/Orchestration) · [Discussion Rooms](https://github.com/1molchuan/Trizano/wiki/Discussion-Rooms) · [Client Internals](https://github.com/1molchuan/Trizano/wiki/Client-Internals) · [Development Guide](https://github.com/1molchuan/Trizano/wiki/Development) |
-| **Project & community** | [Contributing](https://github.com/1molchuan/Trizano/wiki/Contributing) · [Project Status & Roadmap](https://github.com/1molchuan/Trizano/wiki/Roadmap) |
+| **New users** | [Getting Started](docs/wiki/Getting-Started.md) · [Concepts](docs/wiki/Concepts.md) · [Daily Use](docs/wiki/Daily-Use.md) · [FAQ](docs/wiki/FAQ.md) |
+| **Self-hosting** | [Deployment](docs/wiki/Deployment.md) · [Remote Targets](docs/wiki/Remote-Targets.md) · [Network Topology](docs/wiki/Network-Topology.md) · [Multi-Entry](docs/wiki/Multi-Entry.md) · [Security](docs/wiki/Security.md) |
+| **Internals** | [Architecture](docs/wiki/Architecture.md) · [Event Sync](docs/wiki/Event-Sync.md) · [Node Internals](docs/wiki/Node-Internals.md) · [Node Services](docs/wiki/Node-Services.md) · [Agent Drivers](docs/wiki/Agent-Drivers.md) · [Orchestration](docs/wiki/Orchestration.md) · [Discussion Rooms](docs/wiki/Discussion-Rooms.md) · [Client Internals](docs/wiki/Client-Internals.md) |
+| **Contributors** | [Development](docs/wiki/Development.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](docs/wiki/Roadmap.md) · [Hub-run agents design](docs/hub-agents.md) |
 
 ## Development
 
-<details>
-<summary><strong>Repository Layout &amp; Building from Source</strong> (Go 1.27, Node 24, pnpm 12, buf)</summary>
-
-### Repository Layout
-
 | Directory | Contents |
 |---|---|
-| `proto/` | Single source of truth for API contracts (Protobuf + Connect); `make gen` generates Go and TypeScript code |
-| `server/` | Go backend: Hub (`cmd/trizano-carbon`, `hub/`), Node (`cmd/trizano-h3`, `node/`), and agent drivers (`node/driver/`) |
-| `web/` | Web client (React 19 + Vite + Tailwind v4), forked from t3code `v0.0.22` |
-| `android/` | Native Android client (Kotlin + Jetpack Compose) |
-| `desktop-go/` | Desktop client (MyGo), embeds the same Web UI and can run the Hub in-process |
-| `deploy/` | `launchd` and `systemd` service templates for Hub and Nodes |
-| `docs/` | Wiki sources (`docs/wiki/`), visual assets (`docs/assets/`), and design docs |
-
-### Build & Test Commands
-
-Requires Go 1.27, Node 24, pnpm 12, and `buf` (Android builds also require JDK 17 and the Android SDK).
+| `proto/` | API contracts (Protobuf and Connect); `make gen` generates the Go and TypeScript code |
+| `server/` | Go backend: hub (`cmd/tether-hub`, `hub/`), node (`cmd/tether-node`, `node/`), agent drivers (`node/driver/`), remote targets (`node/target/`) |
+| `web/` | Web client (React 19, Vite, Tailwind v4) |
+| `android/` | Android client (Kotlin, Jetpack Compose) |
+| `desktop-go/` | Desktop client (MyGo); embeds the Web UI and can run the hub in-process |
+| `deploy/` | `launchd` and `systemd` service templates |
+| `scripts/i18n/` | Tools that keep the English text and the Chinese catalogs in step |
 
 ```bash
 pnpm install
-make test       # go vet (including GOOS=windows), go test -race, and web typecheck
-make dev        # terminal 1: Hub on 127.0.0.1:47900 with a local Node
-make dev-web    # terminal 2: Vite dev server on localhost:5733 proxying API to the Hub
-make build      # Hub with embedded Web UI, local Node, and 6-platform Node dist binaries in bin/
+make test       # go vet (also for Windows), go test -race, and the web typecheck
+make dev        # terminal 1: hub on 127.0.0.1:47900 with a local node
+make dev-web    # terminal 2: Vite on localhost:5733, proxying the API to the hub
 ```
 
-Tests run against fake CLIs in `server/hub/testdata/` and do not invoke real agents. Edit contracts only in `proto/`, then run `make gen` and commit the generated files. See [Development Guide](https://github.com/1molchuan/Trizano/wiki/Development).
+Tests run against fake agent CLIs in `server/hub/testdata/` and never call real agents. [Development](docs/wiki/Development.md) has the full toolchain and the Desktop and Android commands.
 
-</details>
+## License and credits
 
-## License & Acknowledgments
-
-- **License**: Trizano is licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
-- **Third-party code & fonts**:
-  - `web/` includes MIT-licensed code forked from [pingdotgg/t3code](https://github.com/pingdotgg/t3code) — see [`web/LICENSE-t3code`](web/LICENSE-t3code).
-  - Bundled fonts in [`web/public/fonts/`](web/public/fonts/): [Maple Mono](https://github.com/subframe7536/maple-font) (SIL OFL 1.1, [`LICENSE-MapleMono.txt`](web/public/fonts/LICENSE-MapleMono.txt)) and Nerd Fonts Symbols (MIT, [`LICENSE-NerdFontsSymbols.txt`](web/public/fonts/LICENSE-NerdFontsSymbols.txt)).
-- **Design inspiration**: Inspired by [t3code](https://github.com/pingdotgg/t3code), [Paseo](https://github.com/getpaseo/paseo), [Orca](https://github.com/stablyai/orca), [CodexHost](https://github.com/BytePioneer-AI/codex-host), and Moshi.
-
-## Friendly Links
-
-- [LINUX DO](https://linux.do): a Chinese-language community for developers and tech enthusiasts.
-
----
-
-<p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
-</p>
+- Tether is licensed under the [GNU Affero General Public License v3.0](LICENSE), like [Trizano](https://github.com/1molchuan/Trizano), from which it is derived; Trizano's copyright stays with its authors. Tether's changes are listed in the [changelog](CHANGELOG.md) and the Git history.
+- `web/` includes MIT-licensed code from [pingdotgg/t3code](https://github.com/pingdotgg/t3code); see [`web/LICENSE-t3code`](web/LICENSE-t3code).
+- Bundled fonts in [`web/public/fonts/`](web/public/fonts/): [Maple Mono](https://github.com/subframe7536/maple-font) (SIL OFL 1.1) and Nerd Fonts Symbols (MIT).

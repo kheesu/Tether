@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRightIcon, GitForkIcon, RotateCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import type { DiscussionGraph } from "@trizano/proto/node/v1/item";
-import type { DiscussionModeInfo } from "@trizano/proto/node/v1/session";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { DiscussionGraph } from "@tether/proto/node/v1/item";
+import type { DiscussionModeInfo } from "@tether/proto/node/v1/session";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { activeEditor, editorModels } from "~/components/editor";
 import { useVersion } from "~/components/panes/files/files";
@@ -29,7 +29,7 @@ import { tr, trx } from "~/lib/i18n";
 function matchWorkspaceModes(modes: readonly DiscussionModeInfo[], activePath: string): DiscussionModeInfo[] {
   const wsModes = modes.filter((m) => m.source === "workspace");
   if (activePath === WORKSPACE_MANIFEST_PATH) return wsModes;
-  const relToConfig = activePath.startsWith(".trizano/") ? activePath.slice(".trizano/".length) : "";
+  const relToConfig = activePath.startsWith(".tether/") ? activePath.slice(".tether/".length) : "";
   return wsModes.filter((info) => {
     if (info.mode?.script && workspaceModeScriptPath(info.mode.script) === activePath) return true;
     if (info.error !== "") {
@@ -42,7 +42,7 @@ function matchWorkspaceModes(modes: readonly DiscussionModeInfo[], activePath: s
 
 /**
  * Compact validation and dry-run preview bar shown below the IDE breadcrumb
- * whenever editing `.trizano/discussion-modes.json` or a workspace mode's `.star` script.
+ * whenever editing `.tether/discussion-modes.json` or a workspace mode's `.star` script.
  */
 export function DiscussionModePreviewBar({
   nodeId,

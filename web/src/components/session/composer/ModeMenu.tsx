@@ -3,7 +3,7 @@
 import { HandIcon, LockIcon, PenLineIcon, ShieldCheckIcon, ShieldIcon, ShieldOffIcon, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { ModeLevel, type Agent } from "@trizano/proto/node/v1/agent";
+import { ModeLevel, type Agent } from "@tether/proto/node/v1/agent";
 
 import { Button } from "~/components/ui/button";
 import { Hint } from "~/components/ui/hint";

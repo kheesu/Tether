@@ -19,11 +19,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/driver"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/driver"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -63,7 +63,7 @@ func (m *Manager) DiscoverNative(ctx context.Context, workspace string) ([]*node
 }
 
 // ImportNative imports (or refreshes when req.Refresh is true) a discovered
-// native conversation into a resumable Trizano session.
+// native conversation into a resumable Tether session.
 func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSessionRequest) (*nodev1.Session, int32, error) {
 	wsDir, err := m.workspaces.Path(req.Workspace)
 	if err != nil {

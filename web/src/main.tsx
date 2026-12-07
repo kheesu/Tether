@@ -46,7 +46,7 @@ import "~/hooks/useTheme";
 import "./index.css";
 import { tr, trx } from "~/lib/i18n";
 
-const SIDEBAR_WIDTH_KEY = "trizano:sidebar-width";
+const SIDEBAR_WIDTH_KEY = "tether:sidebar-width";
 const SIDEBAR_MIN_WIDTH = 13 * 16;
 const MAIN_MIN_WIDTH = 40 * 16;
 
@@ -313,7 +313,7 @@ function Connecting() {
       )}
       <div className="flex items-center gap-2">
         <img src="/favicon.svg" alt="" className="size-7" />
-        <span className="font-semibold text-base tracking-tight">Trizano</span>
+        <span className="font-semibold text-base tracking-tight">Tether</span>
       </div>
       <p className="flex items-center gap-2 text-muted-foreground text-xs">
         <Spinner className="size-3.5" />{tr("Connecting…")}</p>

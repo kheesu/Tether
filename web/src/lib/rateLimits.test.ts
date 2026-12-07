@@ -2,14 +2,14 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { describe, expect, it } from "vitest";
 
-import { NodeSchema } from "@trizano/proto/hub/v1/node";
+import { NodeSchema } from "@tether/proto/hub/v1/node";
 import {
   AgentRateLimitsSchema,
   RateLimitStatus,
   RateLimitWindowSchema,
   type AgentRateLimits,
   type RateLimitWindow,
-} from "@trizano/proto/node/v1/usage";
+} from "@tether/proto/node/v1/usage";
 
 import { agentLabel, computePace, formatResetsIn, formatWindowLabel, mergeRateLimits, selectBarAccounts } from "./rateLimits";
 

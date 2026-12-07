@@ -1,5 +1,5 @@
 // The IDE window's "扩展" sidebar view (docs/ide.md §17.3 S1-B): lists
-// workspace (.trizano/scripts.json) and node (scripts.json) scripts with
+// workspace (.tether/scripts.json) and node (scripts.json) scripts with
 // one-click execution and config editing, using collapsible sections structured
 // for upcoming language server (S2-B) and agent capability (S4-B) groups.
 
@@ -7,7 +7,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { ChevronDownIcon, ChevronRightIcon, FileCode2Icon, FilePlusIcon, PlayIcon, RefreshCwIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { ScriptSource, type ProjectScript, type Workspace } from "@trizano/proto/node/v1/workspace";
+import { ScriptSource, type ProjectScript, type Workspace } from "@tether/proto/node/v1/workspace";
 
 import { editorModels } from "~/components/editor";
 import { ViewButton, ViewHeader } from "~/components/ide/views";
@@ -20,7 +20,7 @@ import { loadWorkspaceScripts, reloadWorkspaceScripts } from "~/state/scripts";
 import { toast } from "~/state/toast";
 import { tr, trx } from "~/lib/i18n";
 
-const REPO_SCRIPTS_PATH = ".trizano/scripts.json";
+const REPO_SCRIPTS_PATH = ".tether/scripts.json";
 const REPO_SCRIPTS_TEMPLATE = `${JSON.stringify(
   {
     scripts: [

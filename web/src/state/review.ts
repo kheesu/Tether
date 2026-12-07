@@ -6,8 +6,8 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 
-import type { ReviewChanged } from "@trizano/proto/node/v1/event";
-import type { Review } from "@trizano/proto/node/v1/review";
+import type { ReviewChanged } from "@tether/proto/node/v1/event";
+import type { Review } from "@tether/proto/node/v1/review";
 
 import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";

@@ -1,5 +1,5 @@
 // Package node is the per-machine daemon: it runs agent sessions and serves
-// the trizano.node.v1 API to the hub.
+// the tether.node.v1 API to the hub.
 package node
 
 import (
@@ -19,23 +19,23 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/internal/eventlog"
-	"github.com/1molchuan/trizano/server/internal/orch"
-	"github.com/1molchuan/trizano/server/internal/version"
-	"github.com/1molchuan/trizano/server/node/browser"
-	"github.com/1molchuan/trizano/server/node/files"
-	"github.com/1molchuan/trizano/server/node/knowledge"
-	"github.com/1molchuan/trizano/server/node/review"
-	"github.com/1molchuan/trizano/server/node/session"
-	"github.com/1molchuan/trizano/server/node/store"
-	wstarget "github.com/1molchuan/trizano/server/node/target"
-	"github.com/1molchuan/trizano/server/node/terminal"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/eventlog"
+	"github.com/kheesu/tether/server/internal/orch"
+	"github.com/kheesu/tether/server/internal/version"
+	"github.com/kheesu/tether/server/node/browser"
+	"github.com/kheesu/tether/server/node/files"
+	"github.com/kheesu/tether/server/node/knowledge"
+	"github.com/kheesu/tether/server/node/review"
+	"github.com/kheesu/tether/server/node/session"
+	"github.com/kheesu/tether/server/node/store"
+	wstarget "github.com/kheesu/tether/server/node/target"
+	"github.com/kheesu/tether/server/node/terminal"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (

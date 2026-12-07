@@ -2,7 +2,7 @@ import { timestampDate, timestampMs } from "@bufbuild/protobuf/wkt";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { removeSession, setArchived } from "~/components/session/SessionActions";

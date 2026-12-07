@@ -368,8 +368,8 @@ func reply(in *bufio.Scanner, turn int, text string) {
 	stream(map[string]any{"type": "content_block_delta", "index": 0, "delta": map[string]any{"type": "text_delta", "text": text}})
 	assistant(msgID, map[string]any{"type": "text", "text": "echo: " + text})
 
-	if cmdArgs, ok := strings.CutPrefix(text, "trizano-cli:"); ok {
-		cli := os.Getenv("TRIZANO_CLI")
+	if cmdArgs, ok := strings.CutPrefix(text, "tether-cli:"); ok {
+		cli := os.Getenv("TETHER_CLI")
 		fields := strings.Fields(cmdArgs)
 		out, err := exec.Command(cli, fields...).CombinedOutput()
 		replyText := "cli-ok: " + strings.TrimSpace(string(out))

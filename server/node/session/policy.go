@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // PermissionPosture is the coarse permission stance shared across agents when
@@ -154,10 +154,10 @@ type DelegationMention struct {
 }
 
 var (
-	// Matches composer-inserted chips like [#Claude Code](trizano-delegate://vps-89/claude?ws=workspaces/1)
-	chipDelegateRe = regexp.MustCompile(`\[#([^\]]+)\]\(trizano-delegate://([^/\s)]+)/([^?\s)]+)(?:\?ws=([^\s)]+))?\)`)
-	// Matches composer-inserted session chips like [@Title](trizano-session://vps-89/sessions/abc)
-	chipSessionRe = regexp.MustCompile(`\[@([^\]]+)\]\(trizano-session://([^/\s)]+)/(sessions/[^\s)]+)\)`)
+	// Matches composer-inserted chips like [#Claude Code](tether-delegate://vps-89/claude?ws=workspaces/1)
+	chipDelegateRe = regexp.MustCompile(`\[#([^\]]+)\]\(tether-delegate://([^/\s)]+)/([^?\s)]+)(?:\?ws=([^\s)]+))?\)`)
+	// Matches composer-inserted session chips like [@Title](tether-session://vps-89/sessions/abc)
+	chipSessionRe = regexp.MustCompile(`\[@([^\]]+)\]\(tether-session://([^/\s)]+)/(sessions/[^\s)]+)\)`)
 	// Matches plain #agent or ＃agent (also directly after CJK characters without requiring a space,
 	// while avoiding URL/identifier fragments like foo#claude or example.com#codex).
 	plainAgentRe = regexp.MustCompile(`(^|[^a-zA-Z0-9_/.:])[#＃]([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)?)`) // i18n-ignore
@@ -165,7 +165,7 @@ var (
 
 // RewriteDelegationMentions translates UI delegation chips and plain #agent /
 // ＃agent mentions into clean natural text plus an explicit model-facing
-// instruction pointing the agent to "$TRIZANO_CLI" and trizano-delegation.
+// instruction pointing the agent to "$TETHER_CLI" and tether-delegation.
 func RewriteDelegationMentions(text string, knownAgents map[string]bool) string {
 	var delegates []DelegationMention
 	var sessions []string
@@ -217,9 +217,9 @@ func RewriteDelegationMentions(text string, knownAgents map[string]bool) string 
 
 	var b strings.Builder
 	b.WriteString(out)
-	b.WriteString("\n\n[trizano orchestration]")
+	b.WriteString("\n\n[tether orchestration]")
 	if len(delegates) > 0 {
-		b.WriteString("\nDelegate to the requested agent(s) using \"$TRIZANO_CLI\" (see skill trizano-delegation):")
+		b.WriteString("\nDelegate to the requested agent(s) using \"$TETHER_CLI\" (see skill tether-delegation):")
 		for _, d := range delegates {
 			fmt.Fprintf(&b, "\n- agent=%s", d.AgentID)
 			if d.NodeID != "" {
@@ -232,7 +232,7 @@ func RewriteDelegationMentions(text string, knownAgents map[string]bool) string 
 		}
 	}
 	if len(sessions) > 0 {
-		b.WriteString("\nReferenced sessions you can inspect via \"$TRIZANO_CLI\" thread read <ref>:")
+		b.WriteString("\nReferenced sessions you can inspect via \"$TETHER_CLI\" thread read <ref>:")
 		for _, ref := range sessions {
 			fmt.Fprintf(&b, "\n- %s", ref)
 		}

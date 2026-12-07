@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 func makeCompletedTurn(n int, user, assistant string, edits ...string) []*nodev1.Item {
@@ -82,7 +82,7 @@ func TestBuildHandoffDeterministicBudgetAndAsymmetricTruncation(t *testing.T) {
 	if meta.OmittedTurns == 0 || !strings.Contains(text, "## Omitted Turns") {
 		t.Fatalf("expected omitted turns TOC, meta=%+v", meta)
 	}
-	if !strings.Contains(text, `"$TRIZANO_CLI" thread read vps-89/sessions/abc`) {
+	if !strings.Contains(text, `"$TETHER_CLI" thread read vps-89/sessions/abc`) {
 		t.Fatalf("missing CLI back-reference command")
 	}
 }

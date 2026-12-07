@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { DownloadIcon, ExternalLinkIcon, RefreshCwIcon, TerminalSquareIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import type { NativeSession } from "@trizano/proto/node/v1/session";
+import type { NativeSession } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

@@ -7,8 +7,8 @@
 import { timestampMs, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { useSyncExternalStore } from "react";
 
-import { PromptKind, PromptState, type Item } from "@trizano/proto/node/v1/item";
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import { PromptKind, PromptState, type Item } from "@tether/proto/node/v1/item";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { formatLiveDuration } from "~/lib/format";
 import { useUnseenCompletion } from "~/lib/seen";

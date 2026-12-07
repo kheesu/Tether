@@ -10,7 +10,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/1molchuan/trizano/server/internal/sockpath"
+	"github.com/kheesu/tether/server/internal/sockpath"
 )
 
 func TestConfigHosts(t *testing.T) {
@@ -61,10 +61,10 @@ Host vps-hk
 
 func TestQuote(t *testing.T) {
 	cases := map[string]string{
-		"plain":          "'plain'",
-		"it's":           `'it'\''s'`,
-		"~/.trizano/bin": "~/'.trizano/bin'",
-		"/abs path":      "'/abs path'",
+		"plain":         "'plain'",
+		"it's":          `'it'\''s'`,
+		"~/.tether/bin": "~/'.tether/bin'",
+		"/abs path":     "'/abs path'",
 	}
 	for in, want := range cases {
 		if got := Quote(in); got != want {
@@ -102,7 +102,7 @@ func TestControlPathOfDeepDir(t *testing.T) {
 	t.Setenv("HOME", home)
 	c := &Client{ControlDir: filepath.Join(home, strings.Repeat("d", sockpath.Max))}
 	path := c.controlPath("vps-1")
-	if !strings.HasPrefix(path, filepath.Join(home, ".trizano", "run")) || len(path)+17 > sockpath.Max {
+	if !strings.HasPrefix(path, filepath.Join(home, ".tether", "run")) || len(path)+17 > sockpath.Max {
 		t.Fatalf("control path %s", path)
 	}
 }

@@ -2,7 +2,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { PencilIcon, PictureInPicture2Icon, SquareTerminalIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
-import { TerminalState, type Terminal } from "@trizano/proto/node/v1/terminal";
+import { TerminalState, type Terminal } from "@tether/proto/node/v1/terminal";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

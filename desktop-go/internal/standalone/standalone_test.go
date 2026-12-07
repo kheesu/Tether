@@ -16,19 +16,19 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/node"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/store"
+	"github.com/kheesu/tether/desktop-go/internal/store"
 )
 
 func newTestManager(t *testing.T) (*Manager, string) {
 	t.Helper()
 	dataDir := t.TempDir()
 	resourceDir := t.TempDir()
-	nodeName := "trizano-h3"
+	nodeName := "tether-node"
 	if runtime.GOOS == "windows" {
 		nodeName += ".exe"
 	}
@@ -114,7 +114,7 @@ func TestStartResponds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Hello: %v", err)
 	}
-	msg := fmt.Sprintf("trizano-hello-v1\n%s\n%d", base64.RawURLEncoding.EncodeToString(nonce), hello.Timestamp)
+	msg := fmt.Sprintf("tether-hello-v1\n%s\n%d", base64.RawURLEncoding.EncodeToString(nonce), hello.Timestamp)
 	if err := store.VerifyASN1DER(hello.PublicKey, []byte(msg), hello.Signature); err != nil {
 		t.Fatalf("Hello signature verification failed: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestDeviceKeyPairing(t *testing.T) {
 		t.Fatalf("StartPairing: %v", err)
 	}
 
-	msg := fmt.Sprintf("trizano-pair-v1\n%s\n%s", start.Pairing, base64.RawURLEncoding.EncodeToString(start.GetChallenge()))
+	msg := fmt.Sprintf("tether-pair-v1\n%s\n%s", start.Pairing, base64.RawURLEncoding.EncodeToString(start.GetChallenge()))
 	sig, err := key.SignASN1DER([]byte(msg))
 	if err != nil {
 		t.Fatalf("SignASN1DER: %v", err)
@@ -232,7 +232,7 @@ func TestStopReleasesPortAndLock(t *testing.T) {
 func TestStageNodeBin(t *testing.T) {
 	srcDir := t.TempDir()
 	nodeDir := t.TempDir()
-	binName := "trizano-h3"
+	binName := "tether-node"
 	if runtime.GOOS == "windows" {
 		binName += ".exe"
 	}

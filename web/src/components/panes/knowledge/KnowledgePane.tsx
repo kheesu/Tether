@@ -6,9 +6,9 @@
 import { SearchIcon, XIcon } from "lucide-react";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
-import type { Session } from "@trizano/proto/node/v1/session";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { NodeState } from "@tether/proto/hub/v1/node";
+import type { Session } from "@tether/proto/node/v1/session";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { PaneButton, PaneFrame, PanePlacementContext } from "~/components/panes/PaneFrame";
 import type { PaneProps } from "~/components/panes/registry";

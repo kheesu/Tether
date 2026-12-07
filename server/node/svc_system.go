@@ -14,10 +14,10 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // ownerKey marks request contexts arriving over the daemon's owner unix socket.
@@ -98,7 +98,7 @@ func (s systemService) InstallBuild(ctx context.Context, stream nodev1connect.Sy
 	if err := os.MkdirAll(bin, 0o755); err != nil {
 		return nil, err
 	}
-	tmp, err := os.CreateTemp(bin, ".trizano-h3-*")
+	tmp, err := os.CreateTemp(bin, ".tether-node-*")
 	if err != nil {
 		return nil, err
 	}

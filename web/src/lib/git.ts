@@ -10,8 +10,8 @@ import { ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect } from "react";
 import { create } from "zustand";
 
-import { GitStatusSchema, type GitStatus, type ListWorktreesResponse, type Worktree } from "@trizano/proto/node/v1/git";
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import { GitStatusSchema, type GitStatus, type ListWorktreesResponse, type Worktree } from "@tether/proto/node/v1/git";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { nodeApi } from "~/rpc/client";
 import { wsKey } from "~/state/panes";

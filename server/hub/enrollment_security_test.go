@@ -15,10 +15,10 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/coder/websocket"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 )
 
 func TestSecurityEnrollmentValidationNoAmplificationAndCodeRequired(t *testing.T) {
@@ -243,7 +243,7 @@ func TestSecurityChallengeKeyBindingTransientErrorsAndCaps(t *testing.T) {
 		nodeauth.HeaderNodeSignature: {base64.RawURLEncoding.EncodeToString(sigOldKey)},
 	}})
 	if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden || resp.Header.Get(nodeauth.HeaderRevoked) != "1" {
-		t.Errorf("revoked keyA against reused ID: resp=%v (revoked hdr=%q) err=%v, want 403 + X-Trizano-Revoked: 1",
+		t.Errorf("revoked keyA against reused ID: resp=%v (revoked hdr=%q) err=%v, want 403 + X-Tether-Revoked: 1",
 			resp, resp.Header.Get(nodeauth.HeaderRevoked), err)
 	}
 

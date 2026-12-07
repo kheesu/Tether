@@ -25,16 +25,16 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/auth"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/hub/store"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/auth"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/hub/store"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -285,7 +285,7 @@ func (s nodeEnrollmentService) FinishNodeEnrollment(ctx context.Context, req *hu
 	e.proven = true
 	slog.Info("a node waits for approval", "role", e.role, "title", e.title, "host", e.metadata.Hostname,
 		"os", e.metadata.Os, "arch", e.metadata.Arch, "from", e.remoteAddr,
-		"code", e.code, "approve", "trizano-carbon approve "+e.code)
+		"code", e.code, "approve", "tether-hub approve "+e.code)
 	s.m.publishEnrollmentsLocked()
 	return &hubv1.FinishNodeEnrollmentResponse{
 		State: hubv1.NodeEnrollmentState_NODE_ENROLLMENT_STATE_PENDING,

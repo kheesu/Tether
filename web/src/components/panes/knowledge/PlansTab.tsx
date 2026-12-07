@@ -24,8 +24,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import type { Plan, ProjectTodo } from "@trizano/proto/node/v1/knowledge";
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Plan, ProjectTodo } from "@tether/proto/node/v1/knowledge";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { Markdown } from "~/components/Markdown";
 import { copyText } from "~/components/session/SessionActions";

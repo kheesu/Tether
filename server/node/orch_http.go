@@ -9,17 +9,17 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/orch"
-	"github.com/1molchuan/trizano/server/node/session"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/orch"
+	"github.com/kheesu/tether/server/node/session"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const maxOrchBodyBytes = 2 << 20
 
 // orchHandler serves POST /internal/orch/{method} on the node's orch unix
-// socket (<root>/orch/s.sock) for agent subprocesses running `trizano-h3
+// socket (<root>/orch/s.sock) for agent subprocesses running `tether-node
 // delegate|thread ...`. Every request is authenticated with a session-bound
 // HMAC token.
 type orchHandler struct{ n *Node }

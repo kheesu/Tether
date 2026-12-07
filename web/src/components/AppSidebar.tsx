@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { BarChart3Icon, CheckCheckIcon, PlusIcon, ServerIcon, SquarePenIcon } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { useOpenSettings } from "~/components/settings/navigation";
 import { NodeFolder } from "~/components/sidebar/NodeFolder";

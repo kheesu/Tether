@@ -14,7 +14,7 @@ import (
 )
 
 // DeviceKey is the persistent P-256 ECDSA device identity for authenticating
-// against any Trizano Hub (matching server/hub/auth/pairing.go; keeps the PEM
+// against any Tether Hub (matching server/hub/auth/pairing.go; keeps the PEM
 // format inherited from the earlier Tauri desktop so existing keys still work).
 type DeviceKey struct {
 	key     *ecdsa.PrivateKey

@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
+import type { Agent } from "@tether/proto/node/v1/agent";
 
 import { modelOf, pruneOptions, type OptionValues } from "./agentOptions";
 import { isRecord, parseJSON, readText, removeItem, writeJSON, writeText } from "./safeStorage";
@@ -15,7 +15,7 @@ export interface NewSessionPrefs {
   options: OptionValues;
 }
 
-const keyOf = (nodeId: string) => `trizano:new-session:${nodeId}`;
+const keyOf = (nodeId: string) => `tether:new-session:${nodeId}`;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {

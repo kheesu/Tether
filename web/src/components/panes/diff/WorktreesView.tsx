@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import type { Worktree } from "@trizano/proto/node/v1/git";
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Worktree } from "@tether/proto/node/v1/git";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { GitTabs } from "~/components/panes/diff/GitTabs";

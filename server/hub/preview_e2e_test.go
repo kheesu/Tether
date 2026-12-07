@@ -18,8 +18,8 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/hub"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/hub"
 )
 
 // TestPreviewTunnelThroughHub exercises PreviewService.Dial end to end through
@@ -56,7 +56,7 @@ func TestPreviewTunnelThroughHub(t *testing.T) {
 	t.Cleanup(devSrv.Close)
 	targetPort := uint32(devSrv.Listener.Addr().(*net.TCPAddr).Port)
 
-	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/trizano.node.v1.PreviewService/Dial"
+	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.PreviewService/Dial"
 	bearer := http.Header{"Authorization": {"Bearer " + th.token}}
 
 	// Local TCP listener playing the role of the desktop port forwarder: one hub
@@ -182,7 +182,7 @@ func TestPreviewTunnelThroughHub(t *testing.T) {
 
 // TestPreviewAnnotateThroughHub exercises PreviewService.Dial with
 // annotate=true through the hub's WebSocket bridge: gzip HTML injection,
-// /__trizano/annotate.js serving, and WebSocket echo passthrough.
+// /__tether/annotate.js serving, and WebSocket echo passthrough.
 func TestPreviewAnnotateThroughHub(t *testing.T) {
 	th := startHub(t, tools(t), hub.Config{})
 	waitFor(t, th.events, "local node online", nodeOnline("nodes/"+th.local))
@@ -221,7 +221,7 @@ func TestPreviewAnnotateThroughHub(t *testing.T) {
 	t.Cleanup(devSrv.Close)
 	targetPort := uint32(devSrv.Listener.Addr().(*net.TCPAddr).Port)
 
-	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/trizano.node.v1.PreviewService/Dial"
+	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.PreviewService/Dial"
 	bearer := http.Header{"Authorization": {"Bearer " + th.token}}
 
 	localLn, err := net.Listen("tcp", "127.0.0.1:0")
@@ -277,15 +277,15 @@ func TestPreviewAnnotateThroughHub(t *testing.T) {
 	if got := resp.Header.Get("Content-Security-Policy"); got != "" {
 		t.Fatalf("Content-Security-Policy = %q, want stripped", got)
 	}
-	const wantSnippet = `<head><script src="/__trizano/annotate.js"></script><title>Dev App</title>`
+	const wantSnippet = `<head><script src="/__tether/annotate.js"></script><title>Dev App</title>`
 	if !strings.Contains(string(bodyBytes), wantSnippet) {
 		t.Fatalf("HTML body %q does not contain %q", string(bodyBytes), wantSnippet)
 	}
 
-	// 2. /__trizano/annotate.js is served by the node and contains __trizanoAnnotate.
-	scriptResp, err := httpClient.Get("http://" + localAddr + "/__trizano/annotate.js")
+	// 2. /__tether/annotate.js is served by the node and contains __tetherAnnotate.
+	scriptResp, err := httpClient.Get("http://" + localAddr + "/__tether/annotate.js")
 	if err != nil {
-		t.Fatalf("GET /__trizano/annotate.js: %v", err)
+		t.Fatalf("GET /__tether/annotate.js: %v", err)
 	}
 	scriptBytes, err := io.ReadAll(scriptResp.Body)
 	scriptResp.Body.Close()
@@ -293,10 +293,10 @@ func TestPreviewAnnotateThroughHub(t *testing.T) {
 		t.Fatal(err)
 	}
 	if scriptResp.StatusCode != http.StatusOK {
-		t.Fatalf("GET /__trizano/annotate.js status %d", scriptResp.StatusCode)
+		t.Fatalf("GET /__tether/annotate.js status %d", scriptResp.StatusCode)
 	}
-	if !strings.Contains(string(scriptBytes), "__trizanoAnnotate") {
-		t.Fatalf("annotate.js missing __trizanoAnnotate")
+	if !strings.Contains(string(scriptBytes), "__tetherAnnotate") {
+		t.Fatalf("annotate.js missing __tetherAnnotate")
 	}
 	httpClient.CloseIdleConnections()
 

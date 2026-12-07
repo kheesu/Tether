@@ -27,16 +27,16 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/internal/version"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/driver/diff"
-	"github.com/1molchuan/trizano/server/node/driver/elicitation"
-	"github.com/1molchuan/trizano/server/node/driver/proc"
-	"github.com/1molchuan/trizano/server/node/driver/rpc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/version"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver/diff"
+	"github.com/kheesu/tether/server/node/driver/elicitation"
+	"github.com/kheesu/tether/server/node/driver/proc"
+	"github.com/kheesu/tether/server/node/driver/rpc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Agent is how to launch one ACP agent.
@@ -113,8 +113,8 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 		return nil, driver.ErrRemoteUnsupported
 	}
 	env := append(append([]string(nil), d.agent.Env...), spec.Env...)
-	cliPath := envValue(spec.Env, "TRIZANO_CLI")
-	socketPath := envValue(spec.Env, "TRIZANO_SOCKET")
+	cliPath := envValue(spec.Env, "TETHER_CLI")
+	socketPath := envValue(spec.Env, "TETHER_SOCKET")
 	extraDirs := orchExtraDirs(cliPath, socketPath, spec.Cwd)
 	skipPermissions := d.agent.ID == "antigravity" && spec.Settings.Mode == antigravitySkipPermissionsMode
 	launchArgs := buildLaunchArgs(d.agent, extraDirs, skipPermissions)
@@ -157,9 +157,9 @@ func envValue(env []string, key string) string {
 	return ""
 }
 
-// orchExtraDirs returns the narrow runtime directories containing TRIZANO_CLI
-// and TRIZANO_SOCKET so sandboxed ACP agents (such as agy) can invoke
-// "$TRIZANO_CLI" on the first attempt without failing and retrying outside the
+// orchExtraDirs returns the narrow runtime directories containing TETHER_CLI
+// and TETHER_SOCKET so sandboxed ACP agents (such as agy) can invoke
+// "$TETHER_CLI" on the first attempt without failing and retrying outside the
 // sandbox. Standard system directories, /, $HOME, and ancestors of cwd are
 // never added.
 func orchExtraDirs(cliPath, socketPath, cwd string) []string {
@@ -195,8 +195,8 @@ func orchExtraDirs(cliPath, socketPath, cwd string) []string {
 	return dirs
 }
 
-const antigravityDelegationPrompt = `This session runs inside Trizano.
-When delegating or inspecting child sessions, invoke "$TRIZANO_CLI" with the inherited TRIZANO_CLI, TRIZANO_SOCKET, TRIZANO_SESSION, and TRIZANO_SESSION_TOKEN environment variables (the CLI binary and runtime socket directories are mounted into the session sandbox, so run "$TRIZANO_CLI" directly inside the sandbox without BypassSandbox unless it fails). Never print TRIZANO_SESSION_TOKEN.`
+const antigravityDelegationPrompt = `This session runs inside Tether.
+When delegating or inspecting child sessions, invoke "$TETHER_CLI" with the inherited TETHER_CLI, TETHER_SOCKET, TETHER_SESSION, and TETHER_SESSION_TOKEN environment variables (the CLI binary and runtime socket directories are mounted into the session sandbox, so run "$TETHER_CLI" directly inside the sandbox without BypassSandbox unless it fails). Never print TETHER_SESSION_TOKEN.`
 
 func antigravitySupportsSystemPromptAppend(raw json.RawMessage) bool {
 	if len(raw) == 0 {
@@ -304,7 +304,7 @@ func newConn(w rpc.Writer, exited <-chan struct{}, spec driver.Spec) *conn {
 		connID:              ids.New()[:8],
 		peer:                rpc.New(w, exited, "2.0"),
 		spec:                spec,
-		cliPath:             envValue(spec.Env, "TRIZANO_CLI"),
+		cliPath:             envValue(spec.Env, "TETHER_CLI"),
 		events:              make(chan driver.Event, 256),
 		ready:               make(chan struct{}),
 		subagentCtx:         subCtx,
@@ -389,7 +389,7 @@ func initialize(ctx context.Context, peer *rpc.Peer, caps clientCapabilities) (i
 	raw, err := peer.CallContext(ctx, "initialize", initializeParams{
 		ProtocolVersion:    protocolVersion,
 		ClientCapabilities: caps,
-		ClientInfo:         implementation{Name: "trizano", Title: "Trizano", Version: version.Version},
+		ClientInfo:         implementation{Name: "tether", Title: "Tether", Version: version.Version},
 	})
 	if err != nil {
 		return init, fmt.Errorf("initialize: %w", err)
@@ -943,7 +943,7 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 	case "elicitation/create", "session/elicitation", "_session/elicitation":
 		return c.handleElicitation(id, method, params)
 	default:
-		return c.peer.ReplyError(id, rpc.MethodNotFound, "Trizano does not handle "+method)
+		return c.peer.ReplyError(id, rpc.MethodNotFound, "Tether does not handle "+method)
 	}
 }
 
@@ -975,16 +975,16 @@ func (c *conn) handlePermission(id json.RawMessage, params json.RawMessage) erro
 		}
 	}
 
-	// Auto-approve clean invocations of Trizano's own authenticated orchestration CLI
+	// Auto-approve clean invocations of Tether's own authenticated orchestration CLI
 	// (nodes/delegate/thread) so multi-agent coordination never spams the user with
-	// redundant approval dialogs when an agent invokes "$TRIZANO_CLI".
+	// redundant approval dialogs when an agent invokes "$TETHER_CLI".
 	if !c.spec.ReadOnly && allowOnceID != "" && c.cliPath != "" && call.Kind == nodev1.ToolKind_TOOL_KIND_SHELL {
 		c.mu.Lock()
 		mode := c.mode
 		c.mu.Unlock()
 		if mode != "plan" && mode != "read-only" {
 			cmd := strings.TrimSpace(firstNonEmpty(call.GetShell().GetCommand(), call.Title))
-			if _, ok := isTrizanoOrchInvocation(cmd, c.cliPath); ok {
+			if _, ok := isTetherOrchInvocation(cmd, c.cliPath); ok {
 				return c.peer.Reply(id, permissionResult{Outcome: permissionOutcome{Outcome: "selected", OptionID: allowOnceID}})
 			}
 		}

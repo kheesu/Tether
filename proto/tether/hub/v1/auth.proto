@@ -1,0 +1,255 @@
+syntax = "proto3";
+
+package tether.hub.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+
+// AuthService proves the hub's identity and signs devices in. It is the only
+// service reachable without signing in.
+//
+// A device is either a browser holding a passkey or an app holding a device
+// key (P-256, kept by the platform's keystore behind biometrics). A new
+// device pairs: it proves it holds its credential, and the owner approves the
+// pairing from a signed-in device or the hub's command line after checking
+// that both show the same code. Signing in returns a token that is sent as
+// "Authorization: Bearer" or kept in the HttpOnly cookie the response sets.
+service AuthService {
+  // Signs the caller's nonce with the hub's identity key, so an app that
+  // pinned the key at pairing knows it talks to the same hub at any address.
+  rpc Hello(HelloRequest) returns (HelloResponse);
+  // The signed-in device; UNAUTHENTICATED when there is none.
+  rpc Me(MeRequest) returns (MeResponse);
+  rpc StartPairing(StartPairingRequest) returns (StartPairingResponse);
+  // Hands in the proof of the credential; the pairing then waits for the owner.
+  rpc FinishPairing(FinishPairingRequest) returns (FinishPairingResponse);
+  // Waits up to 25 seconds for the owner's decision and returns the state;
+  // once approved, signs the device in.
+  rpc AwaitPairing(AwaitPairingRequest) returns (AwaitPairingResponse);
+  rpc StartLogin(StartLoginRequest) returns (StartLoginResponse);
+  rpc FinishLogin(FinishLoginRequest) returns (FinishLoginResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+}
+
+message HelloRequest {
+  bytes nonce = 1;
+}
+
+message HelloResponse {
+  // First 16 hex digits of the sha256 of public_key.
+  string instance_id = 1;
+  // P-256 public key, SubjectPublicKeyInfo DER.
+  bytes public_key = 2;
+  // Unix milliseconds.
+  int64 timestamp = 3;
+  // ASN.1 ECDSA signature over "tether-hello-v1\n{base64url nonce}\n{timestamp}".
+  bytes signature = 4;
+}
+
+message MeRequest {}
+
+message MeResponse {
+  Device device = 1;
+}
+
+message StartPairingRequest {
+  // Shown to the owner, e.g. "Chrome on MacBook".
+  string title = 1;
+  oneof credential {
+    PasskeyCredential passkey = 2;
+    // P-256 public key, SubjectPublicKeyInfo DER.
+    bytes device_key = 3;
+  }
+  // The token of a first-device link (DeviceService.CreateBootstrap). While no
+  // device is paired, a pairing that carries a valid one is approved as soon
+  // as its credential proof checks, without the six-digit code; the token is
+  // then spent.
+  string bootstrap = 4;
+}
+
+message PasskeyCredential {}
+
+message StartPairingResponse {
+  string pairing = 1;
+  // Six digits the owner compares before approving.
+  string code = 2;
+  google.protobuf.Timestamp expire_time = 3;
+  oneof proof_request {
+    // PublicKeyCredentialCreationOptions as JSON, for navigator.credentials.create.
+    string passkey_creation_options = 4;
+    // The device key signs "tether-pair-v1\n{pairing}\n{base64url challenge}".
+    bytes challenge = 5;
+  }
+}
+
+message FinishPairingRequest {
+  string pairing = 1;
+  oneof proof {
+    // The PublicKeyCredential from navigator.credentials.create, as JSON.
+    string passkey_credential = 2;
+    // ASN.1 ECDSA signature by the device key.
+    bytes signature = 3;
+  }
+}
+
+message FinishPairingResponse {}
+
+message AwaitPairingRequest {
+  string pairing = 1;
+}
+
+message AwaitPairingResponse {
+  PairingState state = 1;
+  // Set once state is PAIRING_STATE_APPROVED.
+  SignIn sign_in = 2;
+}
+
+enum PairingState {
+  PAIRING_STATE_UNSPECIFIED = 0;
+  // Waiting for the credential proof or the owner's decision.
+  PAIRING_STATE_PENDING = 1;
+  PAIRING_STATE_APPROVED = 2;
+  PAIRING_STATE_DENIED = 3;
+  PAIRING_STATE_EXPIRED = 4;
+}
+
+message StartLoginRequest {
+  oneof credential {
+    PasskeyCredential passkey = 1;
+    // Resource name of the device whose key signs in.
+    string device = 2;
+  }
+}
+
+message StartLoginResponse {
+  string login = 1;
+  oneof proof_request {
+    // PublicKeyCredentialRequestOptions as JSON, for navigator.credentials.get.
+    string passkey_request_options = 2;
+    // The device key signs "tether-login-v1\n{login}\n{base64url challenge}".
+    bytes challenge = 3;
+  }
+}
+
+message FinishLoginRequest {
+  string login = 1;
+  oneof proof {
+    // The PublicKeyCredential from navigator.credentials.get, as JSON.
+    string passkey_assertion = 2;
+    bytes signature = 3;
+  }
+}
+
+message FinishLoginResponse {
+  SignIn sign_in = 1;
+}
+
+message SignIn {
+  string token = 1;
+  Device device = 2;
+  // Using the token moves it 30 days ahead, at most once an hour.
+  google.protobuf.Timestamp expire_time = 3;
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+message Device {
+  // Resource name: "devices/{device}".
+  string name = 1;
+  string title = 2;
+  DeviceKind kind = 3;
+  google.protobuf.Timestamp create_time = 4;
+  google.protobuf.Timestamp last_seen_time = 5;
+}
+
+enum DeviceKind {
+  DEVICE_KIND_UNSPECIFIED = 0;
+  DEVICE_KIND_PASSKEY = 1;
+  DEVICE_KIND_DEVICE_KEY = 2;
+}
+
+// DeviceService manages the devices that may sign in. It needs a signed-in
+// device, or a caller on the hub's admin socket.
+service DeviceService {
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  // Signs the device out everywhere and ends its open streams.
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+  rpc ListPairings(ListPairingsRequest) returns (ListPairingsResponse);
+  rpc DecidePairing(DecidePairingRequest) returns (DecidePairingResponse);
+  // Lists the entries a client may sign in at with the same ticket: those of
+  // the roster with an origin (decentralization-spec S9.4).
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+  // Makes a one-time first-device link, replacing any earlier one. Only over
+  // the hub's admin socket, and only while no device is paired
+  // (FAILED_PRECONDITION otherwise).
+  rpc CreateBootstrap(CreateBootstrapRequest) returns (CreateBootstrapResponse);
+}
+
+message CreateBootstrapRequest {}
+
+message CreateBootstrapResponse {
+  // 32 random bytes, base64url; the hub keeps only its hash.
+  string token = 1;
+  google.protobuf.Timestamp expire_time = 2;
+  // "{origin}/#bootstrap={token}" for the hub's first --origin; empty without one.
+  string url = 3;
+}
+
+message ListDevicesRequest {}
+
+message ListDevicesResponse {
+  repeated Device devices = 1;
+}
+
+message RevokeDeviceRequest {
+  string name = 1;
+}
+
+message RevokeDeviceResponse {}
+
+message Pairing {
+  string pairing = 1;
+  string title = 2;
+  DeviceKind kind = 3;
+  string code = 4;
+  // Address the request came from, as the hub saw it.
+  string remote_addr = 5;
+  // False until the device proved it holds its credential; only proven
+  // pairings can be approved.
+  bool proven = 6;
+  google.protobuf.Timestamp expire_time = 7;
+}
+
+message ListPairingsRequest {}
+
+message ListPairingsResponse {
+  repeated Pairing pairings = 1;
+}
+
+message DecidePairingRequest {
+  // The pairing id, or its code.
+  string pairing = 1;
+  bool approve = 2;
+}
+
+message DecidePairingResponse {}
+
+message ListEntriesRequest {}
+
+message ListEntriesResponse {
+  repeated Entry entries = 1;
+}
+
+// Entry is an entry of the roster that clients can reach.
+message Entry {
+  // Resource name: "entries/{entry}".
+  string name = 1;
+  string title = 2;
+  // The https origin the entry is reached at.
+  string origin = 3;
+  // SPKI DER of the entry's identity key, which signs its Hello.
+  bytes public_key = 4;
+}

@@ -10,12 +10,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/node"
 )
 
 // fakeWindows builds fake wsl.exe and powershell programs into bin, with the
@@ -35,7 +35,7 @@ func linuxDist(t *testing.T) (dir, build string) {
 		t.Skip("a WSL distribution runs Linux programs")
 	}
 	dir = t.TempDir()
-	bin := filepath.Join(dir, fmt.Sprintf("trizano-h3_linux_%s", runtime.GOARCH))
+	bin := filepath.Join(dir, fmt.Sprintf("tether-node_linux_%s", runtime.GOARCH))
 	buildBin(t, bin)
 	build, err := buildid.Of(bin)
 	if err != nil {
@@ -44,7 +44,7 @@ func linuxDist(t *testing.T) (dir, build string) {
 	return dir, build
 }
 
-func buildBin(t *testing.T, out string) { build(t, out, "../cmd/trizano-h3") }
+func buildBin(t *testing.T, out string) { build(t, out, "../cmd/tether-node") }
 
 func nodeState(name string, state hubv1.NodeState) func(*hubv1.Event) bool {
 	return func(ev *hubv1.Event) bool {
@@ -57,18 +57,18 @@ func nodeState(name string, state hubv1.NodeState) func(*hubv1.Event) bool {
 // ssh — a throwaway sshd whose sessions find fake wsl.exe and powershell
 // programs — and checks that the hub installs the node program in the
 // distribution's home and runs a session there. A missing distribution is
-// explained with the ones there are. It runs only with TRIZANO_TEST_SSHD=1.
+// explained with the ones there are. It runs only with TETHER_TEST_SSHD=1.
 func TestSSHWSLNode(t *testing.T) {
-	if os.Getenv("TRIZANO_TEST_SSHD") != "1" {
-		t.Skip("set TRIZANO_TEST_SSHD=1 to run a temporary sshd")
+	if os.Getenv("TETHER_TEST_SSHD") != "1" {
+		t.Skip("set TETHER_TEST_SSHD=1 to run a temporary sshd")
 	}
 	dist, build := linuxDist(t)
 	bin := tools(t)
 	fakeWindows(t, bin, "Ubuntu-24.04", "docker-desktop")
 	sshConfig := startSSHD(t, t.TempDir(), bin)
 	distroHome := filepath.Join(bin, "wsl-Ubuntu-24.04")
-	t.Cleanup(func() { stopDaemon(t, node.Layout{Root: filepath.Join(distroHome, ".trizano", "node")}) })
-	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: dist}, RemoteDir: ".trizano", SSHConfig: sshConfig})
+	t.Cleanup(func() { stopDaemon(t, node.Layout{Root: filepath.Join(distroHome, ".tether", "node")}) })
+	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: dist}, RemoteDir: ".tether", SSHConfig: sshConfig})
 	nodesAPI := hubv1connect.NewNodeServiceClient(th.client(""))
 
 	added, err := nodesAPI.AddNode(th.ctx, &hubv1.AddNodeRequest{SshHost: "test-vps", WslDistro: "Ubuntu-24.04"})
@@ -89,7 +89,7 @@ func TestSSHWSLNode(t *testing.T) {
 	if info := online.GetNode().GetNode().GetInfo(); !installed || info.GetBuild() != build || info.GetHomeDir() != distroHome {
 		t.Fatalf("installed=%v info %v, want build %s in %s", installed, info, build, distroHome)
 	}
-	if _, err := os.Stat(filepath.Join(distroHome, ".trizano", "bin", build, "trizano-h3")); err != nil {
+	if _, err := os.Stat(filepath.Join(distroHome, ".tether", "bin", build, "tether-node")); err != nil {
 		t.Fatalf("node program not in the distribution: %v", err)
 	}
 
@@ -113,8 +113,8 @@ func TestLocalWSLNode(t *testing.T) {
 	bin := tools(t)
 	fakeWindows(t, bin, "Ubuntu")
 	distroHome := filepath.Join(bin, "wsl-Ubuntu")
-	t.Cleanup(func() { stopDaemon(t, node.Layout{Root: filepath.Join(distroHome, ".trizano", "node")}) })
-	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: dist}, RemoteDir: ".trizano"})
+	t.Cleanup(func() { stopDaemon(t, node.Layout{Root: filepath.Join(distroHome, ".tether", "node")}) })
+	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: dist}, RemoteDir: ".tether"})
 	nodesAPI := hubv1connect.NewNodeServiceClient(th.client(""))
 
 	if _, err := nodesAPI.AddNode(th.ctx, &hubv1.AddNodeRequest{WslDistro: "Ubuntu"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -157,7 +157,7 @@ func TestSSHHostRunningWindows(t *testing.T) {
 for last; do :; done
 case "$last" in
 powershell*)
-	printf '__TRIZANO_WINDOWS__ AMD64\r\n__TRIZANO_SHELL__ %s\r\n__TRIZANO_WSL__ Ubuntu-24.04\r\n__TRIZANO_WSL__ docker-desktop\r\n' "$(cat "$(dirname "$0")/fakewsl-shell")" ;;
+	printf '__TETHER_WINDOWS__ AMD64\r\n__TETHER_SHELL__ %s\r\n__TETHER_WSL__ Ubuntu-24.04\r\n__TETHER_WSL__ docker-desktop\r\n' "$(cat "$(dirname "$0")/fakewsl-shell")" ;;
 *)
 	printf "` + gbk + `\n" >&2
 	exit 1 ;;
@@ -166,7 +166,7 @@ esac
 	writeFile(t, filepath.Join(bin, "ssh"), script)
 	os.Chmod(filepath.Join(bin, "ssh"), 0o755)
 	writeFile(t, filepath.Join(bin, "fakewsl-shell"), `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`)
-	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: t.TempDir()}, RemoteDir: ".trizano"})
+	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: t.TempDir()}, RemoteDir: ".tether"})
 	nodesAPI := hubv1connect.NewNodeServiceClient(th.client(""))
 
 	for _, req := range []*hubv1.AddNodeRequest{{}, {SshHost: "-oProxyCommand=x"}, {SshHost: "win-pc", WslDistro: "Ubuntu 24.04"}, {SshHost: "win-pc", WslDistro: "a&b"}} {

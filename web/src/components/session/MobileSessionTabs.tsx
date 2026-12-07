@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { XIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { keyOf, readDismissed, readTabs, visited, writeDismissed, writeTabs, type SessionTabRef } from "~/components/session/sessionTabs";

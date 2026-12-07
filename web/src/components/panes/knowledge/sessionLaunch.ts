@@ -1,8 +1,8 @@
 // Helpers for sending a project todo or launching a plan implementation into
 // the current session, a new session, or a new git worktree session.
 
-import type { Plan } from "@trizano/proto/node/v1/knowledge";
-import { SendMode, SessionState, type Session } from "@trizano/proto/node/v1/session";
+import type { Plan } from "@tether/proto/node/v1/knowledge";
+import { SendMode, SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { prefsOf, resolvePrefs } from "~/lib/prefs";
 import { parseJSON, readText } from "~/lib/safeStorage";
@@ -15,7 +15,7 @@ import { makeWorktreeBranch } from "./logic";
 import { tr } from "~/lib/i18n";
 
 function readNodePrefs(nodeId: string) {
-  const raw = readText(`trizano:new-session:${nodeId}`);
+  const raw = readText(`tether:new-session:${nodeId}`);
   return raw === null ? undefined : parseJSON(raw, prefsOf);
 }
 

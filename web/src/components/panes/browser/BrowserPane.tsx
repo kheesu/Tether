@@ -1,7 +1,7 @@
 import { GlobeIcon, PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { BrowserNavKind, type BrowserTab } from "@trizano/proto/node/v1/browser";
+import { BrowserNavKind, type BrowserTab } from "@tether/proto/node/v1/browser";
 
 import { PaneEmpty } from "~/components/panes/PaneEmpty";
 import { PaneButton, PaneFrame } from "~/components/panes/PaneFrame";

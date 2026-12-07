@@ -1,7 +1,7 @@
 import { ArrowRightIcon, GitForkIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 
-import type { DiscussionGraph } from "@trizano/proto/node/v1/item";
+import type { DiscussionGraph } from "@tether/proto/node/v1/item";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";

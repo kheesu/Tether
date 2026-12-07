@@ -2,9 +2,9 @@ import { KeyRoundIcon, LaptopIcon, ServerIcon, SmartphoneIcon } from "lucide-rea
 import { useState } from "react";
 import { create } from "zustand";
 
-import { DeviceKind, type Pairing } from "@trizano/proto/hub/v1/auth";
-import { EnrollmentRole } from "@trizano/proto/hub/v1/enrollment";
-import type { NodeEnrollment } from "@trizano/proto/hub/v1/node";
+import { DeviceKind, type Pairing } from "@tether/proto/hub/v1/auth";
+import { EnrollmentRole } from "@tether/proto/hub/v1/enrollment";
+import type { NodeEnrollment } from "@tether/proto/hub/v1/node";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";

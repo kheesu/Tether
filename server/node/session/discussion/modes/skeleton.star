@@ -1,6 +1,6 @@
 # 自定义讨论模式骨架：修改阶段、可见范围（see）和结构化字段（outputs）即可定制流程。
-# 运行 `trizano-h3 discuss modes --guide` 查看全部原语说明。
-load("@trizano//discussion.star", "all_pass", "can_stop")
+# 运行 `tether-node discuss modes --guide` 查看全部原语说明。
+load("@tether//discussion.star", "all_pass", "can_stop")
 
 META = {
     "STANCE": "text",

@@ -6,7 +6,7 @@
 
 1. **不写防御性代码**：只在信任边界（读清单和脚本、`CreateSession`、CLI 参数）校验一次，内部信任类型；不重复判空，不写「以防万一」的分支，不吞错误，错误带 Connect code 冒泡。
 2. **测试只写本文列出的**：不额外加测试，不为每个函数补单测。
-3. **worktree 里绝对不能跑任何 pnpm 命令**（也不能跑 `make test` / `make build`，它们会调用 pnpm）。前端依赖用 `/root/molchuan-tools/link-node-modules.sh <worktree>` 软链；Web 检查只用 `web/node_modules/.bin/tsc --noEmit` 和 `web/node_modules/.bin/vitest run …`。
+3. **worktree 里绝对不能跑任何 pnpm 命令**（也不能跑 `make test` / `make build`，它们会调用 pnpm）。前端依赖用 `/root/tether-tools/link-node-modules.sh <worktree>` 软链；Web 检查只用 `web/node_modules/.bin/tsc --noEmit` 和 `web/node_modules/.bin/vitest run …`。
 4. **Go 检查手动跑**，在 `server/` 下执行：`go vet ./...`、`GOOS=windows go vet ./...`、`go test -race ./...`。另外 `make gen`（只跑 buf，不调用 pnpm）后还要过 `buf breaking --against '.git#branch=main'`。PATH：`export PATH=/usr/local/go/bin:$HOME/go/bin:/opt/node24/bin:$PATH`。
 5. **每个里程碑一个或几个提交**，Conventional Commits，用英文写，例如 `feat(discussion): ...`。不推送，不合并。
 6. 生成的代码（`server/gen`、`packages/proto-ts/src/gen`）由 `make gen` 产出，不要手改。
@@ -27,11 +27,11 @@
 
 **加载**：新文件 `discussion/modes.go`。
 
-- `LoadModes(nodeRoot, workspaceDir string) []*nodev1.DiscussionModeInfo`：读内置、`<nodeRoot>/discussion-modes.json`、`<workspaceDir>/.molchuan/discussion-modes.json` 三处，按 `id` 覆盖（仓库 > 用户 > 内置）。
+- `LoadModes(nodeRoot, workspaceDir string) []*nodev1.DiscussionModeInfo`：读内置、`<nodeRoot>/discussion-modes.json`、`<workspaceDir>/.tether/discussion-modes.json` 三处，按 `id` 覆盖（仓库 > 用户 > 内置）。
 - 每个条目单独校验，坏一个不影响其他：
   - JSONC：`hujson`，报错带行列号；`Standardize` 后交给 `protojson`（`DiscardUnknown: false`）；允许 `$schema`。
   - 字段：`id` 格式、角色 `id` 唯一、`minCount <= maxCount`。
-  - 脚本：读取脚本文件，然后 `syntax.FileOptions{While, Recursion, Set, GlobalReassign}` 加 `Parse` 和 resolve。顶层必须有单参数的 `def run`；如果有 `finale`，也必须是单参数。`load` 只允许 `@molchuan//discussion.star`。**不执行脚本。**
+  - 脚本：读取脚本文件，然后 `syntax.FileOptions{While, Recursion, Set, GlobalReassign}` 加 `Parse` 和 resolve。顶层必须有单参数的 `def run`；如果有 `finale`，也必须是单参数。`load` 只允许 `@tether//discussion.star`。**不执行脚本。**
 - `ResolveMode(infos, id)`：取出合法模式，并把脚本源码填进 `script_source`，作为快照。
 
 **建讨论室**：
@@ -44,10 +44,10 @@
 
 **RPC 和节点根目录**：`Manager` 现在没有节点根目录。新增 `Manager.SetNodeRoot(dir)`，由 `node.go` 的 `open()` 像 `SetCLIEnv` 一样注入，不改 `NewManager` 的签名。`svc_session.go` 实现 `ListDiscussionModes(workspace)`，用 `layout.Root` 和工作区路径调 `LoadModes`。
 
-**CLI**：`molchuan-node discuss modes [--check] [--dump <id>] [--guide]`。
+**CLI**：`tether-node discuss modes [--check] [--dump <id>] [--guide]`。
 
 - 本地执行，不连 `orch/s.sock`，不需要会话 token：在 `orch_cli.go` 的 `runDiscussCLI` 里加 `case "modes"`。拨号发生在各个子命令内部，`main.go` 不用改。
-- 节点根目录：有 `MOLCHUAN_SOCKET` 时取它所在目录的上一级（`<root>/orch/s.sock`），否则用 `--root`，默认 `~/.1molchuan/node`。工作区取当前目录。
+- 节点根目录：有 `TETHER_SOCKET` 时取它所在目录的上一级（`<root>/orch/s.sock`），否则用 `--root`，默认 `~/.tether/node`。工作区取当前目录。
 - 不带参数时，每个模式输出一行：id、标题、来源、错误。
 - `--check`：只输出有错误的模式，有错误时退出码非 0。
 - `--dump <id>`：打印清单条目和脚本。

@@ -18,8 +18,8 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/desktop"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 var _ desktop.Forwards = (*Manager)(nil)

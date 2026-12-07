@@ -1,6 +1,6 @@
 // Package desktop defines the shared interfaces, runtime types, and package
 // entry signatures connecting W2 (internal/proxy, internal/forward),
-// W3 (internal/standalone), and W4 (cmd/trizano).
+// W3 (internal/standalone), and W4 (cmd/tether).
 //
 // Expected package entry signatures:
 //   - internal/proxy:      func Start(rt desktop.Runtime) (*Server, error)      (*Server implements ProxyServer)
@@ -13,12 +13,12 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/store"
+	"github.com/kheesu/tether/desktop-go/internal/store"
 )
 
 const (
 	// SecretHeader authenticates every /_desktop/* control call from the WebView.
-	SecretHeader = "X-Trizano-Desktop-Secret"
+	SecretHeader = "X-Tether-Desktop-Secret"
 
 	// PreferredProxyPort keeps the WebView origin (and localStorage) stable across launches.
 	PreferredProxyPort uint16 = 47801
@@ -34,7 +34,7 @@ const (
 	PermissionDefault NotificationPermission = "default"
 )
 
-// DesktopInfo is serialized into window.__TRIZANO_DESKTOP_INFO__ by the
+// DesktopInfo is serialized into window.__TETHER_DESKTOP_INFO__ by the
 // WebView preload script (matching web/src/lib/desktop.ts).
 type DesktopInfo struct {
 	Platform       string `json:"platform"`
@@ -64,7 +64,7 @@ type NativeHooks interface {
 	SyncTrayWebURL(webURL string)
 }
 
-// Standalone manages the in-process local Hub and its companion trizano-h3
+// Standalone manages the in-process local Hub and its companion tether-node
 // helper (W3: internal/standalone.New(dataDir, resourceDir)).
 type Standalone interface {
 	Status(cfg store.StandaloneConfig) store.StandaloneStatus

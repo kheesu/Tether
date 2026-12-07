@@ -31,16 +31,16 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Version is the only statement format version this package reads.
 const Version = 1
 
-const statementContext = "trizano-roster-v1\n"
+const statementContext = "tether-roster-v1\n"
 
 // ErrNewerFormat fails a whole sync that carries a statement this program
 // cannot read; skipping it could evaluate a different roster than peers do.

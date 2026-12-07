@@ -3,9 +3,9 @@ package node
 import (
 	"context"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/knowledge"
-	"github.com/1molchuan/trizano/server/node/session"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/knowledge"
+	"github.com/kheesu/tether/server/node/session"
 )
 
 // The Connect handlers of KnowledgeService. They only translate requests; the

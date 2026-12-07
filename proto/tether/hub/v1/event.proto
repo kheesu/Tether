@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package tether.hub.v1;
+
+import "tether/hub/v1/auth.proto";
+import "tether/hub/v1/node.proto";
+import "tether/node/v1/event.proto";
+
+option java_multiple_files = true;
+
+// EventService merges every node's event stream into one, so a client
+// needs a single long-lived stream however many nodes there are.
+service EventService {
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+}
+
+message WatchRequest {
+  // Deprecated: ignored. Clients send `entry` and `nodes`.
+  uint64 since = 1;
+  // Cursor into this entry's own events: node list, pairings, enrollments.
+  Cursor entry = 2;
+  // Cursor into each node's events, keyed by node resource name ("nodes/x").
+  // Unknown names are ignored.
+  map<string, Cursor> nodes = 3;
+}
+
+// Cursor is where the caller stands in an event log: the log's boot and the
+// seq of the last event it applied.
+message Cursor {
+  string boot = 1;
+  uint64 seq = 2;
+}
+
+message WatchResponse {
+  Event event = 1;
+}
+
+message Event {
+  // For the entry's own events: their seq in the entry's log.
+  // 0 for node_event (the node event carries its own seq) and heartbeat.
+  uint64 seq = 1;
+  oneof kind {
+    Hello hello = 10;
+    NodeChanged node = 11;
+    NodeEvent node_event = 12;
+    Heartbeat heartbeat = 13;
+    NodeRemoved node_removed = 14;
+    PairingsChanged pairings = 15;
+    NodeEnrollmentsChanged node_enrollments = 16;
+    RosterChanged roster = 17;
+  }
+}
+
+// RosterChanged tells that the entry's roster changed: clients reload the
+// devices it lists (decentralization-spec S8.6).
+message RosterChanged {}
+
+// PairingsChanged carries the pairings waiting for the owner, so a signed-in
+// client can show the request with its code.
+message PairingsChanged {
+  repeated Pairing pairings = 1;
+}
+
+// NodeEnrollmentsChanged carries the reverse nodes waiting for approval.
+message NodeEnrollmentsChanged {
+  repeated NodeEnrollment enrollments = 1;
+}
+
+// Heartbeat keeps idle streams alive through proxies. It is not replayed and
+// moves no cursor, so callers only use it for liveness.
+message Heartbeat {}
+
+// Hello is the first event of every Watch. Its boot and seq are the cursor
+// into the entry's own events; when not resumed, the caller reloads the
+// entry's state. Each node's events start with that node's own Hello.
+message Hello {
+  // Whether the entry's own events after `entry` follow.
+  bool resumed = 1;
+  // Boot of the entry's log.
+  string boot = 2;
+}
+
+message NodeChanged {
+  Node node = 1;
+}
+
+message NodeRemoved {
+  string name = 1;
+}
+
+// NodeEvent relays an event of one node. A relayed node Hello with
+// resumed=false means the caller reloads that node's state.
+message NodeEvent {
+  // Resource name of the node.
+  string node = 1;
+  tether.node.v1.Event event = 2;
+}

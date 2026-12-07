@@ -1,7 +1,7 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AttachTerminalRequestSchema, AttachTerminalResponseSchema, TerminalSizeSchema } from "@trizano/proto/node/v1/terminal";
+import { AttachTerminalRequestSchema, AttachTerminalResponseSchema, TerminalSizeSchema } from "@tether/proto/node/v1/terminal";
 
 import { attachTerminal, closedForGood, type TerminalSink, type TerminalStatus } from "./socket";
 

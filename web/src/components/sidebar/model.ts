@@ -4,8 +4,8 @@
 
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { hasActiveParent } from "~/lib/notifications";
 import type { DeviceSettings } from "~/lib/settings";

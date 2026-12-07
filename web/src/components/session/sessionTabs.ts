@@ -8,8 +8,8 @@ export interface SessionTabRef {
   sessionName: string;
 }
 
-const TABS_KEY = "trizano:mobile-session-tabs";
-const DISMISSED_KEY = "trizano:mobile-session-tabs:dismissed";
+const TABS_KEY = "tether:mobile-session-tabs";
+const DISMISSED_KEY = "tether:mobile-session-tabs:dismissed";
 export const MAX_TABS = 8;
 
 export const keyOf = (t: SessionTabRef) => `${t.nodeId}/${t.sessionName}`;

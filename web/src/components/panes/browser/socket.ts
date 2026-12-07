@@ -12,7 +12,7 @@ import {
   type BrowserFrame,
   type BrowserHitResult,
   type BrowserTab,
-} from "@trizano/proto/node/v1/browser";
+} from "@tether/proto/node/v1/browser";
 import { tr } from "~/lib/i18n";
 
 const MIN_BACKOFF_MS = 500;
@@ -56,7 +56,7 @@ function closedForGood(code: number): boolean {
  * BrowserService.AttachTab, carrying binary protobuf messages.
  */
 export function attachBrowserTab(nodeId: string, tabName: string, sink: BrowserSink): BrowserSocket {
-  const url = new URL(`/nodes/${nodeId}/trizano.node.v1.BrowserService/AttachTab`, window.location.href);
+  const url = new URL(`/nodes/${nodeId}/tether.node.v1.BrowserService/AttachTab`, window.location.href);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
 
   let ws: WebSocket | undefined;

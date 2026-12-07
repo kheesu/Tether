@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { SlashCommandSchema } from "@trizano/proto/node/v1/agent";
+import { SlashCommandSchema } from "@tether/proto/node/v1/agent";
 
 import { applyCompletion, charPositions, detectTrigger, rankCommands } from "./composerTriggers";
 
@@ -59,7 +59,7 @@ describe("detectTrigger", () => {
     expect(detectTrigger("##", 2)).toBeNull();
     expect(detectTrigger("### 标题", 3)).toBeNull();
     expect(detectTrigger("[#claude", 8)).toBeNull();
-    const linked = "让[#claude](trizano-delegate://local/claude)";
+    const linked = "让[#claude](tether-delegate://local/claude)";
     expect(detectTrigger(linked, linked.length)).toBeNull();
     expect(detectTrigger(`${linked} 和#co`, linked.length + 5)).toEqual({ kind: "delegate", query: "co", start: linked.length + 2, end: linked.length + 5 });
   });

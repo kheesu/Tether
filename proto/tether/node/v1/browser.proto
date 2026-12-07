@@ -1,0 +1,198 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "tether/node/v1/item.proto";
+
+option java_multiple_files = true;
+
+// BrowserService manages headless Chromium tabs on the node, streams frames to
+// clients, forwards input, and captures DOM annotations with cropped screenshots.
+service BrowserService {
+  rpc ListTabs(ListTabsRequest) returns (ListTabsResponse);
+  rpc CreateTab(CreateTabRequest) returns (CreateTabResponse);
+  rpc CloseTab(CloseTabRequest) returns (CloseTabResponse);
+  rpc CaptureAnnotation(CaptureAnnotationRequest) returns (CaptureAnnotationResponse);
+  // Streams frames and tab state from the node and accepts viewport, navigation
+  // and input events. Browsers reach it through the hub as a WebSocket at the
+  // same path, carrying each message as one binary protobuf frame.
+  rpc AttachTab(stream AttachTabRequest) returns (stream AttachTabResponse);
+}
+
+message BrowserTab {
+  // Resource name: "tabs/{tab}".
+  string name = 1;
+  string workspace = 2;
+  string url = 3;
+  string title = 4;
+  uint32 width = 5;
+  uint32 height = 6;
+  // True when locked to a preset viewport size; false for automatic sizing.
+  bool viewport_locked = 7;
+  bool can_go_back = 8;
+  bool can_go_forward = 9;
+  bool loading = 10;
+  float dpr = 11;
+}
+
+message BrowserRect {
+  float x = 1;
+  float y = 2;
+  float width = 3;
+  float height = 4;
+}
+
+message ListTabsRequest {}
+
+message ListTabsResponse {
+  repeated BrowserTab tabs = 1;
+}
+
+message CreateTabRequest {
+  string workspace = 1;
+  string url = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+}
+
+message CreateTabResponse {
+  BrowserTab tab = 1;
+}
+
+message CloseTabRequest {
+  string name = 1;
+}
+
+message CloseTabResponse {}
+
+message CaptureAnnotationRequest {
+  string tab = 1;
+  // width == 0 && height == 0 selects the element at (x, y); otherwise selects
+  // elements inside the rectangle.
+  BrowserRect rect = 2;
+  bool with_screenshot = 3;
+}
+
+message AnnotatedElement {
+  string tag = 1;
+  string text = 2;
+  string selector = 3;
+  string component = 4;
+  string source = 5;
+}
+
+message CaptureAnnotationResponse {
+  string url = 1;
+  uint32 viewport_width = 2;
+  uint32 viewport_height = 3;
+  float dpr = 4;
+  BrowserRect bounds = 5;
+  // Populated for point-click annotations; unset for region drag annotations.
+  AnnotatedElement element = 6;
+  string ancestor_selector = 7;
+  repeated AnnotatedElement items = 8;
+  Attachment screenshot = 9;
+}
+
+message BrowserViewport {
+  uint32 width = 1;
+  uint32 height = 2;
+  float dpr = 3;
+  bool locked = 4;
+  bool mobile = 5;
+}
+
+enum BrowserNavKind {
+  BROWSER_NAV_KIND_UNSPECIFIED = 0;
+  BROWSER_NAV_KIND_GOTO = 1;
+  BROWSER_NAV_KIND_BACK = 2;
+  BROWSER_NAV_KIND_FORWARD = 3;
+  BROWSER_NAV_KIND_RELOAD = 4;
+}
+
+message BrowserNavAction {
+  BrowserNavKind kind = 1;
+  string url = 2;
+}
+
+enum BrowserMouseKind {
+  BROWSER_MOUSE_KIND_UNSPECIFIED = 0;
+  BROWSER_MOUSE_KIND_MOVE = 1;
+  BROWSER_MOUSE_KIND_DOWN = 2;
+  BROWSER_MOUSE_KIND_UP = 3;
+  BROWSER_MOUSE_KIND_WHEEL = 4;
+}
+
+message BrowserMouseInput {
+  BrowserMouseKind kind = 1;
+  float x = 2;
+  float y = 3;
+  float dx = 4;
+  float dy = 5;
+  uint32 button = 6;
+  uint32 clicks = 7;
+  // CDP modifier bitmask: 1=Alt, 2=Ctrl, 4=Meta, 8=Shift.
+  uint32 modifiers = 8;
+}
+
+enum BrowserKeyKind {
+  BROWSER_KEY_KIND_UNSPECIFIED = 0;
+  BROWSER_KEY_KIND_DOWN = 1;
+  BROWSER_KEY_KIND_UP = 2;
+}
+
+message BrowserKeyInput {
+  BrowserKeyKind kind = 1;
+  string key = 2;
+  string code = 3;
+  uint32 key_code = 4;
+  // CDP modifier bitmask: 1=Alt, 2=Ctrl, 4=Meta, 8=Shift.
+  uint32 modifiers = 5;
+}
+
+enum BrowserFrameFormat {
+  BROWSER_FRAME_FORMAT_UNSPECIFIED = 0;
+  BROWSER_FRAME_FORMAT_JPEG = 1;
+  BROWSER_FRAME_FORMAT_PNG = 2;
+}
+
+message BrowserFrame {
+  uint32 seq = 1;
+  BrowserFrameFormat format = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  bytes data = 5;
+}
+
+message BrowserHitResult {
+  BrowserRect rect = 1;
+  string label = 2;
+  string tag = 3;
+  string selector = 4;
+  string component = 5;
+  string source = 6;
+}
+
+message AttachTabRequest {
+  oneof kind {
+    // First message: resource name "tabs/{tab}".
+    string start_tab = 1;
+    BrowserViewport viewport = 2;
+    BrowserNavAction nav = 3;
+    BrowserMouseInput mouse = 4;
+    BrowserKeyInput key = 5;
+    string insert_text = 6;
+    BrowserRect hit_test = 7;
+    uint32 frame_ack = 8;
+  }
+}
+
+message AttachTabResponse {
+  oneof kind {
+    BrowserFrame frame = 1;
+    BrowserTab state = 2;
+    BrowserHitResult hit = 3;
+    string open_url = 4;
+    string notice = 5;
+  }
+}

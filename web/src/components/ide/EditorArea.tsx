@@ -5,7 +5,7 @@
 import { EllipsisIcon, LocateFixedIcon, WrapTextIcon } from "lucide-react";
 import { useMemo } from "react";
 
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { DiscussionModePreviewBar } from "~/components/ide/DiscussionModePreviewBar";
 import { ideLayout } from "~/components/ide/layout";

@@ -16,7 +16,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
+	"github.com/kheesu/tether/server/hub/sshx"
 )
 
 // Target runs commands and serves files on one machine.

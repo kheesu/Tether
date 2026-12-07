@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRightIcon, GitForkIcon, LocateFixedIcon, Maximize2Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-import type { DiscussionGraph, GraphEdge, GraphNode } from "@trizano/proto/node/v1/item";
+import type { DiscussionGraph, GraphEdge, GraphNode } from "@tether/proto/node/v1/item";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

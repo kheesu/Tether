@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/hub/auth"
-	hubstore "github.com/1molchuan/trizano/server/hub/store"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/hub/auth"
+	hubstore "github.com/kheesu/tether/server/hub/store"
 )
 
 func TestDeviceKeyVerifiedByHubAuth(t *testing.T) {
@@ -52,7 +52,7 @@ func TestDeviceKeyVerifiedByHubAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StartPairing: %v", err)
 	}
-	msg := fmt.Sprintf("trizano-pair-v1\n%s\n%s", start.Pairing, base64.RawURLEncoding.EncodeToString(start.GetChallenge()))
+	msg := fmt.Sprintf("tether-pair-v1\n%s\n%s", start.Pairing, base64.RawURLEncoding.EncodeToString(start.GetChallenge()))
 	sig, err := k2.SignASN1DER([]byte(msg))
 	if err != nil {
 		t.Fatalf("SignASN1DER: %v", err)
@@ -70,7 +70,7 @@ func TestDeviceKeyVerifiedByHubAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hubAuth.Hello: %v", err)
 	}
-	helloMsg := fmt.Sprintf("trizano-hello-v1\n%s\n%d", base64.RawURLEncoding.EncodeToString(nonce), hello.Timestamp)
+	helloMsg := fmt.Sprintf("tether-hello-v1\n%s\n%d", base64.RawURLEncoding.EncodeToString(nonce), hello.Timestamp)
 	if err := VerifyASN1DER(hello.PublicKey, []byte(helloMsg), hello.Signature); err != nil {
 		t.Fatalf("VerifyASN1DER failed on hub Hello: %v", err)
 	}

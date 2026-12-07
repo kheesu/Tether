@@ -11,10 +11,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -24,7 +24,7 @@ const (
 	// TicketTTL is how long a ticket is valid after issue.
 	TicketTTL = 30 * 24 * time.Hour
 
-	ticketContext = "trizano-ticket-v1\n"
+	ticketContext = "tether-ticket-v1\n"
 )
 
 // IssueTicket signs a ticket for device with key, the issuing entry's

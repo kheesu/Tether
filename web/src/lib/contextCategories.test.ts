@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { ContextCategoryKind, ContextUsageSchema } from "@trizano/proto/node/v1/session";
+import { ContextCategoryKind, ContextUsageSchema } from "@tether/proto/node/v1/session";
 
 import { breakdown, categoryLook } from "./contextCategories";
 

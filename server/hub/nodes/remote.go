@@ -13,19 +13,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/internal/version"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/version"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Dist is a directory of the node program built for each platform, named
-// trizano-h3_<goos>_<goarch>, with .exe for Windows.
+// tether-node_<goos>_<goarch>, with .exe for Windows.
 type Dist struct{ Dir string }
 
 func (d Dist) For(goos, goarch string) (string, error) {
-	name := fmt.Sprintf("trizano-h3_%s_%s", goos, goarch)
+	name := fmt.Sprintf("tether-node_%s_%s", goos, goarch)
 	if goos == "windows" {
 		name += ".exe"
 	}
@@ -142,7 +142,7 @@ func (d *RemoteDialer) dial(ctx context.Context, phase func(string)) (*Link, err
 	}
 	build := sum[:12]
 	dir := path.Join(root, "bin", build)
-	remoteBin := path.Join(dir, "trizano-h3")
+	remoteBin := path.Join(dir, "tether-node")
 
 	installed, err := d.installed(ctx, remoteBin)
 	if err != nil {

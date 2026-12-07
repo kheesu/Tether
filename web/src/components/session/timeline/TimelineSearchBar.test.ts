@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { ItemSchema, ToolKind, ToolStatus } from "@trizano/proto/node/v1/item";
+import { ItemSchema, ToolKind, ToolStatus } from "@tether/proto/node/v1/item";
 
 import { matchIndex, searchMatches } from "./TimelineSearchBar";
 

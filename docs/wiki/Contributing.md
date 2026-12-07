@@ -2,7 +2,7 @@
 
 > 🌐 **English** · [简体中文](Contributing-zh.md)
 
-Thank you for your interest in contributing to Trizano. This page covers how to file issues, build and test locally, edit API contracts, follow the project's engineering and commit conventions, and keep documentation in sync. For toolchain details, Makefile internals, and release workflows, see [Development Guide](Development.md).
+Thank you for your interest in contributing to Tether. This page covers how to file issues, build and test locally, edit API contracts, follow the project's engineering and commit conventions, and keep documentation in sync. For toolchain details, Makefile internals, and release workflows, see [Development Guide](Development.md).
 
 ---
 
@@ -10,7 +10,7 @@ Thank you for your interest in contributing to Trizano. This page covers how to 
 
 Before opening an issue, check [FAQ & Troubleshooting](FAQ.md), [Project Status & Roadmap](Roadmap.md), and existing GitHub issues to see if the topic is already covered.
 
-- **Bug reports**: Include the Trizano version (Hub, Node, and client), OS and CPU architecture, which client you used (Web, Desktop, or Android), the agent CLI and version if applicable, steps to reproduce, and relevant logs (`~/.trizano/node/node.log`, Hub `launchd`/`systemd` output, or browser console errors). Redact private domains, hostnames, and tokens before posting.
+- **Bug reports**: Include the Tether version (Hub, Node, and client), OS and CPU architecture, which client you used (Web, Desktop, or Android), the agent CLI and version if applicable, steps to reproduce, and relevant logs (`~/.tether/node/node.log`, Hub `launchd`/`systemd` output, or browser console errors). Redact private domains, hostnames, and tokens before posting.
 - **Feature proposals and larger changes**: Open an issue to discuss the design and scope before writing a large pull request—especially if your change modifies `proto/`, event synchronization, or multiple clients.
 - **Security vulnerabilities**: Do **not** open a public issue. Report vulnerabilities privately via GitHub Private Vulnerability Reporting as described in `SECURITY.md` in the repository root. See also [Security Model](Security.md).
 
@@ -44,25 +44,25 @@ make test
 
 ```bash
 # Web unit tests
-pnpm --filter @trizano/web test
+pnpm --filter @tether/web test
 
 # MyGo desktop client (vet across Linux, Windows, macOS + race tests)
 cd desktop-go && go vet ./... && GOOS=windows go vet ./... && GOOS=darwin go vet ./... && go test -race ./...
 
-# Android unit tests (or `make android-test` to run HubContractTest against bin/trizano-carbon)
+# Android unit tests (or `make android-test` to run HubContractTest against bin/tether-hub)
 cd android && ./gradlew :app:testDebugUnitTest
 ```
 
 Two cross-platform details to keep in mind:
 
 - `make test` runs `GOOS=windows go vet ./...`. Place Unix-only test code in `*_unix_test.go` with `//go:build !windows`.
-- If you modify Node code (`server/node/` or `server/cmd/trizano-h3`) and test automatic build replacement locally, rebuild `bin/dist/*` with `make dist` (or `make build`).
+- If you modify Node code (`server/node/` or `server/cmd/tether-node`) and test automatic build replacement locally, rebuild `bin/dist/*` with `make dist` (or `make build`).
 
 ---
 
 ## Changing API Contracts (`proto/` + `make gen`)
 
-Protobuf under `proto/` (`trizano.hub.v1`, `trizano.node.v1`, `trizano.roster.v1`) is the single source of truth for Hub, Node, and all three clients.
+Protobuf under `proto/` (`tether.hub.v1`, `tether.node.v1`, `tether.roster.v1`) is the single source of truth for Hub, Node, and all three clients.
 
 1. Edit `.proto` files under `proto/` only—never hand-edit generated code.
 2. Run `make gen`, which executes `buf lint` and `buf generate` to regenerate `server/gen/` (Go + Connect) and `packages/proto-ts/src/gen/` (TypeScript). Android generates Kotlin/Java-lite directly from `proto/` at Gradle build time.
@@ -71,8 +71,8 @@ Protobuf under `proto/` (`trizano.hub.v1`, `trizano.node.v1`, `trizano.roster.v1
 
 Notes on contracts and compatibility:
 
-- Because the Hub transparently proxies `/nodes/{node}/<procedure>` without decoding payloads, adding a new RPC to `trizano.node.v1` normally requires no Hub routing changes.
-- Legacy `molchuan` wire and storage identifiers—proto package names (`molchuan.*.v1`), HTTP headers (`X-Trizano-*`), cookie (`trizano_session`), signature domain strings (`trizano-pair-v1`, etc.), Android package ID (`top.onemolchuan.code`), and Desktop identifier (`top.onemolchuan.code.desktop`)—are intentionally preserved so existing clients and pairings keep working. Do not rename them.
+- Because the Hub transparently proxies `/nodes/{node}/<procedure>` without decoding payloads, adding a new RPC to `tether.node.v1` normally requires no Hub routing changes.
+- Legacy `tether-hub` wire and storage identifiers—proto package names (`tether.*.v1`), HTTP headers (`X-Tether-*`), cookie (`tether_session`), signature domain strings (`tether-pair-v1`, etc.), Android package ID (`io.github.kheesu.tether`), and Desktop identifier (`io.github.kheesu.tether.desktop`)—are intentionally preserved so existing clients and pairings keep working. Do not rename them.
 
 ---
 
@@ -96,9 +96,8 @@ Reviews and pull requests follow a concise set of engineering conventions (also 
 
 - **Commit messages**: Use English [Conventional Commits](https://www.conventionalcommits.org/), such as `feat(approval): ...`, `fix(sync): ...`, or `docs(wiki): ...`.
 - **Code comments**: Write code comments in English.
-- **UI copy and user-facing errors**: Currently written in Chinese (until UI internationalization lands; see [Project Status & Roadmap](Roadmap.md)). Design documents under `docs/` are also written in Chinese.
+- **UI copy and user-facing errors**: Write them in English and add the Chinese to the catalogs; see [`scripts/i18n/README.md`](../../scripts/i18n/README.md). Design documents under `docs/` are written in Chinese.
 - **Keep bilingual public documentation in sync**:
-  - `README.md` (English) and `README.zh-CN.md` (Simplified Chinese) mirror each other section by section—update both together.
   - Wiki source files live in `docs/wiki/`: English pages use the base filename (`Page-Name.md`) and Chinese pages add the `-zh` suffix (`Page-Name-zh.md`). When changing architecture, adding features, or modifying user-visible behavior, update both language versions of the affected pages.
   - Keep internal links within the same language (English pages link to `Page.md`; Chinese pages link to `Page-zh.md`) and use `../assets/<file>` for images under `docs/assets/`.
 
@@ -106,7 +105,7 @@ Reviews and pull requests follow a concise set of engineering conventions (also 
 
 ## Licensing
 
-Trizano is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE` in the repository root).
+Tether is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE` in the repository root).
 
 - **Inbound = Outbound**: By submitting a pull request or patch, you agree to license your contribution under AGPL-3.0 under the same terms as the project. No Contributor License Agreement (CLA) is required.
 - **Third-party notices**: `web/` includes MIT-licensed code originally forked from `t3code` (`web/LICENSE-t3code`), and bundled fonts under `web/public/fonts/` retain their respective licenses. Keep all existing license notices intact.

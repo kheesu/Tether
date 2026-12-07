@@ -8,8 +8,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { FileQuestionIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { ReadFileResponse } from "@trizano/proto/node/v1/file";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { ReadFileResponse } from "@tether/proto/node/v1/file";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { Markdown } from "~/components/Markdown";
 import { PaneEmpty } from "~/components/panes/PaneEmpty";

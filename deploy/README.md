@@ -1,60 +1,60 @@
-# 部署 Trizano（trizano-carbon）入口服务
+# 部署 Tether（tether-hub）入口服务
 
-> 推荐使用一行安装脚本（`curl -fsSL https://github.com/1molchuan/Trizano/releases/latest/download/setup.sh | sh`，Windows 反向节点用 `setup.ps1`）或内置的 `trizano-carbon service install` / `trizano-h3 service install` 自动注册常驻服务。如果你希望手动编排或自定义单元配置，本目录下的 `launchd` 和 `systemd` 模板依然可以直接使用。
+> 推荐使用一行安装脚本（`curl -fsSL https://github.com/kheesu/Tether/releases/latest/download/setup.sh | sh`，Windows 反向节点用 `setup.ps1`）或内置的 `tether-hub service install` / `tether-node service install` 自动注册常驻服务。如果你希望手动编排或自定义单元配置，本目录下的 `launchd` 和 `systemd` 模板依然可以直接使用。
 
-本目录提供 macOS（`launchd`）和 Linux（`systemd` 用户级单元）的常驻服务模板。`trizano-carbon` 默认只监听 `127.0.0.1:47900`，外网 HTTPS 访问交给 Tailscale Serve、Cloudflare Tunnel 或 Caddy。
+本目录提供 macOS（`launchd`）和 Linux（`systemd` 用户级单元）的常驻服务模板。`tether-hub` 默认只监听 `127.0.0.1:47900`，外网 HTTPS 访问交给 Tailscale Serve、Cloudflare Tunnel 或 Caddy。
 
-一套 Trizano 可以有好几个入口（比如家里的 Mac mini 加一台 VPS）。它们共用一份名册（谁是设备、谁是节点、谁是入口），任何一个入口都能登录、都能看到所有节点；家里那台关机了，手机和桌面端自动换到 VPS 上继续用。第一次部署照下面的 macOS 或 Linux 一节做；加第二个入口见“[再加一个入口（VPS）](#再加一个入口vps)”。
+一套 Tether 可以有好几个入口（比如家里的 Mac mini 加一台 VPS）。它们共用一份名册（谁是设备、谁是节点、谁是入口），任何一个入口都能登录、都能看到所有节点；家里那台关机了，手机和桌面端自动换到 VPS 上继续用。第一次部署照下面的 macOS 或 Linux 一节做；加第二个入口见“[再加一个入口（VPS）](#再加一个入口vps)”。
 
 ## macOS（launchd）
 
-1. 将 `trizano-carbon`（以及同目录的 `trizano-h3` 和 `dist/`，如果本机要跑节点或管 SSH 节点）放到 `/usr/local/bin/`（或自定义路径）。
+1. 将 `tether-hub`（以及同目录的 `tether-node` 和 `dist/`，如果本机要跑节点或管 SSH 节点）放到 `/usr/local/bin/`（或自定义路径）。
 2. 复制并修改模板：
 
 ```bash
 mkdir -p ~/Library/LaunchAgents ~/Library/Logs
-cp deploy/launchd/top.onemolchuan.trizano-carbon.plist ~/Library/LaunchAgents/
+cp deploy/launchd/io.github.kheesu.tether-hub.plist ~/Library/LaunchAgents/
 ```
 
-编辑 `~/Library/LaunchAgents/top.onemolchuan.trizano-carbon.plist`：
+编辑 `~/Library/LaunchAgents/io.github.kheesu.tether-hub.plist`：
 - 把 `https://YOUR_DOMAIN_HERE` 改成你的对外 HTTPS 地址（可重复多个 `--origin`）；
-- 把 `/Users/YOUR_USER/Library/Logs/trizano-carbon.log` 里的 `YOUR_USER` 改成你的 macOS 用户名（launchd 不会展开 `~`）；
+- 把 `/Users/YOUR_USER/Library/Logs/tether-hub.log` 里的 `YOUR_USER` 改成你的 macOS 用户名（launchd 不会展开 `~`）；
 - 如果这台机器只做入口不跑本机节点，在 `ProgramArguments` 里追加 `<string>--no-local-node</string>`。
 
 3. 加载并启动：
 
 ```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/top.onemolchuan.trizano-carbon.plist
-tail -f ~/Library/Logs/trizano-carbon.log
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.kheesu.tether-hub.plist
+tail -f ~/Library/Logs/tether-hub.log
 ```
 
 停止或更新配置后重载：
 
 ```bash
-launchctl bootout gui/$(id -u)/top.onemolchuan.trizano-carbon
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/top.onemolchuan.trizano-carbon.plist
+launchctl bootout gui/$(id -u)/io.github.kheesu.tether-hub
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.kheesu.tether-hub.plist
 ```
 
 ## Linux（systemd 用户级单元）
 
-1. 将 `trizano-carbon`（以及需要的 `trizano-h3` 和 `dist/`）安装到 `~/.local/bin/`。
+1. 将 `tether-hub`（以及需要的 `tether-node` 和 `dist/`）安装到 `~/.local/bin/`。
 2. 复制并修改单元文件：
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp deploy/systemd/trizano-carbon.service ~/.config/systemd/user/
+cp deploy/systemd/tether-hub.service ~/.config/systemd/user/
 ```
 
-编辑 `~/.config/systemd/user/trizano-carbon.service`，把 `https://YOUR_DOMAIN_HERE` 改成你的对外 HTTPS 地址；若在 VPS 上只作入口不跑本机节点，在 `ExecStart` 末尾加上 `--no-local-node`。
+编辑 `~/.config/systemd/user/tether-hub.service`，把 `https://YOUR_DOMAIN_HERE` 改成你的对外 HTTPS 地址；若在 VPS 上只作入口不跑本机节点，在 `ExecStart` 末尾加上 `--no-local-node`。
 
 3. 启用常驻并启动：
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now trizano-carbon.service
+systemctl --user enable --now tether-hub.service
 # 允许退出登录后服务继续运行
 sudo loginctl enable-linger "$USER"
-journalctl --user -u trizano-carbon.service -f
+journalctl --user -u tether-hub.service -f
 ```
 
 ## 对外提供 HTTPS
@@ -80,7 +80,7 @@ ingress:
   - service: http_status:404
 ```
 
-运行 `cloudflared tunnel run`，并在 `trizano-carbon` 的启动参数里配置 `--origin https://code.example.com`。
+运行 `cloudflared tunnel run`，并在 `tether-hub` 的启动参数里配置 `--origin https://code.example.com`。
 
 ### 方式三：Caddy（VPS 有公网 IP 和域名）
 
@@ -95,7 +95,7 @@ code2.example.com {
 }
 ```
 
-`sudo systemctl reload caddy`，然后在 `trizano-carbon` 的启动参数里加 `--origin https://code2.example.com`。终端和节点的反向连接走 WebSocket，Caddy 默认就支持，不用另外配置。
+`sudo systemctl reload caddy`，然后在 `tether-hub` 的启动参数里加 `--origin https://code2.example.com`。终端和节点的反向连接走 WebSocket，Caddy 默认就支持，不用另外配置。
 
 三种方式可以混用：家里的入口走 Tailscale Serve，VPS 走 Caddy，都没问题。唯一的要求是**每个节点都要能访问到每个入口的对外地址**，因为节点是主动连向入口的（只走 tailnet 的地址，节点就也得在 tailnet 里）。
 
@@ -103,21 +103,21 @@ code2.example.com {
 
 下面以一台 Linux VPS 为例，假设已有入口是 `https://mac-mini.tailnet-xxxx.ts.net`，VPS 的对外地址准备用 `https://code2.example.com`。
 
-1. **装程序**：把 `trizano-carbon` 放到 VPS 的 `~/.local/bin/`。VPS 只当入口、不跑智能体的话，不需要 `trizano-h3`；如果要让这个入口给反向节点推送更新（见下文“节点怎么更新”），把 `dist/` 也放在 `trizano-carbon` 旁边。
+1. **装程序**：把 `tether-hub` 放到 VPS 的 `~/.local/bin/`。VPS 只当入口、不跑智能体的话，不需要 `tether-node`；如果要让这个入口给反向节点推送更新（见下文“节点怎么更新”），把 `dist/` 也放在 `tether-hub` 旁边。
 2. **先把对外地址配好**（上面三种方式任选），这样 `entry join` 时登记的地址马上就能用。
 3. **加入**：在 VPS 上运行
 
    ```bash
-   trizano-carbon entry join https://mac-mini.tailnet-xxxx.ts.net --origin https://code2.example.com
+   tether-hub entry join https://mac-mini.tailnet-xxxx.ts.net --origin https://code2.example.com
    ```
 
-   它会打印一个 6 位码。在已有入口上批准：Web 的配对请求里点批准，或者在那台机器上运行 `trizano-carbon approve <6 位码>`。批准一个入口就等于让它能签名册（能批准设备、加节点），只批准你自己的机器。
+   它会打印一个 6 位码。在已有入口上批准：Web 的配对请求里点批准，或者在那台机器上运行 `tether-hub approve <6 位码>`。批准一个入口就等于让它能签名册（能批准设备、加节点），只批准你自己的机器。
 
-   `entry join` 只能在新的数据目录里跑（默认 `~/.trizano/hub`）。这台机器以前跑过 `trizano-carbon` 的话，用 `--data` 指定一个新目录，之后启动时也带上同样的 `--data`。
-4. **常驻运行**：照上面“Linux（systemd 用户级单元）”一节装 `trizano-carbon.service`，`ExecStart` 写成
+   `entry join` 只能在新的数据目录里跑（默认 `~/.tether/hub`）。这台机器以前跑过 `tether-hub` 的话，用 `--data` 指定一个新目录，之后启动时也带上同样的 `--data`。
+4. **常驻运行**：照上面“Linux（systemd 用户级单元）”一节装 `tether-hub.service`，`ExecStart` 写成
 
    ```
-   ExecStart=%h/.local/bin/trizano-carbon --origin https://code2.example.com --no-local-node
+   ExecStart=%h/.local/bin/tether-hub --origin https://code2.example.com --no-local-node
    ```
 
    `--origin` 是给浏览器用的（允许哪些地址来登录），`entry join --origin` 是登记进名册给节点和客户端用的，两边写同一个地址。`--no-local-node` 表示这台机器不跑本机节点。
@@ -128,31 +128,31 @@ code2.example.com {
 
 ### 根入口和备份
 
-第一个入口是名册的“根”：它的身份密钥 `identity.pem` 是整个名册的最终仲裁者，只有它能开新纪元、把某个入口或设备彻底踢掉（`trizano-carbon roster reset --drop entries/<ID>`，要先停掉这个入口的 hub）。根入口坏了，其他入口照常工作，但就再也没法做这件事了。所以**一定要备份根入口**（见下一节），备份文件放在根入口以外的地方。
+第一个入口是名册的“根”：它的身份密钥 `identity.pem` 是整个名册的最终仲裁者，只有它能开新纪元、把某个入口或设备彻底踢掉（`tether-hub roster reset --drop entries/<ID>`，要先停掉这个入口的 hub）。根入口坏了，其他入口照常工作，但就再也没法做这件事了。所以**一定要备份根入口**（见下一节），备份文件放在根入口以外的地方。
 
 ### 节点怎么更新
 
 - 本机节点和 SSH 节点：入口发现节点跑的不是自己 `dist/` 里的那个版本，就在节点空闲时替换，和以前一样。
-- 反向节点（`trizano-h3 join` 加入的机器）：入口在节点空闲时经反向连接把新程序推过去，节点校验后原地换成新程序，进程号不变。多个入口的版本不同时，只会往高版本升；开发构建只由根入口推送。
-- 反向节点用服务管理器常驻时，`trizano-h3 serve` 启动时会检查 `<root>/bin/<build>/` 下是否有更新的已安装构建，有就自动切过去（Unix 用 `syscall.Exec`，Windows 拉起新构建），不会回退到最初安装的旧程序。可以用 `trizano-h3 service install` 自动注册，或手动使用 `deploy/systemd/trizano-h3.service` 模板：
+- 反向节点（`tether-node join` 加入的机器）：入口在节点空闲时经反向连接把新程序推过去，节点校验后原地换成新程序，进程号不变。多个入口的版本不同时，只会往高版本升；开发构建只由根入口推送。
+- 反向节点用服务管理器常驻时，`tether-node serve` 启动时会检查 `<root>/bin/<build>/` 下是否有更新的已安装构建，有就自动切过去（Unix 用 `syscall.Exec`，Windows 拉起新构建），不会回退到最初安装的旧程序。可以用 `tether-node service install` 自动注册，或手动使用 `deploy/systemd/tether-node.service` 模板：
 
   ```bash
-  cp deploy/systemd/trizano-h3.service ~/.config/systemd/user/
+  cp deploy/systemd/tether-node.service ~/.config/systemd/user/
   systemctl --user daemon-reload
-  systemctl --user enable --now trizano-h3.service
+  systemctl --user enable --now tether-node.service
   sudo loginctl enable-linger "$USER"
   ```
 
 ## 加密备份与恢复
 
-入口的身份密钥（`identity.pem`）和数据库（`hub.db`）保存在 `~/.trizano/hub`。可随时在线备份（使用 SQLite `VACUUM INTO` 快照 + `age` 口令加密）：
+入口的身份密钥（`identity.pem`）和数据库（`hub.db`）保存在 `~/.tether/hub`。可随时在线备份（使用 SQLite `VACUUM INTO` 快照 + `age` 口令加密）：
 
 ```bash
-# 交互输入两次口令；非交互环境可设置环境变量 TRIZANO_BACKUP_PASSPHRASE
-trizano-carbon backup --out ~/trizano-hub.age
+# 交互输入两次口令；非交互环境可设置环境变量 TETHER_BACKUP_PASSPHRASE
+tether-hub backup --out ~/tether-hub.age
 
 # 恢复前先停止正在运行的 hub；目标目录非空时加 --force（旧目录会移到 <DIR>.bak-<时间戳>）
-trizano-carbon restore --in ~/trizano-hub.age [--force]
+tether-hub restore --in ~/tether-hub.age [--force]
 ```
 
 不备份 `~/.ssh` 私钥、各节点自己的会话状态，以及桌面端/安卓客户端本地数据。

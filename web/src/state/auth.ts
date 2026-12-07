@@ -1,7 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { create } from "zustand";
 
-import type { Device } from "@trizano/proto/hub/v1/auth";
+import type { Device } from "@tether/proto/hub/v1/auth";
 
 import { hub } from "~/rpc/client";
 

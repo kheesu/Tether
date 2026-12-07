@@ -3,8 +3,8 @@ package review
 import (
 	"bytes"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/files"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/files"
 )
 
 // maxDiffCells bounds the work of counting changed lines: past it, every line

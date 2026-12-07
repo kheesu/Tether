@@ -82,7 +82,7 @@ describe("Markdown", () => {
   });
 
   it("preserves file:// image links and resolves them to node media preview URLs", () => {
-    const md = "- 源文件：[trizano_icon_modern_v2_1795943547118.jpg](file:///root/.gemini/antigravity/brain/abc/trizano_icon_modern_v2_1795943547118.jpg)";
+    const md = "- 源文件：[tether_icon_modern_v2_1795943547118.jpg](file:///root/.gemini/antigravity/brain/abc/tether_icon_modern_v2_1795943547118.jpg)";
     const html = renderToStaticMarkup(
       <Markdown
         text={md}
@@ -90,7 +90,7 @@ describe("Markdown", () => {
       />,
     );
     expect(html).toContain('title="点击预览图片"');
-    expect(html).toContain("/nodes/local/media?path=%2Froot%2F.gemini%2Fantigravity%2Fbrain%2Fabc%2Ftrizano_icon_modern_v2_1795943547118.jpg");
+    expect(html).toContain("/nodes/local/media?path=%2Froot%2F.gemini%2Fantigravity%2Fbrain%2Fabc%2Ftether_icon_modern_v2_1795943547118.jpg");
   });
 
   it("parses file:// URLs with line anchors, percent-encoding, and Windows drive paths", () => {
@@ -98,8 +98,8 @@ describe("Markdown", () => {
       path: "/Users/a/my app/main.go",
       line: 12,
     });
-    expect(parseLocalLinkHref("file:///C:/Users/24300/Desktop/trizano-icon.jpg")).toEqual({
-      path: "C:/Users/24300/Desktop/trizano-icon.jpg",
+    expect(parseLocalLinkHref("file:///C:/Users/24300/Desktop/tether-icon.jpg")).toEqual({
+      path: "C:/Users/24300/Desktop/tether-icon.jpg",
       line: undefined,
     });
     expect(parseLocalLinkHref("https://example.com/a.png")).toBeNull();
@@ -108,11 +108,11 @@ describe("Markdown", () => {
   it("resolves inline file:// markdown images through resolveMediaUrl", () => {
     const html = renderToStaticMarkup(
       <Markdown
-        text="![Trizano](file:///tmp/trizano.png)"
+        text="![Tether](file:///tmp/tether.png)"
         resolveMediaUrl={(p) => `/nodes/local/media?path=${encodeURIComponent(p)}`}
       />,
     );
-    expect(html).toContain('src="/nodes/local/media?path=%2Ftmp%2Ftrizano.png"');
+    expect(html).toContain('src="/nodes/local/media?path=%2Ftmp%2Ftether.png"');
     expect(html).toContain('title="点击放大预览"');
   });
 

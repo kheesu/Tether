@@ -9,7 +9,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
 )
 
 // dump renders everything a Roster exposes, for comparing two evaluations.

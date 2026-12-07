@@ -52,41 +52,41 @@ export interface DesktopState {
 
 declare global {
   interface Window {
-    __TRIZANO_DESKTOP_INFO__?: DesktopInfo;
+    __TETHER_DESKTOP_INFO__?: DesktopInfo;
   }
 }
 
 export function isDesktop(): boolean {
-  return typeof window !== "undefined" && window.__TRIZANO_DESKTOP_INFO__ !== undefined;
+  return typeof window !== "undefined" && window.__TETHER_DESKTOP_INFO__ !== undefined;
 }
 
 export function desktopPlatform(): DesktopPlatform | null {
-  return typeof window !== "undefined" ? (window.__TRIZANO_DESKTOP_INFO__?.platform ?? null) : null;
+  return typeof window !== "undefined" ? (window.__TETHER_DESKTOP_INFO__?.platform ?? null) : null;
 }
 
 export function hasCustomTitleBar(): boolean {
-  const info = typeof window !== "undefined" ? window.__TRIZANO_DESKTOP_INFO__ : undefined;
+  const info = typeof window !== "undefined" ? window.__TETHER_DESKTOP_INFO__ : undefined;
   return Boolean(info && (info.customTitleBar || info.platform === "macos"));
 }
 
 export function supportsWindowButtonsTheme(): boolean {
-  return typeof window !== "undefined" && Boolean(window.__TRIZANO_DESKTOP_INFO__?.customTitleBar);
+  return typeof window !== "undefined" && Boolean(window.__TETHER_DESKTOP_INFO__?.customTitleBar);
 }
 
 export function desktopVersion(): string | null {
-  return typeof window !== "undefined" ? (window.__TRIZANO_DESKTOP_INFO__?.version ?? null) : null;
+  return typeof window !== "undefined" ? (window.__TETHER_DESKTOP_INFO__?.version ?? null) : null;
 }
 
 export function desktopDeviceTitle(): string {
-  const info = typeof window !== "undefined" ? window.__TRIZANO_DESKTOP_INFO__ : undefined;
+  const info = typeof window !== "undefined" ? window.__TETHER_DESKTOP_INFO__ : undefined;
   if (info?.deviceTitle) return info.deviceTitle;
   if (info?.hostname) return tr("{0} · desktop", info.hostname);
   return tr("This desktop device");
 }
 
 function secretHeader(): Record<string, string> {
-  const secret = typeof window !== "undefined" ? window.__TRIZANO_DESKTOP_INFO__?.secret : undefined;
-  return secret ? { "X-Trizano-Desktop-Secret": secret } : {};
+  const secret = typeof window !== "undefined" ? window.__TETHER_DESKTOP_INFO__?.secret : undefined;
+  return secret ? { "X-Tether-Desktop-Secret": secret } : {};
 }
 
 async function desktopRequest<T>(path: string, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T> {

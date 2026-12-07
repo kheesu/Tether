@@ -12,12 +12,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -32,10 +32,10 @@ type entryService struct{ h *Hub }
 var _ hubv1connect.EntryServiceHandler = entryService{}
 
 // entrySyncMessage formats the proof a calling entry signs with its identity
-// key (proto/trizano/hub/v1/entry.proto).
+// key (proto/tether/hub/v1/entry.proto).
 func entrySyncMessage(receiverSPKI []byte, ts int64) string {
 	sum := sha256.Sum256(receiverSPKI)
-	return fmt.Sprintf("trizano-entry-sync-v1\n%s\n%d", nodeauth.B64(sum[:]), ts)
+	return fmt.Sprintf("tether-entry-sync-v1\n%s\n%d", nodeauth.B64(sum[:]), ts)
 }
 
 func (s entryService) SyncRoster(ctx context.Context, req *hubv1.SyncRosterRequest) (*hubv1.SyncRosterResponse, error) {

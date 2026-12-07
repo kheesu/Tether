@@ -1,6 +1,6 @@
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { AuthService, PairingState, type Device, type SignIn } from "@trizano/proto/hub/v1/auth";
+import { AuthService, PairingState, type Device, type SignIn } from "@tether/proto/hub/v1/auth";
 
 import {
   autoApproveStandalonePairing,
@@ -34,7 +34,7 @@ async function keep(hubId: string, signIn: SignIn): Promise<DesktopSignedIn> {
 export async function desktopLoginWithDeviceKey(hubId: string, deviceName: string): Promise<DesktopSignedIn> {
   const start = await auth.startLogin({ credential: { case: "device", value: deviceName } });
   const challenge = start.proofRequest.case === "challenge" ? start.proofRequest.value : new Uint8Array();
-  const msg = new TextEncoder().encode(`trizano-login-v1\n${start.login}\n${bytesToBase64Url(challenge)}`);
+  const msg = new TextEncoder().encode(`tether-login-v1\n${start.login}\n${bytesToBase64Url(challenge)}`);
   const sig = await desktopSignBytes(msg);
   const { signIn } = await auth.finishLogin({ login: start.login, proof: { case: "signature", value: sig } });
   return keep(hubId, signIn!);
@@ -107,7 +107,7 @@ export async function bootAndConnectStandalone(opts?: {
   const title = (opts?.deviceTitle ?? state.deviceTitle ?? desktopDeviceTitle()).trim() || tr("This desktop");
   const start = await auth.startPairing({ title, credential: { case: "deviceKey", value: spki } });
   const challenge = start.proofRequest.case === "challenge" ? start.proofRequest.value : new Uint8Array();
-  const msg = new TextEncoder().encode(`trizano-pair-v1\n${start.pairing}\n${bytesToBase64Url(challenge)}`);
+  const msg = new TextEncoder().encode(`tether-pair-v1\n${start.pairing}\n${bytesToBase64Url(challenge)}`);
   const sig = await desktopSignBytes(msg);
   await auth.finishPairing({ pairing: start.pairing, proof: { case: "signature", value: sig } });
   await autoApproveStandalonePairing(start.code);

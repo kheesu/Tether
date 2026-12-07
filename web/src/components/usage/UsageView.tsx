@@ -2,7 +2,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { BarChart3Icon, CoinsIcon, DownloadIcon, PlusIcon, RefreshCwIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { GetUsageSummaryResponse, ModelPrice, UsageBucket } from "@trizano/proto/hub/v1/usage";
+import type { GetUsageSummaryResponse, ModelPrice, UsageBucket } from "@tether/proto/hub/v1/usage";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { IdeButton } from "~/components/ide/IdeButton";
@@ -55,7 +55,7 @@ export function csvCell(v: string | number | bigint): string {
 /** The export's file name, dated in the local time zone the hub buckets days by. */
 export function usageCsvName(range: RangeKey, now: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `trizano-usage-${range}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
+  return `tether-usage-${range}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
 }
 
 /** A bar's length in percent of max: nothing for no activity, otherwise at least floor so it stays visible. */

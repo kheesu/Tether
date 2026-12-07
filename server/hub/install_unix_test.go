@@ -15,13 +15,13 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"golang.org/x/net/http2"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/node"
 )
 
 // TestReverseNodeAutoUpdate: an idle reverse node of another build gets the
@@ -30,8 +30,8 @@ import (
 func TestReverseNodeAutoUpdate(t *testing.T) {
 	bin := tools(t)
 	distDir := t.TempDir()
-	distBin := filepath.Join(distDir, fmt.Sprintf("trizano-h3_%s_%s%s", runtime.GOOS, runtime.GOARCH, exe))
-	build(t, distBin, "../cmd/trizano-h3", "-ldflags", "-X github.com/1molchuan/trizano/server/internal/version.Version=0.1.0-new")
+	distBin := filepath.Join(distDir, fmt.Sprintf("tether-node_%s_%s%s", runtime.GOOS, runtime.GOARCH, exe))
+	build(t, distBin, "../cmd/tether-node", "-ldflags", "-X github.com/kheesu/tether/server/internal/version.Version=0.1.0-new")
 	newBuild, err := buildid.Of(distBin)
 	if err != nil {
 		t.Fatal(err)

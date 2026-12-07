@@ -13,7 +13,7 @@ func TestIsReadOnly_Allowed(t *testing.T) {
 		{"ls and find", `ls -la && find . -maxdepth 2 -type f`},
 		{"grep with escaped pipe and stderr null", `grep -n "version\|Version\|Build" server/internal/version/version.go 2>/dev/null`},
 		{"grep piped to head", `grep -n '^#' docs/tech-route.md | head -80`},
-		{"cd and grep", `cd /root/trizano/server && grep -rn foo .`},
+		{"cd and grep", `cd /root/tether/server && grep -rn foo .`},
 		{"cd bare", `cd`},
 		{"cd dash previous", `cd - && pwd`},
 		{"cd -P dir", `cd -P /tmp && ls`},

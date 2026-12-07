@@ -1,4 +1,4 @@
-import { NodeState, type Node } from "@trizano/proto/hub/v1/node";
+import { NodeState, type Node } from "@tether/proto/hub/v1/node";
 
 import { Hint } from "~/components/ui/hint";
 import { cn } from "~/lib/utils";

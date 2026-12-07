@@ -2,8 +2,8 @@ import { ConnectError } from "@connectrpc/connect";
 import { useEffect } from "react";
 import { create } from "zustand";
 
-import type { Node } from "@trizano/proto/hub/v1/node";
-import type { NodeHealth, NodeHealthDetail } from "@trizano/proto/node/v1/system";
+import type { Node } from "@tether/proto/hub/v1/node";
+import type { NodeHealth, NodeHealthDetail } from "@tether/proto/node/v1/system";
 
 import { nodeApi } from "~/rpc/client";
 import { tr } from "~/lib/i18n";

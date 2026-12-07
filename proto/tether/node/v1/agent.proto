@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+
+// AgentService lists the agent CLIs this node can drive.
+service AgentService {
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+}
+
+message ListAgentsRequest {
+  // Probe every CLI's catalog again instead of answering from the node's cache.
+  bool refresh = 1;
+}
+
+message ListAgentsResponse {
+  repeated Agent agents = 1;
+}
+
+message Agent {
+  // Stable id that sessions refer to, e.g. "claude" or "codex".
+  string id = 1;
+  string title = 2;
+  // Version reported by the CLI. Empty when the CLI is not installed.
+  string version = 3;
+  // Why sessions cannot be started with this agent. Empty when they can.
+  string unavailable_reason = 4;
+  repeated AgentModel models = 5;
+  repeated AgentMode modes = 6;
+  string default_model = 7;
+  string default_mode = 8;
+  // Options that do not depend on the model, e.g. an ACP agent's switches.
+  repeated AgentOption options = 9;
+  // Sessions have a plan toggle (Session.plan) besides the modes.
+  bool supports_plan = 10;
+  // A model id outside `models` may be asked for; the agent itself checks it.
+  bool custom_models = 11;
+  // What the person should know although the agent is usable, e.g. "Codex 未登录".
+  string warning = 12;
+  // When models, modes and options were last probed; unset until they were.
+  google.protobuf.Timestamp catalog_time = 13;
+  // Slash commands of a conversation outside any workspace, as probed. A
+  // session's own list (GetSessionViewResponse.commands), which adds the
+  // workspace's commands, replaces it once the session told it.
+  repeated SlashCommand commands = 14;
+  // Absolute path of the executable the node runs for this agent; empty when
+  // it is not installed.
+  string path = 15;
+}
+
+message SlashCommand {
+  // Without the slash, e.g. "compact".
+  string name = 1;
+  string description = 2;
+  // What may follow the name, e.g. "<optional custom summarization instructions>".
+  string argument_hint = 3;
+  repeated string aliases = 4;
+}
+
+message AgentModel {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  // The concrete model the id stands for, e.g. "claude-opus-5-5" for
+  // "claude-opus-5-5[1m]" or "default". Empty when the same as id.
+  string resolved = 4;
+  // Options of this model: reasoning effort, speed, ultracode, thinking...
+  repeated AgentOption options = 5;
+  // Listed only behind "more models": hidden or legacy.
+  bool hidden = 6;
+  // Id of the model that supersedes this one, if any.
+  string upgrade = 7;
+}
+
+// AgentMode is how much the agent may do without asking, e.g. "default" or "full-access".
+message AgentMode {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  // How much the mode lets the agent do unasked; clients pick icon and color by it.
+  ModeLevel level = 4;
+}
+
+enum ModeLevel {
+  MODE_LEVEL_UNSPECIFIED = 0; // an agent's own mode of unknown reach
+  MODE_LEVEL_READ_ONLY = 1; // refuses what is not pre-approved
+  MODE_LEVEL_ASK = 2; // asks before edits and commands
+  MODE_LEVEL_ACCEPT_EDITS = 3; // edits freely, asks before other actions
+  MODE_LEVEL_AUTO = 4; // a reviewer or classifier decides
+  MODE_LEVEL_FULL_ACCESS = 5; // never asks
+}
+
+// AgentOption is one setting a session may choose besides model and mode.
+message AgentOption {
+  // Key in Session.options, as the agent names it: "effort", "fast",
+  // "reasoningEffort", an ACP configId...
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  OptionRole role = 4;
+  // Choices of a select option. Empty for a boolean, valued "true" or "false".
+  repeated OptionChoice choices = 5;
+  // Value a session runs with when it sets none.
+  string default_value = 6;
+  // Changing it restarts the agent process, resuming the conversation, before the next turn.
+  bool restarts = 7;
+}
+
+message OptionChoice {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+}
+
+enum OptionRole {
+  OPTION_ROLE_UNSPECIFIED = 0; // a generic select or switch
+  OPTION_ROLE_REASONING = 1; // reasoning effort, thinking level
+  OPTION_ROLE_SPEED = 2; // fast mode, service tier
+  OPTION_ROLE_THINKING = 3; // extended thinking on or off
+}

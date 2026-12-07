@@ -2,8 +2,8 @@
 // follow t3code (MIT License, see web/LICENSE-t3code):
 // apps/web/src/components/ThreadNotificationCoordinator.tsx and threadNotifications.ts.
 
-import { PromptKind, PromptState, type Item } from "@trizano/proto/node/v1/item";
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import { PromptKind, PromptState, type Item } from "@tether/proto/node/v1/item";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import type { DeviceSettings } from "~/lib/settings";
 import { tr } from "~/lib/i18n";

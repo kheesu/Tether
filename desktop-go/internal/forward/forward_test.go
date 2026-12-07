@@ -17,9 +17,9 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/1molchuan/trizano/desktop-go/internal/desktop"
-	"github.com/1molchuan/trizano/desktop-go/internal/forward"
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/forward"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 func TestForwardTCPAndWebSocketRoundTrip(t *testing.T) {
@@ -53,7 +53,7 @@ func TestForwardTCPAndWebSocketRoundTrip(t *testing.T) {
 	var seenPort atomic.Uint32
 	var seenAnnotate atomic.Bool
 	hubSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasSuffix(r.URL.Path, "/trizano.node.v1.PreviewService/Dial") {
+		if !strings.HasSuffix(r.URL.Path, "/tether.node.v1.PreviewService/Dial") {
 			http.NotFound(w, r)
 			return
 		}
@@ -138,7 +138,7 @@ func TestForwardTCPAndWebSocketRoundTrip(t *testing.T) {
 
 	hubWSBase := "ws" + strings.TrimPrefix(hubSrv.URL, "http")
 	dial := func(ctx context.Context, node string) (*websocket.Conn, error) {
-		ws, _, err := websocket.Dial(ctx, fmt.Sprintf("%s/nodes/%s/trizano.node.v1.PreviewService/Dial", hubWSBase, node), nil)
+		ws, _, err := websocket.Dial(ctx, fmt.Sprintf("%s/nodes/%s/tether.node.v1.PreviewService/Dial", hubWSBase, node), nil)
 		return ws, err
 	}
 

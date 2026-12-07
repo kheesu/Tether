@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SessionSchema, SessionState } from "@trizano/proto/node/v1/session";
+import { SessionSchema, SessionState } from "@tether/proto/node/v1/session";
 
 import { isUnseenCompletion, markManySeen, markSeen } from "./seen";
 

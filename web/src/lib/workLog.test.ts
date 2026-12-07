@@ -14,8 +14,8 @@ import {
   TurnOutcome,
   WatchOutcome,
   type Item,
-} from "@trizano/proto/node/v1/item";
-import { SessionSchema, SessionState, TaskKind, TaskSchema, TaskState } from "@trizano/proto/node/v1/session";
+} from "@tether/proto/node/v1/item";
+import { SessionSchema, SessionState, TaskKind, TaskSchema, TaskState } from "@tether/proto/node/v1/session";
 
 import { activeTodos, COMPACTED, deriveRows, diffStat, entryLabel, formatDuration, liveSubagentActivity, summarize, type Row } from "./workLog";
 
@@ -318,7 +318,7 @@ describe("deriveRows", () => {
       item(turn, {
         case: "user",
         value: {
-          text: "[trizano watch]",
+          text: "[tether watch]",
           watchCallbacks: sessions.map((s) => ({
             nodeId: "n1",
             session: s,
@@ -486,9 +486,9 @@ describe("summarize", () => {
   });
 
   it("formats skill calls and standalone approvals", () => {
-    expect(summarize([tool("t", ToolKind.SKILL, "trizano-delegation")]).summary).toEqual({
+    expect(summarize([tool("t", ToolKind.SKILL, "tether-delegation")]).summary).toEqual({
       verb: "使用了",
-      target: "trizano-delegation",
+      target: "tether-delegation",
     });
     expect(summarize([approval("t", PromptState.ANSWERED, "allow")]).summary).toEqual({
       verb: "已允许",
@@ -539,7 +539,7 @@ describe("activeTodos", () => {
     const watch = item("t2", {
       case: "user",
       value: {
-        text: "[trizano watch]",
+        text: "[tether watch]",
         watchCallbacks: [{ nodeId: "n1", session: "sessions/c1", title: "c1", agent: "claude", outcome: WatchOutcome.COMPLETED }],
       },
     });

@@ -1,4 +1,4 @@
-# Trizano 多入口与容灾：规范
+# Tether 多入口与容灾：规范
 
 > 配套 [decentralization.md](decentralization.md)（计划书）。本文写到实现者可以直接动手的程度：每节标明所属阶段、要改的文件、协议和数据格式、行为规则和测试。行号指 `cb8a839`，动手前以符号名为准。
 >
@@ -31,9 +31,9 @@
 
 | 术语 | 含义 |
 |---|---|
-| 入口（entry） | 一个 `molchuan` 进程，即今天的 hub。对客户端提供 Web、API 和事件聚合 |
-| 节点（node） | 一个 `molchuan-node serve` 守护进程，跑智能体 |
-| 属主通道 | 节点的 `run/node.sock`。经 `ssh … molchuan-node attach` 和本机 `attach` 进来的连接都算属主通道，因为能连上它就说明是同一个系统用户 |
+| 入口（entry） | 一个 `tether-hub` 进程，即今天的 hub。对客户端提供 Web、API 和事件聚合 |
+| 节点（node） | 一个 `tether-node serve` 守护进程，跑智能体 |
+| 属主通道 | 节点的 `run/node.sock`。经 `ssh … tether-node attach` 和本机 `attach` 进来的连接都算属主通道，因为能连上它就说明是同一个系统用户 |
 | 网络通道 | 节点主动发起的反向连接（`/nodes-connect`），以后还有盲中继 |
 | 智能体通道 | 节点的 `orch/s.sock`，只给智能体用 |
 | 名册（roster） | 入口签名的“加入”和“移除”声明的集合，决定谁是设备、节点、入口 |
@@ -50,7 +50,7 @@
 ### S2.1 目录布局
 
 ```
-~/.1molchuan/node/
+~/.tether/node/
   run/              0700  属主通道，只有守护进程和属主 CLI 使用
     node.sock       0600
     node.lock
@@ -58,7 +58,7 @@
     tmux-exit-*
   orch/             0700  智能体通道，沙箱只挂这个目录
     s.sock          0600
-    molchuan-node   0700  CLI 副本，守护进程每次启动时覆盖（Windows 上是 molchuan-node.exe）
+    tether-node   0700  CLI 副本，守护进程每次启动时覆盖（Windows 上是 tether-node.exe）
   node_key.pem      0600  节点密钥（P1b 起所有节点都有）
   hub.json          0600  反向连接配置（P1c 起改为 entries.json，见 S9.2）
   state.db
@@ -67,25 +67,25 @@
 
 ### S2.2 智能体 socket
 
-- **Layout**（`server/node/daemon.go:41-42`）：新增 `OrchDir()` 返回 `<root>/orch`，`OrchSocket()` 返回 `<root>/orch/s.sock`，`OrchCLI()` 返回 `<root>/orch/molchuan-node`（Windows 加 `.exe`）。
+- **Layout**（`server/node/daemon.go:41-42`）：新增 `OrchDir()` 返回 `<root>/orch`，`OrchSocket()` 返回 `<root>/orch/s.sock`，`OrchCLI()` 返回 `<root>/orch/tether-node`（Windows 加 `.exe`）。
 - **监听**（`ServeWithOptions`，`daemon.go:91-123`）：在创建 `run/` 的同一处创建 `orch/`（0700）；删除残留的 `s.sock`，监听后 chmod 0600；第二个 accept 循环用 `n.OrchHandler()` 服务 h2c，生命周期和 `node.sock` 的循环一致。
 - **处理器**：`Node.OrchHandler()` 只挂 `POST /internal/orch/{method}`，其他路径返回 404。同时把这个路由从 `Node.Handler()`（`server/node/node.go:160`）里删掉，于是反向连接上也不再有它。
 - **CLI 副本**：守护进程启动时把 `os.Executable()` 复制到 `OrchCLI()`。先写临时文件，再 fsync、rename，权限 0700。复制失败就启动失败，不静默降级。
-- **环境变量**（`node.go:107` 的 `SetCLIEnv`）：`MOLCHUAN_CLI` 指向 `OrchCLI()`，`MOLCHUAN_SOCKET` 指向 `OrchSocket()`。其余变量不变（`server/node/session/manager.go:467-484`）。
+- **环境变量**（`node.go:107` 的 `SetCLIEnv`）：`TETHER_CLI` 指向 `OrchCLI()`，`TETHER_SOCKET` 指向 `OrchSocket()`。其余变量不变（`server/node/session/manager.go:467-484`）。
 - **ACP 沙箱**：`orchExtraDirs`（`server/node/driver/acp/acp.go:156-187`）逻辑不用改，它挂的是 CLI 和 socket 所在的目录，迁移后两者都在 `orch/`，结果就是只挂 `orch/` 一个目录。同步更新 `permissions_test.go:404-411` 的期望值。
 - **Codex 沙箱**：驱动不额外放行任何目录（`server/node/driver/codex/settings.go:27-43`）。迁移后实测一次 `workspace-write` 模式下能否连上 `orch/s.sock`，结果写进 PR 描述；连不上时行为和今天一样（要升权才能委派），不在本期处理。
-- **`unsafeSubcommands`**（`permissions.go:124-131`）：加上 `"molchuan-node": {"serve", "attach", "stop", "join", "admin"}`，这样对 `molchuan-node` 的会话级批准不会顺带覆盖这些子命令。
-- **托管技能**（`server/node/skills.go`）只引用 `$MOLCHUAN_SOCKET`，不用改。
+- **`unsafeSubcommands`**（`permissions.go:124-131`）：加上 `"tether-node": {"serve", "attach", "stop", "join", "admin"}`，这样对 `tether-node` 的会话级批准不会顺带覆盖这些子命令。
+- **托管技能**（`server/node/skills.go`）只引用 `$TETHER_SOCKET`，不用改。
 
 ### S2.3 环境变量契约（不变，只是路径变了）
 
 | 变量 | 值 |
 |---|---|
-| `MOLCHUAN_CLI` | `<root>/orch/molchuan-node` |
-| `MOLCHUAN_SOCKET` | `<root>/orch/s.sock` |
-| `MOLCHUAN_SESSION` | 会话资源名 |
-| `MOLCHUAN_SESSION_TOKEN` | HMAC(session, hop)，`server/node/session/token.go` |
-| `MOLCHUAN_NODE` | 节点 ID（接入 hub 后才有） |
+| `TETHER_CLI` | `<root>/orch/tether-node` |
+| `TETHER_SOCKET` | `<root>/orch/s.sock` |
+| `TETHER_SESSION` | 会话资源名 |
+| `TETHER_SESSION_TOKEN` | HMAC(session, hop)，`server/node/session/token.go` |
+| `TETHER_NODE` | 节点 ID（接入 hub 后才有） |
 
 ### S2.4 `Shutdown` 只认属主通道
 
@@ -96,7 +96,7 @@
 ### S2.5 测试
 
 - `orchExtraDirs` 的返回值只有 `<root>/orch`（改 `permissions_test.go`）。
-- 新测试：经 `orch/s.sock` 调 `molchuan.node.v1.SystemService/GetInfo` 返回 404；经 `orch/s.sock` 调 `/internal/orch/nodes.list`（带合法 token）成功。
+- 新测试：经 `orch/s.sock` 调 `tether.node.v1.SystemService/GetInfo` 返回 404；经 `orch/s.sock` 调 `/internal/orch/nodes.list`（带合法 token）成功。
 - 新测试：用反向连接的处理路径（不带属主标记的 context）调 `Shutdown` 返回 `PermissionDenied`；经 `node.sock` 调成功。
 - 现有的 `hub/orch_e2e_test.go` 委派端到端测试照常通过。
 
@@ -110,13 +110,13 @@
 | 路径 | 理由 |
 |---|---|
 | `internal/*` | 已有 |
-| `molchuan.node.v1.SystemService/Shutdown` | 只有入口的替换流程和属主 CLI 能关节点 |
-| `molchuan.node.v1.SystemService/OpenControlBridge` | 控制桥只能由入口打开；客户端打开会覆盖节点的控制桥 |
-| `molchuan.node.v1.SystemService/SyncRoster` | 只有入口和节点交换名册；经代理来的请求在 SSH、本机节点上算属主通道，客户端能抢先给节点设定根 |
-| `molchuan.node.v1.SystemService/InstallBuild` | P2：只有入口给反向节点推送新构建（S17） |
+| `tether.node.v1.SystemService/Shutdown` | 只有入口的替换流程和属主 CLI 能关节点 |
+| `tether.node.v1.SystemService/OpenControlBridge` | 控制桥只能由入口打开；客户端打开会覆盖节点的控制桥 |
+| `tether.node.v1.SystemService/SyncRoster` | 只有入口和节点交换名册；经代理来的请求在 SSH、本机节点上算属主通道，客户端能抢先给节点设定根 |
+| `tether.node.v1.SystemService/InstallBuild` | P2：只有入口给反向节点推送新构建（S17） |
 
 - 入口自己的调用不经过这个代理（`server/hub/nodes/node.go` 直接用节点 client），不受影响。
-- **测试**：已登录设备经 `/nodes/local/molchuan.node.v1.SystemService/Shutdown` 得到 403，节点仍在线；现有替换测试（换构建后自动替换守护进程）照常通过。
+- **测试**：已登录设备经 `/nodes/local/tether.node.v1.SystemService/Shutdown` 得到 403，节点仍在线；现有替换测试（换构建后自动替换守护进程）照常通过。
 
 ---
 
@@ -124,7 +124,7 @@
 
 ### S4.1 版本号来源
 
-- 所有二进制（hub、本机节点、`bin/dist/*`、桌面端打包的 sidecar）都用 `-ldflags '-X github.com/1molchuan/1molchuan-code/server/internal/version.Version=$(VERSION)'` 注入版本号。
+- 所有二进制（hub、本机节点、`bin/dist/*`、桌面端打包的 sidecar）都用 `-ldflags '-X github.com/kheesu/tether/server/internal/version.Version=$(VERSION)'` 注入版本号。
 - **Makefile**：
   - `VERSION` 默认取 `git describe --tags --match 'v*' --exact-match` 去掉前缀 `v`；不在标签上时取最近的标签加 `-dev`（如 `0.5.14-dev`）；没有任何标签时为 `0.0.0-dev`。删掉写死的 `VERSION ?= 0.3.0`，但仍允许命令行覆盖。
   - `node-dist`（`Makefile:16`）和 `build` 目标都加上 `-ldflags '$(LDFLAGS)'`。
@@ -150,7 +150,7 @@
 
 - **`offer.version` 从哪来**：`bin/dist/*` 和本机节点程序与 hub 出自同一次 `make`，所以 `Link` 里的版本就是 hub 自己的 `version.Version`。在 `Link`（`server/hub/nodes/dial.go:16-21`）里加 `Version string`，由 `dial.go:47`、`remote.go:136-140`、`windows.go:35` 设置。
 - **改动点**：`server/hub/nodes/node.go:233-251` 的比较、L285-295 的 `pending` 重试、`replace`（L326-343）不变；反向节点的 `pending_build`（L236-240）也套用同一张表；`hub.go:206-230` 的 `expectedNodeBuild` 一并返回版本。
-- `pending_build`（`proto/molchuan/hub/v1/node.proto:60-64`）语义不变：只在上表判定为“该替换”时设置。
+- `pending_build`（`proto/tether/hub/v1/node.proto:60-64`）语义不变：只在上表判定为“该替换”时设置。
 
 ### S4.4 测试
 
@@ -168,8 +168,8 @@
 |---|---|---|
 | `StartNodeConnect`：节点行不存在 | `NotFound` | 不变 |
 | `StartNodeConnect`：入口经本机或 SSH 通道直接管理该节点 | `FailedPrecondition` | 节点记一条 INFO，对这个入口等 5 分钟再试（控制桥连上后会暂停这个连接器） |
-| `/nodes-connect`：节点不存在、类型不对、公钥不匹配 | 403 + `X-Molchuan-Revoked: 1` | 不变 |
-| `/nodes-connect`：节点签名无效（L560） | 403 + `X-Molchuan-Revoked: 1` | **403，不带 `X-Molchuan-Revoked`** |
+| `/nodes-connect`：节点不存在、类型不对、公钥不匹配 | 403 + `X-Tether-Revoked: 1` | 不变 |
+| `/nodes-connect`：节点签名无效（L560） | 403 + `X-Tether-Revoked: 1` | **403，不带 `X-Tether-Revoked`** |
 | challenge 过期或未知 | 409 | 不变 |
 
 签名无效可能是时钟、代理改写或 bug 造成的，不能据此判定节点已被移除。
@@ -202,7 +202,7 @@
 
 ### S6.2 节点端
 
-**proto**（`proto/molchuan/node/v1/event.proto`）：
+**proto**（`proto/tether/node/v1/event.proto`）：
 
 ```proto
 message WatchRequest {
@@ -230,7 +230,7 @@ message Hello {
 
 ### S6.3 入口端
 
-**proto**（`proto/molchuan/hub/v1/event.proto`）：
+**proto**（`proto/tether/hub/v1/event.proto`）：
 
 ```proto
 message WatchRequest {
@@ -320,7 +320,7 @@ cursors = {
 ### S7.1 所有节点都有节点密钥
 
 - 守护进程启动时 `LoadOrCreate` `<root>/node_key.pem`（P-256，PKCS#8，0600，原子写）。现在只有 `join` 会创建（`server/node/join.go:115`），改为由守护进程统一负责，`join` 复用。
-- `NodeInfo` 新增 `bytes public_key = 14;`（SPKI DER，`proto/molchuan/node/v1/system.proto:36-57`）。
+- `NodeInfo` 新增 `bytes public_key = 14;`（SPKI DER，`proto/tether/node/v1/system.proto:36-57`）。
 - SSH 和本机节点经属主通道上报公钥，入口直接信任（SSH 本身已经认证过这台机器），记入本地 `nodes.public_key`（已有这一列，`server/hub/store/store.go:48-53`）。
 
 ### S7.2 节点 ID
@@ -346,8 +346,8 @@ cursors = {
   - `watches`：`SessionWatch.notify_node_id`。
 
   这些字段都在 proto blob 里（`server/node/store/store.go:20-63`），要解码、改写、再编码。
-- **不改写的**：交接文本里的 `nodeId/sessions/x`（`handoff.go:216`）和 watch 通知里的 `molchuan-session://…`（`watch.go:674-681`）。它们是给人和智能体看的文本，改不了；发布说明里写明。
-- **Web**：`web/src/components/machines/machinesLayout.ts:104,126,142,149,161,227` 里对 `"local"` 的特判，改为看入口 `Node` 上新增的 `bool entry_host = 14;`（这个节点和入口跑在同一台机器上，`proto/molchuan/hub/v1/node.proto`）。`prefs.ts:27` 按节点 ID 存的偏好，在改名时迁移一次。`CommandMenu.tsx:73` 和 `server/node/session/policy.go:184` 的 `local-self` 是另一个概念（指“本节点自己”），不动。
+- **不改写的**：交接文本里的 `nodeId/sessions/x`（`handoff.go:216`）和 watch 通知里的 `tether-session://…`（`watch.go:674-681`）。它们是给人和智能体看的文本，改不了；发布说明里写明。
+- **Web**：`web/src/components/machines/machinesLayout.ts:104,126,142,149,161,227` 里对 `"local"` 的特判，改为看入口 `Node` 上新增的 `bool entry_host = 14;`（这个节点和入口跑在同一台机器上，`proto/tether/hub/v1/node.proto`）。`prefs.ts:27` 按节点 ID 存的偏好，在改名时迁移一次。`CommandMenu.tsx:73` 和 `server/node/session/policy.go:184` 的 `local-self` 是另一个概念（指“本节点自己”），不动。
 
 ---
 
@@ -363,11 +363,11 @@ cursors = {
 
 ### S8.2 数据格式
 
-新文件 `proto/molchuan/roster/v1/roster.proto`，包名 `molchuan.roster.v1`：
+新文件 `proto/tether/roster/v1/roster.proto`，包名 `tether.roster.v1`：
 
 ```proto
 syntax = "proto3";
-package molchuan.roster.v1;
+package tether.roster.v1;
 
 import "google/protobuf/timestamp.proto";
 
@@ -376,7 +376,7 @@ import "google/protobuf/timestamp.proto";
 message Signed {
   bytes body = 1;      // serialized Statement
   bytes signer = 2;    // SPKI DER of the signing key
-  bytes signature = 3; // ECDSA P-256 SHA-256, ASN.1 DER, over "molchuan-roster-v1\n" || body
+  bytes signature = 3; // ECDSA P-256 SHA-256, ASN.1 DER, over "tether-roster-v1\n" || body
 }
 
 message Statement {
@@ -438,7 +438,7 @@ message Ticket {
 
 ### S8.3 签名、ID 和标签
 
-- **签名输入**：`"molchuan-roster-v1\n" || body`。签名用 ECDSA P-256、SHA-256，输出 ASN.1 DER，复用 `server/internal/nodeauth` 的签名和验签函数。
+- **签名输入**：`"tether-roster-v1\n" || body`。签名用 ECDSA P-256、SHA-256，输出 ASN.1 DER，复用 `server/internal/nodeauth` 的签名和验签函数。
 - **条 ID**：`sha256(签名者 SPKI || 签名输入)`。不含签名，所以签名可延展性不影响 ID。包含签名者，是因为同一段内容可能被两把钥匙分别签名：只按内容去重的话，集合只留先到的那一份，而两个签名者里可能只有一个有资格，结果就会随到达顺序变化。
 - **成员标签（tag）**：
   - 加入条的成员：标签就是这条的 ID；
@@ -487,7 +487,7 @@ message Ticket {
 
 - 第 1 纪元在升级时自动生成（S8.7）。
 - 新纪元只在一种情况下需要：某个入口被攻破，而且在被移除之前已经签进了别的东西。
-- **CLI**（P1c）：`molchuan roster reset [--data DIR] [--drop <name> ...]`，`name` 写成 `devices/ID`、`nodes/ID` 或 `entries/ID`（本机节点和入口默认同名，光写 ID 有歧义），名册里没有的直接报错。只能在持有根私钥的入口上运行（第一个入口，或者用备份恢复了它的 `identity.pem` 的机器），且 hub 必须停止（`admin.sock` 连得上就拒绝，同 `restore`）。它把当前有效成员去掉 `--drop` 列出的，按成员当前的有效 ID（S7.3 改名后的）签一条 `epoch = E+1` 的纪元条存进 store，被去掉的节点同时删掉本入口的传输配置；hub 下次启动时像普通条一样推送出去。
+- **CLI**（P1c）：`tether roster reset [--data DIR] [--drop <name> ...]`，`name` 写成 `devices/ID`、`nodes/ID` 或 `entries/ID`（本机节点和入口默认同名，光写 ID 有歧义），名册里没有的直接报错。只能在持有根私钥的入口上运行（第一个入口，或者用备份恢复了它的 `identity.pem` 的机器），且 hub 必须停止（`admin.sock` 连得上就拒绝，同 `restore`）。它把当前有效成员去掉 `--drop` 列出的，按成员当前的有效 ID（S7.3 改名后的）签一条 `epoch = E+1` 的纪元条存进 store，被去掉的节点同时删掉本入口的传输配置；hub 下次启动时像普通条一样推送出去。
 - 收到更高纪元的条之后，旧纪元的条不再参与求值，但保留 7 天再删，方便排查问题。
 
 ### S8.6 存储与同步
@@ -507,30 +507,30 @@ CREATE TABLE roster_meta (
 );
 ```
 
-**节点 RPC**（`proto/molchuan/node/v1/system.proto`，`SystemService` 新增）：
+**节点 RPC**（`proto/tether/node/v1/system.proto`，`SystemService` 新增）：
 
 ```proto
 rpc SyncRoster(SyncRosterRequest) returns (SyncRosterResponse);
 
 message SyncRosterRequest {
   bytes root = 1;                                  // SPKI DER
-  repeated molchuan.roster.v1.Signed statements = 2;
+  repeated tether.roster.v1.Signed statements = 2;
 }
 
 message SyncRosterResponse {
-  repeated molchuan.roster.v1.Signed statements = 1; // everything the node holds
+  repeated tether.roster.v1.Signed statements = 1; // everything the node holds
 }
 ```
 
 - **根的确定**：节点还没有根时，经属主通道来的 `SyncRoster` 可以设置根（SSH 和本机节点）；反向节点的根就是 `hub.json` 里钉住的公钥。之后 `root` 必须相同，不同就返回 `PermissionDenied`。
 - **语义**：节点按 S8.4 逐条接收请求里的条，再返回自己持有的全部条（数量是几十条，不必做差量）。
-- **节点事件**：节点的条集合因同步而变化时，在事件流上发 `RosterChanged{}`（`proto/molchuan/node/v1/event.proto` 的 `Event.kind` 新增 `RosterChanged roster = 23;`）。
+- **节点事件**：节点的条集合因同步而变化时，在事件流上发 `RosterChanged{}`（`proto/tether/node/v1/event.proto` 的 `Event.kind` 新增 `RosterChanged roster = 23;`）。
 - **入口什么时候同步**：
   1. 和节点的连接建立时，调一次 `SyncRoster`；
   2. 自己签了新条，或者从任何地方学到新条时，对所有在线节点调 `SyncRoster`；
   3. 常驻的节点订阅里看到 `RosterChanged`，就对那个节点调 `SyncRoster`。
 - **收敛路径**：入口 A 签了新条，推给节点 N；N 的条集合变了，发 `RosterChanged`；入口 B 在订阅 N 时看到这个事件，调 `SyncRoster(N)`，于是拿到了 A 的条。
-- **入口对客户端**：入口的条集合变化后，在自己的日志里发 `RosterChanged{}`（`proto/molchuan/hub/v1/event.proto` 的 `Event.kind` 新增 `RosterChanged roster = 17;`），客户端收到后刷新设备列表和入口列表。
+- **入口对客户端**：入口的条集合变化后，在自己的日志里发 `RosterChanged{}`（`proto/tether/hub/v1/event.proto` 的 `Event.kind` 新增 `RosterChanged roster = 17;`），客户端收到后刷新设备列表和入口列表。
 
 **求值结果变化后的效果**：
 
@@ -567,12 +567,12 @@ message SyncRosterResponse {
 
 ### S9.1 第二个入口加入
 
-- **命令**：在新机器上运行 `molchuan entry join <已有入口的 URL> [--data DIR] [--origin <本入口的对外地址>]`。数据目录里已有名册（在这里跑过 `molchuan`）时拒绝执行，入口只能从新的数据目录加入。
-- **流程**：复用节点注册的公开服务 `NodeEnrollmentService`（`proto/molchuan/hub/v1/enrollment.proto`）和整套限速：
+- **命令**：在新机器上运行 `tether entry join <已有入口的 URL> [--data DIR] [--origin <本入口的对外地址>]`。数据目录里已有名册（在这里跑过 `tether-hub`）时拒绝执行，入口只能从新的数据目录加入。
+- **流程**：复用节点注册的公开服务 `NodeEnrollmentService`（`proto/tether/hub/v1/enrollment.proto`）和整套限速：
   1. `StartNodeEnrollment` 新增 `EnrollmentRole role = N`（`NODE` 或 `ENTRY`）和 `string origin = N+1`。新入口用自己的 `identity.pem` 作为注册密钥，签名消息不变。
-  2. 审批卡片、`molchuan pairings` 和 `molchuan approve` 显示角色。批准一个入口，就等于信任它能签名册，卡片上要写明这一点。
+  2. 审批卡片、`tether pairings` 和 `tether approve` 显示角色。批准一个入口，就等于信任它能签名册，卡片上要写明这一点。
   3. 批准后，已有入口签一条 `ROLE_ENTRY` 的加入条（ID 用主机名第一段的 slug，与已有入口冲突时加 `-2`、`-3` 后缀，带上 `origin`），不写 `nodes` 表。
-  4. `AwaitNodeEnrollment` 的响应新增 `bytes root` 和 `repeated molchuan.roster.v1.Signed statements`。新入口验签后把条存进 `roster_statements`、根存进 `meta` 的 `roster_root`（最后写，中途失败可以重跑），之后 `molchuan` 启动时直接加载这份名册，不做 S8.7 的迁移。
+  4. `AwaitNodeEnrollment` 的响应新增 `bytes root` 和 `repeated tether.roster.v1.Signed statements`。新入口验签后把条存进 `roster_statements`、根存进 `meta` 的 `roster_root`（最后写，中途失败可以重跑），之后 `tether-hub` 启动时直接加载这份名册，不做 S8.7 的迁移。
 - 新入口启动后没有任何 SSH 配置。节点会因为名册里出现了带 `origin` 的新入口而主动连过来（S9.2）。需要的话，主人可以在新入口上另外添加 SSH 节点。
 - **配对只在发起它的入口上有效**：配对和注册请求都放在内存里（`auth.pairings`），批准也必须在同一个入口上完成。这是现状，写进文档即可。
 
@@ -594,11 +594,11 @@ message SyncRosterResponse {
 - **停连规则**（取代 S5 的 `REVOKED` 判定）：
   - 签了名的名册显示**本节点被移除**：停止全部连接器。
   - 签了名的名册显示**某个入口被移除**：停止对它的连接器。
-  - 任何入口返回的 `NotFound`、403 + `X-Molchuan-Revoked`：只对那个入口退避到 5 分钟，不再永久停止。节点不主动拉名册，其余入口在连接建立和看到 `RosterChanged` 时会和它同步（S8.6）。
+  - 任何入口返回的 `NotFound`、403 + `X-Tether-Revoked`：只对那个入口退避到 5 分钟，不再永久停止。节点不主动拉名册，其余入口在连接建立和看到 `RosterChanged` 时会和它同步（S8.6）。
 
 ### S9.3 控制桥按入口分槽
 
-- **proto**（`proto/molchuan/node/v1/system.proto:181-183`）：
+- **proto**（`proto/tether/node/v1/system.proto:181-183`）：
 
   ```proto
   message BridgeHello {
@@ -641,9 +641,9 @@ message SyncRosterResponse {
 
 ### S10.1 格式
 
-- 载荷是 `molchuan.roster.v1.Ticket`（S8.2）。
-- 字符串形式：`"mt1." + base64url(body) + "." + base64url(sig)`，不带填充，`sig` 是入口私钥对 `"molchuan-ticket-v1\n" || body` 的签名。
-- 它就放在今天 `SignIn.token`（`proto/molchuan/hub/v1/auth.proto`）的位置上，客户端把它当成不透明字符串，原样放进 `Authorization: Bearer` 或 cookie `molchuan_session`。所以客户端的发送逻辑不用改。
+- 载荷是 `tether.roster.v1.Ticket`（S8.2）。
+- 字符串形式：`"mt1." + base64url(body) + "." + base64url(sig)`，不带填充，`sig` 是入口私钥对 `"tether-ticket-v1\n" || body` 的签名。
+- 它就放在今天 `SignIn.token`（`proto/tether/hub/v1/auth.proto`）的位置上，客户端把它当成不透明字符串，原样放进 `Authorization: Bearer` 或 cookie `tether_session`。所以客户端的发送逻辑不用改。
 
 ### S10.2 签发
 
@@ -661,8 +661,8 @@ message SyncRosterResponse {
 
 ### S10.4 续期
 
-- 票据的 `issue_time` 早于 24 小时前时，本入口签一张新票据（`issuer` 是本入口），放在响应头 `X-Molchuan-Token` 里；请求是带 cookie 来的，就同时 `Set-Cookie`，`Max-Age` 设为 30 天。这样也修掉了“cookie 在登录 30 天后准时过期”的问题。
-- 客户端收到 `X-Molchuan-Token` 就替换保存的票据：安卓在 `net/Hub.kt` 的拦截器里处理，桌面端在 `proxy.rs` 里处理，浏览器靠 cookie 自动完成。
+- 票据的 `issue_time` 早于 24 小时前时，本入口签一张新票据（`issuer` 是本入口），放在响应头 `X-Tether-Token` 里；请求是带 cookie 来的，就同时 `Set-Cookie`，`Max-Age` 设为 30 天。这样也修掉了“cookie 在登录 30 天后准时过期”的问题。
+- 客户端收到 `X-Tether-Token` 就替换保存的票据：安卓在 `net/Hub.kt` 的拦截器里处理，桌面端在 `proxy.rs` 里处理，浏览器靠 cookie 自动完成。
 - 流式请求（Watch、终端 WebSocket）在建立时续期。
 
 ### S10.5 passkey 进名册
@@ -679,7 +679,7 @@ message SyncRosterResponse {
 
 ### S10.7 从 token 迁移
 
-- 旧 token 路径保留一个版本：带旧 token 的请求照今天的逻辑验证（`tokens` 表），通过后在响应里带上 `X-Molchuan-Token` 新票据。客户端换成票据后，就不再发旧 token。
+- 旧 token 路径保留一个版本：带旧 token 的请求照今天的逻辑验证（`tokens` 表），通过后在响应里带上 `X-Tether-Token` 新票据。客户端换成票据后，就不再发旧 token。
 - 下一个版本删除旧路径、`tokens` 表和 `RenewToken`。
 
 ### S10.8 测试
@@ -687,7 +687,7 @@ message SyncRosterResponse {
 - 票据：验签失败、签发入口不在名册、设备被移除、过期、已注销，分别返回 `Unauthenticated`。
 - 端到端：在入口 A 登录，用同一张票据调入口 B 成功；在 A 上移除这台设备，B 在名册同步后切断这台设备的 Watch。
 - 续期：发出超过 24 小时的票据，响应里带新票据；cookie 请求带 `Set-Cookie`。
-- 迁移：旧 token 请求成功并拿到 `X-Molchuan-Token`。
+- 迁移：旧 token 请求成功并拿到 `X-Tether-Token`。
 
 ---
 
@@ -705,7 +705,7 @@ message SyncRosterResponse {
 ### S11.2 桌面端（P1c）
 
 - `StoredHub`（`desktop/src-tauri/src/store.rs`）加 `key: Option<String>`、`entries: Vec<EntryRef>` 和 `current`。用户填的 `url` 加上 `key` 就是这一组的第一个入口；`entries` 只放名册列出的其他入口（`id`、`title`、`origin`、`key`），公钥等于 `key` 的那一项算作 `url` 本身，不重复列出；`current` 是代理上次连上的入口在“`url` 加 `entries`”里的序号。`token` 换成票据，同一组入口共用。旧配置没有这几个字段，读进来就是只有 `url` 一项的列表，`key` 在第一次 Hello 时钉住。
-- 代理（`proxy.rs`）：从 `current` 开始依次尝试，连不上（连接没有建立）就换下一个，连上的那个记为 `current`。请求体先整个读进内存，才能换入口重发。本进程第一次向某个入口注入票据前先验 Hello（同 S11.1），不一致就跳过它。响应头里的 `X-Molchuan-Token` 存为新票据，不转给页面；终端 WebSocket 的升级响应同样处理。
+- 代理（`proxy.rs`）：从 `current` 开始依次尝试，连不上（连接没有建立）就换下一个，连上的那个记为 `current`。请求体先整个读进内存，才能换入口重发。本进程第一次向某个入口注入票据前先验 Hello（同 S11.1），不一致就跳过它。响应头里的 `X-Tether-Token` 存为新票据，不转给页面；终端 WebSocket 的升级响应同样处理。
 - 入口列表的刷新：登录（Web 把新票据交给 Rust 端）后、本进程第一次验过某个入口的 Hello 后（也就是每次启动和每次切到新入口时），以及代理在 Watch 流里看到 `RosterChanged` 时，调 `DeviceService.ListEntries`。Watch 流是 Connect JSON，代理边转发边按信封解析。
 - 配对时由 Rust 端验 Hello：Web（`SignIn.tsx` 的配对流程）在发起配对前调 `/_desktop/hubs/pin`，Rust 端让这一组的当前入口签一个新 nonce，把它的公钥钉在这个入口上。验签只在 Rust 端实现一份，钉住的也一定是代理实际连到的那个入口。
 - standalone 模式（本机拉起的 sidecar）只有一个入口，不验 Hello，不刷新列表；续期票据照样保存。
@@ -737,7 +737,7 @@ message SyncRosterResponse {
 
 ## S12 属主应急 CLI（P0）
 
-- **命令**：`molchuan-node admin [--root DIR] <子命令>`。参数按 Go flag 的惯例写在位置参数前面。只连属主通道 `<root>/run/node.sock`，守护进程没在运行时报错退出，不自动拉起。
+- **命令**：`tether-node admin [--root DIR] <子命令>`。参数按 Go flag 的惯例写在位置参数前面。只连属主通道 `<root>/run/node.sock`，守护进程没在运行时报错退出，不自动拉起。
 - **子命令**：
 
 | 子命令 | 作用 | 调用 |
@@ -749,8 +749,8 @@ message SyncRosterResponse {
 | `send --text T <session>` | 发一条消息 | `SessionService.SendMessage` |
 | `cancel <session>` | 取消当前 turn | `SessionService` 的取消接口 |
 
-- 只输出给人看的文本。关闭守护进程用现有的 `molchuan-node stop`。
-- 实现放在 `server/cmd/molchuan-node`（或 `server/node/admin_cli.go`），复用 `daemon.go` 的 `dial`（L289）。
+- 只输出给人看的文本。关闭守护进程用现有的 `tether-node stop`。
+- 实现放在 `server/cmd/tether-node`（或 `server/node/admin_cli.go`），复用 `daemon.go` 的 `dial`（L289）。
 - **测试**：起一个带假 claude 的节点，让会话停在等待批准，用 `admin prompts` 看到它，用 `admin answer` 批准，会话继续。
 
 ---
@@ -759,11 +759,11 @@ message SyncRosterResponse {
 
 ### S13.1 命令
 
-- **`molchuan backup [--data DIR] --out FILE`**：
-  - 口令从终端读取两次；非交互环境读取环境变量 `MOLCHUAN_BACKUP_PASSPHRASE`。
+- **`tether backup [--data DIR] --out FILE`**：
+  - 口令从终端读取两次；非交互环境读取环境变量 `TETHER_BACKUP_PASSPHRASE`。
   - 内容只有两样：`identity.pem`，以及用 `VACUUM INTO` 拷出的 `hub.db` 一致快照（hub 运行中也能备份）。数据目录里其余的 `hub.lock`、`hub.pid`、`admin.sock`、`ssh/` 都是运行时文件，不备份。
-  - 格式：tar 包，用 age（`filippo.io/age`，新增依赖）的 scrypt 口令接收者加密。文件头写明格式版本 `molchuan-backup-v1`。
-- **`molchuan restore [--data DIR] --in FILE [--force]`**：
+  - 格式：tar 包，用 age（`filippo.io/age`，新增依赖）的 scrypt 口令接收者加密。文件头写明格式版本 `tether-backup-v1`。
+- **`tether restore [--data DIR] --in FILE [--force]`**：
   - hub 正在运行（`admin.sock` 能连上）时拒绝执行。
   - 数据目录非空时，没有 `--force` 就拒绝。
   - 先校验文件头并开始解密：口令错误会在这一步失败，此时还没碰数据目录。
@@ -772,8 +772,8 @@ message SyncRosterResponse {
 
 ### S13.2 服务单元
 
-- `deploy/launchd/top.onemolchuan.molchuan.plist`：`KeepAlive`，日志写到 `~/Library/Logs/molchuan.log`，`--origin` 留作占位符。
-- `deploy/systemd/molchuan.service`：用户级单元，`Restart=on-failure`。
+- `deploy/launchd/io.github.kheesu.tether.plist`：`KeepAlive`，日志写到 `~/Library/Logs/tether.log`，`--origin` 留作占位符。
+- `deploy/systemd/tether.service`：用户级单元，`Restart=on-failure`。
 - `deploy/README.md`：安装步骤，以及“用 Tailscale Serve 或 Cloudflare Tunnel 对外提供 HTTPS”的写法。
 
 ### S13.3 测试
@@ -830,7 +830,7 @@ message SyncRosterResponse {
 
 只在第七节的条件出现时再做。保留这份草案，是因为它在网络拓扑上有价值：让 NAT 后面的入口经一个公网点被节点和原生客户端连上，而这个公网点不持有任何密钥。
 
-- **角色**：`molchuan-node --relay`，或者入口上的一个端点。它不持有私钥，只存一份名册的副本（名册不含秘密），用来做准入。
+- **角色**：`tether-node --relay`，或者入口上的一个端点。它不持有私钥，只存一份名册的副本（名册不含秘密），用来做准入。
 - **登记**：NAT 后的一方（入口或节点）对中继保持一条出站 WSS：`GET /relay/listen`。中继发一个挑战，对方用自己的密钥签名证明身份；中继确认这个公钥是名册中的有效成员后，按公钥指纹登记。
 - **拨号**：想连它的一方 `GET /relay/dial?to=<指纹>`。中继通过登记连接通知目标；目标再开一条新的 WSS `GET /relay/accept?id=<拨号 ID>`；中继把两条 WSS 首尾拼接，之后只转发字节。
 - **里面跑什么**：现有的 `nodeauth` 双向 TLS 1.3（`server/internal/nodeauth/nodeauth.go:309-329`），再加 h2c。被拨号的一方当 TLS 服务端。
@@ -842,7 +842,7 @@ message SyncRosterResponse {
 
 P1 里入口只能从连着自己的节点那里学到名册；P1c 让节点在 `StartNodeConnect` 里带上名册条，解决了“新节点连不上另一个入口”。这一节让入口直接互相补齐，不再依赖节点转达。
 
-- **接口**：新服务 `molchuan.hub.v1.EntryService`（`proto/molchuan/hub/v1/entry.proto`），不需要设备登录（加进 `hub.go` 的 `public`）：
+- **接口**：新服务 `tether.hub.v1.EntryService`（`proto/tether/hub/v1/entry.proto`），不需要设备登录（加进 `hub.go` 的 `public`）：
 
   ```proto
   rpc SyncRoster(SyncRosterRequest) returns (SyncRosterResponse);
@@ -850,11 +850,11 @@ P1 里入口只能从连着自己的节点那里学到名册；P1c 让节点在 
   message SyncRosterRequest {
     bytes entry_key = 1;   // 调用方入口的 SPKI DER
     int64 timestamp = 2;   // unix 毫秒
-    // 调用方 identity 私钥对 "molchuan-entry-sync-v1\n{base64url(sha256(接收方 SPKI))}\n{timestamp}" 的签名
+    // 调用方 identity 私钥对 "tether-entry-sync-v1\n{base64url(sha256(接收方 SPKI))}\n{timestamp}" 的签名
     bytes signature = 3;
-    repeated molchuan.roster.v1.Signed statements = 4;
+    repeated tether.roster.v1.Signed statements = 4;
   }
-  message SyncRosterResponse { repeated molchuan.roster.v1.Signed statements = 1; }
+  message SyncRosterResponse { repeated tether.roster.v1.Signed statements = 1; }
   ```
 
 - **接收方**：
@@ -892,14 +892,14 @@ P0 里反向节点的构建不会自动替换，只显示 `pending_build`。这�
 - **入口什么时候推**：反向节点在线、按 S4.3 的 `shouldReplace` 判定需要替换、且没有进行中的 turn 时（复用 `server/hub/nodes/node.go` 里本机和 SSH 节点的 `running` 检查和 `endsTurn` 触发）。推送的程序是入口 `bin/dist` 里对应节点 os/arch 的那一个（`hub.go` 的 `expectedNodeBuild` 改为同时返回路径）。等 turn 结束期间显示 `pending_build`；开始推送后节点状态是“更新节点程序 <build>”，和 SSH 节点替换时一样。入口把程序整个读进内存，按 1 MiB 一块发送。
   - 任一方是开发构建（不是 `x.y.z` 正式版）时，只有名册的根入口推送。否则两个带着不同开发构建的入口会轮流把节点换成自己的那份。正式版只升不降，多个入口自然收敛到最高版本。
 - **节点怎么装**：
-  1. 把数据写进 `<root>/bin/` 下的临时文件，边写边算 `sha256`。大小、`sha256` 和由 `sha256` 得出的构建 ID 都与 `start` 一致时，按算出来的构建 ID 改名到 `<root>/bin/<build>/molchuan-node`（Windows 加 `.exe`），权限 0755；任何一项不对返回 `InvalidArgument`，临时文件删除。安装路径只用节点自己算出的构建 ID，不用对方声明的。
-  2. 返回响应之后，按 `Shutdown` 的流程（关会话、关控制桥、延迟 `shutdownDelay` 后结束 `Serve`）退出 `Serve`，`Serve` 返回一个携带新程序路径的错误值（`node.Restart{Exe}`），由 `cmd/molchuan-node` 的 `main` 在 `Serve` 的清理（释放锁、关数据库）做完之后切换：
+  1. 把数据写进 `<root>/bin/` 下的临时文件，边写边算 `sha256`。大小、`sha256` 和由 `sha256` 得出的构建 ID 都与 `start` 一致时，按算出来的构建 ID 改名到 `<root>/bin/<build>/tether-node`（Windows 加 `.exe`），权限 0755；任何一项不对返回 `InvalidArgument`，临时文件删除。安装路径只用节点自己算出的构建 ID，不用对方声明的。
+  2. 返回响应之后，按 `Shutdown` 的流程（关会话、关控制桥、延迟 `shutdownDelay` 后结束 `Serve`）退出 `Serve`，`Serve` 返回一个携带新程序路径的错误值（`node.Restart{Exe}`），由 `cmd/tether-node` 的 `main` 在 `Serve` 的清理（释放锁、关数据库）做完之后切换：
      - Unix：`syscall.Exec(新程序, [新程序, "serve", "--root", root], 当前环境)`。进程号不变，systemd、launchd 等服务管理器察觉不到，不会把它当成服务退出而去重启旧程序。
      - Windows：没有 exec，用新程序拉起分离的守护进程（`startDaemon` 改为接收程序路径），然后退出。
   3. 旧构建目录由新守护进程启动时的 `pruneBuilds` 回收（现有逻辑）。
   4. 服务管理器下次（比如开机）拉起的仍是最初安装的那个程序，入口会再推一次。不为此加启动跳转逻辑。
 - **权限**：`InstallBuild` 只给入口用，hub 代理要像 `Shutdown` 一样拒绝客户端调用（S3 的表）。
-- **测试**（`server/hub/install_unix_test.go`，进程号不变只在 Unix 上成立）：入口给一个反向节点（子进程运行的 `molchuan-node serve`）推送另一份构建后，节点在新程序上重新连回来，进程号不变，`NodeInfo.build` 等于推送的构建；校验和不对时节点拒绝安装、继续用旧程序运行。
+- **测试**（`server/hub/install_unix_test.go`，进程号不变只在 Unix 上成立）：入口给一个反向节点（子进程运行的 `tether-node serve`）推送另一份构建后，节点在新程序上重新连回来，进程号不变，`NodeInfo.build` 等于推送的构建；校验和不对时节点拒绝安装、继续用旧程序运行。
 
 ---
 
@@ -924,9 +924,9 @@ P0 到 P2 改的主要是看不见的部分，这一节让用户看得懂多入�
 | 节点“待更新”（Web `NodeUpdate.tsx`、安卓 `ui/NodeUpdate.kt`） | 删掉反向节点“需要手动更新”的分支（入口只在自己会推送时才设 `pending_build`），统一为：`节点有新版本（{pendingBuild}），当前对话结束后自动更新` |
 | 「关于」页（`AboutSettings.tsx`） | 徽标只写 `待更新`，整句说明放到描述里 |
 | 入口审批卡片（Web `PairingRequests.tsx`、安卓 `Home.kt` 的注册卡片），`role == ENTRY` 时 | 标题 `「{title}」请求作为入口加入`；输入框 `输入新入口的 6 位验证码`；说明 `批准后，这台入口也能签名册（批准或移除设备、节点和入口），请确认是你自己的机器。`；等待按钮 `等待对方验证…`；失败提示 `无法批准入口` / `无法拒绝入口` |
-| 添加节点向导（Web `AddNodeForm.tsx`） | 地址标签 `任一入口的对外地址（目标机器可访问的 HTTPS 地址）`；步骤 3 `注册完成后，在目标机器运行 molchuan-node serve 保持在线，它会自动连上所有入口。`（去掉 `--connect`）；安全提示删掉“Hub 所在本机已通过本机节点接入，无需再 join”这半句 |
-| 添加节点提示（安卓 `Home.kt` 的 `AddNodeGuideCard`） | `批准后运行 molchuan-node serve 保持在线。局域网明文 HTTP 需加 --allow-insecure-http。` |
-| 设备说明（Web `DeviceSettings.tsx`） | `这些设备对当前 Hub 的所有入口有效。新设备发起配对后，在已登录的设备上点「批准」，或在入口所在的机器上运行 molchuan approve 配对码。` |
+| 添加节点向导（Web `AddNodeForm.tsx`） | 地址标签 `任一入口的对外地址（目标机器可访问的 HTTPS 地址）`；步骤 3 `注册完成后，在目标机器运行 tether-node serve 保持在线，它会自动连上所有入口。`（去掉 `--connect`）；安全提示删掉“Hub 所在本机已通过本机节点接入，无需再 join”这半句 |
+| 添加节点提示（安卓 `Home.kt` 的 `AddNodeGuideCard`） | `批准后运行 tether-node serve 保持在线。局域网明文 HTTP 需加 --allow-insecure-http。` |
+| 设备说明（Web `DeviceSettings.tsx`） | `这些设备对当前 Hub 的所有入口有效。新设备发起配对后，在已登录的设备上点「批准」，或在入口所在的机器上运行 tether approve 配对码。` |
 | 设备说明（安卓 `DevicesScreen`） | `这些设备对当前 Hub 的所有入口有效。` |
 | 安卓退出登录下方 | `退出后用指纹或锁屏即可重登。同一 Hub 的多个入口会自动切换；如果要改连另一套独立的 Hub，请先移除本机设备。` |
 
@@ -941,10 +941,10 @@ P0 到 P2 改的主要是看不见的部分，这一节让用户看得懂多入�
   - 标题 `添加入口`，副标题 `在另一台机器（比如 VPS）上再部署一个入口，作为备用。`
   - 输入框 1 `已有入口地址`：预填当前入口在入口列表里登记的 `origin`；没有登记时，当前地址不是 `localhost`/`127.0.0.1` 就预填当前地址，否则留空、占位符 `https://hub.example.com`。可以修改。
   - 输入框 2 `新入口的对外地址（可选）`，占位符 `https://hub2.example.com`。
-  - 步骤 1：`先给新机器配好 HTTPS 地址（Tailscale Serve、Cloudflare Tunnel 或 Caddy，见 deploy/README.md），再在新机器上运行：`，命令框 `molchuan entry join {已有入口地址} --origin {新入口地址}`，空着的地方用 `<已有入口地址>`、`<新入口地址>` 占位。
-  - 步骤 2：`新机器会显示 6 位验证码，在已登录的设备上批准，或在已有入口的机器上运行 molchuan approve <验证码>。`
-  - 步骤 3：`批准后在新机器上启动入口：molchuan --origin {新入口地址} --no-local-node（这台机器也要跑智能体的话，去掉 --no-local-node）。`
-  - 底部一行：`手机和桌面端会自动发现新入口，不用重新配对。第一个入口的密钥是名册的最终依据，记得用 molchuan backup 备份它。`
+  - 步骤 1：`先给新机器配好 HTTPS 地址（Tailscale Serve、Cloudflare Tunnel 或 Caddy，见 deploy/README.md），再在新机器上运行：`，命令框 `tether entry join {已有入口地址} --origin {新入口地址}`，空着的地方用 `<已有入口地址>`、`<新入口地址>` 占位。
+  - 步骤 2：`新机器会显示 6 位验证码，在已登录的设备上批准，或在已有入口的机器上运行 tether approve <验证码>。`
+  - 步骤 3：`批准后在新机器上启动入口：tether --origin {新入口地址} --no-local-node（这台机器也要跑智能体的话，去掉 --no-local-node）。`
+  - 底部一行：`手机和桌面端会自动发现新入口，不用重新配对。第一个入口的密钥是名册的最终依据，记得用 tether backup 备份它。`
   - 按钮 `关闭`。
 
 ### S18.4 切换反馈与浏览器横幅

@@ -1,7 +1,7 @@
 import { GlobeIcon, ServerIcon, SquareIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { ListeningPort } from "@trizano/proto/node/v1/port";
+import type { ListeningPort } from "@tether/proto/node/v1/port";
 
 import { openBrowserUrl } from "~/components/panes/browser/open";
 import { PaneEmpty } from "~/components/panes/PaneEmpty";

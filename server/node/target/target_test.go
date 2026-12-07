@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/internal/sshdtest"
-	"github.com/1molchuan/trizano/server/node/target"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/sshdtest"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 func targets(t *testing.T) map[string]func(t *testing.T) target.Target {
@@ -218,13 +218,13 @@ func TestSSHReconnect(t *testing.T) {
 }
 
 // TestSSHHost runs a short check against a real machine:
-// TRIZANO_TEST_TARGET_HOST=<ssh host> [TRIZANO_TEST_SSH_CONFIG=<file>].
+// TETHER_TEST_TARGET_HOST=<ssh host> [TETHER_TEST_SSH_CONFIG=<file>].
 func TestSSHHost(t *testing.T) {
-	host := os.Getenv("TRIZANO_TEST_TARGET_HOST")
+	host := os.Getenv("TETHER_TEST_TARGET_HOST")
 	if host == "" {
-		t.Skip("set TRIZANO_TEST_TARGET_HOST to check a real machine")
+		t.Skip("set TETHER_TEST_TARGET_HOST to check a real machine")
 	}
-	tg := target.NewSSH(&sshx.Client{ConfigFile: os.Getenv("TRIZANO_TEST_SSH_CONFIG"), ControlDir: t.TempDir()}, host)
+	tg := target.NewSSH(&sshx.Client{ConfigFile: os.Getenv("TETHER_TEST_SSH_CONFIG"), ControlDir: t.TempDir()}, host)
 	defer tg.Close()
 	ctx := context.Background()
 	r, err := target.Run(ctx, tg, target.ExecSpec{Argv: []string{"mktemp", "-d"}})

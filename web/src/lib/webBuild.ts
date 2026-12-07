@@ -15,7 +15,7 @@ export async function checkWebBuild() {
   const html = await (await fetch("/", { cache: "no-store" })).text();
   if (html.includes(entry)) return;
   told = true;
-  toast(tr("Trizano was updated"), tr("Reload the page to use the new version"), {
+  toast(tr("Tether was updated"), tr("Reload the page to use the new version"), {
     duration: 0,
     actions: [{ label: tr("Refresh"), run: () => location.reload() }],
   });

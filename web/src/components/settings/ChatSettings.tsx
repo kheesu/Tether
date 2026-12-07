@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { NodeSettings } from "@trizano/proto/node/v1/system";
+import type { NodeSettings } from "@tether/proto/node/v1/system";
 
 import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";

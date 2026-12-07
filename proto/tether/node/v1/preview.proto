@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+option java_multiple_files = true;
+
+// PreviewService opens raw TCP byte tunnels to loopback ports on this node so
+// desktop and Android clients can expose a remote dev server at the same local
+// 127.0.0.1:<port> without opening any port on the node.
+service PreviewService {
+  // Dials 127.0.0.1:<port> on the node and relays raw TCP bytes in both
+  // directions.
+  //
+  // The first request must carry `open` with a loopback port (1-65535);
+  // callers cannot specify a host. Subsequent requests carry `data` chunks or
+  // `close_write`. Responses carry `data` chunks or `close_write`.
+  //
+  // Half-close semantics:
+  //   - When the client finishes writing (local TCP FIN), it sends
+  //     `close_write` (or closes the send side of the Connect stream). The
+  //     node half-closes its write side toward 127.0.0.1:<port> and keeps
+  //     forwarding responses until the remote peer closes its write side.
+  //   - When the remote peer finishes writing (remote TCP FIN), the node sends
+  //     `close_write` and keeps forwarding client writes until the client also
+  //     closes its write side.
+  //   - The stream completes normally only after both directions have reached
+  //     EOF, so HTTP keep-alive and WebSocket connections work unmodified.
+  //
+  // Clients reach this RPC through the hub as a WebSocket at
+  // `/nodes/{node}/tether.node.v1.PreviewService/Dial`, where each binary
+  // message is one protobuf-encoded DialRequest or DialResponse.
+  rpc Dial(stream DialRequest) returns (stream DialResponse);
+}
+
+message DialRequest {
+  oneof kind {
+    // The first request: dials 127.0.0.1:<port> on the node.
+    DialOpen open = 1;
+    // Raw bytes written to the dialed TCP connection.
+    bytes data = 2;
+    // Signals TCP write-side EOF (FIN) while keeping the stream open to read.
+    DialClose close_write = 3;
+  }
+}
+
+message DialOpen {
+  // Loopback TCP port on the node (1-65535).
+  uint32 port = 1;
+  // When true, the node runs an HTTP/1.1 reverse proxy on this tunnel that
+  // injects the annotation script into text/html responses and serves
+  // /__tether/annotate.js, while passing WebSocket upgrades through.
+  bool annotate = 2;
+}
+
+// DialClose signals that the sender has finished writing (TCP half-close).
+message DialClose {}
+
+message DialResponse {
+  oneof kind {
+    // Raw bytes read from the dialed TCP connection.
+    bytes data = 1;
+    // Signals TCP write-side EOF (FIN) from the remote peer while the client
+    // may still finish writing.
+    DialClose close_write = 2;
+  }
+}

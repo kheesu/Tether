@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { NodeKind, NodeSchema, NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeKind, NodeSchema, NodeState } from "@tether/proto/hub/v1/node";
 
 import { pendingUpdate } from "./NodeUpdate";
 

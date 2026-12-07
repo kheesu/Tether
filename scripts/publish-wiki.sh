@@ -3,7 +3,7 @@
 # GitHub wiki links pages by name, so ".md" is dropped from page links.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
-remote=${WIKI_REMOTE:-https://github.com/1molchuan/Trizano.wiki.git}
+remote=${WIKI_REMOTE:-https://github.com/kheesu/Tether.wiki.git}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git clone -q --depth 1 "$remote" "$tmp"

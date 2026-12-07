@@ -2,7 +2,7 @@
 
 > 🌐 [English](Development.md) · **简体中文**
 
-本页整理 Trizano 的本地工具链要求、Makefile 目标、测试体系、契约代码生成、工程约定与发版流程，面向参与仓库开发与发布的开发者。整体架构与目录布局见 [架构概览](Architecture-zh.md)。
+本页整理 Tether 的本地工具链要求、Makefile 目标、测试体系、契约代码生成、工程约定与发版流程，面向参与仓库开发与发布的开发者。整体架构与目录布局见 [架构概览](Architecture-zh.md)。
 
 ## 工具链与 PATH
 
@@ -30,20 +30,20 @@ pnpm install
 | 目标 | 实际行为 |
 |---|---|
 | `make gen` | 运行 `buf lint` 与 `buf generate`，从 `proto/` 重新生成 `server/gen` 和 `packages/proto-ts/src/gen` |
-| `make web` | 运行 `pnpm --filter @trizano/web build`（`tsc --noEmit && vite build`），输出到 `server/hub/webui/dist` |
-| `make dist` | 以 `CGO_ENABLED=0` 交叉编译 6 个平台的 `trizano-h3`（`linux`/`darwin`/`windows` × `amd64`/`arm64`）到 `bin/dist/` |
-| `make build` | 依次执行 `web`、`dist`，再编译内嵌 Web 的 `bin/trizano-carbon`（`-tags embedweb`）和本机 `bin/trizano-h3` |
-| `make hub-release` | 依次执行 `web`、`dist`，把 `linux/amd64`、`linux/arm64`、`darwin/arm64`、`darwin/amd64` 四个平台的 hub 发行包（含 `trizano-carbon`、`trizano-h3` 与 `dist/`）打进 `bin/release/` |
+| `make web` | 运行 `pnpm --filter @tether/web build`（`tsc --noEmit && vite build`），输出到 `server/hub/webui/dist` |
+| `make dist` | 以 `CGO_ENABLED=0` 交叉编译 6 个平台的 `tether-node`（`linux`/`darwin`/`windows` × `amd64`/`arm64`）到 `bin/dist/` |
+| `make build` | 依次执行 `web`、`dist`，再编译内嵌 Web 的 `bin/tether-hub`（`-tags embedweb`）和本机 `bin/tether-node` |
+| `make hub-release` | 依次执行 `web`、`dist`，把 `linux/amd64`、`linux/arm64`、`darwin/arm64`、`darwin/amd64` 四个平台的 hub 发行包（含 `tether-hub`、`tether-node` 与 `dist/`）打进 `bin/release/` |
 | `make release` | 依次执行 `hub-release`、`android`，收集全部四个平台的 hub 发行包、Release APK 及 `SHA256SUMS` 到 `bin/release/` |
-| `make test` | 在 `server/` 下依次运行 `go vet ./...`、`GOOS=windows go vet ./...`、`TRIZANO_TEST_SSHD=1 go test -race ./...`，再运行 `pnpm --filter @trizano/web typecheck` |
-| `make dev` | 先执行 `dist`，构建本机 `bin/trizano-h3` 并启动 `trizano-carbon`（监听 `127.0.0.1:47900`，`--origin http://localhost:5733`） |
-| `make dev-web` | 启动 Vite 开发服务器（`127.0.0.1:5733`），代理 `/trizano.hub.v1.` 和 `/nodes/` 到 hub；与 `make dev` 开两个终端配对使用 |
+| `make test` | 在 `server/` 下依次运行 `go vet ./...`、`GOOS=windows go vet ./...`、`TETHER_TEST_SSHD=1 go test -race ./...`，再运行 `pnpm --filter @tether/web typecheck` |
+| `make dev` | 先执行 `dist`，构建本机 `bin/tether-node` 并启动 `tether-hub`（监听 `127.0.0.1:47900`，`--origin http://localhost:5733`） |
+| `make dev-web` | 启动 Vite 开发服务器（`127.0.0.1:5733`），代理 `/tether.hub.v1.` 和 `/nodes/` 到 hub；与 `make dev` 开两个终端配对使用 |
 | `make desktop-go` | 先执行 `web`，再调用 `desktop-go/scripts/build.sh` 打包 MyGo 桌面端；可传 `DESKTOP_PLATFORM=linux/amd64,windows/amd64` 交叉打包 |
 | `make android` | 在 `android/` 下执行 `./gradlew :app:assembleRelease` 构建开启 R8 缩减的 Release APK |
-| `make android-test` | 先执行 `build`，再运行 `./gradlew :app:testDebugUnitTest`（含驱动真实 `bin/trizano-carbon` 的 `HubContractTest`） |
+| `make android-test` | 先执行 `build`，再运行 `./gradlew :app:testDebugUnitTest`（含驱动真实 `bin/tether-hub` 的 `HubContractTest`） |
 | `make clean` | 删除 `bin`、`server/hub/webui/dist`、`desktop-go/build`、`desktop-go/resources` |
 
-> 不带 `-tags embedweb` 编译出来的 `trizano-carbon` 不提供 Web 界面（`server/hub/webui/webui.go` 只返回一句开发提示），开发时统一访问 `http://localhost:5733`。
+> 不带 `-tags embedweb` 编译出来的 `tether-hub` 不提供 Web 界面（`server/hub/webui/webui.go` 只返回一句开发提示），开发时统一访问 `http://localhost:5733`。
 
 ## 测试体系
 
@@ -64,8 +64,8 @@ cd server && go test -run TestName ./node/driver/claude/
 cd desktop-go && go vet ./... && GOOS=windows go vet ./... && GOOS=darwin go vet ./... && go test -race ./...
 
 # Web 单元测试（vitest，不在 make test 里）
-pnpm --filter @trizano/web test
-pnpm --filter @trizano/web exec vitest run src/lib/diff.test.ts
+pnpm --filter @tether/web test
+pnpm --filter @tether/web exec vitest run src/lib/diff.test.ts
 
 # 安卓单元测试
 cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
@@ -75,7 +75,7 @@ cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
 
 - **假智能体 CLI（`server/hub/testdata/`）**：端到端测试把 `fakeclaude`、`fakecodex`、`fakeacp` 通过 `go build` 编译成名为 `claude`、`codex`、`opencode` 的临时可执行文件放到 `t.TempDir()`，并将该目录插到 `PATH` 最前面（见 `server/hub/e2e_test.go`、`agents_e2e_test.go`、`discussion_e2e_test.go`）。
 - **WSL / PowerShell 模拟器**：`server/hub/testdata/fakewsl` 和 `fakepowershell` 冒充 Windows 上的 `wsl.exe` 与 PowerShell，使 `server/hub/wsl_e2e_test.go` 能在 Linux 上完整测试 WSL 节点的探测、安装与会话。
-- **临时 sshd 测试**：`TestSSHNode`（`server/hub/ssh_e2e_test.go`）和 `TestSSHWSLNode`（`server/hub/wsl_e2e_test.go`）会在 `127.0.0.1` 启动临时 `sshd` 并拉起节点守护进程，只在环境变量 `TRIZANO_TEST_SSHD=1` 时运行（`make test` 已默认开启）。
+- **临时 sshd 测试**：`TestSSHNode`（`server/hub/ssh_e2e_test.go`）和 `TestSSHWSLNode`（`server/hub/wsl_e2e_test.go`）会在 `127.0.0.1` 启动临时 `sshd` 并拉起节点守护进程，只在环境变量 `TETHER_TEST_SSHD=1` 时运行（`make test` 已默认开启）。
 - **Windows 编译检查与平台测试文件**：`make test` 会跑 `GOOS=windows go vet ./...` 保证 Windows 交叉编译不破坏。仅适用于 Unix 的测试放入 `*_unix_test.go`（加 `//go:build !windows`），Windows 专用测试放入 `*_windows_test.go`。CI 工作流 `.github/workflows/windows.yml` 会在 `windows-latest` 上运行 `go test -count=1 -run "^TestWindows" ./...`，并在本机 OpenSSH Server 下依次以 `cmd.exe`、Windows PowerShell、PowerShell 7 为默认 shell 运行 `TestWindowsSSHNode`。
 - **Claude 驱动非 root 约定**：`server/node/driver/claude/main_test.go` 的 `TestMain` 将包变量 `asRoot` 置为 `false` 以覆盖常规普通用户行为；root 运行时的拒绝分支由 `server/node/driver/claude/catalog_test.go` 的 `TestRoot` 专门覆盖。
 
@@ -83,10 +83,10 @@ cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
 
 Protobuf 是 hub、节点和三端客户端的唯一契约源，改接口只改 `proto/` 再执行 `make gen`，禁止手改生成文件。
 
-- **契约目录**：`proto/trizano/hub/v1/`、`proto/trizano/node/v1/`、`proto/trizano/roster/v1/`。
+- **契约目录**：`proto/tether/hub/v1/`、`proto/tether/node/v1/`、`proto/tether/roster/v1/`。
 - **生成产物**：`buf.gen.yaml` 生成两份提交进仓库的代码——`server/gen/`（`protoc-gen-go` + `protoc-gen-connect-go`）和 `packages/proto-ts/src/gen/`（`protoc-gen-es`）。安卓端不提交生成代码，Gradle 在编译时直接读取 `proto/` 生成。
 - **兼容性检查**：`buf.yaml` 启用了 `STANDARD` lint 规则与 `FILE` 级 breaking 检查，删除字段或破坏已有 wire 兼容会导致检查失败。
-- **路由免改原则**：由于 hub 按 `/nodes/{node}/<procedure>` 原样透传节点请求，给 `trizano.node.v1` 新增 RPC 通常只需改 `proto/`、`make gen` 并在 `server/node/` 实现 handler，无需改动 hub 路由（见 [架构概览](Architecture-zh.md)）。
+- **路由免改原则**：由于 hub 按 `/nodes/{node}/<procedure>` 原样透传节点请求，给 `tether.node.v1` 新增 RPC 通常只需改 `proto/`、`make gen` 并在 `server/node/` 实现 handler，无需改动 hub 路由（见 [架构概览](Architecture-zh.md)）。
 
 ## 工程约定
 
@@ -103,7 +103,7 @@ Protobuf 是 hub、节点和三端客户端的唯一契约源，改接口只改 
 
 ## 发版流程
 
-推送 `v*` 标签会自动触发 `.github/workflows/desktop.yml` 完成全平台桌面安装包、hub 发行包与安卓 APK 的构建和发布，发版前需同步更新客户端版本号（`trizano-carbon` 与 `trizano-h3` 的版本号由 git 标签经 `Makefile` 的 `VERSION` 自动注入）。
+推送 `v*` 标签会自动触发 `.github/workflows/desktop.yml` 完成全平台桌面安装包、hub 发行包与安卓 APK 的构建和发布，发版前需同步更新客户端版本号（`tether-hub` 与 `tether-node` 的版本号由 git 标签经 `Makefile` 的 `VERSION` 自动注入）。
 
 ### 1. 同步更新版本号
 
@@ -124,8 +124,8 @@ Protobuf 是 hub、节点和三端客户端的唯一契约源，改接口只改 
   - macOS runner 产出 `darwin/arm64` 的 `.dmg`。
   - 若仓库配置了 `MYGO_UPDATER_PRIVATE_KEY`，各平台构建还会签名并随 Release 上传自动更新归档（`*.tar.gz`）、增量补丁（`*.delta`）与清单（`update-*.json`）；未配置该 secret 时仍照常产出安装包，仅不生成更新清单。
   - 日常推送到 `main` 且修改 `desktop-go/**` 或 `.github/workflows/desktop-go.yml` 时也会自动触发该 workflow（但不创建 Release）。
-- **Hub 发行包（`build-hub`）**：在 `ubuntu-latest` 上运行 `make hub-release`，产出 `linux/amd64`、`linux/arm64`、`darwin/arm64`、`darwin/amd64` 的 `trizano_<version>_<os>_<arch>.tar.gz`（内含 `trizano-carbon`、`trizano-h3` 及 6 平台 `dist/`）。
-- **安卓 Release APK（`build-android`）**：在 `ubuntu-latest` 上使用 JDK 17 运行 `./gradlew :app:assembleRelease`，产物命名为 `trizano_<version>_android.apk`。
+- **Hub 发行包（`build-hub`）**：在 `ubuntu-latest` 上运行 `make hub-release`，产出 `linux/amd64`、`linux/arm64`、`darwin/arm64`、`darwin/amd64` 的 `tether_<version>_<os>_<arch>.tar.gz`（内含 `tether-hub`、`tether-node` 及 6 平台 `dist/`）。
+- **安卓 Release APK（`build-android`）**：在 `ubuntu-latest` 上使用 JDK 17 运行 `./gradlew :app:assembleRelease`，产物命名为 `tether_<version>_android.apk`。
 
 ### 3. 签名 Secrets
 

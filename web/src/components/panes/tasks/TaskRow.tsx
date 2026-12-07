@@ -7,8 +7,8 @@ import { ConnectError } from "@connectrpc/connect";
 import { ChevronRightIcon, CircleSlashIcon, CircleXIcon, ListIcon, RotateCwIcon } from "lucide-react";
 import { use, useEffect, useState } from "react";
 
-import type { Item } from "@trizano/proto/node/v1/item";
-import { TaskKind, TaskState, type Task } from "@trizano/proto/node/v1/session";
+import type { Item } from "@tether/proto/node/v1/item";
+import { TaskKind, TaskState, type Task } from "@tether/proto/node/v1/session";
 
 import { Markdown } from "~/components/Markdown";
 import { PanePlacementContext } from "~/components/panes/PaneFrame";

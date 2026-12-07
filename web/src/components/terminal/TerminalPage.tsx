@@ -2,7 +2,7 @@ import { CheckIcon, ChevronDownIcon, FolderIcon, PencilIcon, PlusIcon, SearchIco
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
-import { TerminalState, type Shell } from "@trizano/proto/node/v1/terminal";
+import { TerminalState, type Shell } from "@tether/proto/node/v1/terminal";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { IdeButton } from "~/components/ide/IdeButton";

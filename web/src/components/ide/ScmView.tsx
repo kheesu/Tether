@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { GitChange, type Branch, type GitFile, type GitStatus } from "@trizano/proto/node/v1/git";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { GitChange, type Branch, type GitFile, type GitStatus } from "@tether/proto/node/v1/git";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { scmBadge, splitScmFiles, unstagePaths, type ScmEntry } from "~/components/ide/scm";
 import { ViewButton, ViewHeader } from "~/components/ide/views";

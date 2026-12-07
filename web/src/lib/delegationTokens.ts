@@ -24,7 +24,7 @@ export type DelegationToken = DelegateToken | SessionToken;
 export type TextSegment = { kind: "text"; text: string } | DelegationToken;
 
 const TOKEN_RE =
-  /\[#([^\]]+)\]\(trizano-delegate:\/\/([^/\s)]+)\/([^?\s)]+)(?:\?ws=([^\s)]+))?\)|\[@([^\]]+)\]\(trizano-session:\/\/([^/\s)]+)\/(sessions\/[^\s)]+)\)/g;
+  /\[#([^\]]+)\]\(tether-delegate:\/\/([^/\s)]+)\/([^?\s)]+)(?:\?ws=([^\s)]+))?\)|\[@([^\]]+)\]\(tether-session:\/\/([^/\s)]+)\/(sessions\/[^\s)]+)\)/g;
 
 /** Splits text into plain text spans and structured delegation / session-reference tokens. */
 export function parseDelegationSegments(text: string): TextSegment[] {

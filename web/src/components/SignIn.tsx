@@ -12,7 +12,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { ConnectError } from "@connectrpc/connect";
-import { PairingState } from "@trizano/proto/hub/v1/auth";
+import { PairingState } from "@tether/proto/hub/v1/auth";
 
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
@@ -236,7 +236,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
       const start = await hub.auth.startPairing({ title: nameToSend, credential: { case: "deviceKey", value: spki } }, { signal });
       setStep({ kind: "pairing", code: start.code, proven: false });
       const challenge = start.proofRequest.case === "challenge" ? start.proofRequest.value : new Uint8Array();
-      const msg = new TextEncoder().encode(`trizano-pair-v1\n${start.pairing}\n${bytesToBase64Url(challenge)}`);
+      const msg = new TextEncoder().encode(`tether-pair-v1\n${start.pairing}\n${bytesToBase64Url(challenge)}`);
       const sig = await desktopSignBytes(msg);
       await hub.auth.finishPairing({ pairing: start.pairing, proof: { case: "signature", value: sig } }, { signal });
       setStep({ kind: "pairing", code: start.code, proven: true });
@@ -281,7 +281,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
         <CardHeader>
           <div className="mb-2 flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="size-6" />
-            <span className="font-semibold text-sm tracking-tight">Trizano</span>
+            <span className="font-semibold text-sm tracking-tight">Tether</span>
             <span className="ms-auto rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               DESKTOP
             </span>
@@ -340,7 +340,7 @@ function DesktopSignIn({ connectionError }: { connectionError?: string }) {
           {/* MODE 1: Standalone T3code-style desktop-first local endpoint */}
           {tab === "standalone" && step.kind !== "pairing" && (
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-3">
-              <p className="text-muted-foreground text-xs leading-relaxed">{tr("Starts a standalone Trizano endpoint on this machine (fully isolated, no external sites), signs this device in automatically, and at ")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+              <p className="text-muted-foreground text-xs leading-relaxed">{tr("Starts a standalone Tether endpoint on this machine (fully isolated, no external sites), signs this device in automatically, and at ")}{" "}<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                   http://localhost:{portText || "47910"}
                 </code>{" "}{tr(" serves the full web app.")}</p>
 
@@ -608,7 +608,7 @@ function BrowserSignIn() {
         <CardHeader>
           <div className="mb-2 flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="size-6" />
-            <span className="font-semibold text-sm tracking-tight">Trizano</span>
+            <span className="font-semibold text-sm tracking-tight">Tether</span>
           </div>
           <CardTitle>{step.kind === "pairing" ? tr("Waiting for approval") : step.kind === "naming" ? tr("Pair this device") : tr("Sign in")}</CardTitle>
           <CardDescription>
@@ -683,7 +683,7 @@ function PairingCode({ code, proven, desktop, bootstrap = false }: { code: strin
       </p>
       <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs">
         <p className="text-muted-foreground">{tr("Click \"Approve\" on a signed-in device, or run this on the hub's machine:")}</p>
-        <code className="mt-1 block font-mono">trizano-carbon approve {code}</code>
+        <code className="mt-1 block font-mono">tether-hub approve {code}</code>
       </div>
     </div>
   );

@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/store"
 )
 
 type stubTitleGenerator struct {
@@ -102,12 +102,12 @@ func TestSanitizeTitle(t *testing.T) {
 
 func TestBuildTitlePrompt(t *testing.T) {
 	p1 := BuildTitlePrompt(TitleGenRequest{
-		ProjectTitle: "Trizano",
+		ProjectTitle: "Tether",
 		Message:      "帮我看下移动端暗色模式字体发黑的问题",
 		Instructions: "尽量不超过 10 个中文字",
 		Attachments:  []driver.Attachment{{Name: "screen.png"}},
 	})
-	for _, sub := range []string{"Trizano", "尽量不超过 10 个中文字", "screen.png", "needsRefinement", "帮我看下移动端暗色模式字体发黑的问题"} {
+	for _, sub := range []string{"Tether", "尽量不超过 10 个中文字", "screen.png", "needsRefinement", "帮我看下移动端暗色模式字体发黑的问题"} {
 		if !strings.Contains(p1, sub) {
 			t.Errorf("initial prompt missing %q:\n%s", sub, p1)
 		}

@@ -10,11 +10,11 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/hub/sshx"
-	"github.com/1molchuan/trizano/server/internal/sshdtest"
-	"github.com/1molchuan/trizano/server/node/store"
-	wstarget "github.com/1molchuan/trizano/server/node/target"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/sshdtest"
+	"github.com/kheesu/tether/server/node/store"
+	wstarget "github.com/kheesu/tether/server/node/target"
 )
 
 // A workspace on an ssh host keeps its target, is found again by host and

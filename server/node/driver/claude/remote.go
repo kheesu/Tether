@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/target/tools"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/target/tools"
 )
 
 // Claude Code's own tools that work on files or run commands, turned off

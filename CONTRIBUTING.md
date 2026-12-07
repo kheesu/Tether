@@ -1,14 +1,15 @@
-# Contributing to Trizano
+# Contributing to Tether
 
-Thank you for contributing to Trizano. The full contributor guide—covering issue reporting, local build and test commands, Protobuf contract changes, engineering principles, and bilingual documentation conventions—lives on the Wiki:
+Thanks for helping. The full guide covers reporting issues, building and testing, changing the Protobuf contracts and the documentation conventions:
 
-- **[Contributing Guide (English)](https://github.com/1molchuan/Trizano/wiki/Contributing)** (source: [`docs/wiki/Contributing.md`](docs/wiki/Contributing.md))
-- **[参与贡献（简体中文）](https://github.com/1molchuan/Trizano/wiki/Contributing-zh)** (source: [`docs/wiki/Contributing-zh.md`](docs/wiki/Contributing-zh.md))
+- [Contributing guide](docs/wiki/Contributing.md) ([简体中文](docs/wiki/Contributing-zh.md))
+- [Development guide](docs/wiki/Development.md)
 
-## Quick Summary
+## In short
 
-- **Build & test locally**: Run `pnpm install`, `make test`, and `make dev` + `make dev-web` (see [Development Guide](https://github.com/1molchuan/Trizano/wiki/Development) for full toolchain requirements and Web/Desktop/Android test commands).
-- **API contracts**: Edit `.proto` files under `proto/` only, run `make gen`, and commit the regenerated files in `server/gen/` and `packages/proto-ts/src/gen/`.
-- **Commits & docs**: Use English [Conventional Commits](https://www.conventionalcommits.org/), write code comments in English, and keep bilingual docs (`README.md` / `README.zh-CN.md` and `docs/wiki/`) in sync.
-- **License**: Contributions are licensed under **AGPL-3.0** (inbound = outbound; no CLA required). See [`LICENSE`](LICENSE).
-- **Security**: Do not report security vulnerabilities in public issues—see [`SECURITY.md`](SECURITY.md).
+- **Build and test**: run `pnpm install` and `make test`; for a dev server, `make dev` and `make dev-web` in two terminals.
+- **API contracts**: edit only the `.proto` files under `proto/`, run `make gen`, and commit the regenerated `server/gen/` and `packages/proto-ts/src/gen/`.
+- **Interface text**: write it in English in the code and add the Chinese to the catalogs; [`scripts/i18n/README.md`](scripts/i18n/README.md) shows how.
+- **Commits and comments**: English, with [Conventional Commits](https://www.conventionalcommits.org/) messages.
+- **License**: contributions are licensed under AGPL-3.0 (inbound = outbound, no CLA). See [`LICENSE`](LICENSE).
+- **Security issues**: don't open a public issue; see [`SECURITY.md`](SECURITY.md).

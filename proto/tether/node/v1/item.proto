@@ -1,0 +1,431 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+
+// Item is one entry of a session's timeline. Nodes normalize every agent's
+// output into items so clients only render them.
+message Item {
+  // Unique within the session.
+  string id = 1;
+  // Id of the turn that produced the item.
+  string turn = 2;
+  google.protobuf.Timestamp create_time = 3;
+  // When non-empty, this item was produced inside the native subagent started
+  // by the ToolCall item with this id rather than in the root conversation.
+  string parent_tool_id = 4;
+  oneof body {
+    UserMessage user = 10;
+    AssistantText text = 11;
+    Reasoning reasoning = 12;
+    ToolCall tool = 13;
+    Prompt prompt = 14;
+    TodoList todos = 15;
+    Notice notice = 16;
+    TurnEnd turn_end = 17;
+    DiscussionEntry discussion = 18;
+    DiscussionProgress discussion_progress = 19;
+    DiscussionGraph discussion_graph = 20;
+  }
+}
+
+message UserMessage {
+  string text = 1;
+  repeated Attachment attachments = 2;
+  // Populated when this turn was auto-resumed by delegation watch callbacks.
+  repeated WatchCallback watch_callbacks = 3;
+  // Notes and plans whose text the node put before this message for the agent,
+  // because Session.knowledge_pins changed since the last message. Clients
+  // show them as compact pills, not their text.
+  repeated PinnedKnowledge pinned = 4;
+}
+
+message PinnedKnowledge {
+  // Resource name of the note or plan.
+  string name = 1;
+  string title = 2;
+  // False when it was detached: the agent was told to stop using it.
+  bool attached = 3;
+}
+
+message WatchCallback {
+  string node_id = 1;
+  string session = 2;
+  string title = 3;
+  string agent = 4;
+  WatchOutcome outcome = 5;
+  string note = 6;
+  // Detailed context (pending prompts, stall duration, etc.) formatted into the
+  // parent agent prompt; compact UI pills render note instead.
+  string detail = 7;
+  // Observed turn sequence on the watched session when this callback was produced.
+  int64 turn_seq = 8;
+  // Pending prompts observed when outcome is WATCH_OUTCOME_NEEDS_INPUT.
+  repeated WatchPrompt pending_prompts = 9;
+}
+
+// WatchPrompt carries a pending prompt snapshot inside a watch callback so
+// WatchReceiver consumers (such as discussion rooms) can proxy prompts without
+// an extra round-trip.
+message WatchPrompt {
+  string item_id = 1;
+  PromptKind kind = 2;
+  string title = 3;
+  string body = 4;
+  repeated PromptQuestion questions = 5;
+  repeated PromptOption options = 6;
+}
+
+enum WatchOutcome {
+  WATCH_OUTCOME_UNSPECIFIED = 0;
+  WATCH_OUTCOME_COMPLETED = 1;
+  WATCH_OUTCOME_FAILED = 2;
+  WATCH_OUTCOME_INTERRUPTED = 3;
+  WATCH_OUTCOME_NEEDS_INPUT = 4;
+  WATCH_OUTCOME_TIMED_OUT = 5;
+  WATCH_OUTCOME_STALLED = 6;
+  // Emitted to WatchReceiver consumers when previously pending prompts are cleared while the turn continues.
+  WATCH_OUTCOME_INPUT_CLEARED = 7;
+}
+
+// Attachment is a file uploaded by the user to the node and sent with a
+// message. Its bytes are served at GET /attachments/{id}.
+message Attachment {
+  string id = 1;
+  string name = 2;
+  string mime_type = 3;
+  int64 size = 4;
+}
+
+// ItemDelta.text appends to text.
+message AssistantText {
+  string text = 1;
+  bool streaming = 2;
+  // The agent proposes this text as its plan (Codex plan mode).
+  bool plan = 3;
+}
+
+// ItemDelta.text appends to text.
+message Reasoning {
+  string text = 1;
+  bool streaming = 2;
+  // How long the agent thought, set when the block stops streaming live;
+  // unset for imported or replayed reasoning.
+  google.protobuf.Duration duration = 3;
+}
+
+// ItemDelta.text appends to output.
+message ToolCall {
+  // Tool name as the agent reports it, e.g. "Bash" or "commandExecution".
+  string name = 1;
+  ToolKind kind = 2;
+  // One-line summary, e.g. the command or the file path.
+  string title = 3;
+  ToolStatus status = 4;
+  google.protobuf.Struct input = 5;
+  string output = 6;
+  oneof detail {
+    ShellDetail shell = 10;
+    FileChangesDetail file_changes = 11;
+    SubagentDetail subagent = 12;
+  }
+}
+
+enum ToolKind {
+  TOOL_KIND_UNSPECIFIED = 0;
+  TOOL_KIND_SHELL = 1;
+  TOOL_KIND_READ = 2;
+  TOOL_KIND_EDIT = 3;
+  TOOL_KIND_SEARCH = 4;
+  TOOL_KIND_FETCH = 5;
+  TOOL_KIND_TASK = 6;
+  TOOL_KIND_OTHER = 7;
+  // Loading an agent skill; the title is the skill's name.
+  TOOL_KIND_SKILL = 8;
+}
+
+enum ToolStatus {
+  TOOL_STATUS_UNSPECIFIED = 0;
+  TOOL_STATUS_RUNNING = 1;
+  TOOL_STATUS_COMPLETED = 2;
+  TOOL_STATUS_FAILED = 3;
+  TOOL_STATUS_CANCELED = 4;
+}
+
+message ShellDetail {
+  string command = 1;
+  string cwd = 2;
+  optional int32 exit_code = 3;
+}
+
+message FileChangesDetail {
+  repeated FileChange changes = 1;
+}
+
+message FileChange {
+  string path = 1;
+  FileChangeKind kind = 2;
+  string unified_diff = 3;
+}
+
+enum FileChangeKind {
+  FILE_CHANGE_KIND_UNSPECIFIED = 0;
+  FILE_CHANGE_KIND_ADD = 1;
+  FILE_CHANGE_KIND_UPDATE = 2;
+  FILE_CHANGE_KIND_DELETE = 3;
+}
+
+// SubagentDetail carries live metadata for a native in-session subagent tool
+// call (Claude Agent/Task, Codex collabAgentToolCall, Antigravity
+// invoke_subagent, OpenCode task). Child steps stream as Items whose
+// parent_tool_id references this ToolCall's item id.
+message SubagentDetail {
+  // Native subagent, thread, or child-session id when reported.
+  string subagent_id = 1;
+  // Role or subagent type badge (e.g. "Explore", "research", "spawnAgent").
+  string subagent_type = 2;
+  // Model running the subagent when reported.
+  string model = 3;
+  // Prompt or brief given to the subagent.
+  string prompt = 4;
+  // Latest one-line progress summary or active step.
+  string progress = 5;
+  // Cumulative tokens used by the subagent, 0 when unknown.
+  int64 tokens = 6;
+  // Cumulative tool calls executed by the subagent, 0 when unknown.
+  int32 tool_uses = 7;
+  // True when the subagent runs asynchronously in the background.
+  bool background = 8;
+  // A delegated child session (tether-node delegate start) rather than a
+  // native subagent: the node it runs on and its resource name. Its live
+  // state is the child session's own; the tool item only points at it.
+  string node_id = 9;
+  string session = 10;
+}
+
+// Prompt is a decision the agent waits on. Answering it from any client
+// resolves it for every client.
+message Prompt {
+  PromptKind kind = 1;
+  PromptState state = 2;
+  string title = 3;
+  // Markdown: the command to approve, the plan to accept, the question to answer.
+  string body = 4;
+  // Id of the tool item this prompt gates, if any.
+  string tool_item = 5;
+  repeated PromptOption options = 6;
+  // Set once the prompt is answered.
+  string answer_option = 7;
+  string answer_text = 8;
+  // Questions answered together with the option of kind ALLOW_ONCE, as the
+  // agent asked them; the DENY option declines to answer.
+  repeated PromptQuestion questions = 9;
+}
+
+message PromptQuestion {
+  // A short label, e.g. "Auth method".
+  string header = 1;
+  string question = 2;
+  repeated PromptChoice choices = 3;
+  bool multi_select = 4;
+  // The labels chosen, or a free-form answer; set once answered.
+  repeated string answer = 5;
+  // May be left empty when submitting.
+  bool optional = 6;
+}
+
+message PromptChoice {
+  string label = 1;
+  string description = 2;
+}
+
+enum PromptKind {
+  PROMPT_KIND_UNSPECIFIED = 0;
+  PROMPT_KIND_TOOL_APPROVAL = 1;
+  PROMPT_KIND_QUESTION = 2;
+  PROMPT_KIND_PLAN = 3;
+}
+
+enum PromptState {
+  PROMPT_STATE_UNSPECIFIED = 0;
+  PROMPT_STATE_PENDING = 1;
+  PROMPT_STATE_ANSWERED = 2;
+  // The turn ended before anyone answered.
+  PROMPT_STATE_CANCELED = 3;
+}
+
+message PromptOption {
+  string id = 1;
+  string label = 2;
+  PromptOptionKind kind = 3;
+}
+
+enum PromptOptionKind {
+  PROMPT_OPTION_KIND_UNSPECIFIED = 0;
+  PROMPT_OPTION_KIND_ALLOW_ONCE = 1;
+  PROMPT_OPTION_KIND_ALLOW_ALWAYS = 2;
+  PROMPT_OPTION_KIND_DENY = 3;
+  PROMPT_OPTION_KIND_CHOICE = 4;
+}
+
+message TodoList {
+  repeated Todo todos = 1;
+}
+
+message Todo {
+  string text = 1;
+  TodoState state = 2;
+}
+
+enum TodoState {
+  TODO_STATE_UNSPECIFIED = 0;
+  TODO_STATE_PENDING = 1;
+  TODO_STATE_IN_PROGRESS = 2;
+  TODO_STATE_COMPLETED = 3;
+}
+
+message Notice {
+  NoticeLevel level = 1;
+  string text = 2;
+}
+
+enum NoticeLevel {
+  NOTICE_LEVEL_UNSPECIFIED = 0;
+  NOTICE_LEVEL_INFO = 1;
+  NOTICE_LEVEL_WARNING = 2;
+  NOTICE_LEVEL_ERROR = 3;
+}
+
+// TurnEnd closes a turn. The session adds it when the agent finishes, fails or is stopped.
+message TurnEnd {
+  TurnOutcome outcome = 1;
+  google.protobuf.Duration duration = 2;
+  // As the agent reported; 0 when it did not.
+  int64 input_tokens = 3;
+  int64 output_tokens = 4;
+  double cost_usd = 5;
+  int64 cache_read_tokens = 6;
+  int64 cache_write_tokens = 7;
+  // Pure generation throughput (output tokens / generation seconds); 0 when unknown.
+  double output_tokens_per_sec = 8;
+}
+
+enum TurnOutcome {
+  TURN_OUTCOME_UNSPECIFIED = 0;
+  TURN_OUTCOME_COMPLETED = 1;
+  TURN_OUTCOME_FAILED = 2;
+  TURN_OUTCOME_INTERRUPTED = 3;
+}
+
+// DiscussionEntry records one participant's contribution in a discussion room.
+message DiscussionEntry {
+  // Stable participant id inside the room, e.g. "p1".
+  string participant_id = 1;
+  // Display name, e.g. "Claude (架构师)".
+  string participant_name = 2;
+  // Agent id ("claude", "codex", "antigravity", ...) for brand icon rendering.
+  string agent = 3;
+  string model = 4;
+  // Preset role id ("member", "pro", "con", "judge", "author", "reviewer").
+  string role = 5;
+  // Participant child session's node id (empty means same node as the room).
+  string node_id = 6;
+  // Participant child session resource name ("sessions/{id}") for click-through navigation.
+  string session = 7;
+  // 1-based discussion round number.
+  int32 round = 8;
+  DiscussionEntryKind kind = 9;
+  // Markdown body with trailing discussion-meta block stripped.
+  string text = 10;
+  // Parsed short stance tag (empty when not provided or unparsed).
+  string stance = 11;
+  // Parsed confidence level: "high", "medium", "low", or "".
+  string confidence = 12;
+  DiscussionVoteStatus status = 13;
+  int64 duration_ms = 14;
+  // Stable entry id within the room, e.g. "e12".
+  string entry_id = 15;
+  // Stage label set by room.stage(...).
+  string stage_name = 16;
+  // Parsed output fields; missing keys are absent.
+  map<string, string> fields = 17;
+}
+
+enum DiscussionEntryKind {
+  DISCUSSION_ENTRY_KIND_UNSPECIFIED = 0;
+  DISCUSSION_ENTRY_KIND_BLIND = 1;
+  DISCUSSION_ENTRY_KIND_CROSS_EXAMINE = 2;
+  DISCUSSION_ENTRY_KIND_VOTE = 3;
+  DISCUSSION_ENTRY_KIND_SYNTHESIS = 4;
+}
+
+enum DiscussionVoteStatus {
+  DISCUSSION_VOTE_STATUS_UNSPECIFIED = 0;
+  DISCUSSION_VOTE_STATUS_CONTINUE = 1;
+  DISCUSSION_VOTE_STATUS_PASS = 2;
+  DISCUSSION_VOTE_STATUS_BLOCKED = 3;
+}
+
+// DiscussionProgress is an in-place updated progress card for the active round.
+message DiscussionProgress {
+  int32 round = 1;
+  string phase_name = 2;
+  repeated ParticipantProgress participants = 3;
+}
+
+message ParticipantProgress {
+  string participant_id = 1;
+  string participant_name = 2;
+  string agent = 3;
+  string node_id = 4;
+  string session = 5;
+  // "running" | "needs_input" | "stalled" | "done" | "failed" | "skipped"
+  string state = 6;
+}
+
+// DiscussionGraph is the in-place updated discussion tree for one run.
+message DiscussionGraph {
+  string run_id = 1;
+  // Stage visit titles in order, for the collapsed card.
+  repeated string stages = 2;
+  // Index into stages; -1 before the first stage and once the run ended.
+  int32 active_stage = 3;
+  int32 entry_count = 4;
+  float width = 5;
+  float height = 6;
+  repeated GraphNode nodes = 7;
+  repeated GraphEdge edges = 8;
+}
+
+message GraphNode {
+  string id = 1;
+  // "topic" | "stage" | "group" | "entry" | "ask_user"
+  string kind = 2;
+  string title = 3;
+  string subtitle = 4;
+  // "active" | "done" | "failed" | "winner" | "eliminated" | "highlight"
+  string state = 5;
+  // Brand icon for entry nodes.
+  string agent = 6;
+  // Tap: scroll to this timeline item (entry or ask_user prompt).
+  string item_id = 7;
+  // Tap: open the participant child session.
+  string session = 8;
+  float x = 9;
+  float y = 10;
+  float w = 11;
+  float h = 12;
+}
+
+message GraphEdge {
+  string from = 1;
+  string to = 2;
+  string label = 3;
+  // "tree" | "reply" | "link" | "advance"
+  string kind = 4;
+}

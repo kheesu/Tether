@@ -1,7 +1,7 @@
 import { CheckCircle2Icon, ChevronRightIcon, CircleIcon, ListTodoIcon } from "lucide-react";
 import { useState } from "react";
 
-import { TodoState, type Todo } from "@trizano/proto/node/v1/item";
+import { TodoState, type Todo } from "@tether/proto/node/v1/item";
 
 import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";

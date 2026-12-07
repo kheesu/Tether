@@ -11,10 +11,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/orch"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/session"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/orch"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/session"
 )
 
 func TestDiscussStopRejectsNonDiscussionSession(t *testing.T) {

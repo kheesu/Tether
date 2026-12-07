@@ -13,16 +13,16 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/node/v1/nodev1connect"
-	"github.com/1molchuan/trizano/server/hub"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
+	"github.com/kheesu/tether/server/hub"
 )
 
 // TestBrowserThroughHub exercises CreateTab, AttachTab over the hub's WebSocket
 // bridge, mouse click forwarding, and CaptureAnnotation with a real Chromium.
 func TestBrowserThroughHub(t *testing.T) {
-	if os.Getenv("TRIZANO_TEST_BROWSER") != "1" {
-		t.Skip("set TRIZANO_TEST_BROWSER=1 to run real Chromium browser test")
+	if os.Getenv("TETHER_TEST_BROWSER") != "1" {
+		t.Skip("set TETHER_TEST_BROWSER=1 to run real Chromium browser test")
 	}
 
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -52,7 +52,7 @@ func TestBrowserThroughHub(t *testing.T) {
 	}
 	tabName := created.Tab.Name
 
-	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/trizano.node.v1.BrowserService/AttachTab"
+	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.BrowserService/AttachTab"
 	conn, _, err := websocket.Dial(th.ctx, wsURL, &websocket.DialOptions{
 		HTTPHeader: http.Header{"Authorization": {"Bearer " + th.token}},
 	})

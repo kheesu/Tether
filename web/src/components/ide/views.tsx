@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import type { ContentMatchGroup, IntRange } from "@trizano/proto/node/v1/file";
-import { ReviewAvailability } from "@trizano/proto/node/v1/review";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { ContentMatchGroup, IntRange } from "@tether/proto/node/v1/file";
+import { ReviewAvailability } from "@tether/proto/node/v1/review";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { FileTree } from "~/components/panes/files/FileTree";
 import { baseName, dirName, filesView, listingKey, useFilesView } from "~/components/panes/files/files";

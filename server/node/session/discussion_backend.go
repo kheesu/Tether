@@ -13,12 +13,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/session/discussion"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/session/discussion"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // DiscussionAgentID is the virtual session agent identifier for multi-agent
@@ -245,7 +245,7 @@ func (m *Manager) PreviewDiscussion(req *nodev1.PreviewDiscussionRequest) (*node
 	return res.Graph, nil
 }
 
-// CreateDiscussionMode writes a workspace override or new custom mode into `<workspace>/.trizano/`.
+// CreateDiscussionMode writes a workspace override or new custom mode into `<workspace>/.tether/`.
 func (m *Manager) CreateDiscussionMode(req *nodev1.CreateDiscussionModeRequest) (*nodev1.CreateDiscussionModeResponse, error) {
 	wsDir, err := m.workspaces.Path(req.Workspace)
 	if err != nil {
@@ -254,7 +254,7 @@ func (m *Manager) CreateDiscussionMode(req *nodev1.CreateDiscussionModeRequest) 
 	return discussion.CreateMode(m.NodeRoot(), wsDir, req)
 }
 
-// DeleteDiscussionMode removes a workspace mode override or custom mode from `<workspace>/.trizano/`.
+// DeleteDiscussionMode removes a workspace mode override or custom mode from `<workspace>/.tether/`.
 func (m *Manager) DeleteDiscussionMode(req *nodev1.DeleteDiscussionModeRequest) ([]string, error) {
 	wsDir, err := m.workspaces.Path(req.Workspace)
 	if err != nil {

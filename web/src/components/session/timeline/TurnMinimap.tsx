@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-import { TurnOutcome, type Item } from "@trizano/proto/node/v1/item";
+import { TurnOutcome, type Item } from "@tether/proto/node/v1/item";
 
 import { cn } from "~/lib/utils";
 import { tr, trx } from "~/lib/i18n";

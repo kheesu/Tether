@@ -8,7 +8,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 func writeTestFile(t *testing.T, p, content string) {
@@ -26,7 +26,7 @@ func TestLoadModesPrecedence(t *testing.T) {
 	wsDir := t.TempDir()
 
 	validScript := `
-load("@trizano//discussion.star", "all_pass", "can_stop")
+load("@tether//discussion.star", "all_pass", "can_stop")
 
 def run(room):
     room.stage("讨论")
@@ -72,8 +72,8 @@ def run(room):
   ],
 }`)
 
-	writeTestFile(t, filepath.Join(wsDir, ".trizano", "modes", "w.star"), wsScript)
-	writeTestFile(t, filepath.Join(wsDir, ".trizano", ManifestFilename), `{
+	writeTestFile(t, filepath.Join(wsDir, ".tether", "modes", "w.star"), wsScript)
+	writeTestFile(t, filepath.Join(wsDir, ".tether", ManifestFilename), `{
   "modes": [
     {
       "id": "oxford",
@@ -289,7 +289,7 @@ func TestLoadModesCheckErrors(t *testing.T) {
 			manifest: `{ "modes": [
 				{ "id": "bad-sym", "title": "未知符号", "script": "bad.star", "roles": [{"id": "m", "minCount": 2}], "defaults": {"maxRounds": 3} }
 			] }`,
-			scripts:    map[string]string{"bad.star": "load(\"@trizano//discussion.star\", \"no_such_fn\")\ndef run(room):\n    return no_such_fn\n"},
+			scripts:    map[string]string{"bad.star": "load(\"@tether//discussion.star\", \"no_such_fn\")\ndef run(room):\n    return no_such_fn\n"},
 			wantID:     "bad-sym",
 			wantSubstr: "未导出符号",
 		},
@@ -298,9 +298,9 @@ func TestLoadModesCheckErrors(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			wsDir := t.TempDir()
-			writeTestFile(t, filepath.Join(wsDir, ".trizano", ManifestFilename), tc.manifest)
+			writeTestFile(t, filepath.Join(wsDir, ".tether", ManifestFilename), tc.manifest)
 			for rel, body := range tc.scripts {
-				writeTestFile(t, filepath.Join(wsDir, ".trizano", rel), body)
+				writeTestFile(t, filepath.Join(wsDir, ".tether", rel), body)
 			}
 
 			infos := LoadModes("", wsDir)
@@ -339,7 +339,7 @@ func TestCreateAndDeleteModeOverrideBuiltin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateMode override: %v", err)
 	}
-	if res.Id != "committee" || res.ManifestPath != ".trizano/discussion-modes.json" || res.ScriptPath != ".trizano/modes/committee.star" {
+	if res.Id != "committee" || res.ManifestPath != ".tether/discussion-modes.json" || res.ScriptPath != ".tether/modes/committee.star" {
 		t.Fatalf("unexpected CreateMode response: %+v", res)
 	}
 
@@ -371,9 +371,9 @@ func TestCreateAndDeleteModeOverrideBuiltin(t *testing.T) {
 	if _, err := os.Stat(manifestDisk); !os.IsNotExist(err) {
 		t.Fatalf("expected empty manifest %s to be deleted, stat err=%v", manifestDisk, err)
 	}
-	cfgDir := filepath.Join(wsDir, ".trizano")
+	cfgDir := filepath.Join(wsDir, ".tether")
 	if _, err := os.Stat(cfgDir); !os.IsNotExist(err) {
-		t.Fatalf("expected empty .trizano dir %s to be deleted, stat err=%v", cfgDir, err)
+		t.Fatalf("expected empty .tether dir %s to be deleted, stat err=%v", cfgDir, err)
 	}
 	wantPaths := []string{res.ManifestPath, res.ScriptPath}
 	if len(paths) != len(wantPaths) || paths[0] != wantPaths[0] || paths[1] != wantPaths[1] {
@@ -395,8 +395,8 @@ func TestCreateAndDeleteModeOverrideBuiltin(t *testing.T) {
 
 func TestCreateModePreservesManifestComments(t *testing.T) {
 	wsDir := t.TempDir()
-	manifestPath := filepath.Join(wsDir, ".trizano", ManifestFilename)
-	writeTestFile(t, filepath.Join(wsDir, ".trizano", "modes", "keep.star"), "def run(room):\n    pass\n")
+	manifestPath := filepath.Join(wsDir, ".tether", ManifestFilename)
+	writeTestFile(t, filepath.Join(wsDir, ".tether", "modes", "keep.star"), "def run(room):\n    pass\n")
 	writeTestFile(t, manifestPath, `{
   // 仓库级自定义讨论模式清单
   "modes": [
@@ -419,8 +419,8 @@ func TestCreateModePreservesManifestComments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateMode skeleton: %v", err)
 	}
-	if res.ScriptPath != ".trizano/modes/my_mode.star" {
-		t.Fatalf("script_path = %q, want .trizano/modes/my_mode.star", res.ScriptPath)
+	if res.ScriptPath != ".tether/modes/my_mode.star" {
+		t.Fatalf("script_path = %q, want .tether/modes/my_mode.star", res.ScriptPath)
 	}
 
 	raw, err := os.ReadFile(manifestPath)

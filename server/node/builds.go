@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/1molchuan/trizano/server/internal/buildid"
-	"github.com/1molchuan/trizano/server/internal/version"
+	"github.com/kheesu/tether/server/internal/buildid"
+	"github.com/kheesu/tether/server/internal/version"
 )
 
 // buildDir is the name of a directory the hub installs a build of the node
@@ -67,7 +67,7 @@ func pruneBuilds(exe string) {
 	}
 }
 
-// NewestBuild inspects <root>/bin/<build>/trizano-h3 and returns the path of a
+// NewestBuild inspects <root>/bin/<build>/tether-node and returns the path of a
 // newer installed build to hand off to on startup, or "" if the current binary
 // should keep running.
 func NewestBuild(layout Layout) string {
@@ -91,7 +91,7 @@ func selectNewestBuild(binDir, selfBuild, selfVersion string, selfModTime time.T
 	if err != nil {
 		return ""
 	}
-	binName := "trizano-h3"
+	binName := "tether-node"
 	if runtime.GOOS == "windows" {
 		binName += ".exe"
 	}

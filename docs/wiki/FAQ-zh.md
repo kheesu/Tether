@@ -8,18 +8,18 @@
 
 ## 一、入门与隐私
 
-### Trizano 收费吗？需要填 API Key 吗？
+### Tether 收费吗？需要填 API Key 吗？
 
-**不收费，也不需要往 Trizano 里填 API Key。**
+**不收费，也不需要往 Tether 里填 API Key。**
 
-- Trizano 是自托管的开源软件（AGPL-3.0 协议），没有订阅费，也不提供任何中转代理或付费额度。
-- 它直接调用你机器上已经装好的官方智能体 CLI（`claude`、`codex`、`agy`、`opencode`、`copilot`）。你在终端里用什么账号登录、配了什么订阅或 API Key，Trizano 就沿用那一套，模型费用只由各家 AI 厂商按你自己的账号计费。
+- Tether 是自托管的开源软件（AGPL-3.0 协议），没有订阅费，也不提供任何中转代理或付费额度。
+- 它直接调用你机器上已经装好的官方智能体 CLI（`claude`、`codex`、`agy`、`opencode`、`copilot`）。你在终端里用什么账号登录、配了什么订阅或 API Key，Tether 就沿用那一套，模型费用只由各家 AI 厂商按你自己的账号计费。
 
 ### 我的代码和对话会上传到第三方吗？
 
-**Trizano 本身没有任何官方云端服务器，也不做遥测上报。**
+**Tether 本身没有任何官方云端服务器，也不做遥测上报。**
 
-- **数据落盘位置**：你的代码留在各自节点机器的硬盘上；对话历史、附件、审阅基线和本地用量记录保存在节点本地数据库（`~/.trizano/node/state.db`）；已配对设备和名册保存在你自己的 Hub（`~/.trizano/hub/hub.db`）。
+- **数据落盘位置**：你的代码留在各自节点机器的硬盘上；对话历史、附件、审阅基线和本地用量记录保存在节点本地数据库（`~/.tether/node/state.db`）；已配对设备和名册保存在你自己的 Hub（`~/.tether/hub/hub.db`）。
 - **与外部模型厂商的通信**：真正把代码上下文和对话发往模型服务商的，是你选择的智能体 CLI 本身（例如 `claude` 连接 Anthropic、`codex` 连接 OpenAI 等），数据边界与你在终端里直接运行这些 CLI 完全一致。
 - **远程访问链路**：如果通过 Tailscale Serve 访问 Hub，流量只在你自己的 Tailscale 私网内传输；如果通过 Cloudflare Tunnel，HTTPS 流量会经由 Cloudflare 边缘节点转发（如希望完全不经第三方边缘，优先使用 Tailscale Serve 或自备 VPS + Caddy）。
 
@@ -42,7 +42,7 @@
 
 **解决方法**：
 - **本机访问**：把地址栏里的 `127.0.0.1` 改成 `localhost`，打开 `http://localhost:47900`（桌面端单机衍生 Web 默认是 `http://localhost:47910`）。
-- **远程或局域网访问**：不要用 `http://<IP>:47900`，请通过 Tailscale Serve、Cloudflare Tunnel 或 Caddy 配好 HTTPS 域名，并把该地址写进 `trizano-carbon --origin`，详见 [部署与运维](Deployment-zh.md)。
+- **远程或局域网访问**：不要用 `http://<IP>:47900`，请通过 Tailscale Serve、Cloudflare Tunnel 或 Caddy 配好 HTTPS 域名，并把该地址写进 `tether-hub --origin`，详见 [部署与运维](Deployment-zh.md)。
 - 如果浏览器提示版本过旧，请升级到 Chrome 132+、Safari 18.4+ 或其他支持现代 WebAuthn JSON 接口的浏览器。
 
 ### 出门在外，手机怎么连回家里的电脑？
@@ -62,8 +62,8 @@
   - 或者在 Hub 所在机器终端运行：
 
 ```bash
-trizano-carbon devices            # 查看已配对设备列表和 ID
-trizano-carbon revoke <设备ID>     # 立即吊销该设备并使其在所有入口下线
+tether-hub devices            # 查看已配对设备列表和 ID
+tether-hub revoke <设备ID>     # 立即吊销该设备并使其在所有入口下线
 ```
 
 如果是多入口部署，设备吊销会写入名册并自动同步到全部入口。详见 [安全模型](Security-zh.md) 和 [多入口与容灾](Multi-Entry-zh.md)。
@@ -77,14 +77,14 @@ trizano-carbon revoke <设备ID>     # 立即吊销该设备并使其在所有�
 先打开左侧栏的 **「机器节点」** 或 **设置 → 机器**，节点卡片下方会直接显示 Hub 记录的最近一次连接错误信息。再按接入类型逐项排查：
 
 1. **本机节点**：
-   - 查看节点日志 `~/.trizano/node/node.log`（桌面端单机模式在应用数据目录下的 `standalone-node/node.log`），看守护进程是否报错。
-   - 确认启动 `trizano-carbon` 时没有加 `--no-local-node`，且同目录或 `--node-bin` 指定的 `trizano-h3` 文件存在并有执行权限。
+   - 查看节点日志 `~/.tether/node/node.log`（桌面端单机模式在应用数据目录下的 `standalone-node/node.log`），看守护进程是否报错。
+   - 确认启动 `tether-hub` 时没有加 `--no-local-node`，且同目录或 `--node-bin` 指定的 `tether-node` 文件存在并有执行权限。
 2. **SSH / WSL 节点**：
    - 在运行 Hub 的机器上直接执行 `ssh <目标主机>`，验证能否免密登录且不会卡在交互提示（首次连接主机指纹确认、密码输入或双因素提示都会让自动连接失败）。
-   - 检查 Hub 机器的 `dist/` 目录下是否有对应目标系统架构的 `trizano-h3_<os>_<arch>` 文件。
-   - 登录到目标机器查看 `~/.trizano/node/node.log`。
-3. **反向节点（`trizano-h3 join` / `serve`）**：
-   - 登录到节点机器，检查 `trizano-h3 serve` 进程是否在运行（Linux systemd 用户服务可执行 `systemctl --user status trizano-h3.service` 和 `journalctl --user -u trizano-h3.service -n 50`）。
+   - 检查 Hub 机器的 `dist/` 目录下是否有对应目标系统架构的 `tether-node_<os>_<arch>` 文件。
+   - 登录到目标机器查看 `~/.tether/node/node.log`。
+3. **反向节点（`tether-node join` / `serve`）**：
+   - 登录到节点机器，检查 `tether-node serve` 进程是否在运行（Linux systemd 用户服务可执行 `systemctl --user status tether-node.service` 和 `journalctl --user -u tether-node.service -n 50`）。
    - 在节点机器上用 `curl -I <入口 HTTPS 地址>` 确认网络能到达入口（若入口走 Tailscale，节点也必须在同一个 tailnet 里）。
    - 确认这个节点没有在其他入口的名册里被移除——被名册移除的反向节点会自动停止所有反向连接。
 
@@ -92,7 +92,7 @@ trizano-carbon revoke <设备ID>     # 立即吊销该设备并使其在所有�
 
 **不需要手动重启。**
 
-每台节点连上 Hub 时会上报当前运行的 `trizano-h3` 版本号和构建哈希：
+每台节点连上 Hub 时会上报当前运行的 `tether-node` 版本号和构建哈希：
 - 当 Hub 发现自己手里的节点程序更新（正式版之间**只升不降**，开发版则按哈希对比），但该节点上**此刻正有会话在运行轮次**，Hub 不会强行打断正在干活的智能体，而是先挂一个 **「待更新」** 徽章继续沿用旧程序。
 - 一旦该节点最后一个运行中的轮次结束（或会话被删除），Hub 会立即自动替它升级替换，期间状态会短暂显示「更新节点程序 …」。
 
@@ -114,7 +114,7 @@ sysctl fs.inotify.max_user_instances
 sudo sysctl -w fs.inotify.max_user_instances=1024
 
 # 3. 写入配置使其重启后依然生效
-echo 'fs.inotify.max_user_instances=1024' | sudo tee /etc/sysctl.d/99-trizano-inotify.conf
+echo 'fs.inotify.max_user_instances=1024' | sudo tee /etc/sysctl.d/99-tether-inotify.conf
 sudo sysctl --system
 ```
 
@@ -131,49 +131,49 @@ sudo sysctl --system
 桌面端启动时，会在本机 `127.0.0.1:47801` 起一个本地代理服务给窗口里的 WebView 加载界面。如果 `47801` 已被别的程序占用，桌面端会自动退回到随机端口继续正常启动。
 
 - **副作用**：界面来源从 `http://127.0.0.1:47801` 变成 `http://127.0.0.1:<随机端口>`。因为浏览器本地存储按来源隔离，存在里面的主题配色、分屏布局、窗格记忆等前端偏好会暂时读不到，看起来像被重置了。**登录状态和已保存的 Hub 列表不受影响**（它们存在应用数据目录的配置文件和设备密钥里）。
-- **解决方法**：关闭占用 `47801` 端口的程序（例如另一个运行中的 Trizano 桌面版），再彻底退出并重新打开桌面端，原有界面偏好就会自动回来。
+- **解决方法**：关闭占用 `47801` 端口的程序（例如另一个运行中的 Tether 桌面版），再彻底退出并重新打开桌面端，原有界面偏好就会自动回来。
 
 ### Hub 和节点的日志、数据目录分别在哪？
 
 | 组件 / 部署方式 | 默认数据目录 | 日志位置 / 查看方式 |
 |---|---|---|
-| 独立部署 Hub（macOS `launchd`） | `~/.trizano/hub` | `~/Library/Logs/trizano-carbon.log` |
-| 独立部署 Hub（Linux `systemd`） | `~/.trizano/hub` | `journalctl --user -u trizano-carbon.service -f` |
-| 节点守护进程（本机 / SSH / 反向） | `~/.trizano/node` | `~/.trizano/node/node.log` |
-| 反向节点（Linux `systemd`） | `~/.trizano/node` | `journalctl --user -u trizano-h3.service -f`（同时参考 `~/.trizano/node/node.log`） |
-| 桌面端（macOS） | `~/Library/Application Support/top.onemolchuan.code.desktop` | 单机模式节点日志：`.../standalone-node/node.log` |
-| 桌面端（Windows） | `%APPDATA%\top.onemolchuan.code.desktop` | 单机模式节点日志：`...\standalone-node\node.log` |
-| 桌面端（Linux） | `$XDG_DATA_HOME/top.onemolchuan.code.desktop`（默认 `~/.local/share/top.onemolchuan.code.desktop`） | 单机模式节点日志：`.../standalone-node/node.log` |
+| 独立部署 Hub（macOS `launchd`） | `~/.tether/hub` | `~/Library/Logs/tether-hub.log` |
+| 独立部署 Hub（Linux `systemd`） | `~/.tether/hub` | `journalctl --user -u tether-hub.service -f` |
+| 节点守护进程（本机 / SSH / 反向） | `~/.tether/node` | `~/.tether/node/node.log` |
+| 反向节点（Linux `systemd`） | `~/.tether/node` | `journalctl --user -u tether-node.service -f`（同时参考 `~/.tether/node/node.log`） |
+| 桌面端（macOS） | `~/Library/Application Support/io.github.kheesu.tether.desktop` | 单机模式节点日志：`.../standalone-node/node.log` |
+| 桌面端（Windows） | `%APPDATA%\io.github.kheesu.tether.desktop` | 单机模式节点日志：`...\standalone-node\node.log` |
+| 桌面端（Linux） | `$XDG_DATA_HOME/io.github.kheesu.tether.desktop`（默认 `~/.local/share/io.github.kheesu.tether.desktop`） | 单机模式节点日志：`.../standalone-node/node.log` |
 
 > [!TIP]
-> 桌面端单机模式的 Hub 数据放在应用数据目录下的 `standalone-hub/`，与独立命令行部署的 `~/.trizano/hub` 彼此隔离。
+> 桌面端单机模式的 Hub 数据放在应用数据目录下的 `standalone-hub/`，与独立命令行部署的 `~/.tether/hub` 彼此隔离。
 
 ### Hub 挂了连不上网页，怎么直接操作节点上正在跑的会话？
 
-Hub 宕机或网络中断时，各台机器上的 `trizano-h3` 守护进程和里面的智能体依然在运行。你可以直接 SSH 登录到节点机器，用应急命令 `trizano-h3 admin` 直连本机通道 `~/.trizano/node/run/node.sock`，完全不经过 Hub 查看进度、批准卡住的操作、继续发消息或取消当前轮次：
+Hub 宕机或网络中断时，各台机器上的 `tether-node` 守护进程和里面的智能体依然在运行。你可以直接 SSH 登录到节点机器，用应急命令 `tether-node admin` 直连本机通道 `~/.tether/node/run/node.sock`，完全不经过 Hub 查看进度、批准卡住的操作、继续发消息或取消当前轮次：
 
 ```bash
 # 1. 列出当前节点上的所有会话（ID、状态、智能体、标题）
-trizano-h3 admin sessions
+tether-node admin sessions
 
 # 2. 查看某个会话最近的 30 条记录（会话名可省略 sessions/ 前缀）
-trizano-h3 admin show --last 30 <session>
+tether-node admin show --last 30 <session>
 
 # 3. 列出所有正在等待批准或提问的条目（会打印会话名、条目 ID 和可用选项 ID）
-trizano-h3 admin prompts
+tether-node admin prompts
 
 # 4. 回答某条待处理请求（--option 省略时默认允许/提交，提问类可附 --text）
-trizano-h3 admin answer --option <选项ID> <session> <条目ID>
-trizano-h3 admin answer --text "同意，按方案 A 执行" <session> <条目ID>
+tether-node admin answer --option <选项ID> <session> <条目ID>
+tether-node admin answer --text "同意，按方案 A 执行" <session> <条目ID>
 
 # 5. 向会话发一条新消息
-trizano-h3 admin send --text "先跑一遍单元测试" <session>
+tether-node admin send --text "先跑一遍单元测试" <session>
 
 # 6. 取消某个会话正在运行的当前轮次
-trizano-h3 admin cancel <session>
+tether-node admin cancel <session>
 ```
 
 补充说明：
-- 如果节点不是装在默认 `~/.trizano/node`（例如桌面端单机模式的 `standalone-node`），在 `admin` 后面加 `--root <目录>`，如 `trizano-h3 admin --root /path/to/node sessions`。
-- `trizano-h3 admin` 不会自动拉起未运行的守护进程；如果守护进程本身已经退出，请先查 `node.log`。
-- 需要彻底停掉节点守护进程及其下所有智能体时，运行 `trizano-h3 stop`（同样支持 `--root`）。
+- 如果节点不是装在默认 `~/.tether/node`（例如桌面端单机模式的 `standalone-node`），在 `admin` 后面加 `--root <目录>`，如 `tether-node admin --root /path/to/node sessions`。
+- `tether-node admin` 不会自动拉起未运行的守护进程；如果守护进程本身已经退出，请先查 `node.log`。
+- 需要彻底停掉节点守护进程及其下所有智能体时，运行 `tether-node stop`（同样支持 `--root`）。

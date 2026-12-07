@@ -28,8 +28,8 @@
 
 | # | 决策 | 理由 |
 |---|---|---|
-| D1 | 模式脚本用内嵌的 **Starlark**（[`go.starlark.net`](https://github.com/google/starlark-go)） | 实测 `molchuan-node`（`-s -w`，18.4MB）：Starlark +0.36MB，goja（JS）+8.9MB。另外 gopher-lua 在空程序上 +1.3MB，esbuild 的 TS 转译 +6.7MB。Starlark 是 Python 方言，人和智能体都写得顺手；本来就是为嵌入设计的：没有 IO、结果确定、可以取消、报错带回溯；每台节点上跑出来一样，不依赖本机装 Python 或 Node |
-| D2 | 清单文件 `discussion-modes.json`，两层：`<node-root>/discussion-modes.json`（用户级）和 `<workspace>/.molchuan/discussion-modes.json`（仓库级，可以提交共享），按模式 `id` 覆盖：仓库 > 用户 > 内置。每次列模式、建讨论室时重读 | 仓主定的文件名；工作区优先，和 `session/skills.go` 的 `DiscoverSkills` 一致 |
+| D1 | 模式脚本用内嵌的 **Starlark**（[`go.starlark.net`](https://github.com/google/starlark-go)） | 实测 `tether-node`（`-s -w`，18.4MB）：Starlark +0.36MB，goja（JS）+8.9MB。另外 gopher-lua 在空程序上 +1.3MB，esbuild 的 TS 转译 +6.7MB。Starlark 是 Python 方言，人和智能体都写得顺手；本来就是为嵌入设计的：没有 IO、结果确定、可以取消、报错带回溯；每台节点上跑出来一样，不依赖本机装 Python 或 Node |
+| D2 | 清单文件 `discussion-modes.json`，两层：`<node-root>/discussion-modes.json`（用户级）和 `<workspace>/.tether/discussion-modes.json`（仓库级，可以提交共享），按模式 `id` 覆盖：仓库 > 用户 > 内置。每次列模式、建讨论室时重读 | 仓主定的文件名；工作区优先，和 `session/skills.go` 的 `DiscoverSkills` 一致 |
 | D3 | 清单只放元数据（标题、描述、角色约束、默认预算、脚本路径），流程全在脚本里 | 客户端不执行脚本也能渲染建房页 |
 | D4 | 不按来源禁用任何能力，建房页标出来源和可写角色 | 个人自托管工具；仓库里的脚本没有 IO，比 `make` 安全得多 |
 | D5 | 建讨论室时把清单条目和脚本源码冻结进 `DiscussionConfig.mode_snapshot` | 之后改脚本不影响已开的房间 |
@@ -117,14 +117,14 @@ JSONC（允许注释和尾逗号），用 [`tailscale/hujson`](https://github.co
 
 ### 5.4 辅助库
 
-`load("@molchuan//discussion.star", "all_pass", "converged", "majority", "count", "can_stop")`。库本身用 Starlark 写，也是示例。`converged` 复用 `NormalizeStance` 的规范化逻辑（以内置函数的形式暴露）。`can_stop(room)` 等价于 `not room.steers`。`load` 在 P1 只允许这个内置库。
+`load("@tether//discussion.star", "all_pass", "converged", "majority", "count", "can_stop")`。库本身用 Starlark 写，也是示例。`converged` 复用 `NormalizeStance` 的规范化逻辑（以内置函数的形式暴露）。`can_stop(room)` 等价于 `not room.steers`。`load` 在 P1 只允许这个内置库。
 
 ### 5.5 示例
 
 内置 `committee` 完整写法（`oxford`、`review` 同理）：
 
 ```python
-load("@molchuan//discussion.star", "all_pass", "converged", "can_stop")
+load("@tether//discussion.star", "all_pass", "converged", "can_stop")
 
 META = {
     "STANCE": "text",
@@ -334,8 +334,8 @@ message GraphEdge {
   - `--check`：校验用户级和当前工作区的清单与脚本：JSONC 语法、字段白名单、角色约束、脚本文件存在；Starlark 语法和 resolve（未定义名字、非法语句）；顶层定义了单参数的 `def run`，以及可选的 `def finale`；`load` 只指向内置库。这一步不执行脚本，`ListDiscussionModes` 用的也是同一套检查。
   - `--dump <id>`：把一个模式的清单条目和脚本打印出来，供复制修改。
   - `--dry-run <id> [--participants claude,codex,...] [--seed N]`：用假参与者跑完整个脚本，假参与者按 `outputs` 声明随机给值，`ask_user` 取第一个选项。在终端打出阶段轨迹、每人每次看到了哪些条目，以及 ASCII 讨论树。零 token，一秒内跑完。
-- `--guide`：打印讨论模式的写法说明（清单格式、§5 原语参考、`committee` 示例，以及「写完先 `--check` 再 `--dry-run`」的要求）。说明随二进制打包，版本永远和节点一致。**按需加载**：托管技能 `molchuan-delegation` 不加这部分内容，正常使用智能体时不占上下文，只有写模式时才去读。
-- **建房页按钮「让智能体帮我写模式」**：跳到新建会话页，工作区是当前工作区，智能体由用户照常自己选，任务预填为：「先运行 `"$MOLCHUAN_CLI" discuss modes --guide` 了解写法，再在 `.molchuan/` 下新增一个讨论模式：<用户描述>。写完运行 `discuss modes --check` 和 `--dry-run`，直到都通过」。
+- `--guide`：打印讨论模式的写法说明（清单格式、§5 原语参考、`committee` 示例，以及「写完先 `--check` 再 `--dry-run`」的要求）。说明随二进制打包，版本永远和节点一致。**按需加载**：托管技能 `tether-delegation` 不加这部分内容，正常使用智能体时不占上下文，只有写模式时才去读。
+- **建房页按钮「让智能体帮我写模式」**：跳到新建会话页，工作区是当前工作区，智能体由用户照常自己选，任务预填为：「先运行 `"$TETHER_CLI" discuss modes --guide` 了解写法，再在 `.tether/` 下新增一个讨论模式：<用户描述>。写完运行 `discuss modes --check` 和 `--dry-run`，直到都通过」。
 
 ## 10. 兼容
 

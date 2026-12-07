@@ -1,107 +1,101 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file guides Claude Code (claude.ai/code) when it works on this repository.
 
-## 项目
+## Project
 
-Trizano（GitHub 仓库 `1molchuan/Trizano`，Go 模块路径仍是 `github.com/1molchuan/trizano`）：一台常开的 hub 统一管理多台机器上的编码智能体（Claude Code、Codex，以及走 ACP 的 agy、opencode、copilot 等），客户端有 Web、Kotlin 原生安卓和 MyGo 桌面端（`desktop-go/`），各端实时同步。
+Tether (GitHub `kheesu/Tether`, Go module `github.com/kheesu/tether`) is a fork of Trizano: one always-on hub manages coding agents (Claude Code, Codex, and agy, opencode and copilot over ACP) across machines, with Web, native Android (Kotlin) and MyGo desktop (`desktop-go/`) clients kept in sync in real time. The fork adds remote targets: an agent runs on the hub's node and its tools act on another machine over SSH (`server/node/target`, design in `docs/hub-agents.md`).
 
-命名：hub 程序叫 `trizano-carbon`，节点程序叫 `trizano-h3`，数据目录 `~/.trizano/{hub,node}`，环境变量 `TRIZANO_*`，proto 包 `trizano.*.v1`，Go 模块 `github.com/1molchuan/trizano`，npm 作用域 `@trizano/*`，HTTP 头 `X-Trizano-*`，签名域串 `trizano-*-v1`。v0.10.0 起协议层也不再用旧名 molchuan（来龙去脉见 `docs/plans/rename-molchuan.md`）；只保留 `top.onemolchuan.*` 命名空间（安卓 applicationId、桌面端数据目录、launchd 标签，改了要重装安卓 App、迁移桌面端数据）和 GitHub 账号名 `1molchuan`。
+Names: the hub program is `tether-hub`, the node program `tether-node`; data in `~/.tether/{hub,node}`; environment variables `TETHER_*`; proto packages `tether.*.v1`; npm scope `@tether/*`; HTTP headers `X-Tether-*`; signing contexts `tether-*-v1`; Android application id and desktop data directory `io.github.kheesu.tether`.
 
-设计文档在 `docs/tech-route.md`（按 v0.8.0 修订），包括关键决策、各服务的 RPC 列表、驱动层、多智能体编排、授权和里程碑。面向使用者和开发者的说明在 wiki，源文件是 `docs/wiki/*.md`（英文页用默认文件名，中文页加 `-zh` 后缀；图片在 `docs/assets/`，页面里写 `../assets/…`），用 `scripts/publish-wiki.sh` 连图片一起推送到 GitHub wiki。改了架构、加了大功能或改了用户能看到的行为时，同步更新这两处。`README.md`（英文）和 `README.zh-CN.md`（中文）章节一一对应，改一份就同步另一份。项目以 AGPL-3.0 开源（`LICENSE`），`web/` 里 t3code 的代码保留其 MIT 声明（`web/LICENSE-t3code`）。
+Docs: the design document is `docs/tech-route.md` (in Chinese): key decisions, each service's RPCs, drivers, orchestration, auth and milestones. User and developer docs are the wiki sources in `docs/wiki/*.md` (English pages use the plain name, Chinese pages add `-zh`; images live in `docs/assets/` and pages refer to them as `../assets/…`). When architecture, a major feature or user-visible behaviour changes, update both. The project is AGPL-3.0 (`LICENSE`); t3code's code in `web/` keeps its MIT notice (`web/LICENSE-t3code`).
 
-设计文档、中文 wiki、UI 文案和面向用户的错误信息用中文，英文 README 和英文 wiki 用英文；代码注释和 commit message 用英文，commit 用 Conventional Commits（如 `feat(approval): ...`）。
+Language: code comments, commit messages (Conventional Commits, e.g. `feat(approval): ...`), the README and English wiki are in English. Interface text and user-facing errors are written in English in the code and translated through catalogs (see below); design documents and the `-zh` wiki pages are in Chinese.
 
-## 命令
+## Commands
 
-`go`、`pnpm`、`buf` 和 protoc 插件都不在默认 PATH 上。Makefile 会自己加上；直接调用时先执行：
+The Makefile puts Go, `$HOME/go/bin` (buf's protoc plugins) and Node on `PATH`; when calling tools directly, make sure they are on yours.
 
-```bash
-export PATH=/usr/local/go/bin:$HOME/go/bin:/opt/node24/bin:$PATH
-```
-
-| 命令 | 作用 |
+| Command | What it does |
 |---|---|
-| `pnpm install` | 安装 workspace（`web`、`packages/proto-ts`）的依赖 |
-| `make gen` | `buf lint` 加 `buf generate`：从 `proto/` 生成 `server/gen`（Go + connect-go）和 `packages/proto-ts/src/gen`（TS）。生成的代码会提交，不要手改 |
-| `make test` | 依次跑 `go vet`、`GOOS=windows go vet`、`TRIZANO_TEST_SSHD=1 go test -race ./...`（会起一个临时 sshd）和 web 的 `tsc --noEmit`；不含 `desktop-go`（它的 vet 和 test 在 CI 的 `desktop-go.yml` 里跑） |
-| `make dev` 和 `make dev-web` | 开两个终端分别跑：hub 监听 `127.0.0.1:47900` 并拉起本机 node；Vite 监听 `localhost:5733`，把 `/trizano.hub.v1.*` 和 `/nodes/` 代理给 hub |
-| `make build` | 构建 web 并内嵌进 hub（`-tags embedweb`），另外构建本机 node 和六个平台（linux、darwin、windows × amd64、arm64）的 `bin/dist/trizano-h3_<os>_<arch>` |
-| `make android` / `make android-test` | 构建安卓 release APK。`android-test` 先跑 `make build`，再用 Kotlin 客户端驱动 `bin/trizano-carbon` 跑契约测试（`HubContractTest`） |
+| `pnpm install` | Install the workspace's dependencies (`web`, `packages/proto-ts`) |
+| `make gen` | `buf lint` and `buf generate`: generate `server/gen` (Go and connect-go) and `packages/proto-ts/src/gen` (TS) from `proto/`. Generated code is committed; never edit it by hand |
+| `make test` | `go vet`, `GOOS=windows go vet`, `TETHER_TEST_SSHD=1 go test -race ./...` (starts a throwaway sshd) and the web `tsc --noEmit`. Not `desktop-go`: CI's `desktop-go.yml` vets and tests it |
+| `make dev` and `make dev-web` | In two terminals: the hub on `127.0.0.1:47900` with a local node; Vite on `localhost:5733`, proxying `/tether.hub.v1.*` and `/nodes/` to the hub |
+| `make build` | Build the web client into the hub (`-tags embedweb`), the local node, and `bin/dist/tether-node_<os>_<arch>` for linux, darwin and windows × amd64 and arm64 |
+| `make android` / `make android-test` | Build the Android release APK. `android-test` runs `make build`, then drives `bin/tether-hub` from the Kotlin client in contract tests (`HubContractTest`) |
 
-单独跑一部分测试：
+Running part of the tests:
 
 ```bash
-cd server && go test -race -run TestSessionThroughHub ./hub/          # 经 hub 的端到端测试
+cd server && go test -race -run TestSessionThroughHub ./hub/          # end to end through the hub
 cd server && go test -run TestName ./node/driver/claude/
-pnpm --filter @trizano/web test                                       # vitest，不在 make test 里
-pnpm --filter @trizano/web exec vitest run src/lib/diff.test.ts
+pnpm --filter @tether/web test                                       # vitest, not part of make test
+pnpm --filter @tether/web exec vitest run src/lib/diff.test.ts
 cd android && ./gradlew :app:testDebugUnitTest --tests '*AgentBrandTest'
 ```
 
-- 测试不调用真实的智能体。`server/hub/testdata/{fakeclaude,fakecodex,fakeacp}` 是假 CLI，测试会把它们 `go build` 成 `claude`、`codex`、`opencode` 等，放到 PATH 最前面。`fakewsl` 和 `fakepowershell` 冒充 Windows 上的 `wsl.exe` 和 PowerShell，WSL 节点的端到端测试（`hub/wsl_e2e_test.go`）靠它们在 Linux 上跑。`TestSSHNode` 和 `TestSSHWSLNode` 只在 `TRIZANO_TEST_SSHD=1` 时运行。
-- `make test` 还跑 `GOOS=windows go vet ./...`。只能在 Unix 上跑的测试代码放进 `*_unix_test.go`（`//go:build !windows`）。
-- `node/driver/claude` 的测试默认以非 root 身份运行（`TestMain` 里设了 `asRoot = false`），root 运行 Claude Code 的分支由 `TestRoot` 覆盖。
-- 不带 `embedweb` 构建的 hub 不提供 Web 界面，只返回一句提示，开发时用 Vite 访问。
+- Tests never call real agents. `server/hub/testdata/{fakeclaude,fakecodex,fakeacp}` are fake CLIs that tests `go build` as `claude`, `codex`, `opencode` and so on, first on `PATH`. `fakewsl` and `fakepowershell` stand in for Windows' `wsl.exe` and PowerShell, so the WSL end-to-end tests (`hub/wsl_e2e_test.go`) run on Linux. `TestSSHNode`, `TestSSHWSLNode` and the `node/target` SSH tests run only with `TETHER_TEST_SSHD=1`.
+- Tests run in a temporary HOME (`internal/testhome`) and in Chinese (`TETHER_LANG=zh`; upstream's assertions compare Chinese text).
+- `make test` also runs `GOOS=windows go vet ./...`; Unix-only test code goes in `*_unix_test.go` (`//go:build !windows`).
+- `node/driver/claude` tests run as non-root by default (`asRoot = false` in `TestMain`); `TestRoot` covers running Claude Code as root.
+- A hub built without `embedweb` serves no Web UI, only a hint; use Vite during development.
 
-## 架构
+## Interface text (i18n)
 
-### 进程、路由与同步
+English is the source text; Chinese comes from generated catalogs:
 
-- **hub**（`server/cmd/trizano-carbon`、`server/hub`）：对外的唯一入口，只监听 127.0.0.1。从外网访问靠 Tailscale Serve、Cloudflare Tunnel 等提供 HTTPS，并用 `--origin` 声明对外地址；纯入口部署可加 `--no-local-node`。hub 负责授权、hub API（`trizano.hub.v1`）、静态 Web、节点管理和事件聚合，自己不跑智能体。`trizano-carbon approve|deny|pairings|devices|revoke` 通过 `<data>/admin.sock` 和正在运行的 hub 通信，`trizano-carbon backup|restore` 提供 age 加密备份与恢复，`trizano-carbon entry join <url>` 让新机器作为第二个入口加入已有入口的名册，`trizano-carbon roster reset` 在根入口上开名册的新纪元（hub 须停止）。
-- **node**（`server/cmd/trizano-h3`、`server/node`）：每台机器一个守护进程，属主通道监听 `~/.trizano/node/run/node.sock`（0600，`SystemService.Shutdown` 仅认此通道），智能体编排通道监听 `~/.trizano/node/orch/s.sock`（0600，仅开放 `/internal/orch/*`，CLI 副本位于 `orch/trizano-h3`）。它负责智能体进程、PTY 终端（可放进 tmux；Windows 上是 ConPTY）、文件、git 和 worktree，状态存在 SQLite（`modernc.org/sqlite`，不需要 CGO）。`attach` 子命令把 stdio 桥接到 `run/node.sock`，守护进程没在运行就先拉起；`serve` 按 `entries.json` 和名册向每个带地址的入口各起一个反向连接器（旧的 `hub.json` 启动时自动迁移，`--connect` 已废弃）；`trizano-h3 admin` 提供不经 hub 的属主应急 CLI（查看会话和待批准条目、回答、发消息、取消当前轮次，只输出文本；关闭守护进程用 `stop`）。hub 通过 `ssh <host> …/trizano-h3 attach` 在 ssh 的 stdio 上跑 h2c 连接远端节点；连本机节点走同一条代码路径，只是换了 Dialer（`hub/nodes/dial.go`）。WSL 分发也是节点：`RemoteDialer`（`hub/nodes/remote.go`）在 `attach` 前面加 `wsl.exe -d <distro> --exec`（hub 在 Windows 上）或 `ssh <host> wsl.exe -d <distro> --exec`（远端 Windows），引导的每一步只跑一个程序加纯字符参数，不跑 shell 脚本。经 ssh 的探测失败时用 PowerShell 探测是不是 Windows 机器（`winprobe.go`）：没填分发就直接在 Windows 上跑节点（`windows.go`，SFTP 上传、守护进程脱离 OpenSSH 会话的作业对象）。Windows 上的进程树靠作业对象管理（`internal/sysproc`），细节见 tech-route §6。
-- **按路径前缀路由**：hub 把 `/nodes/{node}/<procedure>` 去掉前缀后原样反向代理给节点，不解码消息体，所以给 `trizano.node.v1` 加 RPC 不用改 hub；代理层对外拒绝 `internal/*`、`SystemService/Shutdown`、`SystemService/OpenControlBridge`、`SystemService/SyncRoster` 和 `SystemService/InstallBuild`（403）。客户端为每个节点建一个 base URL 为 `/nodes/{node}` 的 Connect transport（见 `web/src/rpc/client.ts`）。双向流是例外：`TerminalService/AttachTerminal`、`PreviewService/Dial`、`BrowserService/AttachTab` 由客户端通过 WebSocket 连 hub，每帧是一条 protobuf 消息，hub 再把它桥接到节点的 bidi stream。
-- **构建替换**：节点的“构建”指 node 可执行文件的哈希，同时通过 `-ldflags` 注入 `internal/version.Version`。远端节点的程序装在 `<remote-dir>/bin/<build>/`（反向节点装在 `<root>/bin/<build>/`），一个构建一个不可变目录，旧构建由守护进程启动时自己回收（`node/builds.go`）。hub 连上节点后，两边都是发布版本时只升不降（版本更高才替换，版本相同或更低不降级），任一边是开发构建则按哈希替换（反向节点的开发构建仅由名册的根入口推送）；需要替换且没有进行中的 turn 时，本机/SSH 节点调 `SystemService.Shutdown` 再用新构建 `attach` 拉起，反向节点则由入口经 `SystemService.InstallBuild` 推送程序并由节点校验后原地切换（Unix 上 `syscall.Exec` 保持 PID 不变，Windows 上拉起分离进程后退出），有进行中的 turn 就先沿用旧的，等最后一条 turn 结束再换（见 `hub/nodes/node.go`）。所以改了 node 端代码后，`bin/dist/*` 也要一起重建。
-- **事件同步**：节点上每个会话是一个 actor goroutine（`node/session/session.go`），run goroutine 以外的代码都通过 `do` 把操作投递给它。时间线 item 带会话内单调递增的 `rev`；节点有自己的 `node_seq` 和回放窗口，每次启动换一个 `boot`，hub 的回放窗口只装它自己的事件（节点状态、配对、注册请求）。客户端只开一条 `EventService.Watch`，带入口的游标和每个节点的 `{boot, seq}` 游标，hub 为每个在线节点另开一条节点流转发（`hub/events.go`）：入口的 `hello` 续不上就重拉入口状态，某个节点的 `hello` 续不上就只重拉这个节点；某个会话的 `rev` 断档，就只重拉这个会话。Web 的 `web/src/state/sync.ts`、`timeline.ts` 和安卓的 `state/Store` 是同一套逻辑的两份实现，改了一边要同步另一边。
-- **显示模型在节点端归一化**：各驱动的事件统一转换成 `proto/trizano/node/v1/item.proto` 里的 item，客户端只负责渲染。
+- Web: `tr("…", …)` / `trx(…)` from `web/src/lib/i18n.ts`, catalog `web/src/locales/zh.ts`, language from the Language setting.
+- Server: `l10n.T("…")` from `server/internal/l10n`, catalog `zh.go`, language from `TETHER_LANG`.
+- Android: `tr("…")` from `L10n.kt`, catalog `L10nZh.kt`.
 
-### 智能体驱动（`server/node/driver`）
+When adding text, write English and add the Chinese to the catalog. After merging upstream (whose text is Chinese), run the codemods in `scripts/i18n/` (see its README). Lines marked `i18n-ignore` hold Chinese the code parses from agents' output; leave them alone.
 
-`driver.Driver` 接口（`Agent`、`Probe`、`Start`）有三种实现：
+## Architecture
 
-- `claude`：stream-json，加上 `control_request`/`control_response` 控制协议。
-- `codex`：`codex app-server` 的 JSON-RPC。
-- `acp`：Agent Client Protocol，内置的智能体注册在 `acp/acp.go`。
+### Processes, routing and sync
 
-`codex` 和 `acp` 共用 `driver/rpc`。每个驱动还用 `Interactive()` 声明自己的交互式命令，用来在终端里打开智能体的原生 TUI。模型、思考力度、Fast 和模式一律通过 CLI 探测（各驱动的 `probe.go`），不要写死。
+- **hub** (`server/cmd/tether-hub`, `server/hub`): the only public entry, listening on 127.0.0.1. Outside access comes through HTTPS from Tailscale Serve, Cloudflare Tunnel and the like, with `--origin` naming the public address; an entry-only deployment adds `--no-local-node`. The hub handles auth, the hub API (`tether.hub.v1`), the static Web UI, node management and event aggregation. `tether-hub approve|deny|pairings|devices|revoke` talk to the running hub over `<data>/admin.sock`; `tether-hub backup|restore` make and restore age-encrypted backups; `tether-hub entry join <url>` adds a machine as another entry of an existing roster; `tether-hub roster reset [--origin URL]` starts a new roster epoch on the root entry (the hub must be stopped).
+- **node** (`server/cmd/tether-node`, `server/node`): one daemon per machine. The owner channel listens on `~/.tether/node/run/node.sock` (0600; `SystemService.Shutdown` is accepted only there); the agent orchestration channel on `~/.tether/node/orch/s.sock` (0600, only `/internal/orch/*`; the CLI copy is `orch/tether-node`). It owns agent processes, PTY terminals (optionally in tmux; ConPTY on Windows), files, git and worktrees, with state in SQLite (`modernc.org/sqlite`, no CGO). `attach` bridges stdio to `run/node.sock`, starting the daemon if needed; `serve` runs one reverse connector per entry with an address in `entries.json` and the roster; `tether-node admin` is the owner's emergency CLI that bypasses the hub. The hub reaches remote nodes by running h2c over `ssh <host> …/tether-node attach`; the local node uses the same code path with another Dialer (`hub/nodes/dial.go`). WSL distros are nodes too (`hub/nodes/remote.go`), and Windows hosts without a distro run the node natively (`windows.go`).
+- **Remote targets** (`server/node/target`): a workspace's `target` is `local` or `ssh:<host>`. For an SSH target, the hub's local node runs the agent in `<node root>/runs/<session>` and serves its tools from `tether-node mcp-target` (Bash, Read, Write, Edit, Glob, Grep) over SSH and SFTP. Only the Claude driver supports it so far; codex and ACP refuse remote workspaces, and the files, git, terminal and review services refuse them too.
+- **Routing by path prefix**: the hub strips `/nodes/{node}/` from `/nodes/{node}/<procedure>` and reverse-proxies the rest to the node without decoding the body, so new `tether.node.v1` RPCs need no hub changes. The proxy refuses `internal/*`, `SystemService/Shutdown`, `SystemService/OpenControlBridge`, `SystemService/SyncRoster` and `SystemService/InstallBuild` from outside (403). Clients make one Connect transport per node with base URL `/nodes/{node}` (`web/src/rpc/client.ts`). Bidirectional streams are the exception: `TerminalService/AttachTerminal`, `PreviewService/Dial` and `BrowserService/AttachTab` go over a WebSocket to the hub, one protobuf message per frame, and the hub bridges them to the node's bidi stream.
+- **Build replacement**: a node's "build" is the hash of its executable; `internal/version.Version` is set with `-ldflags`. Remote nodes keep each build in its own immutable `<remote-dir>/bin/<build>/` and collect old ones at start (`node/builds.go`). Between release builds the hub only upgrades; if either side is a dev build it replaces by hash. A node is replaced only when no turn is running (`hub/nodes/node.go`), so after changing node code, rebuild `bin/dist/*` too.
+- **Event sync**: each session on a node is an actor goroutine (`node/session/session.go`); code outside its run goroutine posts operations through `do`. Timeline items carry a per-session monotonic `rev`; each node has its own `node_seq` and replay window and a new `boot` per start. Clients open one `EventService.Watch` with the entry's cursor and a `{boot, seq}` cursor per node, and the hub forwards one stream per online node (`hub/events.go`). Web (`web/src/state/sync.ts`, `timeline.ts`) and Android (`state/Store`) implement the same logic; change both together.
+- **Display model normalised on the node**: each driver's events become the items in `proto/tether/node/v1/item.proto`; clients only render.
 
-### 跨节点委派
+### Agent drivers (`server/node/driver`)
 
-节点给会话里的智能体进程注入 `TRIZANO_CLI`（指向 `<root>/orch/trizano-h3` 副本）、`TRIZANO_SOCKET`（指向 `<root>/orch/s.sock`）、`TRIZANO_SESSION`、`TRIZANO_SESSION_TOKEN`（绑定该会话和跳数的 HMAC token），接入 hub 后还有 `TRIZANO_NODE`；同时把托管的 `trizano-delegation` 技能写进 `~/.claude/skills` 和 `~/.agents/skills`（`node/skills.go`）。智能体用 `trizano-h3 nodes|delegate|thread ...`，或通过 `trizano-h3 mcp`（内置的 MCP server）派生子会话。这些请求只发到智能体通道 `<root>/orch/s.sock` 上的 `/internal/orch/{method}`（`node/orch_http.go`），主通道与反向连接均不再挂载该路由；hub 的反向代理对外拒绝 `/nodes/{node}/internal/*`、`SystemService/Shutdown`、`SystemService/OpenControlBridge`、`SystemService/SyncRoster` 和 `SystemService/InstallBuild`（403）。跨节点调用经 hub 打开的 `SystemService.OpenControlBridge` 双向流交给 hub 转发（`node/bridge.go`、`hub/orch.go`），目标节点暂时不在注册表时返回可重试的 `Unavailable`。请求和响应的 JSON 结构定义在 `internal/orch`，跨节点跳数的上限是 `MaxCrossNodeHops`。细节见 `docs/tech-route.md` §5.5。
+`driver.Driver` (`Agent`, `Probe`, `Start`) has three implementations: `claude` (stream-json plus the `control_request`/`control_response` protocol), `codex` (`codex app-server` JSON-RPC) and `acp` (Agent Client Protocol; built-in agents are registered in `acp/acp.go`). `codex` and `acp` share `driver/rpc`. Each driver declares its interactive command through `Interactive()`, for opening the agent's own TUI in a terminal. Models, reasoning effort, fast mode and modes are always probed from the CLI (each driver's `probe.go`), never hard-coded.
 
-### 授权（`server/hub/auth`）
+### Cross-node delegation
 
-- hub 有一把 P-256 身份密钥。安卓和桌面端配对时验 `Hello` 并钉住公钥，此后第一次向每个入口发票据前都先验它的 `Hello`；浏览器靠 HTTPS 同源。会话凭证是入口签发、各入口通用的票据（`tt1.` 前缀，超过 24 小时的在响应头 `X-Trizano-Token` 里换发）。
-- 设备配对时会显示一个 6 位码，由已登录的设备或在 hub 上运行 `trizano-carbon approve` 批准。
-- 浏览器用 passkey 登录，必须在 secure context 下，所以本机访问要用 `localhost`，不能用 `127.0.0.1`。安卓和桌面端用设备密钥签名登录。
-- 只有 `AuthService`、`NodeEnrollmentService`、`EntryService`、`/nodes-connect` 和静态资源不需要设备登录。
+The node gives each session's agent process `TETHER_CLI` (the `<root>/orch/tether-node` copy), `TETHER_SOCKET` (`<root>/orch/s.sock`), `TETHER_SESSION`, `TETHER_SESSION_TOKEN` (an HMAC bound to the session and hop count) and, once connected to a hub, `TETHER_NODE`, and writes the managed `tether-delegation` skill into `~/.claude/skills` and `~/.agents/skills` (`node/skills.go`). Agents use `tether-node nodes|delegate|thread ...` or the built-in MCP server (`tether-node mcp`) to start child sessions. Those requests go only to `/internal/orch/{method}` on the orchestration socket (`node/orch_http.go`). Cross-node calls go through the `SystemService.OpenControlBridge` stream the hub opens (`node/bridge.go`, `hub/orch.go`). The JSON shapes are in `internal/orch`; `MaxCrossNodeHops` caps the hops. Details in `docs/tech-route.md` §5.5.
 
-### 客户端
+### Auth (`server/hub/auth`)
 
-- **Web**（`web/`）：fork 自 t3code `v0.0.22`。保留了它的 `components/ui` 原语和 `index.css` 主题 token，业务组件已经重写，直接使用本仓库的 proto 类型。技术栈是 React 19、Vite、Tailwind v4 和 zustand，路径别名 `~/` 指向 `web/src`。`vite build` 输出到 `server/hub/webui/dist`，hub 和 MyGo 桌面端都通过 `-tags embedweb` 从这里读取。必须保留许可声明 `web/LICENSE-t3code`，不使用 T3 的品牌资源。
-- **Android**（`android/`）：Kotlin + Compose，只有一个 `app` 模块，包名 `top.onemolchuan.code`，minSdk 31。Gradle 的 protobuf 插件直接从仓库的 `proto/` 生成 java-lite、kotlin-lite 和 connect-kotlin 代码。开启 R8 时，`proguard-rules.pro` 必须保留消息类的 `getDefaultInstance`，否则事件流解析不出任何消息。目标手机没有 GMS，所以不用 FCM：App 在后台时由前台服务保持事件流并发通知。
-- **桌面端**（`desktop-go/`，MyGo，计划见 `docs/desktop-go.md`）：独立 Go 模块，`replace` 引用 `server`；MyGo 窗口里一个 WebView 跑同一份网页，`internal/proxy` 在固定的 loopback 端口 47801（被占用时退回随机端口）上起本地 HTTP 服务，只接受窗口自己的页面发来的请求（校验 `Host` 和 `Origin`）。它做三件事：
-  - 提供内嵌的 Web 资源（复用 `server/hub/webui`）。
-  - 提供 `/_desktop/*` 控制 API，请求要带每次启动随机生成的 secret（请求头 `x-trizano-desktop-secret`）；Web 侧的调用在 `web/src/lib/desktop.ts`。
-  - 把 `/trizano.*` 和 `/nodes/*` 反向代理到当前的 hub，并注入保存的 token。
+- The hub has a P-256 identity key. Android and Desktop verify `Hello` when pairing and pin the key, then verify each entry's `Hello` before sending it a ticket; browsers rely on same-origin HTTPS. Session credentials are tickets that any entry accepts (`tt1.` prefix; tickets older than 24 hours are reissued in the `X-Tether-Token` response header).
+- Pairing shows a six-digit code that a signed-in device or `tether-hub approve` on the hub approves.
+- Browsers sign in with a passkey and need a secure context: locally, use `localhost`, not `127.0.0.1`. Android and Desktop sign in with device keys.
+- Only `AuthService`, `NodeEnrollmentService`, `EntryService`, `/nodes-connect` and static assets work without a signed-in device.
 
-  桌面端有两种模式：standalone 由 `internal/standalone` 在进程内跑 hub（只附带 `trizano-h3`）；remote 连接已有的 hub。数据目录沿用早先 Tauri 版桌面端的 `top.onemolchuan.code.desktop`，已有数据可以直接读。`CGO_ENABLED=0` 交叉编译，`make desktop-go` 或 `desktop-go/scripts/build.sh` 出包，CI 是 `.github/workflows/desktop-go.yml`（main 上改到 `desktop-go/` 时自动跑，也可手动触发，发版流水线也调用它）。
+### Clients
 
-## 工程约定
+- **Web** (`web/`): forked from t3code `v0.0.22`. It keeps t3code's `components/ui` primitives and the `index.css` theme tokens; the feature components are rewritten on this repository's proto types. React 19, Vite, Tailwind v4 and zustand; `~/` is `web/src`. `vite build` writes to `server/hub/webui/dist`, which the hub and the desktop embed with `-tags embedweb`. Keep `web/LICENSE-t3code`, and don't use T3's brand assets.
+- **Android** (`android/`): Kotlin and Compose, a single `app` module, package `io.github.kheesu.tether`, minSdk 31. The Gradle protobuf plugin generates java-lite, kotlin-lite and connect-kotlin code from `proto/`. With R8, `proguard-rules.pro` must keep the message classes' `getDefaultInstance`, or the event stream parses nothing. No FCM: a foreground service keeps the event stream and posts notifications while the app is in the background.
+- **Desktop** (`desktop-go/`, MyGo, plan in `docs/desktop-go.md`): its own Go module that `replace`s `server`. A WebView runs the same web app; `internal/proxy` serves it on loopback port 47801 (or a random port), accepting only the window's own page (`Host` and `Origin` checked). It serves the embedded web assets, a `/_desktop/*` control API guarded by a per-launch secret (`x-tether-desktop-secret`; web side in `web/src/lib/desktop.ts`), and reverse-proxies `/tether.*` and `/nodes/*` to the current hub with the saved token. Standalone mode runs the hub in-process (`internal/standalone`); remote mode connects to an existing hub.
 
-- 不写防御性代码（`docs/tech-route.md` §11，那里还有“能力从 CLI 探测，不写死”等原则）：
-  - 只在信任边界（网络入口、proto 字段约束）校验一次，内部代码信任类型，不重复判空，不写“以防万一”的分支。
-  - 错误带 Connect code 一路冒泡到 UI，不吞错误，不静默降级。
-  - 每块状态只有一个 owner，只通过消息修改。
-  - 重试只放在连接层。
-- 改契约只改 `proto/`，然后运行 `make gen`；要通过 buf 的 FILE 级 breaking 检查。
-- 删功能时保留扩展接口（`Driver`、`Dialer` 等）。
+## Engineering conventions
 
-## 发版
+- No defensive code (`docs/tech-route.md` §11, which also has "probe capabilities from the CLI, never hard-code"):
+  - Validate once at trust boundaries (network entry points, proto field constraints); inside, trust the types: no repeated nil checks or just-in-case branches.
+  - Errors carry a Connect code all the way to the UI; don't swallow errors or silently degrade.
+  - Each piece of state has one owner and changes only through messages.
+  - Retries live only in the connection layer.
+- Change contracts only in `proto/`, then run `make gen`; buf's FILE-level breaking check must pass.
+- When removing a feature, keep the extension interfaces (`Driver`, `Dialer` and so on).
 
-版本号在两个地方：
+## Releases
 
-- `desktop-go/mygo.json` 的 `version`
-- `android/app/build.gradle.kts` 的 `versionName` 和 `versionCode`
+The version lives in `desktop-go/mygo.json` (`version`) and `android/app/build.gradle.kts` (`versionName`, `versionCode`).
 
-推送 `v*` 标签会触发 `.github/workflows/desktop.yml`，构建 macOS、Windows、Linux 的 MyGo 安装包（调用 `desktop-go.yml`）以及 Android Release APK（`trizano_<version>_android.apk`），并上传到同名 Release。若在仓库 Secrets 中配置了 `ANDROID_KEYSTORE_BASE64`（可选配合 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`），CI 会用固定 keystore 签名以支持手机端无痛覆盖升级，否则回退到 debug keystore。
+Pushing a `v*` tag runs `.github/workflows/desktop.yml`, which builds the MyGo installers for macOS, Windows and Linux (through `desktop-go.yml`), the hub archives and the Android release APK (`tether_<version>_android.apk`), and attaches them to the release of the same name. With `ANDROID_KEYSTORE_BASE64` (and optionally `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) in the repository secrets, CI signs with that fixed keystore so phones can update in place; otherwise it falls back to the debug keystore.

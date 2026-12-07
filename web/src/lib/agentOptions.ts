@@ -1,7 +1,7 @@
 // What an agent offers a session besides model and mode, read only by
 // AgentOption.role and whether an option has choices (no agent-specific code).
 
-import { OptionRole, type Agent, type AgentModel, type AgentOption } from "@trizano/proto/node/v1/agent";
+import { OptionRole, type Agent, type AgentModel, type AgentOption } from "@tether/proto/node/v1/agent";
 
 export type OptionValues = Record<string, string>;
 

@@ -59,8 +59,8 @@ describe("tab storage", () => {
   });
 
   it("reads nothing from what it does not recognize", () => {
-    held.set("trizano:mobile-session-tabs", "{oops");
-    held.set("trizano:mobile-session-tabs:dismissed", JSON.stringify([1, "local/sessions/a"]));
+    held.set("tether:mobile-session-tabs", "{oops");
+    held.set("tether:mobile-session-tabs:dismissed", JSON.stringify([1, "local/sessions/a"]));
     expect(readTabs()).toEqual([]);
     expect(readDismissed()).toEqual(new Set(["local/sessions/a"]));
   });

@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"strings"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // PinnedItem is a resolved workspace note or plan attached to a session.
@@ -89,7 +89,7 @@ func hashPinnedItems(items []PinnedItem) string {
 
 func formatPinnedBlock(items []PinnedItem, detached []sessionPinEntry) string {
 	var b strings.Builder
-	b.WriteString("<trizano-pinned>\n")
+	b.WriteString("<tether-pinned>\n")
 	if len(items) > 0 {
 		b.WriteString("The user attached these notes and plans of this workspace to the conversation. They replace any versions attached earlier.\n")
 		for _, it := range items {
@@ -107,11 +107,11 @@ func formatPinnedBlock(items []PinnedItem, detached []sessionPinEntry) string {
 		}
 		fmt.Fprintf(&b, "No longer attached: %s (stop relying on them)\n", strings.Join(titles, ", "))
 	}
-	b.WriteString("</trizano-pinned>")
+	b.WriteString("</tether-pinned>")
 	return b.String()
 }
 
-// preparePinsLocked computes the <trizano-pinned> prefix and UserMessage.pinned
+// preparePinsLocked computes the <tether-pinned> prefix and UserMessage.pinned
 // metadata when the session's pinned set or its content hash changed since the
 // last attached message.
 func (s *Session) preparePinsLocked() (block string, pinned []*nodev1.PinnedKnowledge, next *sessionPinState, err error) {

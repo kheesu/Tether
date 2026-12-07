@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { DirectoryEntry } from "@trizano/proto/node/v1/workspace";
+import type { DirectoryEntry } from "@tether/proto/node/v1/workspace";
 
 import {
   NO_HISTORY,

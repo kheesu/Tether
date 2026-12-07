@@ -12,9 +12,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 type scriptManifest struct {
@@ -39,7 +39,7 @@ var scriptIcons = map[string]nodev1.ScriptIcon{
 	"configure": nodev1.ScriptIcon_SCRIPT_ICON_CONFIGURE,
 }
 
-// loadScriptManifest parses a workspace (.trizano/scripts.json) or node
+// loadScriptManifest parses a workspace (.tether/scripts.json) or node
 // (scripts.json) manifest file. A missing file means no scripts.
 func loadScriptManifest(path, prefix string, source nodev1.ScriptSource) ([]*nodev1.ProjectScript, error) {
 	data, err := os.ReadFile(path)

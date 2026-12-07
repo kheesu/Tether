@@ -18,9 +18,9 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/coder/websocket"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	"github.com/1molchuan/trizano/server/gen/trizano/hub/v1/hubv1connect"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 )
 
 func newTestKey(t *testing.T) (*ecdsa.PrivateKey, []byte) {
@@ -211,7 +211,7 @@ func TestEnrollmentHandshakeReplayRevokeAndIsolation(t *testing.T) {
 		t.Fatalf("missing headers: resp=%v err=%v, want 400", resp, err)
 	}
 
-	// Bad signature -> 403 WITHOUT X-Trizano-Revoked (retryable, not revocation), AND consumes challenge so replay gets 409.
+	// Bad signature -> 403 WITHOUT X-Tether-Revoked (retryable, not revocation), AND consumes challenge so replay gets 409.
 	badConnStart, err := enrollClient.StartNodeConnect(t.Context(), &hubv1.StartNodeConnectRequest{
 		NodeId:      nodeID,
 		ClientNonce: nodeauth.RandomBytes(24),
@@ -224,7 +224,7 @@ func TestEnrollmentHandshakeReplayRevokeAndIsolation(t *testing.T) {
 		HeaderNodeSignature: {base64.RawURLEncoding.EncodeToString([]byte("invalid-sig"))},
 	}
 	if _, resp, err := websocket.Dial(t.Context(), wsURL, &websocket.DialOptions{HTTPHeader: badHdr}); err == nil || resp == nil || resp.StatusCode != http.StatusForbidden || resp.Header.Get(nodeauth.HeaderRevoked) != "" {
-		t.Fatalf("bad sig: resp=%v revoked=%q err=%v, want 403 without X-Trizano-Revoked", resp, resp.Header.Get(nodeauth.HeaderRevoked), err)
+		t.Fatalf("bad sig: resp=%v revoked=%q err=%v, want 403 without X-Tether-Revoked", resp, resp.Header.Get(nodeauth.HeaderRevoked), err)
 	}
 	// Replay of the same connect_id with a valid signature MUST fail with 409 because challenge was atomically consumed!
 	validSigOfConsumed := signMsg(t, nodeKey, nodeauth.ConnectNodeMessage(nodeID, badConnStart.ConnectId, badConnStart.Challenge, startRes.HubPublicKey))
@@ -258,7 +258,7 @@ func TestEnrollmentHandshakeReplayRevokeAndIsolation(t *testing.T) {
 		t.Fatalf("valid WS dial failed: resp=%v err=%v", resp, err)
 	}
 	// Complete inner mTLS 1.3 with the node's own P-256 key.
-	nodeCert, err := nodeauth.SelfSignedCert(nodeKey, "trizano-h3")
+	nodeCert, err := nodeauth.SelfSignedCert(nodeKey, "tether-node")
 	if err != nil {
 		t.Fatal(err)
 	}

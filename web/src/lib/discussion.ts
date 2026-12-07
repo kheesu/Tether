@@ -1,19 +1,19 @@
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import { DiscussionEntryKind, DiscussionVoteStatus, type DiscussionEntry } from "@trizano/proto/node/v1/item";
-import type { DiscussionMode, DiscussionRole, Session } from "@trizano/proto/node/v1/session";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import { DiscussionEntryKind, DiscussionVoteStatus, type DiscussionEntry } from "@tether/proto/node/v1/item";
+import type { DiscussionMode, DiscussionRole, Session } from "@tether/proto/node/v1/session";
 import { tr } from "~/lib/i18n";
 
 export const DISCUSSION_AGENT_ID = "discussion";
 
-export const WORKSPACE_MANIFEST_PATH = ".trizano/discussion-modes.json";
+export const WORKSPACE_MANIFEST_PATH = ".tether/discussion-modes.json";
 
 export function buildAuthorModePrompt(description: string): string {
-  return tr("First run `\"$TRIZANO_CLI\" discuss modes --guide` to learn the format, then add a discussion mode under `.trizano/`: {0}. When done, run `\"$TRIZANO_CLI\" discuss modes --check` and `\"$TRIZANO_CLI\" discuss modes --dry-run <id>` until both pass.", description);
+  return tr("First run `\"$TETHER_CLI\" discuss modes --guide` to learn the format, then add a discussion mode under `.tether/`: {0}. When done, run `\"$TETHER_CLI\" discuss modes --check` and `\"$TETHER_CLI\" discuss modes --dry-run <id>` until both pass.", description);
 }
 
 /** Resolves a workspace mode's manifest-relative script path to a workspace-relative path. */
 export function workspaceModeScriptPath(script: string): string {
-  const parts = [".trizano"];
+  const parts = [".tether"];
   for (const seg of script.replaceAll("\\", "/").split("/")) {
     if (seg === "..") parts.pop();
     else if (seg !== "." && seg !== "") parts.push(seg);
@@ -42,7 +42,7 @@ export function brokenModeEditTarget(errorText: string): { file: string; line?: 
   const match = errorText.match(/([A-Za-z0-9_./-]+\.star):(\d+)(?::(\d+))?/);
   if (!match) return { file: WORKSPACE_MANIFEST_PATH };
   const ref = match[1]!.replaceAll("\\", "/");
-  const file = ref.startsWith(".trizano/") ? ref : workspaceModeScriptPath(ref);
+  const file = ref.startsWith(".tether/") ? ref : workspaceModeScriptPath(ref);
   return { file, line: Number(match[2]) };
 }
 

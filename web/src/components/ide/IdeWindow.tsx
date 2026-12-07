@@ -7,7 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { FolderOpenIcon, FolderPlusIcon, MonitorIcon, ServerIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
+import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { InIdeWindow } from "~/components/ide/context";
 import { ProjectPicker, useProjects } from "~/components/ide/ProjectPicker";
@@ -181,7 +181,7 @@ function Welcome({ onOpenProject, onAddWorkspace }: { onOpenProject: () => void;
         <div className="flex flex-col items-start gap-1">
           <div className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="" className="size-9" />
-            <span className="font-semibold text-3xl tracking-tight">Trizano</span>
+            <span className="font-semibold text-3xl tracking-tight">Tether</span>
           </div>
           <button type="button" onClick={() => openSettings("general")} className="ms-12 cursor-pointer text-info-foreground text-xs hover:underline">{tr("Settings")}</button>
         </div>

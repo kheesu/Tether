@@ -1,4 +1,4 @@
-load("@trizano//discussion.star", "all_pass", "converged", "can_stop")
+load("@tether//discussion.star", "all_pass", "converged", "can_stop")
 
 META = {
     "STANCE": "text",

@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon, DownloadIcon, MessageSquareIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 
-import type { Attachment, PinnedKnowledge } from "@trizano/proto/node/v1/item";
+import type { Attachment, PinnedKnowledge } from "@tether/proto/node/v1/item";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";

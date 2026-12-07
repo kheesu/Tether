@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-// Windows compares environment names ignoring case: "-TRIZANO_PROBE" takes
-// out Trizano_Probe.
+// Windows compares environment names ignoring case: "-TETHER_PROBE" takes
+// out Tether_Probe.
 func TestWindowsEnvScrubIgnoresCase(t *testing.T) {
-	t.Setenv("Trizano_Probe", "kept")
-	p, err := StartWithEnv(t.TempDir(), []string{"-TRIZANO_PROBE", "TRIZANO_ADDED=yes"}, "cmd.exe", "/c", "set")
+	t.Setenv("Tether_Probe", "kept")
+	p, err := StartWithEnv(t.TempDir(), []string{"-TETHER_PROBE", "TETHER_ADDED=yes"}, "cmd.exe", "/c", "set")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func TestWindowsEnvScrubIgnoresCase(t *testing.T) {
 		t.Fatal(err)
 	}
 	joined := strings.Join(env, "\n")
-	if strings.Contains(joined, "TRIZANO_PROBE=") || !strings.Contains(joined, "TRIZANO_ADDED=YES") {
+	if strings.Contains(joined, "TETHER_PROBE=") || !strings.Contains(joined, "TETHER_ADDED=YES") {
 		t.Errorf("environment:\n%s", joined)
 	}
 }

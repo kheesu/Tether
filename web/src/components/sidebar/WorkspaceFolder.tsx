@@ -5,10 +5,10 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { BookOpenIcon, ChevronDownIcon, CodeXmlIcon, CopyIcon, DownloadIcon, FolderIcon, ListChecksIcon, PlusIcon, SquarePenIcon, SquareTerminalIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
-import type { Session } from "@trizano/proto/node/v1/session";
-import type { Terminal } from "@trizano/proto/node/v1/terminal";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { NodeState } from "@tether/proto/hub/v1/node";
+import type { Session } from "@tether/proto/node/v1/session";
+import type { Terminal } from "@tether/proto/node/v1/terminal";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { AggregateDot } from "~/components/SessionBits";
 import { KnowledgeDialog } from "~/components/panes/knowledge/KnowledgePane";

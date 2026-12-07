@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/1molchuan/trizano/server/node"
+	"github.com/kheesu/tether/server/node"
 )
 
 func stopDaemon(t *testing.T, layout node.Layout) {

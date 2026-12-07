@@ -4,9 +4,9 @@
 import { GlobeIcon, SearchIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { TaskState, type Session } from "@trizano/proto/node/v1/session";
-import { TerminalState } from "@trizano/proto/node/v1/terminal";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import { TaskState, type Session } from "@tether/proto/node/v1/session";
+import { TerminalState } from "@tether/proto/node/v1/terminal";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { openBrowserUrl } from "~/components/panes/browser/open";
 import { parseLauncherUrl } from "~/components/panes/browser/url";

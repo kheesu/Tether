@@ -2,7 +2,7 @@
 
 > 🌐 [English](Agent-Drivers.md) · **简体中文**
 
-本文介绍 Trizano 节点侧的智能体驱动层设计，涵盖 `driver.Driver` 核心与扩展接口、三种内置驱动实现、能力与额度探测、原生会话导入、空闲回收、事件归一化以及接入新 ACP 智能体的步骤，适合开发者与需要深度定制智能体的用户阅读。
+本文介绍 Tether 节点侧的智能体驱动层设计，涵盖 `driver.Driver` 核心与扩展接口、三种内置驱动实现、能力与额度探测、原生会话导入、空闲回收、事件归一化以及接入新 ACP 智能体的步骤，适合开发者与需要深度定制智能体的用户阅读。
 
 ## 总体架构
 
@@ -96,7 +96,7 @@ ACP 驱动实现 Agent Client Protocol v1 客户端，与 `codex` 共用 `server
 - **会话打开与恢复**：`initialize` 后优先按能力选择 `session/resume`，其次 `session/load`（加载期间忽略历史回放 `session/update`，避免重复写入节点已持久化的条目），均不可用或失败时降级为 `session/new` 并发出警告提示。
 - **权限与表单**：客户端不声明文件系统和终端代理能力，智能体使用自有工具，需要授权时发 `session/request_permission`（及可选 `elicitation` 表单）映射为 `Prompt` 卡片；轮次结束或中断时按协议取消未决请求。
 - **配置协商**：解析 `configOptions`（`category` 或 `id` 为 `model`/`mode`/`thought_level`/`thinking`/`model_config` 等，兼容旧版 `models`/`modes`），通过 `driver.Catalog` 与 `driver.Selection` 动态更新可用目录。
-- **Antigravity 专项适配**：自动将 `<root>/orch/` 目录经 `--add-dir` 传入沙箱以便直接调用 `"$TRIZANO_CLI"`，支持通过 `systemPrompt.append` 注入编排指引，并提供 `dangerously-skip-permissions` 模式（切换时返回 `ErrRestart` 以重启并续接）。
+- **Antigravity 专项适配**：自动将 `<root>/orch/` 目录经 `--add-dir` 传入沙箱以便直接调用 `"$TETHER_CLI"`，支持通过 `systemPrompt.append` 注入编排指引，并提供 `dangerously-skip-permissions` 模式（切换时返回 `ErrRestart` 以重启并续接）。
 
 ### 共用 JSON-RPC 层（`server/node/driver/rpc/rpc.go`）
 
@@ -129,7 +129,7 @@ ACP 驱动实现 Agent Client Protocol v1 客户端，与 `codex` 共用 `server
 
 ## 原生会话发现与导入
 
-Trizano 允许将节点本机在面板外启动过的历史对话导入为普通的、可继续续聊的 Trizano 会话，实现在 `server/node/session/discover.go`：
+Tether 允许将节点本机在面板外启动过的历史对话导入为普通的、可继续续聊的 Tether 会话，实现在 `server/node/session/discover.go`：
 
 - **发现（`DiscoverNativeSessions`）**：
   - **Claude Code 与 Codex**：直接只读扫描磁盘 transcript（`~/.claude/projects/*/*.jsonl` 与 `~/.codex/sessions/**`），匹配规范化后的工作区路径，不启动任何子进程；文件最近 3 秒内有写入时会标记活跃状态。
@@ -150,7 +150,7 @@ Trizano 允许将节点本机在面板外启动过的历史对话导入为普通
 驱动层把底层 CLI 输出翻译为 `driver.Event`，会话 actor 在 `Session.apply()`（`server/node/session/session.go`）里完成归一化、合批、持久化与广播：
 
 1. **驱动事件类型**：`Upsert`（新增或整体替换条目）、`Delta`（向指定条目追加流式文本）、`Handle`（持久化原生续接句柄）、`Catalog`/`Selection`（更新目录与当前选中项）、`Context`（上下文窗口占用）、`TaskUpdate`、`Commands`、`RateLimits`、`TurnEnded`（结轮并汇总 token/费用/吞吐率）。
-2. **统一 `Item` 模型**（`proto/trizano/node/v1/item.proto`）：每个条目带会话内唯一 `id`、所属 `turn`、创建时间及可选 `parent_tool_id`（用于把原生子代理内部步骤归属到父工具调用下）；`body` 为 `UserMessage`、`AssistantText`、`Reasoning`（流式结束时节点自动补算思考耗时 `duration`）、`ToolCall`（含 `ShellDetail`、`FileChangesDetail`、`SubagentDetail`）、`Prompt`（工具批准、提问、计划）、`TodoList`、`Notice`、`TurnEnd` 以及讨论室专用条目。
+2. **统一 `Item` 模型**（`proto/tether/node/v1/item.proto`）：每个条目带会话内唯一 `id`、所属 `turn`、创建时间及可选 `parent_tool_id`（用于把原生子代理内部步骤归属到父工具调用下）；`body` 为 `UserMessage`、`AssistantText`、`Reasoning`（流式结束时节点自动补算思考耗时 `duration`）、`ToolCall`（含 `ShellDetail`、`FileChangesDetail`、`SubagentDetail`）、`Prompt`（工具批准、提问、计划）、`TodoList`、`Notice`、`TurnEnd` 以及讨论室专用条目。
 3. **50ms 流式攒批**：`Delta` 文本不会逐字广播，而是暂存在内存缓冲中，最多攒 `streamWindow = 50ms` 后按条目合并成一条 `ItemDelta` 事件发送；若期间收到非 `Delta` 事件或外部请求则立即刷出，确保流式增量与 `rev` 顺序严格一致。
 
 ## 如何接入一个新的 ACP 智能体
@@ -162,5 +162,5 @@ Trizano 允许将节点本机在面板外启动过的历史对话导入为普通
    - 若该智能体的模式 ID 不在 `server/node/driver/acp/config.go` 的 `modeLevel()` 已知列表中，补充映射到 `ModeLevel`（`READ_ONLY`/`ASK`/`ACCEPT_EDITS`/`AUTO`/`FULL_ACCESS`），以便委派与只读讨论室正确选模。
    - 若该智能体在 `session/prompt` 返回的 `usage.inputTokens` 不含缓存 token 且未提供 `totalTokens`，在 `acp.go` 的 `normalizeACPUsage()` 中补充其 `agentID` 处理。
 3. **注册 `#agent` 委派别名（按需）**：在 `server/node/session/policy.go` 的 `builtinAgentIDs`（及可选 `aliases`）中加入该智能体 ID，使跨节点 `#node/agent` 提及改写能够识别。
-4. **补充客户端品牌图标（可选）**：Web 端在 `web/src/components/AgentIcon.tsx`、安卓端在 `android/app/src/main/kotlin/top/onemolchuan/code/ui/AgentBrand.kt` 为该 ID 添加图标；未添加时会回退到通用图标。
-5. **重新构建与测试**：按 [开发指南](Development-zh.md) 重新构建 `trizano-h3`（含 `bin/dist/*`）并验证 `Probe`、对话、审批与导入流程。
+4. **补充客户端品牌图标（可选）**：Web 端在 `web/src/components/AgentIcon.tsx`、安卓端在 `android/app/src/main/kotlin/io/github/kheesu/tether/ui/AgentBrand.kt` 为该 ID 添加图标；未添加时会回退到通用图标。
+5. **重新构建与测试**：按 [开发指南](Development-zh.md) 重新构建 `tether-node`（含 `bin/dist/*`）并验证 `Probe`、对话、审批与导入流程。

@@ -2,19 +2,19 @@
 
 > 🌐 [English](Orchestration.md) · **简体中文**
 
-本文介绍 Trizano 的多智能体委派与跨节点编排机制，包括注入环境与托管技能、`trizano-h3` 编排 CLI 与内置 MCP 服务、智能体编排通道鉴权与跳数控制、跨节点转发桥、watch 回调、worktree 隔离、跨节点交接与只读拦截策略，适合开发者与进阶用户阅读。
+本文介绍 Tether 的多智能体委派与跨节点编排机制，包括注入环境与托管技能、`tether-node` 编排 CLI 与内置 MCP 服务、智能体编排通道鉴权与跳数控制、跨节点转发桥、watch 回调、worktree 隔离、跨节点交接与只读拦截策略，适合开发者与进阶用户阅读。
 
 ## 总体链路
 
-会话里的智能体不直接连接 hub 或其他机器，而是通过本机隔离的编排 socket（`~/.trizano/node/orch/s.sock`）向所在节点发起请求；同机操作由节点本地执行，跨机操作由节点经 hub 打开的 `SystemService.OpenControlBridge` 双向流转发给目标节点。
+会话里的智能体不直接连接 hub 或其他机器，而是通过本机隔离的编排 socket（`~/.tether/node/orch/s.sock`）向所在节点发起请求；同机操作由节点本地执行，跨机操作由节点经 hub 打开的 `SystemService.OpenControlBridge` 双向流转发给目标节点。
 
 ```mermaid
 flowchart LR
-    A["智能体子进程 ($TRIZANO_CLI / mcp)"] -->|"POST /internal/orch/{method} + Bearer Token"| S["orch/s.sock (node)"]
+    A["智能体子进程 ($TETHER_CLI / mcp)"] -->|"POST /internal/orch/{method} + Bearer Token"| S["orch/s.sock (node)"]
     S -->|"同节点"| LM["本机 session.Manager"]
     S -->|"跨节点 (hop < 1)"| CB["SystemService.OpenControlBridge"]
     CB <-->|"双向流"| H["hub (server/hub/orch.go)"]
-    H -->|"Connect RPC"| RN["目标节点 (trizano-h3)"]
+    H -->|"Connect RPC"| RN["目标节点 (tether-node)"]
     RN -.->|"watch 回调 / 跨节点送达"| H
 ```
 
@@ -22,32 +22,32 @@ flowchart LR
 
 ## 环境变量注入与托管技能
 
-节点在启动每个智能体子进程时自动注入编排所需的运行上下文，并向常用智能体技能目录写入托管的 `trizano-delegation` 技能，使智能体开箱即可发现和使用委派命令。
+节点在启动每个智能体子进程时自动注入编排所需的运行上下文，并向常用智能体技能目录写入托管的 `tether-delegation` 技能，使智能体开箱即可发现和使用委派命令。
 
 ### 注入的环境变量（`server/node/session/manager.go`）
 
 | 环境变量 | 内容与来源 | 说明 |
 |---|---|---|
-| `TRIZANO_CLI` | `<node-root>/orch/trizano-h3`（Windows 为 `.exe`） | 守护进程启动时复制的独立 CLI 副本，沙箱只需挂载 `orch/` 目录即可执行 |
-| `TRIZANO_SOCKET` | `<node-root>/orch/s.sock` | 权限 0600 的编排专用 unix socket，仅开放 `/internal/orch/*` |
-| `TRIZANO_SESSION` | `sessions/<id>` | 当前会话的资源名 |
-| `TRIZANO_SESSION_TOKEN` | `mc_<payload>.<mac>` | 绑定当前会话与跨节点跳数的 HMAC-SHA256 令牌（切勿打印泄露） |
-| `TRIZANO_NODE` | 当前节点在 hub 上的 ID | 仅在节点已接入 hub 并获知自身节点 ID 后注入 |
+| `TETHER_CLI` | `<node-root>/orch/tether-node`（Windows 为 `.exe`） | 守护进程启动时复制的独立 CLI 副本，沙箱只需挂载 `orch/` 目录即可执行 |
+| `TETHER_SOCKET` | `<node-root>/orch/s.sock` | 权限 0600 的编排专用 unix socket，仅开放 `/internal/orch/*` |
+| `TETHER_SESSION` | `sessions/<id>` | 当前会话的资源名 |
+| `TETHER_SESSION_TOKEN` | `mc_<payload>.<mac>` | 绑定当前会话与跨节点跳数的 HMAC-SHA256 令牌（切勿打印泄露） |
+| `TETHER_NODE` | 当前节点在 hub 上的 ID | 仅在节点已接入 hub 并获知自身节点 ID 后注入 |
 
 ### 托管技能（`server/node/skills.go`）
 
-节点启动时调用 `ensureDelegationSkills()`，把内置的 `trizano-delegation`（`SKILL.md`）原子写入以下两个目录：
+节点启动时调用 `ensureDelegationSkills()`，把内置的 `tether-delegation`（`SKILL.md`）原子写入以下两个目录：
 
-- `~/.claude/skills/trizano-delegation/SKILL.md`
-- `~/.agents/skills/trizano-delegation/SKILL.md`
+- `~/.claude/skills/tether-delegation/SKILL.md`
+- `~/.agents/skills/tether-delegation/SKILL.md`
 
-同时在同目录写入 `.trizano-sha256` 记录上次写入内容的哈希。节点升级后只有当现有 `SKILL.md` 哈希与 `.trizano-sha256` 一致时才会覆盖更新；只要用户手动修改过该文件，节点永不覆盖。
+同时在同目录写入 `.tether-sha256` 记录上次写入内容的哈希。节点升级后只有当现有 `SKILL.md` 哈希与 `.tether-sha256` 一致时才会覆盖更新；只要用户手动修改过该文件，节点永不覆盖。
 
-此外，在输入框中键入 `#claude`、`#vps-1/codex` 或插入会话芯片时，节点会在发送前通过 `RewriteDelegationMentions()`（`server/node/session/policy.go`）改写为明确的 `$TRIZANO_CLI` 委派指引。
+此外，在输入框中键入 `#claude`、`#vps-1/codex` 或插入会话芯片时，节点会在发送前通过 `RewriteDelegationMentions()`（`server/node/session/policy.go`）改写为明确的 `$TETHER_CLI` 委派指引。
 
-## 编排 CLI：`trizano-h3 nodes|delegate|thread`
+## 编排 CLI：`tether-node nodes|delegate|thread`
 
-编排子命令实现在 `server/cmd/trizano-h3/orch_cli.go`，统一经 `$TRIZANO_SOCKET` 调用 `/internal/orch/{method}` 并以缩进 JSON 输出结果。会话引用 `<ref>` 支持 `sessions/<id>`、`<node>/sessions/<id>` 或 `trizano-session://<node>/sessions/<id>`。
+编排子命令实现在 `server/cmd/tether-node/orch_cli.go`，统一经 `$TETHER_SOCKET` 调用 `/internal/orch/{method}` 并以缩进 JSON 输出结果。会话引用 `<ref>` 支持 `sessions/<id>`、`<node>/sessions/<id>` 或 `tether-session://<node>/sessions/<id>`。
 
 ### 子命令与参数速查
 
@@ -70,59 +70,57 @@ flowchart LR
 
 ```bash
 # 1. 查看所有在线节点、工作区与可用智能体
-"$TRIZANO_CLI" nodes
+"$TETHER_CLI" nodes
 
 # 2. 在本机并行委派两个修改任务，各自使用独立 git worktree 并挂载 --watch
-"$TRIZANO_CLI" delegate start \
+"$TETHER_CLI" delegate start \
   --agent claude --task-name "修复鉴权边界" \
   --worktree fix/auth-edge --watch \
   --task "检查并修复 server/hub/auth 的重放窗口边界问题，补齐单测。"
 
-"$TRIZANO_CLI" delegate start \
+"$TETHER_CLI" delegate start \
   --agent codex --task-name "补充契约测试" \
   --worktree test/auth-contract --watch \
   --task "在 server/hub 下补充票据过期与吊销的集成测试。"
 
 # 3. 跨节点委派到另一台机器（需在目标节点有多个工作区时指定 --workspace）
-"$TRIZANO_CLI" delegate start \
+"$TETHER_CLI" delegate start \
   --node gpu-box --workspace workspaces/ml-app \
   --agent codex --watch \
   --task "运行基准测试并汇总显存占用。"
 
 # 4. 读取子会话结果、回应批准并归档
-"$TRIZANO_CLI" thread read gpu-box/sessions/abc123 --messages --from 1 --to 3
-"$TRIZANO_CLI" thread answer gpu-box/sessions/abc123 --item perm-1 --option allow
-"$TRIZANO_CLI" thread archive gpu-box/sessions/abc123
+"$TETHER_CLI" thread read gpu-box/sessions/abc123 --messages --from 1 --to 3
+"$TETHER_CLI" thread answer gpu-box/sessions/abc123 --item perm-1 --option allow
+"$TETHER_CLI" thread archive gpu-box/sessions/abc123
 ```
 
-托管技能同时约定：父智能体向用户汇报结果时使用 `[任务名](trizano-session://<node>/sessions/<id>)` 链接，客户端会渲染为带实时状态且可点击查看子会话时间线的胶囊。
+托管技能同时约定：父智能体向用户汇报结果时使用 `[任务名](tether-session://<node>/sessions/<id>)` 链接，客户端会渲染为带实时状态且可点击查看子会话时间线的胶囊。
 
-![子会话树与独立 Worktree 分支](../assets/shots/subagents.png)
+## 内置 MCP Server：`tether-node mcp`
 
-## 内置 MCP Server：`trizano-h3 mcp`
-
-除命令行外，`trizano-h3 mcp`（`server/cmd/trizano-h3/mcp.go`）在 stdio 上提供标准 MCP（JSON-RPC 2.0，协议版本 `2024-11-05`，服务名 `trizano-orchestration`），与 CLI 共用底层 `callOrch()` 调用。`tools/call` 按请求并发派发，避免长阻塞的 `trizano_thread_wait` 堵住 `ping` 或并行工具调用。
+除命令行外，`tether-node mcp`（`server/cmd/tether-node/mcp.go`）在 stdio 上提供标准 MCP（JSON-RPC 2.0，协议版本 `2024-11-05`，服务名 `tether-orchestration`），与 CLI 共用底层 `callOrch()` 调用。`tools/call` 按请求并发派发，避免长阻塞的 `tether_thread_wait` 堵住 `ping` 或并行工具调用。
 
 | MCP 工具名 | 对应编排方法 | 必填参数 |
 |---|---|---|
-| `trizano_nodes` | `nodes.list` | 无 |
-| `trizano_delegate_start` | `delegate.start` | `agent`、`task` |
-| `trizano_thread_list` | `thread.list` | 无 |
-| `trizano_thread_read` | `thread.read` | `ref` |
-| `trizano_thread_wait` | 轮询 `thread.read` | `ref` |
-| `trizano_thread_send` | `thread.send` | `ref`、`text` |
-| `trizano_thread_answer` | `thread.answer` | `ref`、`item` |
-| `trizano_thread_cancel` | `thread.cancel` | `ref` |
-| `trizano_thread_archive` | `thread.archive` | `ref` |
-| `trizano_thread_watch` | `thread.watch` | `ref` |
-| `trizano_thread_unwatch` | `thread.unwatch` | 无（传 `ref` 或 `watchId`） |
-| `trizano_thread_watches` | `thread.watches` | 无 |
-| `trizano_discuss_start` | `discuss.start` | `topic`、`participants` |
-| `trizano_discuss_post` | `discuss.post` | `ref` |
-| `trizano_discuss_read` | `discuss.read` | `ref` |
-| `trizano_discuss_stop` | `discuss.stop` | `ref` |
+| `tether_nodes` | `nodes.list` | 无 |
+| `tether_delegate_start` | `delegate.start` | `agent`、`task` |
+| `tether_thread_list` | `thread.list` | 无 |
+| `tether_thread_read` | `thread.read` | `ref` |
+| `tether_thread_wait` | 轮询 `thread.read` | `ref` |
+| `tether_thread_send` | `thread.send` | `ref`、`text` |
+| `tether_thread_answer` | `thread.answer` | `ref`、`item` |
+| `tether_thread_cancel` | `thread.cancel` | `ref` |
+| `tether_thread_archive` | `thread.archive` | `ref` |
+| `tether_thread_watch` | `thread.watch` | `ref` |
+| `tether_thread_unwatch` | `thread.unwatch` | 无（传 `ref` 或 `watchId`） |
+| `tether_thread_watches` | `thread.watches` | 无 |
+| `tether_discuss_start` | `discuss.start` | `topic`、`participants` |
+| `tether_discuss_post` | `discuss.post` | `ref` |
+| `tether_discuss_read` | `discuss.read` | `ref` |
+| `tether_discuss_stop` | `discuss.stop` | `ref` |
 
-四个 `trizano_discuss_*` 工具的参数与用法详见 [讨论室](Discussion-Rooms-zh.md)。
+四个 `tether_discuss_*` 工具的参数与用法详见 [讨论室](Discussion-Rooms-zh.md)。
 
 ## 通道隔离、HMAC 令牌与跨节点桥
 
@@ -183,7 +181,7 @@ sequenceDiagram
 跨节点交接用于把一个已有会话的上下文完整迁移到同节点或另一节点上的另一个智能体继续工作，由 `OrchestrationService.HandoffSession`（`server/hub/orch.go`）编排、`server/node/session/handoff.go` 打包：
 
 1. **零 LLM 确定性打包**：源节点调用 `BuildHandoffContext`（`BuildHandoff`），把截止到 `cutoff_turn`（为 0 时取最新已完成轮次）的历史轮次提取为 `<handoff_context>`，严格限制在 `16,000` UTF-8 字节以内（含目录 TOC、Plan 摘要、近期轮次问答与编辑/命令活动记录，并能识别讨论室的 `DiscussionEntry`）。
-2. **附带回查指令**：打包头自动写入 `read_more: "$TRIZANO_CLI" thread read <ref> --messages --from <n> --to <m>`，目标智能体需要更早细节时可直接按轮次反查源会话。
+2. **附带回查指令**：打包头自动写入 `read_more: "$TETHER_CLI" thread read <ref> --messages --from <n> --to <m>`，目标智能体需要更早细节时可直接按轮次反查源会话。
 3. **目标节点建会话**：hub 在目标节点（未指定 `target_workspace` 且目标节点仅有一个工作区时自动选中，否则要求显式指定）调用 `CreateSession`，将 `<handoff_context>` 写入 `PendingContext` 并记录 `SessionHandoff` 元数据；新会话首次发消息时自动带上该上下文。
 
 ## 只读会话的写操作拦截策略

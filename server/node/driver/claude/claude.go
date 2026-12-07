@@ -18,13 +18,13 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/driver/elicitation"
-	"github.com/1molchuan/trizano/server/node/driver/proc"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver/elicitation"
+	"github.com/kheesu/tether/server/node/driver/proc"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 type Driver struct {
@@ -488,7 +488,7 @@ func scopeSuggestionsToSession(raw json.RawMessage) json.RawMessage {
 
 // control sends a control request. then, when not nil, gets its response.
 func (c *conn) control(request any, then func(*controlResponse)) error {
-	id := fmt.Sprintf("trizano-%d", c.nextID.Add(1))
+	id := fmt.Sprintf("tether-%d", c.nextID.Add(1))
 	if then != nil {
 		c.mu.Lock()
 		c.waiters[id] = then
@@ -946,7 +946,7 @@ func (c *conn) controlRequest(id string, raw json.RawMessage) error {
 	default:
 		return c.p.WriteJSON(outgoingControlResponse{
 			Type:     "control_response",
-			Response: controlError{Subtype: "error", RequestID: id, Error: "Trizano does not handle " + req.Subtype},
+			Response: controlError{Subtype: "error", RequestID: id, Error: "Tether does not handle " + req.Subtype},
 		})
 	}
 }

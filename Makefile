@@ -9,7 +9,7 @@ gen:
 
 # Build the web client into server/hub/webui/dist.
 web:
-	pnpm --filter @trizano/web build
+	pnpm --filter @tether/web build
 
 VERSION ?= $(shell \
 	if tag=$$(git describe --tags --match 'v*' --exact-match 2>/dev/null); then \
@@ -19,11 +19,11 @@ VERSION ?= $(shell \
 	else \
 		printf '0.0.0-dev'; \
 	fi)
-LDFLAGS = -X github.com/1molchuan/trizano/server/internal/version.Version=$(VERSION)
+LDFLAGS = -X github.com/kheesu/tether/server/internal/version.Version=$(VERSION)
 
 # Build the node program for one platform into bin/dist, where the hub finds
 # the programs it installs on ssh nodes.
-node-dist = cd server && CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -trimpath -ldflags '$(LDFLAGS)' -o ../bin/dist/trizano-h3_$(1)_$(2)$(if $(filter windows,$(1)),.exe) ./cmd/trizano-h3
+node-dist = cd server && CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -trimpath -ldflags '$(LDFLAGS)' -o ../bin/dist/tether-node_$(1)_$(2)$(if $(filter windows,$(1)),.exe) ./cmd/tether-node
 
 dist:
 	$(call node-dist,linux,amd64)
@@ -36,15 +36,15 @@ dist:
 # Build into bin/: the hub with the web client embedded, the node program for
 # this machine, and the node programs for ssh nodes.
 build: web dist
-	cd server && go build -tags embedweb -ldflags '$(LDFLAGS)' -o ../bin/ ./cmd/trizano-carbon
-	cd server && go build -ldflags '$(LDFLAGS)' -o ../bin/ ./cmd/trizano-h3
+	cd server && go build -tags embedweb -ldflags '$(LDFLAGS)' -o ../bin/ ./cmd/tether-hub
+	cd server && go build -ldflags '$(LDFLAGS)' -o ../bin/ ./cmd/tether-node
 
 # One archive per hub platform, holding the hub with the web client, this
 # machine's node program and the node programs for ssh nodes.
-hub-archive = rm -rf bin/pkg/trizano_$(1)_$(2) && mkdir -p bin/pkg/trizano_$(1)_$(2) \
-	&& cd server && CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -trimpath -tags embedweb -ldflags '$(LDFLAGS)' -o ../bin/pkg/trizano_$(1)_$(2)/ ./cmd/trizano-carbon ./cmd/trizano-h3 \
-	&& cd .. && cp -r bin/dist bin/pkg/trizano_$(1)_$(2)/dist \
-	&& tar -C bin/pkg -czf bin/release/trizano_$(VERSION)_$(1)_$(2).tar.gz trizano_$(1)_$(2)
+hub-archive = rm -rf bin/pkg/tether_$(1)_$(2) && mkdir -p bin/pkg/tether_$(1)_$(2) \
+	&& cd server && CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -trimpath -tags embedweb -ldflags '$(LDFLAGS)' -o ../bin/pkg/tether_$(1)_$(2)/ ./cmd/tether-hub ./cmd/tether-node \
+	&& cd .. && cp -r bin/dist bin/pkg/tether_$(1)_$(2)/dist \
+	&& tar -C bin/pkg -czf bin/release/tether_$(VERSION)_$(1)_$(2).tar.gz tether_$(1)_$(2)
 
 # Hub archives for macOS and Linux, standalone node binaries, and setup scripts
 # in bin/release; the release workflow attaches them to the GitHub Release.
@@ -54,26 +54,26 @@ hub-release: web dist
 	$(call hub-archive,linux,arm64)
 	$(call hub-archive,darwin,arm64)
 	$(call hub-archive,darwin,amd64)
-	cp bin/dist/trizano-h3_* bin/release/
+	cp bin/dist/tether-node_* bin/release/
 	cp scripts/setup.sh scripts/setup.ps1 bin/release/
 
 # The hub archives and the Android app, in bin/release.
 release: hub-release android
-	cp android/app/build/outputs/apk/release/app-release.apk bin/release/trizano_$(VERSION)_android.apk
+	cp android/app/build/outputs/apk/release/app-release.apk bin/release/tether_$(VERSION)_android.apk
 	cd bin/release && rm -f SHA256SUMS && LC_ALL=C sha256sum -- * > SHA256SUMS
 
 test:
-	cd server && go vet ./... && GOOS=windows go vet ./... && TRIZANO_TEST_SSHD=1 go test -race ./...
-	pnpm --filter @trizano/web typecheck
+	cd server && go vet ./... && GOOS=windows go vet ./... && TETHER_TEST_SSHD=1 go test -race ./...
+	pnpm --filter @tether/web typecheck
 
 # Run the hub on 127.0.0.1:47900 with a local node; pair with `make dev-web`,
 # whose origin may use passkeys too.
 dev: dist
-	cd server && go build -o ../bin/ ./cmd/trizano-h3 && go run ./cmd/trizano-carbon --node-bin ../bin/trizano-h3 --node-dist ../bin/dist --origin http://localhost:5733
+	cd server && go build -o ../bin/ ./cmd/tether-node && go run ./cmd/tether-hub --node-bin ../bin/tether-node --node-dist ../bin/dist --origin http://localhost:5733
 
 # Vite on 127.0.0.1:5733, proxying the API to the hub.
 dev-web:
-	pnpm --filter @trizano/web dev
+	pnpm --filter @tether/web dev
 
 # Build the MyGo desktop app with the web client and bundled node binaries.
 # Set DESKTOP_PLATFORM (e.g. linux/amd64,windows/amd64) to cross-build.

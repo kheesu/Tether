@@ -9,7 +9,7 @@ import { ClipboardPasteIcon, CopyIcon, EraserIcon, TextSelectIcon } from "lucide
 import { useEffect, useRef, useState } from "react";
 
 import { create } from "@bufbuild/protobuf";
-import { TerminalSizeSchema, type TerminalSize } from "@trizano/proto/node/v1/terminal";
+import { TerminalSizeSchema, type TerminalSize } from "@tether/proto/node/v1/terminal";
 
 import { planTerminalInsert } from "~/components/panes/terminal/insert";
 import { terminalKeyAction } from "~/components/panes/terminal/keyHandler";

@@ -20,15 +20,15 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/internal/pricing"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/git"
-	"github.com/1molchuan/trizano/server/node/session/discussion"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/pricing"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/git"
+	"github.com/kheesu/tether/server/node/session/discussion"
+	"github.com/kheesu/tether/server/node/store"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Workspaces resolves workspace names to directories.
@@ -498,7 +498,7 @@ func (m *Manager) LocalNodeID() string {
 }
 
 // SetCLIEnv configures the environment variables injected into agent
-// subprocesses so they can invoke `trizano-h3 delegate/thread`.
+// subprocesses so they can invoke `tether-node delegate/thread`.
 func (m *Manager) SetCLIEnv(cliPath, socketPath string) {
 	m.mu.Lock()
 	m.cliPath, m.socketPath = cliPath, socketPath
@@ -597,13 +597,13 @@ func (m *Manager) sessionEnv(sessionName string, hopCount int) []string {
 		return nil
 	}
 	env := []string{
-		"TRIZANO_CLI=" + cliPath,
-		"TRIZANO_SOCKET=" + socketPath,
-		"TRIZANO_SESSION=" + sessionName,
-		"TRIZANO_SESSION_TOKEN=" + m.tokens.Issue(sessionName, hopCount),
+		"TETHER_CLI=" + cliPath,
+		"TETHER_SOCKET=" + socketPath,
+		"TETHER_SESSION=" + sessionName,
+		"TETHER_SESSION_TOKEN=" + m.tokens.Issue(sessionName, hopCount),
 	}
 	if localID != "" {
-		env = append(env, "TRIZANO_NODE="+localID)
+		env = append(env, "TETHER_NODE="+localID)
 	}
 	return env
 }

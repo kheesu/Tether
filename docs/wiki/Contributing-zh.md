@@ -2,7 +2,7 @@
 
 > 🌐 [English](Contributing.md) · **简体中文**
 
-欢迎参与 Trizano 的开发与文档维护。本页说明如何提 issue、如何在本地构建和测试、如何修改接口契约、项目遵循的工程原则与提交约定，以及文档同步和开源许可规则。完整的工具链清单、Makefile 目标与发版流程见 [开发指南](Development-zh.md)。
+欢迎参与 Tether 的开发与文档维护。本页说明如何提 issue、如何在本地构建和测试、如何修改接口契约、项目遵循的工程原则与提交约定，以及文档同步和开源许可规则。完整的工具链清单、Makefile 目标与发版流程见 [开发指南](Development-zh.md)。
 
 ---
 
@@ -10,7 +10,7 @@
 
 在新建 issue 之前，建议先看一眼 [常见问题与排错](FAQ-zh.md)、[项目现状与路线图](Roadmap-zh.md) 和已有的 GitHub issue，确认是否已有说明或讨论。
 
-- **反馈 Bug**：请附上 Trizano 版本（Hub、节点和客户端）、操作系统与 CPU 架构、使用的客户端（Web / 桌面端 / 安卓）、涉及的智能体 CLI 及版本、复现步骤，以及相关日志（`~/.trizano/node/node.log`、Hub 的 `launchd`/`systemd` 日志或浏览器控制台报错）。贴日志前请先抹掉私有域名、真实主机名和凭证。
+- **反馈 Bug**：请附上 Tether 版本（Hub、节点和客户端）、操作系统与 CPU 架构、使用的客户端（Web / 桌面端 / 安卓）、涉及的智能体 CLI 及版本、复现步骤，以及相关日志（`~/.tether/node/node.log`、Hub 的 `launchd`/`systemd` 日志或浏览器控制台报错）。贴日志前请先抹掉私有域名、真实主机名和凭证。
 - **功能建议与较大改动**：如果要改 `proto/` 契约、事件同步机制或跨多端的大功能，建议先开 issue 讨论设计和范围，再动手写大 PR。
 - **安全漏洞**：请**不要**开公开 issue。请按仓库根目录 `SECURITY.md` 的说明，通过 GitHub 的 Private vulnerability reporting 私下报告；项目的安全边界见 [安全模型](Security-zh.md)。
 
@@ -44,25 +44,25 @@ make test
 
 ```bash
 # Web 单元测试
-pnpm --filter @trizano/web test
+pnpm --filter @tether/web test
 
 # MyGo 桌面端（三平台 go vet 与竞态测试）
 cd desktop-go && go vet ./... && GOOS=windows go vet ./... && GOOS=darwin go vet ./... && go test -race ./...
 
-# 安卓单元测试（完整契约测试可运行 make android-test，会驱动 bin/trizano-carbon）
+# 安卓单元测试（完整契约测试可运行 make android-test，会驱动 bin/tether-hub）
 cd android && ./gradlew :app:testDebugUnitTest
 ```
 
 另外注意两点：
 
 - `make test` 会检查 Windows 交叉编译（`GOOS=windows go vet ./...`）。只能在 Unix 上编译或运行的测试代码请放进 `*_unix_test.go` 并加上 `//go:build !windows`。
-- 修改节点端代码（`server/node/` 或 `server/cmd/trizano-h3`）后，如果要在本地测试节点程序自动替换，记得同步执行 `make dist`（或 `make build`）重建 `bin/dist/*`。
+- 修改节点端代码（`server/node/` 或 `server/cmd/tether-node`）后，如果要在本地测试节点程序自动替换，记得同步执行 `make dist`（或 `make build`）重建 `bin/dist/*`。
 
 ---
 
 ## 修改接口契约（`proto/` + `make gen`）
 
-`proto/` 目录（`trizano.hub.v1`、`trizano.node.v1`、`trizano.roster.v1`）是 Hub、节点和三端客户端唯一的接口契约来源。
+`proto/` 目录（`tether.hub.v1`、`tether.node.v1`、`tether.roster.v1`）是 Hub、节点和三端客户端唯一的接口契约来源。
 
 1. 改接口只改 `proto/` 下的 `.proto` 文件，禁止手改任何生成代码。
 2. 运行 `make gen`（依次执行 `buf lint` 和 `buf generate`），重新生成 `server/gen/`（Go + Connect）和 `packages/proto-ts/src/gen/`（TypeScript）。安卓端不提交生成代码，由 Gradle 构建时直接读取 `proto/` 生成。
@@ -71,8 +71,8 @@ cd android && ./gradlew :app:testDebugUnitTest
 
 几点契约注意：
 
-- Hub 按 `/nodes/{node}/<procedure>` 原样透传节点请求，不解码消息体，因此给 `trizano.node.v1` 新增 RPC 通常不需要改 Hub 路由。
-- 协议和持久化层故意保留了旧名 `molchuan`（proto 包名 `molchuan.*.v1`、HTTP 头 `X-Trizano-*`、Cookie `trizano_session`、签名域串 `trizano-pair-v1` 等、安卓包名 `top.onemolchuan.code`、桌面端标识 `top.onemolchuan.code.desktop`），改动会断开已装客户端或让已有配对失效，不要重命名。
+- Hub 按 `/nodes/{node}/<procedure>` 原样透传节点请求，不解码消息体，因此给 `tether.node.v1` 新增 RPC 通常不需要改 Hub 路由。
+- 协议和持久化层故意保留了旧名 `tether-hub`（proto 包名 `tether.*.v1`、HTTP 头 `X-Tether-*`、Cookie `tether_session`、签名域串 `tether-pair-v1` 等、安卓包名 `io.github.kheesu.tether`、桌面端标识 `io.github.kheesu.tether.desktop`），改动会断开已装客户端或让已有配对失效，不要重命名。
 
 ---
 
@@ -96,9 +96,8 @@ cd android && ./gradlew :app:testDebugUnitTest
 
 - **Commit message**：使用英文 [Conventional Commits](https://www.conventionalcommits.org/) 格式，例如 `feat(approval): ...`、`fix(sync): ...`、`docs(wiki): ...`。
 - **代码注释**：使用英文。
-- **界面文案、面向用户的错误提示与设计文档**：目前统一使用中文（界面多语言支持见 [项目现状与路线图](Roadmap-zh.md)）；仓库 `docs/` 下的架构与专题设计文档也是中文文档。
+- **界面文案与面向用户的错误提示**：用英文写在代码里，中文加到翻译目录，见 [`scripts/i18n/README.md`](../../scripts/i18n/README.md)。仓库 `docs/` 下的架构与专题设计文档是中文文档。
 - **双语公开文档同步更新**：
-  - `README.md`（英文）和 `README.zh-CN.md`（简体中文）章节一一对应，改一份就要同步改另一份。
   - Wiki 源文件在 `docs/wiki/`：英文页用默认文件名（`Page-Name.md`），中文页加 `-zh` 后缀（`Page-Name-zh.md`）。改了架构、加了功能或改了用户可见行为时，同步更新中英文两份页面。
   - 页间链接保持同语言互链（英文页链 `Page.md`，中文页链 `Page-zh.md`），图片引用使用 `../assets/<文件名>`。
 
@@ -106,7 +105,7 @@ cd android && ./gradlew :app:testDebugUnitTest
 
 ## 开源许可
 
-Trizano 采用 **GNU Affero General Public License v3.0（AGPL-3.0）** 开源（见仓库根目录 `LICENSE`）。
+Tether 采用 **GNU Affero General Public License v3.0（AGPL-3.0）** 开源（见仓库根目录 `LICENSE`）。
 
 - **Inbound = Outbound（无需签署 CLA）**：向本仓库提交 Pull Request 或补丁，即表示你同意自己的贡献同样以 AGPL-3.0 协议授权给项目，不需要额外签署贡献者协议（CLA）。
 - **第三方许可保留**：`web/` 中包含 fork 自 `t3code` 的 MIT 许可代码（`web/LICENSE-t3code`），`web/public/fonts/` 下的内置字体各自保留原许可文件，提交代码时请保持这些许可声明完整。

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const KEY = "trizano:settings:v1";
+const KEY = "tether:settings:v1";
 let held: Map<string, string>;
 let onStorage: ((e: { key: string | null }) => void) | undefined;
 

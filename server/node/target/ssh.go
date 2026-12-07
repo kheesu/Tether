@@ -20,7 +20,7 @@ import (
 
 	"github.com/pkg/sftp"
 
-	"github.com/1molchuan/trizano/server/hub/sshx"
+	"github.com/kheesu/tether/server/hub/sshx"
 )
 
 // SSH is a machine reached with the system's OpenSSH client; nothing needs
@@ -58,13 +58,13 @@ func (t *SSH) Close() error {
 
 // pidMarker starts the line the remote shell writes to stderr, before
 // anything else, with the pid of the command it becomes.
-const pidMarker = "\x00trizano-pid "
+const pidMarker = "\x00tether-pid "
 
 // remoteCommand is the line ssh hands to the remote login shell, whatever
 // shell that is: it execs sh, which reports its pid and execs the command.
 func remoteCommand(spec ExecSpec) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, `printf '\000trizano-pid %%s\n' "$$" >&2; `)
+	fmt.Fprintf(&b, `printf '\000tether-pid %%s\n' "$$" >&2; `)
 	if spec.Dir != "" {
 		fmt.Fprintf(&b, "cd -- %s || exit 126; ", sshx.Quote(spec.Dir))
 	}

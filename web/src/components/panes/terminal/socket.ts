@@ -6,7 +6,7 @@ import {
   AttachTerminalStartSchema,
   type AttachTerminalRequest,
   type TerminalSize,
-} from "@trizano/proto/node/v1/terminal";
+} from "@tether/proto/node/v1/terminal";
 import { tr } from "~/lib/i18n";
 
 const MIN_BACKOFF_MS = 500;
@@ -50,7 +50,7 @@ export function closedForGood(code: number): boolean {
  * signed out is unmounted by the app, which closes the socket.
  */
 export function attachTerminal(nodeId: string, name: string, sink: TerminalSink, ready: Promise<unknown>): TerminalSocket {
-  const url = new URL(`/nodes/${nodeId}/trizano.node.v1.TerminalService/AttachTerminal`, window.location.href);
+  const url = new URL(`/nodes/${nodeId}/tether.node.v1.TerminalService/AttachTerminal`, window.location.href);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   let ws: WebSocket | undefined;
   let opened = false;

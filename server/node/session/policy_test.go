@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 func TestResolveDelegationMode(t *testing.T) {
@@ -140,14 +140,14 @@ func TestRewriteDelegationMentions(t *testing.T) {
 	}
 
 	// Full-width CJK hash without preceding space triggers rewrite.
-	got := RewriteDelegationMentions("请让＃agy 排查前端问题，并让 [#Claude Code](trizano-delegate://vps-89/claude?ws=workspaces/w1) 审查接口", known)
+	got := RewriteDelegationMentions("请让＃agy 排查前端问题，并让 [#Claude Code](tether-delegate://vps-89/claude?ws=workspaces/w1) 审查接口", known)
 	if !strings.Contains(got, "agent=antigravity") {
 		t.Fatalf("missing antigravity mention: %q", got)
 	}
 	if !strings.Contains(got, "agent=claude --node vps-89 --workspace workspaces/w1") {
 		t.Fatalf("missing remote claude mention: %q", got)
 	}
-	if strings.Contains(got, "trizano-delegate://") {
+	if strings.Contains(got, "tether-delegate://") {
 		t.Fatalf("raw chip URL should be stripped: %q", got)
 	}
 

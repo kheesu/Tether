@@ -3,7 +3,7 @@ package node
 import (
 	"context"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // The Connect handlers of ReviewService. They only translate requests; the

@@ -8,7 +8,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { AgentMemoryKind, AgentMemoryScope, type AgentMemoryFile } from "@trizano/proto/node/v1/knowledge";
+import { AgentMemoryKind, AgentMemoryScope, type AgentMemoryFile } from "@tether/proto/node/v1/knowledge";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { Badge } from "~/components/ui/badge";

@@ -30,9 +30,9 @@ import {
   type GetGitDiffSummaryResponse,
   type GitFile,
   type GitStatus,
-} from "@trizano/proto/node/v1/git";
-import { FileChangeKind } from "@trizano/proto/node/v1/item";
-import { GetReviewFileResponseSchema, ReviewAvailability } from "@trizano/proto/node/v1/review";
+} from "@tether/proto/node/v1/git";
+import { FileChangeKind } from "@tether/proto/node/v1/item";
+import { GetReviewFileResponseSchema, ReviewAvailability } from "@tether/proto/node/v1/review";
 
 import { DiffFileTree, type TreeFile, type TreeSection } from "~/components/panes/diff/DiffFileTree";
 import { DiffFileView } from "~/components/panes/diff/DiffFileView";

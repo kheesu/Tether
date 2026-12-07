@@ -1,7 +1,7 @@
 // The composer under a subagent's overlay: a delegated child session takes
 // follow-ups like any session; a native subagent can only be stopped.
 
-import { TaskState } from "@trizano/proto/node/v1/session";
+import { TaskState } from "@tether/proto/node/v1/session";
 
 import { ReadOnlySubagentComposer, SessionComposer } from "~/components/session/composer/Composer";
 import { useSessionHandlers } from "~/components/session/useSessionHandlers";

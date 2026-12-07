@@ -7,9 +7,9 @@ import { durationFromMs, timestampMs } from "@bufbuild/protobuf/wkt";
 import { Maximize2Icon, XIcon } from "lucide-react";
 import { useEffect, useMemo, type ReactNode } from "react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
-import { ItemSchema, TurnOutcome, type Item } from "@trizano/proto/node/v1/item";
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import type { Agent } from "@tether/proto/node/v1/agent";
+import { ItemSchema, TurnOutcome, type Item } from "@tether/proto/node/v1/item";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { useSessionHandlers } from "~/components/session/useSessionHandlers";
 import { SubagentSpinner } from "~/components/SubagentMarks";

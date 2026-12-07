@@ -2,7 +2,7 @@
 
 import { ArrowRightLeftIcon } from "lucide-react";
 
-import type { Agent } from "@trizano/proto/node/v1/agent";
+import type { Agent } from "@tether/proto/node/v1/agent";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { cn } from "~/lib/utils";

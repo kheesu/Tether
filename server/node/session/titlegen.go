@@ -21,9 +21,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/1molchuan/trizano/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const (
@@ -483,7 +483,7 @@ func parseClaudeTitleOutput(raw string) (TitleGenResult, error) {
 // runCodexTitleGen invokes `codex exec --ephemeral -s read-only` with strict
 // JSON output schema (matching t3code's CodexTextGeneration).
 func runCodexTitleGen(ctx context.Context, bin, cwd, prompt string) (TitleGenResult, error) {
-	tmpDir, err := os.MkdirTemp("", "trizano-title-*")
+	tmpDir, err := os.MkdirTemp("", "tether-title-*")
 	if err != nil {
 		return TitleGenResult{}, err
 	}
@@ -535,7 +535,7 @@ func runCodexTitleGen(ctx context.Context, bin, cwd, prompt string) (TitleGenRes
 // runAntigravityTitleGen invokes `agy --output-format json --json-schema ... --print <prompt>`
 // inside a clean ephemeral temp directory so no workspace files or tools are touched.
 func runAntigravityTitleGen(ctx context.Context, bin, prompt string) (TitleGenResult, error) {
-	tmpDir, err := os.MkdirTemp("", "trizano-agy-title-*")
+	tmpDir, err := os.MkdirTemp("", "tether-agy-title-*")
 	if err != nil {
 		return TitleGenResult{}, err
 	}

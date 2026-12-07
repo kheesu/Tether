@@ -19,11 +19,11 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/internal/ids"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/store"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // Store persists tmux-backed terminals across node daemon hot-upgrades.
@@ -264,7 +264,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 	)
 
 	if m.tmuxBin != "" && m.store != nil {
-		candidate := "trizano-" + id
+		candidate := "tether-" + id
 		exitFile := m.tmuxExitFile(id)
 		_ = os.Remove(exitFile)
 		_ = os.MkdirAll(filepath.Dir(m.tmuxSocket), 0o700)

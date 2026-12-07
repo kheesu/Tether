@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/1molchuan/trizano/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/ids"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 const maxUploadBytes = 100 << 20
@@ -85,7 +85,7 @@ func validFilename(name string) (string, error) {
 // writeAtomic streams r into a temporary file in relDir inside root and
 // renames it to target. It returns the written size and up to 512 leading bytes.
 func writeAtomic(root *os.Root, relDir, target string, r io.Reader, limit int64) (int64, []byte, error) {
-	tmp := filepath.Join(relDir, ".trizano-upload-"+ids.New())
+	tmp := filepath.Join(relDir, ".tether-upload-"+ids.New())
 	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return 0, nil, fileError(err)

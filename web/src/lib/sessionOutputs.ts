@@ -2,7 +2,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 
-import { FileChangeKind, ToolStatus, type Item } from "@trizano/proto/node/v1/item";
+import { FileChangeKind, ToolStatus, type Item } from "@tether/proto/node/v1/item";
 
 export interface SessionOutput {
   path: string;

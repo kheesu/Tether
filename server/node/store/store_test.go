@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
 // TestMigrateV1 opens a database a node of schema version 1 left: its
@@ -313,7 +313,7 @@ func TestMigrateTerminalShell(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO terminals (id, workspace, dir, title, agent, script, tmux_session, create_time)
-		VALUES ('t1', 'workspaces/w', '/tmp', 'zsh', '', '', 'trizano-t1', 100)`); err != nil {
+		VALUES ('t1', 'workspaces/w', '/tmp', 'zsh', '', '', 'tether-t1', 100)`); err != nil {
 		t.Fatal(err)
 	}
 	db.Close()
@@ -330,7 +330,7 @@ func TestMigrateTerminalShell(t *testing.T) {
 		Dir:         "/tmp",
 		Title:       "bash",
 		Shell:       "bash",
-		TmuxSession: "trizano-t2",
+		TmuxSession: "tether-t2",
 		CreateTime:  200,
 	}); err != nil {
 		t.Fatal(err)

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	hubv1 "github.com/1molchuan/trizano/server/gen/trizano/hub/v1"
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/hub/nodes"
-	"github.com/1molchuan/trizano/server/internal/roster"
-	"github.com/1molchuan/trizano/server/node"
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/hub/nodes"
+	"github.com/kheesu/tether/server/internal/roster"
+	"github.com/kheesu/tether/server/node"
 )
 
 // TestEntryJoin has entry B join entry A's roster: once A approves, B starts

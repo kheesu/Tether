@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { NodeState, type Node } from "@trizano/proto/hub/v1/node";
-import type { NodeHealth } from "@trizano/proto/node/v1/system";
+import { NodeState, type Node } from "@tether/proto/hub/v1/node";
+import type { NodeHealth } from "@tether/proto/node/v1/system";
 
 import { PendingUpdateBadge } from "~/components/NodeUpdate";
 import { Button } from "~/components/ui/button";

@@ -4,7 +4,7 @@
 
 import { PinIcon, XIcon } from "lucide-react";
 
-import type { Session } from "@trizano/proto/node/v1/session";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { resolveVisiblePins } from "~/components/panes/knowledge/logic";
 import { toggleSessionPin, useKnowledge } from "~/state/knowledge";

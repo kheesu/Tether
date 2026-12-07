@@ -2,10 +2,10 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EventSchema as HubEventSchema } from "@trizano/proto/hub/v1/event";
-import { NodeSchema, NodeState, type Node } from "@trizano/proto/hub/v1/node";
-import { EventSchema as NodeEventSchema } from "@trizano/proto/node/v1/event";
-import { SessionSchema } from "@trizano/proto/node/v1/session";
+import { EventSchema as HubEventSchema } from "@tether/proto/hub/v1/event";
+import { NodeSchema, NodeState, type Node } from "@tether/proto/hub/v1/node";
+import { EventSchema as NodeEventSchema } from "@tether/proto/node/v1/event";
+import { SessionSchema } from "@tether/proto/node/v1/session";
 
 import { resetAppStore, useAppStore } from "./store";
 import { runSync } from "./sync";
@@ -18,7 +18,7 @@ const rpc = vi.hoisted(() => ({ events: [] as unknown[], nodes: [] as unknown[],
 
 vi.mock("~/rpc/client", async () => {
   const { create } = await import("@bufbuild/protobuf");
-  const { SessionSchema } = await import("@trizano/proto/node/v1/session");
+  const { SessionSchema } = await import("@tether/proto/node/v1/session");
   return {
     hub: {
       events: {

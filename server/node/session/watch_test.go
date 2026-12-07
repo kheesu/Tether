@@ -11,9 +11,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	nodev1 "github.com/1molchuan/trizano/server/gen/trizano/node/v1"
-	"github.com/1molchuan/trizano/server/node/driver"
-	"github.com/1molchuan/trizano/server/node/store"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/store"
 )
 
 type staticWS string
@@ -54,7 +54,7 @@ func openTestMgr(t *testing.T, dbPath string, d *fakeDriver) *Manager {
 	}
 	t.Cleanup(m.Close)
 	m.SetLocalNodeID("local")
-	m.SetCLIEnv("/usr/bin/trizano-h3", "/tmp/node.sock")
+	m.SetCLIEnv("/usr/bin/tether-node", "/tmp/node.sock")
 	return m
 }
 

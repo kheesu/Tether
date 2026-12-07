@@ -1,7 +1,7 @@
 import { ConnectError } from "@connectrpc/connect";
 import { useEffect, useState } from "react";
 
-import type { ListeningPort } from "@trizano/proto/node/v1/port";
+import type { ListeningPort } from "@tether/proto/node/v1/port";
 
 import { nodeApi } from "~/rpc/client";
 

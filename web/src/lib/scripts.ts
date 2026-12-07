@@ -5,8 +5,8 @@
 import { ConnectError } from "@connectrpc/connect";
 import { BugIcon, FlaskConicalIcon, HammerIcon, ListChecksIcon, PlayIcon, Settings2Icon, type LucideIcon } from "lucide-react";
 
-import { TerminalState } from "@trizano/proto/node/v1/terminal";
-import { ScriptIcon, ScriptSource, type ProjectScript, type Workspace } from "@trizano/proto/node/v1/workspace";
+import { TerminalState } from "@tether/proto/node/v1/terminal";
+import { ScriptIcon, ScriptSource, type ProjectScript, type Workspace } from "@tether/proto/node/v1/workspace";
 
 import { editorModels } from "~/components/editor";
 import { ideLayout } from "~/components/ide/layout";

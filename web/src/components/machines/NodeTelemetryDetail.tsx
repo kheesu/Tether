@@ -3,8 +3,8 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { AlertCircleIcon, ArrowDownIcon, ArrowUpIcon, CpuIcon, HardDriveIcon, MemoryStickIcon, NetworkIcon, ServerOffIcon } from "lucide-react";
 
-import { NodeState, type Node } from "@trizano/proto/hub/v1/node";
-import type { ProcessUsage } from "@trizano/proto/node/v1/system";
+import { NodeState, type Node } from "@tether/proto/hub/v1/node";
+import type { ProcessUsage } from "@tether/proto/node/v1/system";
 
 import { pendingUpdate } from "~/components/NodeUpdate";
 import { Spinner } from "~/components/ui/spinner";

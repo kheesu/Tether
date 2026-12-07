@@ -81,7 +81,7 @@
   <rect x="406" y="252" width="268" height="74" rx="10" fill="#1C1F29" stroke="#353A4A" stroke-width="1"/>
   <text x="420" y="275" class="t" font-size="12" font-weight="700" fill="#F29F7A">方式 B · 首台设备（Hub 终端）</text>
   <rect x="418" y="286" width="244" height="28" rx="6" fill="#0D0E11" stroke="#262934" stroke-width="1"/>
-  <text x="430" y="304" class="m" font-size="11.5" fill="#3FC076">$ trizano-carbon approve 482915</text>
+  <text x="430" y="304" class="m" font-size="11.5" fill="#3FC076">$ tether-hub approve 482915</text>
 
   <!-- Arrow 2 -> 3 (solid color) -->
   <line x1="698" y1="220" x2="730" y2="220" stroke="#3FC076" stroke-width="2.4" marker-end="url(#arr-teal)"/>

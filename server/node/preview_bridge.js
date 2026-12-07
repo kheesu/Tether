@@ -1,6 +1,6 @@
 (() => {
-  if (window.parent === window || window.__trizanoForwardBridge) return;
-  window.__trizanoForwardBridge = true;
+  if (window.parent === window || window.__tetherForwardBridge) return;
+  window.__tetherForwardBridge = true;
 
   function navFlags() {
     const nav = window.navigation;
@@ -14,7 +14,7 @@
     const { canGoBack, canGoForward } = navFlags();
     window.parent.postMessage(
       {
-        trizano: 1,
+        tether: 1,
         type: "location",
         url: window.location.href,
         title: document.title || "",
@@ -53,16 +53,16 @@
   window.addEventListener("message", (e) => {
     if (e.source !== window.parent) return;
     const msg = e.data;
-    if (!msg || msg.trizano !== 1) return;
+    if (!msg || msg.tether !== 1) return;
     switch (msg.op) {
       case "hit": {
-        const result = window.__trizanoAnnotate ? window.__trizanoAnnotate.hit(msg.x, msg.y) : null;
-        window.parent.postMessage({ trizano: 1, id: msg.id, result }, "*");
+        const result = window.__tetherAnnotate ? window.__tetherAnnotate.hit(msg.x, msg.y) : null;
+        window.parent.postMessage({ tether: 1, id: msg.id, result }, "*");
         break;
       }
       case "region": {
-        const result = window.__trizanoAnnotate ? window.__trizanoAnnotate.region(msg.rect) : null;
-        window.parent.postMessage({ trizano: 1, id: msg.id, result }, "*");
+        const result = window.__tetherAnnotate ? window.__tetherAnnotate.region(msg.rect) : null;
+        window.parent.postMessage({ tether: 1, id: msg.id, result }, "*");
         break;
       }
       case "back":

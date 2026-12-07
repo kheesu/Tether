@@ -16,8 +16,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { NodeState } from "@trizano/proto/hub/v1/node";
-import type { Session } from "@trizano/proto/node/v1/session";
+import { NodeState } from "@tether/proto/hub/v1/node";
+import type { Session } from "@tether/proto/node/v1/session";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { StatusPill, useSessionStatus, useTurnElapsed } from "~/components/SessionBits";
@@ -170,7 +170,7 @@ export function SessionRow({
               draggable
               onDragStart={(e) => {
                 e.dataTransfer.setData(
-                  "application/x-trizano-session",
+                  "application/x-tether-session",
                   JSON.stringify({ nodeId, sessionName: session.name, title: session.title }),
                 );
                 e.dataTransfer.setData("text/plain", session.title);

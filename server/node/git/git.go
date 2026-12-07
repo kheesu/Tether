@@ -15,7 +15,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/1molchuan/trizano/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // emptyTree is git's tree without files, which HEAD stands for before the

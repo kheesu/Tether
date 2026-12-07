@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { SessionState, type Session } from "@trizano/proto/node/v1/session";
+import { SessionState, type Session } from "@tether/proto/node/v1/session";
 
 import { parseBigInt, readText, writeText } from "./safeStorage";
 
@@ -11,7 +11,7 @@ const listeners = new Set<() => void>();
 let revision = 0;
 
 function key(nodeId: string, sessionName: string): string {
-  return `trizano:seen:${nodeId}/${sessionName.slice("sessions/".length)}`;
+  return `tether:seen:${nodeId}/${sessionName.slice("sessions/".length)}`;
 }
 
 function seenRev(nodeId: string, sessionName: string): bigint | undefined {

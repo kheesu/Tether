@@ -1,7 +1,7 @@
 // Git patches as files, hunks and lines, for the diff pane and the timeline.
 
-import { FileChangeKind, ToolStatus, type FileChange, type Item } from "@trizano/proto/node/v1/item";
-import type { GetReviewFileResponse, ReviewFile } from "@trizano/proto/node/v1/review";
+import { FileChangeKind, ToolStatus, type FileChange, type Item } from "@tether/proto/node/v1/item";
+import type { GetReviewFileResponse, ReviewFile } from "@tether/proto/node/v1/review";
 
 import { changesOf } from "~/lib/workLog";
 

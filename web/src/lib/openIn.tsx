@@ -8,7 +8,7 @@
 import { WavesIcon } from "lucide-react";
 import type { ComponentType } from "react";
 
-import { NodeKind, type Node } from "@trizano/proto/hub/v1/node";
+import { NodeKind, type Node } from "@tether/proto/hub/v1/node";
 
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { desktopOpenExternal, getDesktopState, isDesktop } from "~/lib/desktop";

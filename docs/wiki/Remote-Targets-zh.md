@@ -1,0 +1,105 @@
+# 远程目标
+
+> 🌐 [English](Remote-Targets.md) · **简体中文**
+
+远程目标让智能体跑在 hub 所在的机器上，读写的文件和执行的命令却在另一台机器上。智能体 CLI 只需在 hub 上安装、登录一次；它的命令和文件修改经 SSH 发到目标机器，目标机器上除了 `sshd` 什么都不用装。
+
+适合会休眠或经常断网的机器（笔记本、掌机）：会话、历史和智能体进程都留在 hub 上，目标机器只在执行命令或改文件的那一刻需要在线。
+
+和节点的区别：
+
+| | 机器上跑节点 | 远程目标 |
+|---|---|---|
+| 智能体在哪跑 | 那台机器上 | hub 上 |
+| 机器上需要什么 | `tether-node`（由 hub 安装）和登录好的智能体 CLI | `sshd` 和 POSIX shell |
+| 机器离线时 | 它的会话跟着离线 | 会话仍在 hub 上，工具调用失败，直到机器回来 |
+
+## 要求
+
+- **智能体**：Claude Code。Codex、Antigravity、OpenCode 和 Copilot 暂不支持远程目标。
+- **hub 机器上**，以运行 hub 的用户身份：
+  - 装好并登录 `claude`；
+  - 一把不用输口令的 SSH 密钥（或运行中的 `ssh-agent`），节点以 `BatchMode=yes` 连接；
+  - `~/.ssh/config` 里为目标写好 `Host` 条目，并且已经接受过目标的主机密钥。
+- **目标机器上**：开启 `sftp` 子系统的 `sshd`（默认就开），`~/.ssh/authorized_keys` 里有你的公钥。
+
+## 配置目标
+
+在 hub 机器上，以 hub 的用户身份：
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/tether_targets -N ''
+ssh-copy-id -i ~/.ssh/tether_targets.pub me@laptop.example
+cat >> ~/.ssh/config <<'CONF'
+Host laptop
+    HostName laptop.example
+    User me
+    IdentityFile ~/.ssh/tether_targets
+CONF
+ssh laptop true     # 接受一次主机密钥
+```
+
+然后在 Web 或桌面端添加工作区：
+
+1. 在侧栏里 hub 本机下点 **添加工作区**。
+2. 点 **编辑路径**（`⌘/Ctrl+L`），输入主机别名和路径，例如 `laptop:~` 或 `laptop:/srv/project`，按回车；对话框会经 SSH 浏览目标机器。
+3. 选中目录，在里面开一个 Claude Code 会话。
+
+智能体会被告知它工作在哪台主机、哪个目录，并读取目标机器上项目的 `CLAUDE.md` 或 `AGENTS.md`。批准照常进行：目标上的命令和修改按会话的权限模式请求批准。
+
+## 目前支持的功能
+
+| 功能 | 远程工作区 |
+|---|---|
+| 会话、批准、历史、通知 | 支持 |
+| 智能体的命令、后台任务、读写文件、搜索 | 支持，在目标机器上执行 |
+| 文件、Git、终端和审阅面板 | 暂不支持，会提示工作区在远程 |
+| Git worktree 及委派到 worktree | 暂不支持 |
+| 从安卓添加工作区 | 不支持（安卓不能添加工作区），可以使用 |
+
+## 在 VPN 或 NAT 后面的机器
+
+如果 hub 连不到目标，但目标能向外连接，可以让目标向 hub 机器开一条反向 SSH 隧道：
+
+```
+目标 ──ssh -R──▶ hub 机器（其回环地址的 2223 端口 → 目标:22）
+hub  ──ssh──▶ localhost:2223 → 目标的 sshd     （普通的远程目标）
+```
+
+1. **在 hub 机器上**建一个只能占住这个端口的用户，它的 `~/.ssh/authorized_keys` 写：
+
+   ```
+   restrict,port-forwarding,permitlisten="localhost:2223" ssh-ed25519 AAAA… tunnel
+   ```
+
+2. **在目标机器上**保持隧道常开，例如用 systemd 用户服务或 `@reboot` cron 运行 `autossh`：
+
+   ```bash
+   autossh -M 0 -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
+     -R 2223:localhost:22 tunnel@hub.example
+   ```
+
+3. **在 hub 机器上**让主机别名指向隧道：
+
+   ```
+   Host lab
+       HostName localhost
+       Port 2223
+       User me
+       IdentityFile ~/.ssh/tether_targets
+       HostKeyAlias lab
+   ```
+
+从机构网络往外开隧道前，先确认其规定是否允许。
+
+## 共享账号
+
+目标可以是多人共用的账号。到达那个账号的只有命令和文件修改，智能体的登录凭据留在 hub 上。但要注意：
+
+- 账号上的其他人能读写你的文件、查看和结束智能体的进程、删掉你的公钥。在自己的目录里工作，不要放机密。
+- 智能体的命令拥有该账号的全部权限，优先用计划模式或逐条批准，不要自动放行。
+
+## 另见
+
+- [Hub 运行智能体的设计](../hub-agents.md)（英文）：目标层、MCP 工具服务和 Claude 驱动如何配合，以及后续计划。
+- [网络拓扑与数据路径](Network-Topology-zh.md)：节点、反向节点和入口。

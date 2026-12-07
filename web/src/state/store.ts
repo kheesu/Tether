@@ -2,16 +2,16 @@ import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { useEffect, useMemo } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 
-import type { Entry, Pairing } from "@trizano/proto/hub/v1/auth";
-import type { Node, NodeEnrollment } from "@trizano/proto/hub/v1/node";
-import type { Agent, SlashCommand } from "@trizano/proto/node/v1/agent";
-import type { BrowserTab } from "@trizano/proto/node/v1/browser";
-import type { Item } from "@trizano/proto/node/v1/item";
-import type { FileChangeTotals, Session, Task } from "@trizano/proto/node/v1/session";
-import type { NodeSettings } from "@trizano/proto/node/v1/system";
-import type { Terminal } from "@trizano/proto/node/v1/terminal";
-import type { AgentRateLimits } from "@trizano/proto/node/v1/usage";
-import type { Workspace } from "@trizano/proto/node/v1/workspace";
+import type { Entry, Pairing } from "@tether/proto/hub/v1/auth";
+import type { Node, NodeEnrollment } from "@tether/proto/hub/v1/node";
+import type { Agent, SlashCommand } from "@tether/proto/node/v1/agent";
+import type { BrowserTab } from "@tether/proto/node/v1/browser";
+import type { Item } from "@tether/proto/node/v1/item";
+import type { FileChangeTotals, Session, Task } from "@tether/proto/node/v1/session";
+import type { NodeSettings } from "@tether/proto/node/v1/system";
+import type { Terminal } from "@tether/proto/node/v1/terminal";
+import type { AgentRateLimits } from "@tether/proto/node/v1/usage";
+import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import type { DesktopState } from "~/lib/desktop";
 import { resetInterrupted } from "~/lib/notifications";

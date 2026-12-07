@@ -1,0 +1,15 @@
+[Unit]
+Description=Tether Hub (tether-hub)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Replace https://YOUR_DOMAIN_HERE with your external HTTPS origin.
+# Add --no-local-node on an entry-only VPS that does not run local agents.
+ExecStart=%h/.local/bin/tether-hub --origin https://YOUR_DOMAIN_HERE
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

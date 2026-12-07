@@ -1,5 +1,5 @@
 # Built-in helper library loaded via:
-#   load("@trizano//discussion.star", "all_pass", "converged", "majority", "count", "can_stop")
+#   load("@tether//discussion.star", "all_pass", "converged", "majority", "count", "can_stop")
 
 def all_pass(entries):
     """Return True when entries is non-empty and every entry has STATUS == 'PASS'."""

@@ -8,8 +8,8 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
-	rosterv1 "github.com/1molchuan/trizano/server/gen/trizano/roster/v1"
-	"github.com/1molchuan/trizano/server/internal/nodeauth"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
+	"github.com/kheesu/tether/server/internal/nodeauth"
 )
 
 // signRaw signs an arbitrary body over an arbitrary signing input.
@@ -42,12 +42,12 @@ func TestVerifyRejectsBadSignatures(t *testing.T) {
 	body := marshal(t, addStatement(device("d1", newKey(t))))
 	tampered := slices.Clone(body)
 	tampered[len(tampered)-1] ^= 1
-	byOther := signRaw(t, other, "trizano-roster-v1\n"+string(body), body)
+	byOther := signRaw(t, other, "tether-roster-v1\n"+string(body), body)
 	byOther.Signer = k.spki
 	for name, s := range map[string]*rosterv1.Signed{
 		"wrong key":     byOther,
-		"wrong prefix":  signRaw(t, k, "trizano-ticket-v1\n"+string(body), body),
-		"tampered body": {Body: tampered, Signer: k.spki, Signature: signRaw(t, k, "trizano-roster-v1\n"+string(body), body).Signature},
+		"wrong prefix":  signRaw(t, k, "tether-ticket-v1\n"+string(body), body),
+		"tampered body": {Body: tampered, Signer: k.spki, Signature: signRaw(t, k, "tether-roster-v1\n"+string(body), body).Signature},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := Verify(s)
@@ -91,7 +91,7 @@ func TestVerifyRejectsNewerFormat(t *testing.T) {
 		"future kind": futureKind,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Verify(signRaw(t, k, "trizano-roster-v1\n"+string(body), body))
+			_, err := Verify(signRaw(t, k, "tether-roster-v1\n"+string(body), body))
 			wantCode(t, err, connect.CodeFailedPrecondition)
 		})
 	}
@@ -107,7 +107,7 @@ func TestMergeFailsWholeBatchOnNewerFormat(t *testing.T) {
 	newer.Version = 2
 	body := marshal(t, newer)
 	set := NewSet()
-	added, rejected, err := set.Merge([]*rosterv1.Signed{good, signRaw(t, k, "trizano-roster-v1\n"+string(body), body)})
+	added, rejected, err := set.Merge([]*rosterv1.Signed{good, signRaw(t, k, "tether-roster-v1\n"+string(body), body)})
 	wantCode(t, err, connect.CodeFailedPrecondition)
 	if len(set.All()) != 0 || added != nil || rejected != nil {
 		t.Fatalf("a failed merge stored %d statements, returned %v %v", len(set.All()), added, rejected)
@@ -142,7 +142,7 @@ func TestMergeSkipsBadSignatures(t *testing.T) {
 func TestSameBodyTwoSigners(t *testing.T) {
 	a, b := newKey(t), newKey(t)
 	body := marshal(t, addStatement(device("d1", newKey(t))))
-	input := "trizano-roster-v1\n" + string(body)
+	input := "tether-roster-v1\n" + string(body)
 	set := NewSet()
 	added, rejected, err := set.Merge([]*rosterv1.Signed{signRaw(t, a, input, body), signRaw(t, b, input, body)})
 	if err != nil || len(rejected) != 0 {

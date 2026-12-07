@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { AttachmentSchema, PinnedKnowledgeSchema } from "@trizano/proto/node/v1/item";
+import { AttachmentSchema, PinnedKnowledgeSchema } from "@tether/proto/node/v1/item";
 
 import { UserRow } from "./UserRow";
 

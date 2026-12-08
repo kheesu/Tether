@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	wstarget "github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -121,4 +122,21 @@ func (w *workspaces) createRemoteDirectory(host, parent, name string) (*nodev1.D
 		return nil, connect.NewError(code, err.Error()).WithCause(err)
 	}
 	return &nodev1.DirectoryEntry{Name: name, Directory: true, Path: host + ":" + p}, nil
+}
+
+// Place is where the workspace's files are: its target, Local for one on
+// this node, and the directory there.
+func (w *workspaces) Place(name string) (t wstarget.Target, dir string, err error) {
+	ws, err := w.get(name)
+	if err != nil {
+		return nil, "", err
+	}
+	if ws.Target == "" {
+		return wstarget.Local{}, ws.Path, nil
+	}
+	t, err = w.targets.Get(ws.Target)
+	if err != nil {
+		return nil, "", connect.Errorf(connect.CodeFailedPrecondition, "%s: %v", ws.Target, err)
+	}
+	return t, ws.Path, nil
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -143,5 +144,50 @@ func TestBrowseRemote(t *testing.T) {
 	ws, err := n.workspaces.create(proj.Path, "", "")
 	if err != nil || ws.Target != "ssh:"+host || ws.Path != base+"/proj" {
 		t.Fatalf("workspace %v %v", ws, err)
+	}
+}
+
+// A terminal of a workspace on an ssh host is a login shell there, in the
+// workspace's directory.
+func TestRemoteTerminal(t *testing.T) {
+	cfg := sshdtest.Start(t, "", t.TempDir())
+	n := openNode(t, t.TempDir(), newAgentLog())
+	defer n.Close()
+	n.targets.SSH.ConfigFile = cfg
+	n.targets.SSH.ControlDir = t.TempDir()
+	dir := t.TempDir()
+	ws, err := n.workspaces.create(sshdtest.Alias+":"+dir, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := terminalService{n}
+	if _, err := svc.CreateTerminal(t.Context(), &nodev1.CreateTerminalRequest{Workspace: ws.Name, Shell: "sh"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("a shell chosen: %v", err)
+	}
+	res, err := svc.CreateTerminal(t.Context(), &nodev1.CreateTerminalRequest{Workspace: ws.Name, Command: "echo tether-$((6*7)) \"$PWD\""})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Terminal.Title != sshdtest.Alias {
+		t.Errorf("title %q", res.Terminal.Title)
+	}
+	term, err := n.terminals.Get(res.Terminal.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, out, detach := term.Attach()
+	defer detach()
+	seen := string(snapshot)
+	deadline := time.After(20 * time.Second)
+	for !strings.Contains(seen, "tether-42 "+dir) {
+		select {
+		case chunk, ok := <-out:
+			if !ok {
+				t.Fatalf("terminal ended: %q", seen)
+			}
+			seen += string(chunk)
+		case <-deadline:
+			t.Fatalf("no output in %q", seen)
+		}
 	}
 }

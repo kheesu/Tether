@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"strings"
 
 	"connectrpc.com/connect/v2"
 
@@ -27,11 +28,21 @@ func (s terminalService) ListTerminals(ctx context.Context, _ *nodev1.ListTermin
 }
 
 func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateTerminalRequest) (*nodev1.CreateTerminalResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	tgt, dir, err := s.n.workspaces.Place(req.Workspace)
 	if err != nil {
 		return nil, err
 	}
 	spec := terminal.Spec{Workspace: req.Workspace, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
+	// A target on another machine opens its shell through a local command.
+	if sh, ok := tgt.(interface {
+		ShellCommand(dir string) ([]string, error)
+	}); ok {
+		argv, err := sh.ShellCommand(dir)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		}
+		spec.Remote = &terminal.Remote{Title: strings.TrimPrefix(tgt.ID(), "ssh:"), Argv: argv}
+	}
 	if req.Agent != "" {
 		if spec.Agent, spec.Argv, err = s.n.sessions.Interactive(req.Agent); err != nil {
 			return nil, err

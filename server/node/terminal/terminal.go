@@ -215,6 +215,16 @@ type Spec struct {
 	Shell string
 	// Docked marks terminals opened in a session's terminal pane or IDE panel.
 	Docked bool
+	// Remote, when set, is the local command line (ssh) that opens a login
+	// shell in Dir on the workspace's target; Dir is then a path there, and
+	// the local side runs in the home directory.
+	Remote *Remote
+}
+
+// Remote is a shell on another machine.
+type Remote struct {
+	Title string
+	Argv  []string
 }
 
 // Create starts the requested (or default) shell in spec.Dir, or the agent's CLI,
@@ -230,10 +240,23 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		shellID  string
 		extraEnv []string
 	)
-	if spec.Agent != nil {
+	localDir := spec.Dir
+	switch {
+	case spec.Remote != nil:
+		if spec.Agent != nil || spec.Shell != "" {
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("A terminal on another machine opens its login shell; it can't choose a shell or an agent"))
+		}
+		title = spec.Remote.Title
+		argv = spec.Remote.Argv
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		}
+		localDir = home
+	case spec.Agent != nil:
 		title = spec.Agent.Title
 		argv = spec.Argv
-	} else {
+	default:
 		sh, err := resolveShell(probeShells(), spec.Shell)
 		if err != nil {
 			return nil, err
@@ -247,7 +270,11 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 	if spec.Script != nil {
 		title = spec.Script.Name
 		var err error
-		initialCmd, err = ExpandScriptCommand(spec.Script.Command, spec.Dir, spec.File, spec.Line, shellKind(argv[0]))
+		kind := shellKind(argv[0])
+		if spec.Remote != nil {
+			kind = ShellPOSIX
+		}
+		initialCmd, err = ExpandScriptCommand(spec.Script.Command, spec.Dir, spec.File, spec.Line, kind)
 		if err != nil {
 			return nil, err
 		}
@@ -282,7 +309,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 			";", "new-session", "-d", "-s", candidate,
 			"-x", fmt.Sprintf("%d", ws.Cols),
 			"-y", fmt.Sprintf("%d", ws.Rows),
-			"-c", spec.Dir,
+			"-c", localDir,
 			"-e", "COLORTERM=truecolor",
 		)
 		if lang := envValue(env, "LANG"); lang != "" {
@@ -304,7 +331,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 				";", "set-hook", "-t", candidate, "pane-died", hook,
 			).Run()
 			attachCmd := m.tmuxCmd("attach-session", "-t", candidate)
-			attachCmd.Dir = spec.Dir
+			attachCmd.Dir = localDir
 			attachCmd.Env = env
 			if p, aerr := startPTY(attachCmd, ws); aerr == nil {
 				proc, tmuxSession, tmuxExitFile = p, candidate, exitFile
@@ -316,7 +343,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 
 	if proc == nil {
 		cmd := exec.Command(argv[0], argv[1:]...)
-		cmd.Dir = spec.Dir
+		cmd.Dir = localDir
 		cmd.Env = env
 		if proc, err = startPTY(cmd, ws); err != nil {
 			return nil, err
@@ -336,7 +363,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		resizeTmux:   m.resizeTmuxWindow,
 		title:        title,
 		created:      now,
-		dir:          spec.Dir,
+		dir:          localDir,
 		proc:         proc,
 		spoke:        make(chan struct{}),
 		done:         make(chan struct{}),
@@ -350,7 +377,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		if perr := m.store.PutTerminal(store.StoredTerminal{
 			ID:          id,
 			Workspace:   spec.Workspace,
-			Dir:         spec.Dir,
+			Dir:         localDir,
 			Title:       title,
 			Agent:       t.agent,
 			Script:      t.script,

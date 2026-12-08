@@ -118,7 +118,30 @@ are served by the runner Node through the Target:
 3. ACP fs/terminal + MCP for agy/opencode/copilot. *Not started.*
 4. Workspace services over Target (terminal, git, files, review), with
    PTY exec in `node/target` for terminals and glob/grep run on the target
-   (`rg`, else `find`) instead of walking SFTP. *Not started.*
+   (`rg`, else `find`) instead of walking SFTP. *Done; checked against a
+   throwaway sshd (`TestRemoteTerminal`, `TestRemoteWorkspaceServices`).*
+   - `workspaces.At` gives a request's context the workspace's target
+     (`target.WithContext`); `git`, `files` and the file index take it from
+     there, `Local` when none. The review manager finds each workspace's
+     target itself (its hooks come from sessions, not requests) and keys a
+     remote directory's baseline by target and path.
+   - Git runs through `Target.Start`; the temporary index of untracked
+     diffs goes to `FS.MkdirTemp` (`/tmp` over SFTP).
+   - Files go through `Target.OpenRoot`: an `os.Root` locally, an SFTP root
+     on an ssh host that checks names lexically. A symlink there leads
+     wherever it points, as it does for the agent's own tools.
+   - Search: the file list comes from `git ls-files` on the target, else
+     `find`. Content search keeps the node's matcher; for a fixed string
+     `xargs grep -lF` on the target first picks the files to read, a
+     regular expression reads every listed file over SFTP. `rg` is not
+     used: its regex dialect and ignore rules differ from the matcher's.
+   - Terminal: a local PTY (in the node's tmux when there is one) runs
+     `ssh -tt host` with the login shell in the workspace directory. It
+     outlives a node restart, not a dropped connection; no tmux on the
+     target yet. Agent terminals are refused (the CLI would run on the hub);
+     the repository's `.tether/scripts.json` is not read yet.
+   - Not covered: ports/preview/browser, worktrees, knowledge, external
+     files (workspace roots on other machines are left out).
 5. `Node` target + `ExecService`, Node-first with SSH fallback. *Not started.*
 6. Codex. *Not started.*
 7. Push notifications without a held connection (UnifiedPush), and a relay

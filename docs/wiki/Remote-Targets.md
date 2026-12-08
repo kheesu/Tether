@@ -53,7 +53,9 @@ The agent is told which host and directory it works in, and reads the project's 
 |---|---|
 | Sessions, approvals, history, notifications | Yes |
 | Agent shell commands, background jobs, file reads and edits, search | Yes, on the target |
-| Files, Git, terminal and review panes | Not yet; they report that the workspace is remote |
+| Files, Git and review panes, file and content search | Yes, over SSH and SFTP |
+| Terminal | Yes: a login shell on the target. It survives a restart of the hub's node but not a dropped connection. Agent terminals and the repository's `.tether/scripts.json` aren't available yet |
+| Ports, preview and browser panes | Not yet |
 | Git worktrees and delegation into a worktree | Not yet |
 | Adding the workspace from Android | No (Android can't add workspaces); using it works |
 

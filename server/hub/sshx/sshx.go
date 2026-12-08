@@ -79,6 +79,16 @@ func (c *Client) Command(ctx context.Context, host, remoteCommand string) (*exec
 	return exec.CommandContext(ctx, "ssh", c.Args(host, remoteCommand)...), nil
 }
 
+// TTYCommand returns the ssh command line, ssh first, that runs
+// remoteCommand on host with a terminal: run it on a local pty and the
+// remote side sees that pty's size and keys.
+func (c *Client) TTYCommand(host, remoteCommand string) ([]string, error) {
+	if err := c.prepare(host); err != nil {
+		return nil, err
+	}
+	return append(append([]string{"ssh", "-tt"}, c.options(host)...), "--", host, remoteCommand), nil
+}
+
 // Subsystem returns the ssh command that starts subsystem name, e.g. "sftp",
 // on host; its stdin and stdout are the subsystem's.
 func (c *Client) Subsystem(ctx context.Context, host, name string) (*exec.Cmd, error) {

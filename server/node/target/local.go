@@ -127,7 +127,12 @@ func (localFS) MkdirAll(_ context.Context, name string, perm fs.FileMode) error 
 }
 func (localFS) Home(context.Context) (string, error) { return os.UserHomeDir() }
 
-func (localFS) Remove(_ context.Context, name string) error { return os.Remove(name) }
+func (localFS) Open(_ context.Context, name string) (File, error) { return os.Open(name) }
+func (localFS) Remove(_ context.Context, name string) error       { return os.Remove(name) }
+func (localFS) RemoveAll(_ context.Context, name string) error    { return os.RemoveAll(name) }
+func (localFS) MkdirTemp(_ context.Context, prefix string) (string, error) {
+	return os.MkdirTemp("", prefix+"*")
+}
 func (localFS) Rename(_ context.Context, oldname, newname string) error {
 	return os.Rename(oldname, newname)
 }

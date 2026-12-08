@@ -85,6 +85,13 @@ func remoteCommand(spec ExecSpec) string {
 	return "exec sh -c " + sshx.Quote(b.String())
 }
 
+// ShellCommand is the local command line that opens the remote user's login
+// shell in dir, for a local pty to run.
+func (t *SSH) ShellCommand(dir string) ([]string, error) {
+	line := fmt.Sprintf(`cd -- %s || exit 126; exec "${SHELL:-/bin/sh}" -l`, sshx.Quote(dir))
+	return t.SSH.TTYCommand(t.Host, "exec sh -c "+sshx.Quote(line))
+}
+
 func (t *SSH) Start(ctx context.Context, spec ExecSpec) (Proc, error) {
 	if len(spec.Argv) == 0 {
 		return nil, errors.New("no command")
@@ -373,6 +380,34 @@ func (s sshFS) MkdirAll(_ context.Context, name string, perm fs.FileMode) error 
 func (s sshFS) Home(context.Context) (home string, err error) {
 	err = s.t.do("getwd", "~", func(c *sftp.Client) error { home, err = c.Getwd(); return err })
 	return home, err
+}
+
+func (s sshFS) Open(_ context.Context, name string) (f File, err error) {
+	err = s.t.do("open", name, func(c *sftp.Client) error { f, err = c.Open(name); return err })
+	return f, err
+}
+
+func (s sshFS) RemoveAll(_ context.Context, name string) error {
+	return s.t.do("removeall", name, func(c *sftp.Client) error {
+		if _, err := c.Lstat(name); errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return c.RemoveAll(name)
+	})
+}
+
+// MkdirTemp makes the directory in /tmp: sftp cannot read $TMPDIR.
+func (s sshFS) MkdirTemp(_ context.Context, prefix string) (dir string, err error) {
+	var r [6]byte
+	rand.Read(r[:])
+	dir = "/tmp/" + prefix + hex.EncodeToString(r[:])
+	err = s.t.do("mkdir", dir, func(c *sftp.Client) error {
+		if err := c.Mkdir(dir); err != nil {
+			return err
+		}
+		return c.Chmod(dir, 0o700)
+	})
+	return dir, err
 }
 
 func (s sshFS) Remove(_ context.Context, name string) error {

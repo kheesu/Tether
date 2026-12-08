@@ -26,6 +26,8 @@ type Target interface {
 	// Start runs spec.Argv and returns once it is running.
 	Start(ctx context.Context, spec ExecSpec) (Proc, error)
 	FS() FS
+	// OpenRoot opens the directory dir, see Root.
+	OpenRoot(dir string) (Root, error)
 	// Close releases connections; a closed target may not be used again.
 	Close() error
 }
@@ -69,12 +71,43 @@ type FS interface {
 	// it). An existing file keeps its mode; a new one gets perm.
 	WriteFile(ctx context.Context, name string, data []byte, perm fs.FileMode) error
 	MkdirAll(ctx context.Context, name string, perm fs.FileMode) error
-	// Remove removes a file or an empty directory.
+	// Open opens a file to read.
+	Open(ctx context.Context, name string) (File, error)
+	// Remove removes a file or an empty directory; RemoveAll removes name
+	// and what it holds, and is nil when name is not there.
 	Remove(ctx context.Context, name string) error
+	RemoveAll(ctx context.Context, name string) error
+	// MkdirTemp makes a new directory, only for the user, in the target's
+	// directory for temporary files; its name starts with prefix.
+	MkdirTemp(ctx context.Context, prefix string) (string, error)
 	// Rename replaces newname if it exists.
 	Rename(ctx context.Context, oldname, newname string) error
 	// Home is the home directory of the user the target runs as.
 	Home(ctx context.Context) (string, error)
+}
+
+// File is an open file of a target.
+type File interface {
+	io.Reader
+	io.ReaderAt
+	io.Seeker
+	io.Closer
+	Stat() (fs.FileInfo, error)
+}
+
+type ctxKey struct{}
+
+// WithContext gives ctx the target that the commands and files of a request
+// are on; FromContext takes it back, Local when there is none.
+func WithContext(ctx context.Context, t Target) context.Context {
+	return context.WithValue(ctx, ctxKey{}, t)
+}
+
+func FromContext(ctx context.Context) Target {
+	if t, ok := ctx.Value(ctxKey{}).(Target); ok {
+		return t
+	}
+	return Local{}
 }
 
 // ErrTooLarge is a file over ReadFile's limit.

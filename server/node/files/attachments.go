@@ -15,6 +15,7 @@ import (
 
 	"github.com/kheesu/tether/server/internal/ids"
 	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -52,7 +53,7 @@ func (a *Attachments) UploadHandler() http.Handler {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		root, err := os.OpenRoot(slot)
+		root, err := target.Local{}.OpenRoot(slot)
 		if err != nil {
 			os.RemoveAll(slot)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -86,7 +87,7 @@ func (a *Attachments) ServeHandler() http.Handler {
 			rawError(w, err)
 			return
 		}
-		root, err := os.OpenRoot(filepath.Join(a.dir, id))
+		root, err := target.Local{}.OpenRoot(filepath.Join(a.dir, id))
 		if err != nil {
 			rawError(w, fileError(err))
 			return
@@ -115,7 +116,7 @@ func (a *Attachments) Save(rawName string, data []byte) (driver.Attachment, erro
 	if err := os.MkdirAll(slot, 0o700); err != nil {
 		return driver.Attachment{}, fileError(err)
 	}
-	root, err := os.OpenRoot(slot)
+	root, err := target.Local{}.OpenRoot(slot)
 	if err != nil {
 		os.RemoveAll(slot)
 		return driver.Attachment{}, fileError(err)

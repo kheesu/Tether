@@ -3,6 +3,7 @@ package files
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -23,7 +24,7 @@ func TestUploadWorkspaceFile(t *testing.T) {
 		"sub/existing.txt": "old",
 	})
 	var invalidated []string
-	srv := httptest.NewServer(Upload(workspaces{"workspaces/w": dir}, func(wsDir string) {
+	srv := httptest.NewServer(Upload(workspaces{"workspaces/w": dir}, func(_ context.Context, wsDir string) {
 		invalidated = append(invalidated, wsDir)
 	}))
 	defer srv.Close()

@@ -1,15 +1,17 @@
 package files
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"io/fs"
-	"os"
 	"path"
 	"strings"
 	"sync"
 	"time"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 const (
@@ -34,11 +36,16 @@ type listing struct {
 	cands []candidate
 }
 
-// Invalidate drops the cached listing of dir, so the next search sees newly
-// uploaded files right away.
-func (x *Index) Invalidate(dir string) {
+// key names the listing of dir on the target of ctx.
+func key(ctx context.Context, dir string) string {
+	return target.FromContext(ctx).ID() + "\x00" + dir
+}
+
+// Invalidate drops the cached listing of dir on the target of ctx, so the
+// next search sees newly uploaded files right away.
+func (x *Index) Invalidate(ctx context.Context, dir string) {
 	x.mu.Lock()
-	delete(x.listings, dir)
+	delete(x.listings, key(ctx, dir))
 	x.mu.Unlock()
 }
 
@@ -54,8 +61,9 @@ func (x *Index) Search(ctx context.Context, dir, query string, limit int) ([]*no
 
 // candidates returns the workspace's paths, listed at most indexTTL ago.
 func (x *Index) candidates(ctx context.Context, dir string) ([]candidate, error) {
+	k := key(ctx, dir)
 	x.mu.Lock()
-	l, ok := x.listings[dir]
+	l, ok := x.listings[k]
 	x.mu.Unlock()
 	if ok && time.Since(l.time) < indexTTL {
 		return l.cands, nil
@@ -69,7 +77,7 @@ func (x *Index) candidates(ctx context.Context, dir string) ([]candidate, error)
 	if x.listings == nil {
 		x.listings = make(map[string]listing)
 	}
-	x.listings[dir] = l
+	x.listings[k] = l
 	x.mu.Unlock()
 	return l.cands, nil
 }
@@ -91,8 +99,13 @@ func list(ctx context.Context, dir string) ([]string, error) {
 }
 
 // walk lists the files under dir until it has maxCandidates or ctx ends.
+// On another machine find lists them there.
 func walk(ctx context.Context, dir string) ([]string, error) {
-	root, err := os.OpenRoot(dir)
+	t := target.FromContext(ctx)
+	if _, local := t.(target.Local); !local {
+		return find(ctx, t, dir)
+	}
+	root, err := t.OpenRoot(dir)
 	if err != nil {
 		return nil, fileError(err)
 	}
@@ -114,6 +127,48 @@ func walk(ctx context.Context, dir string) ([]string, error) {
 	})
 	return files, nil
 }
+
+// find lists the files under dir on t with find(1), as walk does.
+func find(ctx context.Context, t target.Target, dir string) ([]string, error) {
+	out := &capped{n: maxCandidates}
+	p, err := t.Start(ctx, target.ExecSpec{
+		Argv:   []string{"find", ".", "(", "-name", ".git", "-o", "-name", "node_modules", ")", "-prune", "-o", "!", "-type", "d", "-print0"},
+		Dir:    dir,
+		Stdout: out,
+	})
+	if err != nil {
+		return nil, fileError(err)
+	}
+	// find fails on directories it can't read and lists the rest; a cut
+	// listing or a timeout keeps what came.
+	p.Wait()
+	return out.files, nil
+}
+
+// capped keeps the first n NUL-ended names written to it, without their
+// "./".
+type capped struct {
+	n     int
+	files []string
+	part  []byte
+}
+
+func (c *capped) Write(b []byte) (int, error) {
+	n := len(b)
+	for len(c.files) < c.n {
+		i := bytes.IndexByte(b, 0)
+		if i < 0 {
+			c.part = append(c.part, b...)
+			return n, nil
+		}
+		line := string(append(c.part, b[:i]...))
+		c.part, b = c.part[:0], b[i+1:]
+		c.files = append(c.files, strings.TrimPrefix(line, "./"))
+	}
+	return n, errFull
+}
+
+var errFull = errors.New("listing is full")
 
 // withDirectories makes files candidates, adding the directories they lie in.
 func withDirectories(files []string) []candidate {

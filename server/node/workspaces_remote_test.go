@@ -1,7 +1,10 @@
 package node
 
 import (
+	"errors"
+	"io/fs"
 	"os"
+	"os/exec"
 	"os/user"
 	"path/filepath"
 	"slices"
@@ -189,5 +192,132 @@ func TestRemoteTerminal(t *testing.T) {
 		case <-deadline:
 			t.Fatalf("no output in %q", seen)
 		}
+	}
+}
+
+// The files, search, git and review services serve a workspace on an ssh
+// host from there.
+func TestRemoteWorkspaceServices(t *testing.T) {
+	home := t.TempDir()
+	os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[user]\n\tname = T\n\temail = t@example.com\n"), 0o644)
+	cfg := sshdtest.Start(t, "", home)
+	n := openNode(t, t.TempDir(), newAgentLog())
+	defer n.Close()
+	n.targets.SSH.ConfigFile = cfg
+	n.targets.SSH.ControlDir = t.TempDir()
+	dir := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\ntwo\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("out/\n"), 0o644)
+	git("add", ".")
+	git("commit", "-q", "-m", "first")
+	ws, err := n.workspaces.create(sshdtest.Alias+":"+dir, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	rev := reviewService{n}
+	if r, err := rev.GetReview(ctx, &nodev1.GetReviewRequest{Workspace: ws.Name}); err != nil || len(r.Review.Files) != 0 {
+		t.Fatalf("first review %v %v", r, err)
+	}
+	// The agent changes a file and makes one on the host.
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\nTWO\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("needle\n"), 0o644)
+	os.Mkdir(filepath.Join(dir, "out"), 0o755)
+
+	files := fileService{n}
+	list, err := files.ListDirectory(ctx, &nodev1.ListDirectoryRequest{Workspace: ws.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range list.Entries {
+		if e.Ignored {
+			names = append(names, e.Path+"(ignored)")
+		} else {
+			names = append(names, e.Path)
+		}
+	}
+	if want := []string{".git(ignored)", "out(ignored)", ".gitignore", "a.txt", "b.txt"}; !slices.Equal(names, want) {
+		t.Fatalf("listing %q", names)
+	}
+	read, err := files.ReadFile(ctx, &nodev1.ReadFileRequest{Workspace: ws.Name, Path: "a.txt"})
+	if err != nil || read.Text != "one\nTWO\n" {
+		t.Fatalf("read %v %v", read, err)
+	}
+	if _, err := files.ReadFile(ctx, &nodev1.ReadFileRequest{Workspace: ws.Name, Path: "../x"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("read outside: %v", err)
+	}
+	if _, err := files.WriteFile(ctx, &nodev1.WriteFileRequest{Workspace: ws.Name, Path: "c/d.txt", Text: "new\n"}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "c", "d.txt")); string(b) != "new\n" {
+		t.Fatalf("written %q", b)
+	}
+	found, err := files.SearchFiles(ctx, &nodev1.SearchFilesRequest{Workspace: ws.Name, Query: "d.txt"})
+	if err != nil || len(found.Matches) == 0 || found.Matches[0].Path != "c/d.txt" {
+		t.Fatalf("search files %v %v", found, err)
+	}
+	for _, req := range []*nodev1.SearchContentRequest{
+		{Workspace: ws.Name, Query: "NEEDLE"},
+		{Workspace: ws.Name, Query: "ne+dle", Regex: true},
+	} {
+		res, err := files.SearchContent(ctx, req)
+		if err != nil || len(res.Files) != 1 || res.Files[0].Path != "b.txt" {
+			t.Fatalf("search %q: %v %v", req.Query, res, err)
+		}
+	}
+	if res, err := files.SearchContent(ctx, &nodev1.SearchContentRequest{Workspace: ws.Name, Query: "NEEDLE", CaseSensitive: true}); err != nil || len(res.Files) != 0 {
+		t.Fatalf("case-sensitive search %v %v", res, err)
+	}
+
+	// The person saw c/d.txt written, so only the agent's changes await review.
+	r, err := rev.GetReview(ctx, &nodev1.GetReviewRequest{Workspace: ws.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pending []string
+	for _, f := range r.Review.Files {
+		pending = append(pending, f.Path)
+	}
+	if !slices.Equal(pending, []string{"a.txt", "b.txt"}) {
+		t.Fatalf("pending %q", pending)
+	}
+	if _, err := rev.RejectFiles(ctx, &nodev1.RejectFilesRequest{Workspace: ws.Name, Paths: []string{"a.txt", "b.txt"}}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(b) != "one\ntwo\n" {
+		t.Fatalf("rejected a.txt %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "b.txt")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("rejected b.txt: %v", err)
+	}
+
+	g := gitService{n}
+	st, err := g.GetGitStatus(ctx, &nodev1.GetGitStatusRequest{Workspace: ws.Name})
+	if err != nil || st.Status.Root != dir || len(st.Status.Files) != 1 || st.Status.Files[0].Path != "c/d.txt" || st.Status.Files[0].Insertions != 1 {
+		t.Fatalf("status %v %v", st, err)
+	}
+	diff, err := g.GetGitDiff(ctx, &nodev1.GetGitDiffRequest{Workspace: ws.Name})
+	if err != nil || !strings.Contains(diff.UnifiedDiff, "+new") {
+		t.Fatalf("diff %v %v", diff, err)
+	}
+	if _, err := g.StageFiles(ctx, &nodev1.StageFilesRequest{Workspace: ws.Name, All: true}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := g.CommitChanges(ctx, &nodev1.CommitChangesRequest{Workspace: ws.Name, Message: "second"})
+	if err != nil || c.Commit.Subject != "second" || len(c.Status.Files) != 0 {
+		t.Fatalf("commit %v %v", c, err)
+	}
+	if r, err := rev.GetReview(ctx, &nodev1.GetReviewRequest{Workspace: ws.Name}); err != nil || len(r.Review.Files) != 0 {
+		t.Fatalf("review after commit %v %v", r, err)
 	}
 }

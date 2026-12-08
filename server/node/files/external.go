@@ -14,6 +14,8 @@ import (
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
+	"github.com/kheesu/tether/server/node/target"
+
 	"github.com/kheesu/tether/server/internal/l10n"
 )
 
@@ -87,7 +89,7 @@ func ReadExternal(home, path string, roots []string) (*nodev1.ReadExternalFileRe
 	if !ok {
 		return nil, connect.Errorf(connect.CodePermissionDenied, l10n.T("%s isn't in the workspace, a worktree or an agent directory"), path)
 	}
-	root, err := os.OpenRoot(dir)
+	root, err := target.Local{}.OpenRoot(dir)
 	if err != nil {
 		return nil, fileError(err)
 	}
@@ -168,7 +170,7 @@ func WriteExternal(home, path, text, expectedSHA string, roots []string) (*nodev
 	} else if err != nil {
 		return nil, fileError(err)
 	}
-	root, err := os.OpenRoot(dir)
+	root, err := target.Local{}.OpenRoot(dir)
 	if err != nil {
 		return nil, fileError(err)
 	}

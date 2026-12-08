@@ -1,6 +1,7 @@
 package files
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -27,20 +29,21 @@ type uploadResult struct {
 // Upload writes a file into a workspace directory at
 // POST /raw?workspace={workspace}&dir={dir}&name={name}. Writing stays inside
 // the workspace's os.Root and replaces the target atomically.
-func Upload(ws Workspaces, onUpload func(wsDir string)) http.Handler {
+func Upload(ws Workspaces, onUpload func(ctx context.Context, wsDir string)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		wsDir, err := ws.Path(q.Get("workspace"))
+		t, wsDir, err := ws.Place(q.Get("workspace"))
 		if err != nil {
 			rawError(w, err)
 			return
 		}
+		ctx := target.WithContext(r.Context(), t)
 		name, err := validFilename(q.Get("name"))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		root, relDir, err := openRoot(wsDir, q.Get("dir"))
+		root, relDir, err := openRoot(ctx, wsDir, q.Get("dir"))
 		if err != nil {
 			rawError(w, err)
 			return
@@ -63,7 +66,7 @@ func Upload(ws Workspaces, onUpload func(wsDir string)) http.Handler {
 			return
 		}
 		if onUpload != nil {
-			onUpload(wsDir)
+			onUpload(ctx, wsDir)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(uploadResult{
@@ -84,7 +87,7 @@ func validFilename(name string) (string, error) {
 
 // writeAtomic streams r into a temporary file in relDir inside root and
 // renames it to target. It returns the written size and up to 512 leading bytes.
-func writeAtomic(root *os.Root, relDir, target string, r io.Reader, limit int64) (int64, []byte, error) {
+func writeAtomic(root target.Root, relDir, target string, r io.Reader, limit int64) (int64, []byte, error) {
 	tmp := filepath.Join(relDir, ".tether-upload-"+ids.New())
 	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {

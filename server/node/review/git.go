@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // emptyTree is git's tree without files, used before the first commit.
@@ -24,12 +24,18 @@ const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 // configuration (core.autocrlf, .gitattributes), so that diffs and
 // cat-file --filters match the files' form on disk. Paths are relative to dir.
 func git(ctx context.Context, dir string, stdout io.Writer, args ...string) error {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fileMode=false"}, args...)...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0", "LC_ALL=C")
 	var stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = stdout, &stderr
-	if err := cmd.Run(); err != nil {
+	p, err := target.FromContext(ctx).Start(ctx, target.ExecSpec{
+		Argv:   append([]string{"git", "-c", "core.fileMode=false"}, args...),
+		Dir:    dir,
+		Env:    []string{"GIT_OPTIONAL_LOCKS=0", "LC_ALL=C"},
+		Stdout: stdout,
+		Stderr: &stderr,
+	})
+	if err == nil {
+		err = p.Wait()
+	}
+	if err != nil {
 		msg := strings.ToValidUTF8(strings.TrimSpace(stderr.String()), "\uFFFD")
 		return connect.NewError(connect.CodeFailedPrecondition, cmp.Or(msg, err.Error())).WithCause(err)
 	}
@@ -42,20 +48,15 @@ func runGit(ctx context.Context, dir string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-func exitCode(err error) int {
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		return exit.ExitCode()
-	}
-	return -1
-}
+func exitCode(err error) int { return target.ExitCode(err) }
 
 // findGit gives HEAD of the git work tree holding dir, "" before the first
-// commit. isGit is false when dir lies in no work tree or the node has no git.
+// commit. isGit is false when dir lies in no work tree or its machine has no
+// git (127 from the shell of another machine).
 func findGit(ctx context.Context, dir string) (head string, isGit bool, err error) {
 	out, err := runGit(ctx, dir, "rev-parse", "--show-toplevel", "--verify", "-q", "HEAD")
 	switch {
-	case errors.Is(err, exec.ErrNotFound) || exitCode(err) == 128:
+	case errors.Is(err, exec.ErrNotFound) || exitCode(err) == 127 || exitCode(err) == 128:
 		return "", false, nil
 	case exitCode(err) == 1: // no commit yet
 		return "", true, nil

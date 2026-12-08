@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"io"
-	"os"
 	"path"
 	"regexp"
 	"runtime"
@@ -19,6 +18,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -88,7 +88,16 @@ func (x *Index) SearchContent(ctx context.Context, dir string, opts GrepOptions)
 		return &nodev1.SearchContentResponse{}, nil
 	}
 
-	root, err := os.OpenRoot(dir)
+	t := target.FromContext(ctx)
+	if _, local := t.(target.Local); !local {
+		if targets, err = prefilter(ctx, t, dir, opts, targets); err != nil {
+			return nil, err
+		}
+		if len(targets) == 0 {
+			return &nodev1.SearchContentResponse{}, nil
+		}
+	}
+	root, err := t.OpenRoot(dir)
 	if err != nil {
 		return nil, fileError(err)
 	}
@@ -187,9 +196,45 @@ feed:
 	return &nodev1.SearchContentResponse{Files: out, Truncated: isTruncated}, nil
 }
 
+// prefilter narrows the files of dir on another machine to those grep finds
+// the query in there, so that only they are read over the connection. Only
+// a fixed string is found by grep as the matcher would find it; a regular
+// expression, or an ASCII-insensitive search of a non-ASCII string, reads
+// every file.
+func prefilter(ctx context.Context, t target.Target, dir string, opts GrepOptions, files []string) ([]string, error) {
+	if opts.Regex || (!opts.CaseSensitive && !isASCII(opts.Query)) {
+		return files, nil
+	}
+	argv := []string{"xargs", "-0", "grep", "-l", "-F"}
+	if !opts.CaseSensitive {
+		argv = append(argv, "-i")
+	}
+	argv = append(argv, "-e", opts.Query, "--")
+	var stdin bytes.Buffer
+	for _, f := range files {
+		stdin.WriteString(f + "\x00")
+	}
+	r, err := target.Run(ctx, t, target.ExecSpec{Argv: argv, Dir: dir, Env: []string{"LC_ALL=C"}, Stdin: &stdin})
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, err.Error()).WithCause(err)
+	}
+	// grep exits 1 when it finds nothing, and xargs 123 when a grep did not
+	// exit 0.
+	if r.Code != 0 && r.Code != 1 && r.Code != 123 {
+		return nil, connect.Errorf(connect.CodeUnavailable, "grep on %s: %s", t.ID(), strings.TrimSpace(string(r.Stderr)))
+	}
+	var found []string
+	for line := range strings.SplitSeq(string(r.Stdout), "\n") {
+		if line != "" {
+			found = append(found, line)
+		}
+	}
+	return found, nil
+}
+
 // readTextFile reads rel from root into buf, returning false when rel is
 // missing, outside root, not a regular file, larger than MaxText, or binary.
-func readTextFile(root *os.Root, rel string, buf []byte) ([]byte, bool) {
+func readTextFile(root target.Root, rel string, buf []byte) ([]byte, bool) {
 	info, err := root.Stat(rel)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > MaxText {
 		return nil, false

@@ -3,9 +3,10 @@ package review
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path"
 	"strings"
+
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // Package-level snapshot limits so tests can override them.
@@ -139,8 +140,8 @@ func isIgnored(rulesByDir map[string][]ignoreRule, rel string, isDir bool) bool 
 // walkSnapshot reads the files of dir that neither builtinIgnored nor a
 // .gitignore leaves out. It fails with errTooLarge past maxSnapshotFiles
 // files or a file past maxSnapshotFileSize.
-func walkSnapshot(dir string) (map[string][]byte, error) {
-	root, err := os.OpenRoot(dir)
+func walkSnapshot(t target.Target, dir string) (map[string][]byte, error) {
+	root, err := t.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +193,7 @@ func ignored(rules map[string][]ignoreRule, p string, dir bool) bool {
 }
 
 // readIgnore reads the rules of dir's .gitignore, if it has one.
-func readIgnore(root *os.Root, rules map[string][]ignoreRule, dir string) {
+func readIgnore(root target.Root, rules map[string][]ignoreRule, dir string) {
 	if gi, err := root.ReadFile(path.Join(dir, ".gitignore")); err == nil {
 		rules[dir] = parseGitignore(gi)
 	}
@@ -200,7 +201,7 @@ func readIgnore(root *os.Root, rules map[string][]ignoreRule, dir string) {
 
 // snapshotIgnored reports whether walkSnapshot leaves out rel, a file: it or
 // one of its directories is ignored.
-func snapshotIgnored(root *os.Root, rel string) bool {
+func snapshotIgnored(root target.Root, rel string) bool {
 	rules := make(map[string][]ignoreRule)
 	readIgnore(root, rules, ".")
 	segs := strings.Split(rel, "/")

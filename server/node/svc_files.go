@@ -26,23 +26,23 @@ var fileIndex files.Index
 type fileService struct{ n *Node }
 
 func (s fileService) ListDirectory(ctx context.Context, req *nodev1.ListDirectoryRequest) (*nodev1.ListDirectoryResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
-	return files.List(dir, req.Path)
+	return files.List(ctx, dir, req.Path)
 }
 
 func (s fileService) ReadFile(ctx context.Context, req *nodev1.ReadFileRequest) (*nodev1.ReadFileResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
-	return files.Read(dir, req.Path)
+	return files.Read(ctx, dir, req.Path)
 }
 
 func (s fileService) WriteFile(ctx context.Context, req *nodev1.WriteFileRequest) (*nodev1.WriteFileResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +50,7 @@ func (s fileService) WriteFile(ctx context.Context, req *nodev1.WriteFileRequest
 	if err != nil {
 		return nil, err
 	}
-	fileIndex.Invalidate(dir)
+	fileIndex.Invalidate(ctx, dir)
 	return res, nil
 }
 
@@ -65,7 +65,9 @@ func (s fileService) ReadExternalFile(ctx context.Context, req *nodev1.ReadExter
 	roots := files.AgentDirs(home)
 	wss := s.n.workspaces.list()
 	for _, ws := range wss {
-		roots = append(roots, ws.Path)
+		if ws.Target == "" { // the others' files are on other machines
+			roots = append(roots, ws.Path)
+		}
 	}
 	for _, sess := range s.n.sessions.List() {
 		if sess.WorktreePath != "" {
@@ -105,6 +107,9 @@ func linkedWorktreeRoot(ctx context.Context, home, path string, wss []*nodev1.Wo
 		return ""
 	}
 	for _, ws := range wss {
+		if ws.Target != "" {
+			continue
+		}
 		if wsCommon, err := git.CommonDir(ctx, ws.Path); err == nil && wsCommon == common {
 			root, err := git.Root(ctx, dir)
 			if err != nil {
@@ -117,7 +122,7 @@ func linkedWorktreeRoot(ctx context.Context, home, path string, wss []*nodev1.Wo
 }
 
 func (s fileService) SearchFiles(ctx context.Context, req *nodev1.SearchFilesRequest) (*nodev1.SearchFilesResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +138,7 @@ func (s fileService) SearchFiles(ctx context.Context, req *nodev1.SearchFilesReq
 }
 
 func (s fileService) SearchContent(ctx context.Context, req *nodev1.SearchContentRequest) (*nodev1.SearchContentResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}

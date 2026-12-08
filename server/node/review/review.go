@@ -15,7 +15,6 @@ import (
 	"log/slog"
 	"maps"
 	"math"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -28,6 +27,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/node/files"
 	"github.com/kheesu/tether/server/node/store"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -49,18 +49,22 @@ type Manager struct {
 	store   *store.Store
 	blobs   *blobStore
 	publish func(*nodev1.Event)
+	// place gives the target a workspace's files are on.
+	place func(workspace string) (target.Target, error)
 
 	mu     sync.Mutex
 	dirs   map[string]*dirActor
 	closed bool
 }
 
-// NewManager creates a review Manager backed by st and blobsDir.
-func NewManager(st *store.Store, blobsDir string, publish func(*nodev1.Event)) *Manager {
+// NewManager creates a review Manager backed by st and blobsDir; place
+// gives the target of a workspace's directory.
+func NewManager(st *store.Store, blobsDir string, publish func(*nodev1.Event), place func(workspace string) (target.Target, error)) *Manager {
 	return &Manager{
 		store:   st,
 		blobs:   &blobStore{dir: blobsDir},
 		publish: publish,
+		place:   place,
 		dirs:    make(map[string]*dirActor),
 	}
 }
@@ -77,9 +81,18 @@ func (m *Manager) Close() {
 	}
 }
 
-func (m *Manager) actor(dir string) (*dirActor, error) {
+// actor is the owner of dir, the directory of workspace. A directory on
+// another machine is told apart from the same path on this one.
+func (m *Manager) actor(workspace, dir string) (*dirActor, error) {
+	t, err := m.place(workspace)
+	if err != nil {
+		return nil, err
+	}
 	clean := filepath.Clean(dir)
 	key := filepath.ToSlash(clean)
+	if _, local := t.(target.Local); !local {
+		key = t.ID() + ":" + key
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed {
@@ -89,6 +102,7 @@ func (m *Manager) actor(dir string) (*dirActor, error) {
 	if a == nil {
 		a = &dirActor{
 			mgr:     m,
+			t:       t,
 			dir:     clean,
 			key:     key,
 			cmds:    make(chan func()),
@@ -112,10 +126,11 @@ type result[T any] struct {
 // a channel of its own, so a caller that stops waiting shares nothing with f.
 func call[T any](ctx context.Context, m *Manager, workspace, dir string, f func(*dirActor, context.Context) (T, error)) (T, error) {
 	var zero T
-	a, err := m.actor(dir)
+	a, err := m.actor(workspace, dir)
 	if err != nil {
 		return zero, err
 	}
+	ctx = target.WithContext(ctx, a.t)
 	done := make(chan result[T], 1)
 	cmd := func() {
 		a.workspace = workspace
@@ -219,7 +234,7 @@ func (m *Manager) OnTurnStart(ctx context.Context, workspace, dir string) {
 // NotifyFileChange checks dir notifyDebounce after a tool with FileChanges
 // completes, once for all the tools completing meanwhile.
 func (m *Manager) NotifyFileChange(workspace, dir string) {
-	a, err := m.actor(dir)
+	a, err := m.actor(workspace, dir)
 	if err != nil {
 		return
 	}
@@ -291,6 +306,7 @@ func resolveFiles(dir string, paths []string) ([]string, error) {
 // dirActor is the single owner of one directory's review state.
 type dirActor struct {
 	mgr       *Manager
+	t         target.Target
 	dir       string
 	key       string
 	workspace string
@@ -400,7 +416,7 @@ func (a *dirActor) buildGitBaseline(ctx context.Context, head string) error {
 }
 
 func (a *dirActor) buildSnapshotBaseline() error {
-	snap, err := walkSnapshot(a.dir)
+	snap, err := walkSnapshot(a.t, a.dir)
 	if errors.Is(err, errTooLarge) {
 		a.setTooLarge()
 		return nil
@@ -422,7 +438,7 @@ func (a *dirActor) buildSnapshotBaseline() error {
 // overridesOf takes paths as they are on disk, leaving out what is there but
 // no regular file.
 func (a *dirActor) overridesOf(paths []string) ([]store.ReviewOverride, error) {
-	root, err := os.OpenRoot(a.dir)
+	root, err := a.t.OpenRoot(a.dir)
 	if err != nil {
 		return nil, err
 	}
@@ -553,7 +569,7 @@ func (a *dirActor) listGit(ctx context.Context, l *listing) error {
 	if err != nil {
 		return err
 	}
-	root, err := os.OpenRoot(a.dir)
+	root, err := a.t.OpenRoot(a.dir)
 	if err != nil {
 		return err
 	}
@@ -596,7 +612,7 @@ func (a *dirActor) listGit(ctx context.Context, l *listing) error {
 }
 
 func (a *dirActor) listSnapshot(l *listing) error {
-	snap, err := walkSnapshot(a.dir)
+	snap, err := walkSnapshot(a.t, a.dir)
 	if errors.Is(err, errTooLarge) {
 		a.setTooLarge()
 		return nil
@@ -648,7 +664,7 @@ func (a *dirActor) getReviewFile(ctx context.Context, rel string) (*nodev1.GetRe
 	if err != nil {
 		return nil, err
 	}
-	root, err := os.OpenRoot(a.dir)
+	root, err := a.t.OpenRoot(a.dir)
 	if err != nil {
 		return nil, err
 	}
@@ -704,7 +720,7 @@ func (a *dirActor) rejectFiles(ctx context.Context, rels []string) (*nodev1.Revi
 	if err != nil {
 		return nil, err
 	}
-	root, err := os.OpenRoot(a.dir)
+	root, err := a.t.OpenRoot(a.dir)
 	if err != nil {
 		return nil, err
 	}
@@ -773,7 +789,7 @@ func (a *dirActor) resetReview(ctx context.Context) (*nodev1.Review, error) {
 // writeFile writes rel. A file that matched its baseline keeps matching it:
 // what the person saves is no change to review.
 func (a *dirActor) writeFile(ctx context.Context, rel, text, expectedSHA string, force bool) (*nodev1.WriteFileResponse, error) {
-	root, err := os.OpenRoot(a.dir)
+	root, err := a.t.OpenRoot(a.dir)
 	if err != nil {
 		return nil, err
 	}
@@ -790,7 +806,7 @@ func (a *dirActor) writeFile(ctx context.Context, rel, text, expectedSHA string,
 		}
 		matched = baseOK == diskOK && (!diskOK || regular) && bytes.Equal(base, disk)
 	}
-	res, err := files.Write(a.dir, rel, text, expectedSHA, force)
+	res, err := files.Write(ctx, a.dir, rel, text, expectedSHA, force)
 	if err != nil {
 		return nil, err
 	}
@@ -849,7 +865,7 @@ func union(lists ...[]string) []string {
 
 // readDisk reads at most limit bytes of rel. exists is true for anything
 // there, regular only for a regular file, which is all it reads.
-func readDisk(root *os.Root, rel string, limit int64) (data []byte, exists, regular bool, err error) {
+func readDisk(root target.Root, rel string, limit int64) (data []byte, exists, regular bool, err error) {
 	f, exists, err := openRegular(root, rel)
 	if f == nil {
 		return nil, exists, false, err
@@ -860,7 +876,7 @@ func readDisk(root *os.Root, rel string, limit int64) (data []byte, exists, regu
 }
 
 // diskSum is the sha256 of rel, "" when it is no regular file.
-func diskSum(root *os.Root, rel string) (string, error) {
+func diskSum(root target.Root, rel string) (string, error) {
 	f, _, err := openRegular(root, rel)
 	if f == nil {
 		return "", err
@@ -873,7 +889,7 @@ func diskSum(root *os.Root, rel string) (string, error) {
 
 // openRegular opens rel when it is a regular file; f is nil when it is not,
 // exists false when nothing is there.
-func openRegular(root *os.Root, rel string) (f *os.File, exists bool, err error) {
+func openRegular(root target.Root, rel string) (f target.File, exists bool, err error) {
 	osRel := filepath.FromSlash(rel)
 	info, err := root.Lstat(osRel)
 	if errors.Is(err, fs.ErrNotExist) {

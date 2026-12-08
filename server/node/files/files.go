@@ -13,7 +13,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -23,6 +22,7 @@ import (
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -68,13 +68,14 @@ func resolve(root, p string) (string, error) {
 	return p, nil
 }
 
-// openRoot opens the workspace at dir and makes path relative to it.
-func openRoot(dir, path string) (*os.Root, string, error) {
+// openRoot opens the workspace at dir, on the target of ctx, and makes path
+// relative to it.
+func openRoot(ctx context.Context, dir, path string) (target.Root, string, error) {
 	rel, err := resolve(dir, path)
 	if err != nil {
 		return nil, "", err
 	}
-	root, err := os.OpenRoot(dir)
+	root, err := target.FromContext(ctx).OpenRoot(dir)
 	if err != nil {
 		return nil, "", fileError(err)
 	}
@@ -83,7 +84,7 @@ func openRoot(dir, path string) (*os.Root, string, error) {
 
 // open opens rel, a file or a directory. Anything else is refused before
 // it is opened, as opening a FIFO waits for its writer.
-func open(root *os.Root, rel string) (*os.File, error) {
+func open(root target.Root, rel string) (target.File, error) {
 	info, err := root.Stat(rel)
 	if err != nil {
 		return nil, fileError(err)
@@ -117,7 +118,7 @@ func slash(rel string) string {
 
 // describe tells what rel, whose Lstat is l, is. A symlink is described by
 // its target, unless that lies outside root or nowhere.
-func describe(root *os.Root, rel string, l fs.FileInfo) *nodev1.FileInfo {
+func describe(root target.Root, rel string, l fs.FileInfo) *nodev1.FileInfo {
 	fi := &nodev1.FileInfo{Path: slash(rel), Symlink: l.Mode()&fs.ModeSymlink != 0}
 	if fi.Symlink {
 		target, err := root.Stat(rel)
@@ -131,8 +132,8 @@ func describe(root *os.Root, rel string, l fs.FileInfo) *nodev1.FileInfo {
 }
 
 // List lists a directory of the workspace at dir.
-func List(dir, path string) (*nodev1.ListDirectoryResponse, error) {
-	root, rel, err := openRoot(dir, path)
+func List(ctx context.Context, dir, path string) (*nodev1.ListDirectoryResponse, error) {
+	root, rel, err := openRoot(ctx, dir, path)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +151,7 @@ func List(dir, path string) (*nodev1.ListDirectoryResponse, error) {
 	if !res.Directory.Directory {
 		return nil, connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a directory"), res.Directory.Path)
 	}
-	entries, err := f.ReadDir(-1)
+	entries, err := fs.ReadDir(root.FS(), filepath.ToSlash(rel))
 	if err != nil {
 		return nil, fileError(err)
 	}
@@ -174,13 +175,13 @@ func List(dir, path string) (*nodev1.ListDirectoryResponse, error) {
 	if len(res.Entries) > maxEntries {
 		res.Entries, res.Truncated = res.Entries[:maxEntries], true
 	}
-	markIgnored(filepath.Join(dir, rel), res.Entries)
+	markIgnored(ctx, filepath.Join(dir, rel), res.Entries)
 	return res, nil
 }
 
 // markIgnored marks the entries of the directory at abs that git ignores, in
 // one git process. .git itself is always ignored.
-func markIgnored(abs string, entries []*nodev1.FileInfo) {
+func markIgnored(ctx context.Context, abs string, entries []*nodev1.FileInfo) {
 	var names bytes.Buffer
 	byName := make(map[string]*nodev1.FileInfo, len(entries))
 	for _, e := range entries {
@@ -197,7 +198,7 @@ func markIgnored(abs string, entries []*nodev1.FileInfo) {
 	}
 	// git answers nothing outside a work tree (exit 128) and when it ignores
 	// none of them (exit 1).
-	out, _ := git(context.Background(), abs, &names, "check-ignore", "-z", "--stdin")
+	out, _ := git(ctx, abs, &names, "check-ignore", "-z", "--stdin")
 	for name := range strings.SplitSeq(strings.TrimSuffix(string(out), "\x00"), "\x00") {
 		if e, ok := byName[name]; ok {
 			e.Ignored = true
@@ -207,8 +208,8 @@ func markIgnored(abs string, entries []*nodev1.FileInfo) {
 
 // Read reads a file of the workspace at dir: its text, or only what it is
 // when it is binary.
-func Read(dir, path string) (*nodev1.ReadFileResponse, error) {
-	root, rel, err := openRoot(dir, path)
+func Read(ctx context.Context, dir, path string) (*nodev1.ReadFileResponse, error) {
+	root, rel, err := openRoot(ctx, dir, path)
 	if err != nil {
 		return nil, err
 	}
@@ -245,8 +246,8 @@ func Read(dir, path string) (*nodev1.ReadFileResponse, error) {
 // rename, creating parent directories as needed and keeping the file's
 // existing permission bits. Unless force is true, expectedSHA must match the
 // file's current SHA-256 (empty when creating a new file).
-func Write(dir, path, text, expectedSHA string, force bool) (*nodev1.WriteFileResponse, error) {
-	root, rel, err := openRoot(dir, path)
+func Write(ctx context.Context, dir, path, text, expectedSHA string, force bool) (*nodev1.WriteFileResponse, error) {
+	root, rel, err := openRoot(ctx, dir, path)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +305,7 @@ func Write(dir, path, text, expectedSHA string, force bool) (*nodev1.WriteFileRe
 // WriteBytes atomically writes data to rel inside root, creating parent
 // directories as needed. When preservePerm is true it chmods the temp file to
 // perm so umask does not strip existing permission bits.
-func WriteBytes(root *os.Root, rel string, data []byte, perm fs.FileMode, preservePerm bool) error {
+func WriteBytes(root target.Root, rel string, data []byte, perm fs.FileMode, preservePerm bool) error {
 	parent := filepath.Dir(rel)
 	if parent != "." {
 		if err := root.MkdirAll(parent, 0o755); err != nil {
@@ -341,11 +342,19 @@ func WriteBytes(root *os.Root, rel string, data []byte, perm fs.FileMode, preser
 	return nil
 }
 
-// git runs git in dir with stdin as its input.
+// git runs git in dir, on the target of ctx, with stdin as its input.
 func git(ctx context.Context, dir string, stdin io.Reader, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = dir
-	cmd.Stdin = stdin
-	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
-	return cmd.Output()
+	var out bytes.Buffer
+	p, err := target.FromContext(ctx).Start(ctx, target.ExecSpec{
+		Argv:   append([]string{"git"}, args...),
+		Dir:    dir,
+		Env:    []string{"GIT_OPTIONAL_LOCKS=0"},
+		Stdin:  stdin,
+		Stdout: &out,
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = p.Wait()
+	return out.Bytes(), err
 }

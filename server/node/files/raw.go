@@ -12,12 +12,15 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/kheesu/tether/server/node/target"
+
 	"github.com/kheesu/tether/server/internal/l10n"
 )
 
-// Workspaces finds the directory of a workspace by its name.
+// Workspaces finds where a workspace's files are by its name: its target
+// and its directory there.
 type Workspaces interface {
-	Path(name string) (string, error)
+	Place(name string) (target.Target, string, error)
 }
 
 // inline are the types shown in the browser rather than downloaded.
@@ -33,12 +36,12 @@ var mediaAllowed = []string{"image/", "video/", "audio/", "application/pdf"}
 func Raw(ws Workspaces) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		dir, err := ws.Path(q.Get("workspace"))
+		t, dir, err := ws.Place(q.Get("workspace"))
 		if err != nil {
 			rawError(w, err)
 			return
 		}
-		root, rel, err := openRoot(dir, q.Get("path"))
+		root, rel, err := openRoot(target.WithContext(r.Context(), t), dir, q.Get("path"))
 		if err != nil {
 			rawError(w, err)
 			return
@@ -119,7 +122,7 @@ func Media() http.Handler {
 
 // serveFile writes a regular file's bytes with headers safe to serve from the
 // app's own origin: only media and plain text inline, and inside a sandbox.
-func serveFile(w http.ResponseWriter, r *http.Request, f *os.File, info fs.FileInfo, name string, download bool, cacheControl string) {
+func serveFile(w http.ResponseWriter, r *http.Request, f target.File, info fs.FileInfo, name string, download bool, cacheControl string) {
 	head := make([]byte, 512)
 	n, _ := f.ReadAt(head, 0)
 	ctype := mimeType(name, head[:n])

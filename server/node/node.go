@@ -112,7 +112,10 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 		bridge:      newControlBridge(),
 		factories:   fs,
 	}
-	n.review = review.NewManager(st, layout.ReviewBlobs(), n.publish)
+	n.review = review.NewManager(st, layout.ReviewBlobs(), n.publish, func(workspace string) (wstarget.Target, error) {
+		t, _, err := n.workspaces.Place(workspace)
+		return t, err
+	})
 	n.terminals = terminal.NewManager(n.publish)
 	n.terminals.EnablePersistence(st, filepath.Join(filepath.Dir(layout.Socket()), "tmux.sock"))
 	n.targets = wstarget.NewRegistry(&sshx.Client{ControlDir: layout.SSHControl()})

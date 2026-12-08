@@ -14,6 +14,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/node/files"
 	"github.com/kheesu/tether/server/node/store"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 func openManager(t *testing.T) (*Manager, *store.Store) {
@@ -24,7 +25,7 @@ func openManager(t *testing.T) (*Manager, *store.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	mgr := NewManager(st, filepath.Join(root, "review", "blobs"), func(*nodev1.Event) {})
+	mgr := NewManager(st, filepath.Join(root, "review", "blobs"), func(*nodev1.Event) {}, func(string) (target.Target, error) { return target.Local{}, nil })
 	t.Cleanup(mgr.Close)
 	return mgr, st
 }
@@ -427,7 +428,7 @@ func TestWriteFileBaselineRule(t *testing.T) {
 	}
 
 	// 1. Clean file saved via WriteFile -> baseline moves with it, not listed.
-	cleanRead, err := files.Read(dir, "clean.txt")
+	cleanRead, err := files.Read(t.Context(), dir, "clean.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -444,7 +445,7 @@ func TestWriteFileBaselineRule(t *testing.T) {
 
 	// 2. Pending file (modified externally first) saved via WriteFile -> baseline stays at "base\n".
 	writeDisk(t, dir, "pending.txt", "agent edit\n")
-	pendingRead, err := files.Read(dir, "pending.txt")
+	pendingRead, err := files.Read(t.Context(), dir, "pending.txt")
 	if err != nil {
 		t.Fatal(err)
 	}

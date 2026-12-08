@@ -21,6 +21,7 @@ import (
 	"github.com/kheesu/tether/server/internal/ids"
 	"github.com/kheesu/tether/server/node/files"
 	"github.com/kheesu/tether/server/node/store"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -456,7 +457,7 @@ func (m *Manager) CreatePlan(req *nodev1.CreatePlanRequest) (*nodev1.Plan, error
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	root, err := os.OpenRoot(wsDir)
+	root, err := (target.Local{}).OpenRoot(wsDir)
 	if err != nil {
 		return nil, err
 	}
@@ -501,7 +502,7 @@ func (m *Manager) ReadPlan(name string) (*nodev1.ReadPlanResponse, error) {
 	if !ok {
 		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), name)
 	}
-	root, err := os.OpenRoot(wsDir)
+	root, err := (target.Local{}).OpenRoot(wsDir)
 	if err != nil {
 		return nil, err
 	}
@@ -544,7 +545,7 @@ func (m *Manager) WritePlan(req *nodev1.WritePlanRequest) (*nodev1.WritePlanResp
 	if !ok {
 		return nil, connect.Errorf(connect.CodeNotFound, l10n.T("Plan %s not found"), req.Name)
 	}
-	root, err := os.OpenRoot(wsDir)
+	root, err := (target.Local{}).OpenRoot(wsDir)
 	if err != nil {
 		return nil, err
 	}
@@ -632,7 +633,7 @@ func (m *Manager) DeletePlan(name string) error {
 	}
 	absPath := filepath.Join(wsDir, ".tether", "plans", row.Filename)
 	delete(m.planCache, absPath)
-	if root, err := os.OpenRoot(wsDir); err == nil {
+	if root, err := (target.Local{}).OpenRoot(wsDir); err == nil {
 		_ = root.Remove(filepath.Join(".tether", "plans", row.Filename))
 		root.Close()
 	}

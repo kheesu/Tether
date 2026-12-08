@@ -80,15 +80,15 @@ func (w *workspaces) lookup(name string) (string, *nodev1.Workspace, error) {
 }
 
 // Path is the workspace's directory on this node. A workspace on another
-// target has none: the node's files, git, terminal and review services work
-// on local paths and would reach the wrong machine.
+// target has none: what reads local paths (knowledge, worktrees, ports)
+// would reach the wrong machine. Place and At reach the target.
 func (w *workspaces) Path(name string) (string, error) {
 	ws, err := w.get(name)
 	if err != nil {
 		return "", err
 	}
 	if ws.Target != "" {
-		return "", connect.Errorf(connect.CodeFailedPrecondition, "%s is on %s; only its agents work there so far", cmp.Or(ws.Title, name), ws.Target)
+		return "", connect.Errorf(connect.CodeFailedPrecondition, "%s is on %s; this isn't available there yet", cmp.Or(ws.Title, name), ws.Target)
 	}
 	return ws.Path, nil
 }

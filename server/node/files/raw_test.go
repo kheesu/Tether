@@ -9,17 +9,19 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // workspaces names directories as workspaces.
 type workspaces map[string]string
 
-func (ws workspaces) Path(name string) (string, error) {
+func (ws workspaces) Place(name string) (target.Target, string, error) {
 	dir, ok := ws[name]
 	if !ok {
-		return "", connect.Errorf(connect.CodeNotFound, "%s not found", name)
+		return nil, "", connect.Errorf(connect.CodeNotFound, "%s not found", name)
 	}
-	return dir, nil
+	return target.Local{}, dir, nil
 }
 
 func TestRaw(t *testing.T) {

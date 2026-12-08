@@ -1693,6 +1693,10 @@ func (s *Session) reviewTarget() (Reviewer, string) {
 		return nil, ""
 	}
 	dir, err := s.mgr.workspaces.Path(s.data.Workspace)
+	if loc, ok := s.mgr.workspaces.(Locator); ok {
+		// The reviewer reaches a workspace on another machine too.
+		_, dir, err = loc.Location(s.data.Workspace)
+	}
 	if err != nil {
 		return nil, ""
 	}

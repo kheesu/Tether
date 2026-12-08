@@ -12,7 +12,7 @@ import (
 type reviewService struct{ n *Node }
 
 func (s reviewService) GetReview(ctx context.Context, req *nodev1.GetReviewRequest) (*nodev1.GetReviewResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -24,7 +24,7 @@ func (s reviewService) GetReview(ctx context.Context, req *nodev1.GetReviewReque
 }
 
 func (s reviewService) GetReviewFile(ctx context.Context, req *nodev1.GetReviewFileRequest) (*nodev1.GetReviewFileResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (s reviewService) GetReviewFile(ctx context.Context, req *nodev1.GetReviewF
 }
 
 func (s reviewService) AcceptFiles(ctx context.Context, req *nodev1.AcceptFilesRequest) (*nodev1.AcceptFilesResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +44,7 @@ func (s reviewService) AcceptFiles(ctx context.Context, req *nodev1.AcceptFilesR
 }
 
 func (s reviewService) RejectFiles(ctx context.Context, req *nodev1.RejectFilesRequest) (*nodev1.RejectFilesResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -52,12 +52,12 @@ func (s reviewService) RejectFiles(ctx context.Context, req *nodev1.RejectFilesR
 	if err != nil {
 		return nil, err
 	}
-	fileIndex.Invalidate(dir)
+	fileIndex.Invalidate(ctx, dir)
 	return &nodev1.RejectFilesResponse{Review: rev}, nil
 }
 
 func (s reviewService) SetReviewBase(ctx context.Context, req *nodev1.SetReviewBaseRequest) (*nodev1.SetReviewBaseResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func (s reviewService) SetReviewBase(ctx context.Context, req *nodev1.SetReviewB
 }
 
 func (s reviewService) ResetReview(ctx context.Context, req *nodev1.ResetReviewRequest) (*nodev1.ResetReviewResponse, error) {
-	dir, err := s.n.workspaces.Path(req.Workspace)
+	ctx, dir, err := s.n.workspaces.At(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}

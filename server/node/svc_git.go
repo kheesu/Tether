@@ -21,19 +21,20 @@ type gitService struct{ n *Node }
 
 // resolveGitDir validates workspace and, when worktree is non-empty, requires
 // it to exactly match a non-prunable worktree of that workspace's repository.
-func (s gitService) resolveGitDir(ctx context.Context, workspace, worktree string) (string, error) {
-	dir, err := s.n.workspaces.Path(workspace)
+// The context it returns runs git on the workspace's target.
+func (s gitService) resolveGitDir(ctx context.Context, workspace, worktree string) (context.Context, string, error) {
+	ctx, dir, err := s.n.workspaces.At(ctx, workspace)
 	if err != nil {
-		return "", err
+		return ctx, "", err
 	}
 	if worktree == "" {
-		return dir, nil
+		return ctx, dir, nil
 	}
 	wt, err := git.ResolveWorktree(ctx, dir, worktree)
 	if err != nil {
-		return "", err
+		return ctx, "", err
 	}
-	return wt.Path, nil
+	return ctx, wt.Path, nil
 }
 
 // runGitOp routes mutations on the workspace itself through the review manager
@@ -46,7 +47,7 @@ func (s gitService) runGitOp(ctx context.Context, workspace, dir, worktree strin
 }
 
 func (s gitService) GetGitStatus(ctx context.Context, req *nodev1.GetGitStatusRequest) (*nodev1.GetGitStatusResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +59,7 @@ func (s gitService) GetGitStatus(ctx context.Context, req *nodev1.GetGitStatusRe
 }
 
 func (s gitService) GetGitDiff(ctx context.Context, req *nodev1.GetGitDiffRequest) (*nodev1.GetGitDiffResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +67,7 @@ func (s gitService) GetGitDiff(ctx context.Context, req *nodev1.GetGitDiffReques
 }
 
 func (s gitService) GetGitDiffSummary(ctx context.Context, req *nodev1.GetGitDiffSummaryRequest) (*nodev1.GetGitDiffSummaryResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +75,7 @@ func (s gitService) GetGitDiffSummary(ctx context.Context, req *nodev1.GetGitDif
 }
 
 func (s gitService) ListCommits(ctx context.Context, req *nodev1.ListCommitsRequest) (*nodev1.ListCommitsResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +94,7 @@ func (s gitService) ListCommits(ctx context.Context, req *nodev1.ListCommitsRequ
 }
 
 func (s gitService) ListBranches(ctx context.Context, req *nodev1.ListBranchesRequest) (*nodev1.ListBranchesResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +108,7 @@ func (s gitService) ListBranches(ctx context.Context, req *nodev1.ListBranchesRe
 // SwitchBranch refuses while an agent works in the target work tree: its
 // changes would land on the other branch.
 func (s gitService) SwitchBranch(ctx context.Context, req *nodev1.SwitchBranchRequest) (*nodev1.SwitchBranchResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -115,6 +116,7 @@ func (s gitService) SwitchBranch(ctx context.Context, req *nodev1.SwitchBranchRe
 	if err != nil {
 		return nil, err
 	}
+	here, _, _ := s.n.workspaces.Location(req.Workspace)
 	if slices.ContainsFunc(s.n.sessions.List(), func(sess *nodev1.Session) bool {
 		if sess.State != nodev1.SessionState_SESSION_STATE_RUNNING {
 			return false
@@ -122,8 +124,8 @@ func (s gitService) SwitchBranch(ctx context.Context, req *nodev1.SwitchBranchRe
 		if sess.WorktreePath != "" {
 			return sess.WorktreePath == root
 		}
-		wsPath, _ := s.n.workspaces.Path(sess.Workspace)
-		return hasPathPrefix(wsPath, root)
+		there, wsPath, _ := s.n.workspaces.Location(sess.Workspace)
+		return there == here && hasPathPrefix(wsPath, root)
 	}) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("A session is working; wait for it to finish before switching branches"))
 	}
@@ -140,7 +142,7 @@ func (s gitService) SwitchBranch(ctx context.Context, req *nodev1.SwitchBranchRe
 }
 
 func (s gitService) StageFiles(ctx context.Context, req *nodev1.StageFilesRequest) (*nodev1.StageFilesResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +154,7 @@ func (s gitService) StageFiles(ctx context.Context, req *nodev1.StageFilesReques
 }
 
 func (s gitService) UnstageFiles(ctx context.Context, req *nodev1.UnstageFilesRequest) (*nodev1.UnstageFilesResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +166,7 @@ func (s gitService) UnstageFiles(ctx context.Context, req *nodev1.UnstageFilesRe
 }
 
 func (s gitService) DiscardFiles(ctx context.Context, req *nodev1.DiscardFilesRequest) (*nodev1.DiscardFilesResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +182,7 @@ func (s gitService) DiscardFiles(ctx context.Context, req *nodev1.DiscardFilesRe
 }
 
 func (s gitService) CommitChanges(ctx context.Context, req *nodev1.CommitChangesRequest) (*nodev1.CommitChangesResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +199,7 @@ func (s gitService) CommitChanges(ctx context.Context, req *nodev1.CommitChanges
 }
 
 func (s gitService) PushBranch(ctx context.Context, req *nodev1.PushBranchRequest) (*nodev1.PushBranchResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, req.Worktree)
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +211,7 @@ func (s gitService) PushBranch(ctx context.Context, req *nodev1.PushBranchReques
 }
 
 func (s gitService) ListWorktrees(ctx context.Context, req *nodev1.ListWorktreesRequest) (*nodev1.ListWorktreesResponse, error) {
-	dir, err := s.resolveGitDir(ctx, req.Workspace, "")
+	ctx, dir, err := s.resolveGitDir(ctx, req.Workspace, "")
 	if err != nil {
 		return nil, err
 	}
@@ -217,7 +219,11 @@ func (s gitService) ListWorktrees(ctx context.Context, req *nodev1.ListWorktrees
 	if err != nil {
 		return nil, err
 	}
+	here, _, _ := s.n.workspaces.Location(req.Workspace)
 	for _, ws := range s.n.workspaces.list() {
+		if ws.Target != here {
+			continue
+		}
 		var best *nodev1.Worktree
 		for _, wt := range wts {
 			if hasPathPrefix(ws.Path, wt.Path) && (best == nil || len(wt.Path) > len(best.Path)) {
@@ -232,7 +238,7 @@ func (s gitService) ListWorktrees(ctx context.Context, req *nodev1.ListWorktrees
 }
 
 func (s gitService) RemoveWorktree(ctx context.Context, req *nodev1.RemoveWorktreeRequest) (*nodev1.RemoveWorktreeResponse, error) {
-	wsDir, err := s.resolveGitDir(ctx, req.Workspace, "")
+	ctx, wsDir, err := s.resolveGitDir(ctx, req.Workspace, "")
 	if err != nil {
 		return nil, err
 	}

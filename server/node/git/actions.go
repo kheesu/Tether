@@ -4,30 +4,30 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // runWrite executes a mutating git command in dir (allowing index locks).
 func runWrite(ctx context.Context, dir string, stdin []byte, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotepath=false", "-c", "color.ui=false"}, args...)...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_LITERAL_PATHSPECS=1", "LC_ALL=C")
+	spec := target.ExecSpec{
+		Argv: append([]string{"git", "-c", "core.quotepath=false", "-c", "color.ui=false"}, args...),
+		Dir:  dir,
+		Env:  []string{"GIT_TERMINAL_PROMPT=0", "GIT_LITERAL_PATHSPECS=1", "LC_ALL=C"},
+	}
 	if len(stdin) > 0 {
-		cmd.Stdin = bytes.NewReader(stdin)
+		spec.Stdin = bytes.NewReader(stdin)
 	}
 	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
+	spec.Stdout, spec.Stderr = &stdout, &stderr
+	if err := runGit(ctx, spec); err != nil {
 		msg := strings.ToValidUTF8(cmp.Or(strings.TrimSpace(stderr.String()), strings.TrimSpace(stdout.String()), err.Error()), "\uFFFD")
 		return stdout.Bytes(), connect.NewError(connect.CodeFailedPrecondition, msg).WithCause(err)
 	}
@@ -169,7 +169,7 @@ func Discard(ctx context.Context, dir string, paths []string) (*nodev1.GitStatus
 	var tracked []string
 	for _, p := range clean {
 		if untracked[p] {
-			if err := os.RemoveAll(filepath.Join(wt.root, filepath.FromSlash(p))); err != nil {
+			if err := target.FromContext(ctx).FS().RemoveAll(ctx, filepath.Join(wt.root, filepath.FromSlash(p))); err != nil {
 				return nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't delete the untracked file %s: %v"), p, err)
 			}
 		} else {

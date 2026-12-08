@@ -5,12 +5,12 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // maxCounted is how many untracked files have their lines counted; the
@@ -38,7 +38,7 @@ func Status(ctx context.Context, dir string) (*nodev1.GitStatus, error) {
 	for _, f := range st.Files {
 		if f.Unstaged == nodev1.GitChange_GIT_CHANGE_UNTRACKED {
 			if counted < maxCounted {
-				f.Insertions, f.Binary = countLines(filepath.Join(t.root, f.Path))
+				f.Insertions, f.Binary = countLines(ctx, filepath.Join(t.root, f.Path))
 				counted++
 			}
 		} else if s, ok := stats[f.Path]; ok {
@@ -135,12 +135,13 @@ func atoi32(s string) int32 {
 // countLines counts the lines of an untracked file, as git would add them; a
 // file holding a NUL is binary. A file that is gone, unreadable or not
 // regular since git listed it counts 0.
-func countLines(path string) (lines int32, binary bool) {
-	info, err := os.Lstat(path)
+func countLines(ctx context.Context, path string) (lines int32, binary bool) {
+	fsys := target.FromContext(ctx).FS()
+	info, err := fsys.Lstat(ctx, path)
 	if err != nil || !info.Mode().IsRegular() {
 		return 0, false
 	}
-	f, err := os.Open(path)
+	f, err := fsys.Open(ctx, path)
 	if err != nil {
 		return 0, false
 	}

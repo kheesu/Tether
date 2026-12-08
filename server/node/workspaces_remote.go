@@ -140,3 +140,13 @@ func (w *workspaces) Place(name string) (t wstarget.Target, dir string, err erro
 	}
 	return t, ws.Path, nil
 }
+
+// At gives ctx the target of the workspace, for the git and files packages,
+// and returns the workspace's directory there.
+func (w *workspaces) At(ctx context.Context, name string) (context.Context, string, error) {
+	t, dir, err := w.Place(name)
+	if err != nil {
+		return ctx, "", err
+	}
+	return wstarget.WithContext(ctx, t), dir, nil
+}

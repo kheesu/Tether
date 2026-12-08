@@ -8,12 +8,12 @@ import (
 	"context"
 	"errors"
 	"math"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"connectrpc.com/connect/v2"
+
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -37,19 +37,31 @@ func runCapped(ctx context.Context, dir string, n int, args ...string) ([]byte, 
 
 // runEnv is runCapped with more environment, like another index file.
 func runEnv(ctx context.Context, dir string, env []string, n int, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotepath=false", "-c", "color.ui=false"}, args...)...)
-	cmd.Dir = dir
-	cmd.Env = append(append(os.Environ(), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0", "GIT_LITERAL_PATHSPECS=1", "LC_ALL=C"), env...)
 	out := &capped{n: n}
-	cmd.Stdout = out
 	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil && !out.full {
+	err := runGit(ctx, target.ExecSpec{
+		Argv:   append([]string{"git", "-c", "core.quotepath=false", "-c", "color.ui=false"}, args...),
+		Dir:    dir,
+		Env:    append([]string{"GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0", "GIT_LITERAL_PATHSPECS=1", "LC_ALL=C"}, env...),
+		Stdout: out,
+		Stderr: &stderr,
+	})
+	if err != nil && !out.full {
 		// git quotes paths and refs as given, in whatever encoding they have.
 		msg := strings.ToValidUTF8(strings.TrimSpace(stderr.String()), "\uFFFD")
 		return out.Bytes(), connect.NewError(connect.CodeFailedPrecondition, cmp.Or(msg, err.Error())).WithCause(err)
 	}
 	return out.Bytes(), nil
+}
+
+// runGit runs spec on the target of ctx (this machine unless
+// target.WithContext named another) and waits for it.
+func runGit(ctx context.Context, spec target.ExecSpec) error {
+	p, err := target.FromContext(ctx).Start(ctx, spec)
+	if err != nil {
+		return err
+	}
+	return p.Wait()
 }
 
 // capped keeps the first n bytes written to it and fails past them.
@@ -71,13 +83,7 @@ func (c *capped) Write(b []byte) (int, error) {
 }
 
 // exitCode is the exit status of the git that failed with err, or -1.
-func exitCode(err error) int {
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		return exit.ExitCode()
-	}
-	return -1
-}
+func exitCode(err error) int { return target.ExitCode(err) }
 
 // workTree is the work tree a directory lies in.
 type workTree struct {

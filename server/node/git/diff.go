@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io/fs"
 	"math"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -224,17 +224,18 @@ func parseNumstatOrdered(out []byte) []*nodev1.GitDiffFile {
 // add (git add -N), and git diffs the work tree against the copy. The work
 // tree's own index stays as it was. Nested repositories are left out.
 func untrackedDiff(ctx context.Context, t workTree, capBytes int, flags, paths []string) ([]byte, error) {
-	tmp, err := os.MkdirTemp("", "tether-index-")
+	fsys := target.FromContext(ctx).FS()
+	tmp, err := fsys.MkdirTemp(ctx, "tether-index-")
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(tmp)
+	defer fsys.RemoveAll(context.WithoutCancel(ctx), tmp)
 	index := filepath.Join(tmp, "index")
 	// A work tree that never had a file added has no index yet, which git
 	// reads as an empty one.
-	switch b, err := os.ReadFile(t.index); {
+	switch b, err := fsys.ReadFile(ctx, t.index, 0); {
 	case err == nil:
-		if err := os.WriteFile(index, b, 0o600); err != nil {
+		if err := fsys.WriteFile(ctx, index, b, 0o600); err != nil {
 			return nil, err
 		}
 	case !errors.Is(err, fs.ErrNotExist):

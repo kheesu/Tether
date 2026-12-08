@@ -85,8 +85,8 @@ are served by the runner Node through the Target:
    *Done* (`server/node/target`, `internal/sshdtest`, `sshx.Subsystem`):
    run, terminate/kill of the whole remote process group, ctx cancel, file
    ops, sftp reconnect. `TETHER_TEST_SSHD=1` runs the sshd tests;
-   `TETHER_TEST_TARGET_HOST=<host>` checks a real machine. Not done yet:
-   PTY exec (terminals), glob/grep helpers.
+   `TETHER_TEST_TARGET_HOST=<host>` checks a real machine. PTY exec and
+   faster glob/grep moved to phase 4.
 2. Proto + store: `Workspace.target`; create a workspace on an `ssh:` target
    from the hub's local Node. Claude driver remote mode + `mcp-target`.
    **Milestone**: from the phone, Claude on the hub edits files on a remote
@@ -115,12 +115,14 @@ are served by the runner Node through the Target:
    - Needs: an ssh config alias for the target (the node uses
      `~/.ssh/config`, BatchMode), a key usable without a prompt by the node
      daemon.
-3. ACP fs/terminal + MCP for agy/opencode/copilot.
-4. Workspace services over Target (terminal, git, files, review).
-5. `Node` target + `ExecService`, Node-first with SSH fallback.
-6. Codex.
+3. ACP fs/terminal + MCP for agy/opencode/copilot. *Not started.*
+4. Workspace services over Target (terminal, git, files, review), with
+   PTY exec in `node/target` for terminals and glob/grep run on the target
+   (`rg`, else `find`) instead of walking SFTP. *Not started.*
+5. `Node` target + `ExecService`, Node-first with SSH fallback. *Not started.*
+6. Codex. *Not started.*
 7. Push notifications without a held connection (UnifiedPush), and a relay
-   for hubs without a public address.
+   for hubs without a public address. *Not started.*
 8. pi as an agent. A driver for the `pi` coding agent: check which
    headless interface it offers (its RPC mode over stdio, or an ACP
    adapter) and reuse `driver/rpc` or `acp` accordingly; probe its models
@@ -128,7 +130,9 @@ are served by the runner Node through the Target:
    Terms: like OpenCode, pi can sign in to subscription plans of other
    vendors; document that Tether users should give it API keys or
    providers that allow third-party use, never a Claude Pro/Max login.
+   *Not started.*
 9. One machine list for both fleets (see "Machines and connections" below).
+   *Not started; approach B preferred.*
 
 ## Machines and connections
 

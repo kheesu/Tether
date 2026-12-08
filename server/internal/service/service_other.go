@@ -17,6 +17,10 @@ func uninstallPlatform(name string) error {
 	return fmt.Errorf(l10n.T("Background service management isn't supported on %s"), runtime.GOOS)
 }
 
+func restartPlatform(name string) error {
+	return fmt.Errorf(l10n.T("Background service management isn't supported on %s"), runtime.GOOS)
+}
+
 func queryPlatform(name string) (Status, error) {
 	return Status{Linger: true}, nil
 }

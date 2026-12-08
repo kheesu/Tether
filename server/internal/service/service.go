@@ -30,6 +30,11 @@ func Install(u Unit) error { return installPlatform(u) }
 // Uninstall stops the unit and removes it. Removing a missing unit is not an error.
 func Uninstall(name string) error { return uninstallPlatform(name) }
 
+// Restart restarts an installed unit so it runs the program on disk again.
+// It returns once the platform has accepted the request; the caller checks
+// that the program came back.
+func Restart(name string) error { return restartPlatform(name) }
+
 // Query reports the unit's state.
 func Query(name string) (Status, error) { return queryPlatform(name) }
 

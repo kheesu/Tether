@@ -81,6 +81,19 @@ func uninstallPlatform(name string) error {
 	return nil
 }
 
+func restartPlatform(name string) error {
+	// --no-block: the caller may run inside the unit (an agent session on
+	// the hub), and the restart stops it.
+	if out, err := exec.Command("systemctl", "--user", "--no-block", "restart", name+".service").CombinedOutput(); err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			msg = err.Error()
+		}
+		return fmt.Errorf(l10n.T("systemctl %s failed: %s"), "--user restart "+name+".service", msg)
+	}
+	return nil
+}
+
 func queryPlatform(name string) (Status, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

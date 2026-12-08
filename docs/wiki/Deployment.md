@@ -290,19 +290,18 @@ Two additional offline/initialization subcommands—`tether-hub entry join` and 
 
 ## Upgrading
 
-For routine upgrades, replace `tether-hub`, the local `tether-node`, and the cross-platform binaries in `dist/` on the Hub host, then restart the Hub—you do not need to log into remote machines manually. On reconnect, the Hub compares each Node's reported version and build hash: between release versions (`MAJOR.MINOR.PATCH`), Nodes **only upgrade forward**; if either side is a dev build, replacement follows the build hash (dev builds for Reverse Nodes are pushed only by the Roster root Entry). Idle Nodes upgrade immediately (local/SSH Nodes hand off to the new build; Reverse Nodes receive the push and switch in place). If any Turn is active, the Node is marked pending update and upgrades automatically as soon as the last active Turn finishes. Old build directories are cleaned up automatically on Node startup. See [Node Internals](Node-Internals.md) for build hash and process handoff details.
+For routine upgrades, run on the Hub host:
 
-### Upgrading to v0.10.0 (Breaking)
+```bash
+tether-hub upgrade --check              # is there a newer release?
+tether-hub upgrade                      # install the latest release and restart the service
+tether-hub upgrade --version 0.1.0      # install a given release, also an older one
+```
 
-v0.10.0 renames the remaining legacy `tether-hub` identifiers in the protocol layer (RPC paths, HTTP headers, signing domains). Older clients and Nodes cannot talk to a v0.10.0 Hub, so upgrade everything in one go:
+It downloads the Hub archive for this platform from the GitHub release, checks it against `SHA256SUMS`, swaps it in for the directory of the running `tether-hub` (`~/.tether/app` for a `setup.sh` install), keeps the old programs in `<dir>.prev`, restarts the `tether-hub` background service and waits for the Hub to answer. The data directory is left alone, so paired devices, passkeys and the Roster carry over and nobody signs in again. `--no-restart` installs without restarting; `--force` reinstalls the same release or replaces a development build. The restart stops agent turns running on the Hub's own Node, so run it when they are idle. To go back, stop the service and move `<dir>.prev` into place.
 
-1. Stop the old Hub.
-2. Stop the Node daemon on every machine with the **old** binary: `tether-node stop`, or kill the process whose PID is in `~/.tether/node/run/node.lock`. The new Hub cannot replace old Nodes automatically because they speak the old protocol.
-3. Deploy and start the new Hub. The Roster is re-signed under the new signing domain automatically, so paired devices do not need to pair again (in multi-entry setups, upgrade the Roster root Entry first). The Hub installs the new Node binary on each machine; on first start each Node drops its old Roster statements and receives the new ones from the Hub.
-4. Clients: browsers sign in again with their passkey; the desktop app signs in again by itself after upgrading to v0.10.0; Android must pair once more (its device key moved to a new keystore alias).
-5. Backups made with `tether-hub backup` before v0.10.0 cannot be restored by v0.10.0; take a new backup after upgrading.
+Doing it by hand works the same way: replace `tether-hub`, the local `tether-node`, and the cross-platform binaries in `dist/` on the Hub host, then restart the Hub—you do not need to log into remote machines manually. On reconnect, the Hub compares each Node's reported version and build hash: between release versions (`MAJOR.MINOR.PATCH`), Nodes **only upgrade forward**; if either side is a dev build, replacement follows the build hash (dev builds for Reverse Nodes are pushed only by the Roster root Entry). Idle Nodes upgrade immediately (local/SSH Nodes hand off to the new build; Reverse Nodes receive the push and switch in place). If any Turn is active, the Node is marked pending update and upgrades automatically as soon as the last active Turn finishes. Old build directories are cleaned up automatically on Node startup. See [Node Internals](Node-Internals.md) for build hash and process handoff details.
 
-Deployments on v0.8.0 or earlier (binaries still named `tether-hub`) must upgrade to v0.9.x first to migrate their data directories, then to v0.10.0.
 
 ## Related Pages
 

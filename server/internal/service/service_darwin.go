@@ -65,6 +65,18 @@ func uninstallPlatform(name string) error {
 	return nil
 }
 
+func restartPlatform(name string) error {
+	target := launchdDomain() + "/" + launchdLabel(name)
+	if out, err := exec.Command("launchctl", "kickstart", "-k", target).CombinedOutput(); err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			msg = err.Error()
+		}
+		return fmt.Errorf(l10n.T("launchctl kickstart failed: %s"), msg)
+	}
+	return nil
+}
+
 func queryPlatform(name string) (Status, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

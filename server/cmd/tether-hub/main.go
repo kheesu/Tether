@@ -40,6 +40,8 @@ const usage = `usage:
   tether-hub setup [flags]                     interactive setup wizard for the hub
   tether-hub bootstrap                         create a one-time first-device pairing link and QR code
   tether-hub status [--json]                   show hub, service, devices, and nodes status
+  tether-hub upgrade [--version X.Y.Z]         install a release over this one and restart, keeping
+                                             the hub's state (see tether-hub upgrade --help)
 
 Every command takes --data to name the hub's state directory.
 `
@@ -82,6 +84,10 @@ func main() {
 			}
 		case "bootstrap":
 			if err := runBootstrap(defaultData, os.Args[2:]); err != nil {
+				fail(err)
+			}
+		case "upgrade":
+			if err := runUpgrade(defaultData, os.Args[2:]); err != nil {
 				fail(err)
 			}
 		case "status":

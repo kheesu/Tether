@@ -6,6 +6,9 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+### Added
+- `tether-hub upgrade` installs a release over the running one and restarts the service: it checks `SHA256SUMS`, keeps the previous programs in `<dir>.prev` and leaves the data directory alone, so devices stay signed in. `--check` only reports whether a newer release exists.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

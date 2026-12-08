@@ -76,6 +76,19 @@ func uninstallPlatform(name string) error {
 	return nil
 }
 
+func restartPlatform(name string) error {
+	task := windowsTaskName(name)
+	_ = exec.Command("schtasks", "/End", "/TN", task).Run()
+	if out, err := exec.Command("schtasks", "/Run", "/TN", task).CombinedOutput(); err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			msg = err.Error()
+		}
+		return fmt.Errorf(l10n.T("Couldn't start the scheduled task: %s"), msg)
+	}
+	return nil
+}
+
 func queryPlatform(name string) (Status, error) {
 	task := windowsTaskName(name)
 	st := Status{Path: task, Linger: true}

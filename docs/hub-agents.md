@@ -133,6 +133,9 @@ are served by the runner Node through the Target:
    *Not started.*
 9. One machine list for both fleets (see "Machines and connections" below).
    *Not started; approach B preferred.*
+10. Bring over the original Tether's features (see "Features from the
+    original Tether" below). *Not started.*
+11. VPN per machine (see "VPN per machine" below). *Not started.*
 
 ## Machines and connections
 
@@ -190,3 +193,83 @@ C. **Workspaces first.** Hide machines and list workspaces with a badge for
   (`state/Store` mirrors the web).
 - Order: the machine record and migration first, then the sidebar and the
   Machines page, then Node-first/SSH-fallback (phase 5) on top of it.
+
+## Features from the original Tether
+
+Before this fork, Tether was a separate project (the user's own repo,
+checked out at `~/repos/tether`): a Rust daemon plus a Kotlin app for a
+Galaxy Z Fold 7, reaching machines over SSH through a relay VPS. Its
+README describes each feature; the ones to bring over:
+
+- **The Rust binary** (`lab-daemon/`: `tether-daemon` and `tether-ctl` in one
+  static musl binary). It is rootless and needs no open port:
+  - finds agents that run in tmux on its own (walks the process tree, so
+    `node …/claude` counts) and through `tether-ctl hook` calls from the
+    agents' hooks, so agents started by hand in a terminal show up too;
+  - approvals answered by typing into the pane, signed by the phone
+    (`--pair`), and dropped once stale;
+  - a durable event log with ids (`events.since`, snapshots), workload ids
+    and lifecycle events, machine identity and tags, keep-awake on AC;
+  - push through UnifiedPush or Web Push with curl, retried for about five
+    minutes.
+  Decide per feature whether to port it to Go in `tether-node` or to keep
+  the Rust binary as a light "observer" node for machines where installing
+  the full node is not wanted, such as a shared university account. Tracking
+  agents that Tether did not start, which `tether-node` cannot do, is the
+  main gain.
+- **Info display panels**: `tether-ctl pane open --slot right --watch
+  ./report.html --title "Exp 04"` shows a file in a side pane and reloads it
+  when it is rewritten; `--port 6006` shows a local web server such as
+  TensorBoard. Panels are tied to an agent (its dashboards) and can be
+  pinned across workspaces. Here they would be a session or workspace panel
+  next to the chat, fed through the node's preview proxy (the dev-server
+  preview already proxies ports), plus a CLI or MCP tool so an agent can
+  open one itself.
+- **Phone core** (`rust-core/`: russh with ProxyJump, reconnects across
+  Wi-Fi/5G handoffs, PTY re-attach, a WebView proxy restricted to
+  `*.tether.local` with a per-process token, tree-sitter highlighting). The
+  Android client here talks to the hub instead, so take ideas rather than
+  code: the handoff handling and the foldable layouts (board with a detail
+  pane when unfolded, Cover Screen approval queue).
+- Also worth a look: `scripts/bootstrap-lab.sh` and `setup-deck.sh`
+  (rootless setup, SteamOS caveats), and dictating a change for a selected
+  range of lines.
+
+Check the user's to-do in that repo before starting; confirm with them
+which pieces they want first.
+
+## VPN per machine
+
+Some machines are reachable only through a VPN, such as a university
+server behind the campus VPN. Routing all of the hub's traffic through that
+VPN is not acceptable. Only the connections to the machines that need it
+should go through it. Today the only answer is a reverse tunnel from the
+machine (see docs/wiki/Remote-Targets.md).
+
+The goal is a VPN profile as a property of a machine's connection:
+"reach `uni` through VPN profile `campus`". It builds on phase 9's
+machine record.
+
+- **No system-wide tunnel.** Run the VPN in user space and use it only as
+  a dialer for that machine's SSH (and node) connections, so no routes,
+  DNS or root change on the hub:
+  - WireGuard: `wireguard-go` with a gVisor netstack (as in
+    `golang.zx2c4.com/wireguard/tun/netstack`), dialing in-process from Go;
+  - OpenConnect (AnyConnect, GlobalProtect, Pulse/Ivanti, Fortinet),
+    common at universities: `openconnect --script-tun --script "ocproxy
+    -D <port>"` (or `tunsocks`) gives a local SOCKS proxy without root; SSH
+    then goes through it with a `ProxyCommand`;
+  - OpenVPN has no rootless mode of its own; fall back to a network
+    namespace or a container with a SOCKS proxy.
+- **Profiles**: stored on the hub (config file, credentials kept apart,
+  not readable through the file views), each attached to machines; brought
+  up when a connection needs it and torn down when idle; status shown next
+  to the machine.
+- **Sign-in**: campus VPNs often ask for a second factor and expire
+  sessions. Prompt for it through the clients, like an approval, and keep
+  the session cookie (`openconnect --authenticate`) as long as the server
+  allows.
+- **Policies**: some institutions forbid sharing VPN access or running it
+  from a server. Check the acceptable-use policy and say so in the docs.
+- **Order**: after phase 9, start with OpenConnect plus SOCKS (the
+  university case), then WireGuard.

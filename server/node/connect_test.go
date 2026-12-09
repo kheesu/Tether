@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/coder/websocket"
+	"golang.org/x/net/http2"
 
 	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
@@ -509,4 +511,144 @@ func TestServeAutoStartsReverseConnector(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Error("Serve did not exit after cancel")
 	}
+}
+
+// TestReverseConnectorKeepaliveDuringActiveReads verifies that the reverse
+// WebSocket keepalive does not tear down a connection that is actively
+// receiving bytes from the hub (even if WebSocket Pongs are starved behind a
+// saturated downstream pipe), while still dropping a link that goes silent.
+func TestReverseConnectorKeepaliveDuringActiveReads(t *testing.T) {
+	hubKey, hubSPKI := newNodeKey(t)
+	hubCert, err := nodeauth.SelfSignedCert(hubKey, "test-hub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodeKey, nodeSPKI := newNodeKey(t)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	var attempts atomic.Int32
+	connected := make(chan struct{}, 4)
+	disconnected := make(chan struct{}, 4)
+	stopStreaming := make(chan struct{})
+	streamDone := make(chan struct{})
+
+	srv := newFakeHub(t, &fakeEnrollServer{
+		onStartConnect: func(req *hubv1.StartNodeConnectRequest) (*hubv1.StartNodeConnectResponse, error) {
+			if attempts.Add(1) > 1 {
+				cancel()
+				return nil, connect.NewError(connect.CodeUnavailable, "done")
+			}
+			ch := nodeauth.RandomBytes(32)
+			cid := "keepalive-conn"
+			sig, _ := nodeauth.Sign(hubKey, nodeauth.ConnectHubMessage(cid, req.ClientNonce, ch))
+			return &hubv1.StartNodeConnectResponse{
+				ConnectId:    cid,
+				Challenge:    ch,
+				HubSignature: sig,
+			}, nil
+		},
+	}, func(w http.ResponseWriter, r *http.Request) {
+		ws, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer ws.CloseNow()
+		// Wrap ws without reading from it after the TLS handshake: coder/websocket
+		// only replies to WebSocket Pings while a Reader is active, so any WS Ping
+		// sent by the node will time out unless skipped due to active reads.
+		raw := websocket.NetConn(r.Context(), ws, websocket.MessageBinary)
+		tlsSrv := tls.Server(raw, nodeauth.ServerTLSConfig(hubCert, nodeSPKI))
+		if err := tlsSrv.HandshakeContext(r.Context()); err != nil {
+			return
+		}
+		defer tlsSrv.Close()
+
+		// Send valid HTTP/2 preface + SETTINGS, then drip valid HTTP/2 PING frames
+		// every 20ms so rawConn.Read keeps advancing on the node side.
+		if _, err := io.WriteString(tlsSrv, http2.ClientPreface); err != nil {
+			return
+		}
+		fr := http2.NewFramer(tlsSrv, http.NoBody)
+		if err := fr.WriteSettings(); err != nil {
+			return
+		}
+		ticker := time.NewTicker(20 * time.Millisecond)
+		defer ticker.Stop()
+	loop:
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-stopStreaming:
+				break loop
+			case <-ticker.C:
+				if err := fr.WritePing(false, [8]byte{1, 2, 3, 4, 5, 6, 7, 8}); err != nil {
+					return
+				}
+			}
+		}
+		close(streamDone)
+		// Go completely silent without closing so the node must detect the dead link.
+		<-r.Context().Done()
+	})
+
+	c := &ReverseConnector{
+		Origin:       srv.URL,
+		EntryKey:     hubSPKI,
+		NodeID:       "n1",
+		Key:          nodeKey,
+		HTTPClient:   srv.Client(),
+		PingInterval: 60 * time.Millisecond,
+		PingTimeout:  40 * time.Millisecond,
+		MinBackoff:   10 * time.Millisecond,
+		MaxBackoff:   20 * time.Millisecond,
+		OnState: func(st ConnectState, _ error) {
+			switch st {
+			case ConnectStateConnected:
+				select {
+				case connected <- struct{}{}:
+				default:
+				}
+			case ConnectStateDisconnected:
+				select {
+				case disconnected <- struct{}{}:
+				default:
+				}
+			}
+		},
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		c.Run(ctx, http.NotFoundHandler())
+	}()
+
+	select {
+	case <-connected:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for reverse connection")
+	}
+
+	// Phase 1: Stay connected for >5x PingInterval while actively receiving bytes
+	// even though the server never answers WebSocket Pings.
+	select {
+	case <-disconnected:
+		t.Fatal("reverse connector dropped an actively receiving connection")
+	case <-time.After(350 * time.Millisecond):
+	}
+
+	// Phase 2: Once the server goes silent, keepalive must detect and drop it.
+	close(stopStreaming)
+	<-streamDone
+	select {
+	case <-disconnected:
+	case <-time.After(3 * time.Second):
+		t.Fatal("reverse connector did not drop a silent connection")
+	}
+
+	cancel()
+	<-done
 }

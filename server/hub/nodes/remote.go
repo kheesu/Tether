@@ -42,7 +42,7 @@ const (
 	// keepalives keep the connection up.
 	probeTimeout = 30 * time.Second
 	// installTimeout bounds uploading and placing the node program.
-	installTimeout = 5 * time.Minute
+	installTimeout = 10 * time.Minute
 )
 
 // RemoteDialer reaches a node on a machine other than the hub's: over ssh,

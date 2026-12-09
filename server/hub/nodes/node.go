@@ -34,8 +34,9 @@ const (
 	// A connection that stayed up this long resets the backoff.
 	stableAfter = time.Minute
 	// installChunkSize is the most program bytes a reverse node is sent in
-	// one InstallBuild message.
-	installChunkSize = 1 << 20
+	// one InstallBuild message. Smaller chunks compress just as well as 1 MiB
+	// while keeping proxy/tunnel buffers smaller so control frames aren't starved.
+	installChunkSize = 256 << 10
 )
 
 // A link can go silent without closing, as when the network under ssh goes
@@ -46,6 +47,11 @@ const (
 var (
 	linkIdle    = 10 * time.Second
 	linkTimeout = 5 * time.Second
+	// Reverse nodes cross WAN proxies/tunnels where RTT and bulk-upload
+	// backpressure can briefly exceed 5s; a wider timeout avoids tearing down
+	// healthy slow links during InstallBuild.
+	reverseLinkIdle    = 30 * time.Second
+	reverseLinkTimeout = 15 * time.Second
 )
 
 var (
@@ -230,11 +236,15 @@ func (n *Node) connect(ctx context.Context) error {
 		return err
 	}
 	defer link.Close()
+	idle, timeout := linkIdle, linkTimeout
+	if isReverse {
+		idle, timeout = reverseLinkIdle, reverseLinkTimeout
+	}
 	cc, err := (&http2.Transport{
 		AllowHTTP:        true,
-		ReadIdleTimeout:  linkIdle,
-		PingTimeout:      linkTimeout,
-		WriteByteTimeout: linkTimeout,
+		ReadIdleTimeout:  idle,
+		PingTimeout:      timeout,
+		WriteByteTimeout: timeout,
 	}).NewClientConn(link)
 	if err != nil {
 		return err
@@ -261,7 +271,7 @@ func (n *Node) connect(ctx context.Context) error {
 				return err
 			}
 			if !busy {
-				return n.installBuild(ctx, system, wantVer, wantPath)
+				return n.installBuild(ctx, cc, wantVer, wantPath)
 			}
 			slog.Info("reverse node runs another build; pushing after its turns end", "node", n.id, "running", res.Info.Build, "running_version", res.Info.Version, "hub", wantBuild, "hub_version", wantVer)
 			pending, pushPath, pushVersion = wantBuild, wantPath, wantVer
@@ -316,7 +326,7 @@ func (n *Node) connect(ctx context.Context) error {
 		}
 		if !busy {
 			if isReverse {
-				return n.installBuild(ctx, system, pushVersion, pushPath)
+				return n.installBuild(ctx, cc, pushVersion, pushPath)
 			}
 			return n.replace(ctx, client, pending)
 		}
@@ -391,7 +401,7 @@ func (n *Node) replace(ctx context.Context, client *connect.Client, current stri
 
 // installBuild streams the node program at path to a reverse node, which
 // switches to it and reconnects (decentralization-spec S17).
-func (n *Node) installBuild(ctx context.Context, system nodev1connect.SystemServiceClient, ver, path string) error {
+func (n *Node) installBuild(ctx context.Context, cc *http2.ClientConn, ver, path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -401,20 +411,23 @@ func (n *Node) installBuild(ctx context.Context, system nodev1connect.SystemServ
 	n.connecting(l10n.T("Updating node program ") + build)
 	ctx, cancel := context.WithTimeout(ctx, installTimeout)
 	defer cancel()
+	// Gzip cuts a ~30 MB node binary roughly in half on the wire while remaining
+	// backwards-compatible with every node server (connecthttp registers gzip by default).
+	system := nodev1connect.NewSystemServiceClient(
+		connect.NewClient(connecthttp.NewTransport(&http.Client{Transport: cc}, "http://node", connecthttp.WithSendGzip())),
+	)
 	stream, err := system.InstallBuild(ctx)
 	if err != nil {
 		return err
 	}
-	reqs := []*nodev1.InstallBuildRequest{{Kind: &nodev1.InstallBuildRequest_Start{Start: &nodev1.InstallBuildStart{
+	if err := stream.Send(&nodev1.InstallBuildRequest{Kind: &nodev1.InstallBuildRequest_Start{Start: &nodev1.InstallBuildStart{
 		Version: ver, Build: build, Sha256: sum[:], Size: uint64(len(data)),
-	}}}}
-	for chunk := range slices.Chunk(data, installChunkSize) {
-		reqs = append(reqs, &nodev1.InstallBuildRequest{Kind: &nodev1.InstallBuildRequest_Chunk{Chunk: chunk}})
-	}
-	for _, req := range reqs {
-		// A node that refuses the build ends the stream; CloseAndReceive says why.
-		if stream.Send(req) != nil {
-			break
+	}}}); err == nil {
+		for chunk := range slices.Chunk(data, installChunkSize) {
+			// A node that refuses the build ends the stream; CloseAndReceive says why.
+			if stream.Send(&nodev1.InstallBuildRequest{Kind: &nodev1.InstallBuildRequest_Chunk{Chunk: chunk}}) != nil {
+				break
+			}
 		}
 	}
 	if _, err := stream.CloseAndReceive(); err != nil {

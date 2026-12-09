@@ -10,9 +10,11 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -231,7 +233,7 @@ func (c *ReverseConnector) connectOnce(
 
 	// Bind the pinned hub and node keys cryptographically to the WebSocket byte
 	// stream via TLS 1.3 mutual authentication before serving any HTTP/2 frames.
-	rawConn := websocket.NetConn(connCtx, ws, websocket.MessageBinary)
+	rawConn := newActivityConn(websocket.NetConn(connCtx, ws, websocket.MessageBinary))
 	tlsConn := tls.Client(rawConn, nodeauth.ClientTLSConfig(nodeCert, c.EntryKey))
 	hsCtx, hsCancel := context.WithTimeout(connCtx, innerTLSHandshakeWait)
 	hsErr := tlsConn.HandshakeContext(hsCtx)
@@ -251,10 +253,22 @@ func (c *ReverseConnector) connectOnce(
 			case <-connCtx.Done():
 				return
 			case <-ticker.C:
+				// Skip probing while bytes are actively arriving from the hub:
+				// during large hub->node streams (e.g. InstallBuild over a slow
+				// tunnel), WebSocket Pong frames queue behind buffered data
+				// frames and can miss pingTimeout even though the link is alive.
+				if time.Since(rawConn.lastReadTime()) < pingInterval {
+					continue
+				}
+				pingSent := time.Now()
 				pCtx, pCancel := context.WithTimeout(connCtx, pingTimeout)
 				pErr := ws.Ping(pCtx)
 				pCancel()
 				if pErr != nil {
+					if errors.Is(pErr, context.DeadlineExceeded) && !rawConn.lastReadTime().Before(pingSent) {
+						slog.Debug("reverse websocket pong delayed while receiving data", "node", c.NodeID)
+						continue
+					}
 					slog.Warn("reverse websocket ping failed", "node", c.NodeID, "err", pErr)
 					connCancel()
 					_ = ws.CloseNow()
@@ -559,4 +573,30 @@ func queryConnectStatus(ctx context.Context, layout Layout) ([]ConnectorStatus, 
 	}
 	var out []ConnectorStatus
 	return out, json.NewDecoder(resp.Body).Decode(&out)
+}
+
+// activityConn wraps a net.Conn and records the most recent time bytes were
+// read from the peer so the reverse WebSocket keepalive does not tear down a
+// link that is actively receiving data.
+type activityConn struct {
+	net.Conn
+	lastRead atomic.Int64
+}
+
+func newActivityConn(c net.Conn) *activityConn {
+	ac := &activityConn{Conn: c}
+	ac.lastRead.Store(time.Now().UnixNano())
+	return ac
+}
+
+func (c *activityConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if n > 0 {
+		c.lastRead.Store(time.Now().UnixNano())
+	}
+	return n, err
+}
+
+func (c *activityConn) lastReadTime() time.Time {
+	return time.Unix(0, c.lastRead.Load())
 }

@@ -1,9 +1,16 @@
 package nodes
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -257,5 +264,115 @@ func TestReverseDialerReplacementAndRemove(t *testing.T) {
 	conn3 := startStubH2Server(t, sys2)
 	if err := r.AcceptReverse("rev1", conn3); err == nil {
 		t.Fatal("AcceptReverse succeeded after Remove")
+	}
+}
+
+type stubInstallSystem struct {
+	stubNodeSystem
+	mu      sync.Mutex
+	gotData []byte
+	gotMeta *nodev1.InstallBuildStart
+	chunks  int
+	done    chan struct{}
+}
+
+func (s *stubInstallSystem) InstallBuild(_ context.Context, stream nodev1connect.SystemServiceInstallBuildServerStream) (*nodev1.InstallBuildResponse, error) {
+	first, err := stream.Receive()
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	chunks := 0
+	for {
+		msg, err := stream.Receive()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		chunks++
+		buf.Write(msg.GetChunk())
+	}
+	s.mu.Lock()
+	s.gotMeta = first.GetStart()
+	s.gotData = buf.Bytes()
+	s.chunks = chunks
+	s.mu.Unlock()
+	close(s.done)
+	return &nodev1.InstallBuildResponse{}, nil
+}
+
+func TestReverseInstallBuildUsesGzipAndChunks(t *testing.T) {
+	payload := bytes.Repeat([]byte("tether-node-binary-payload-"), 25000) // ~675 KiB (> 2 chunks)
+	binPath := filepath.Join(t.TempDir(), "tether-node")
+	if err := os.WriteFile(binPath, payload, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(payload)
+	wantBuild := hex.EncodeToString(sum[:])[:12]
+
+	sys := &stubInstallSystem{
+		stubNodeSystem: stubNodeSystem{build: "oldbuild0000", version: "0.5.3", os: "linux", arch: "amd64"},
+		done:           make(chan struct{}),
+	}
+
+	var gotEncoding atomic.Value
+	server := connect.NewServer()
+	nodev1connect.RegisterSystemServiceHandler(server, sys)
+	nodev1connect.RegisterSessionServiceHandler(server, stubNodeSessions{})
+	nodev1connect.RegisterEventServiceHandler(server, fakeEvents{})
+	mux := http.NewServeMux()
+	connecthttp.Mount(mux, server, connecthttp.WithCompressMinBytes(1<<10))
+	wrapped := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == nodev1connect.SystemServiceInstallBuildProcedure {
+			gotEncoding.Store(r.Header.Get("Connect-Content-Encoding"))
+		}
+		mux.ServeHTTP(w, r)
+	})
+
+	hubEnd, nodeEnd := net.Pipe()
+	tc := newCloseTrackConn(hubEnd)
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(func() {
+		cancel()
+		tc.Close()
+		nodeEnd.Close()
+	})
+	go (&http2.Server{}).ServeConn(nodeEnd, &http2.ServeConnOpts{
+		Context:    ctx,
+		Handler:    wrapped,
+		BaseConfig: &http.Server{},
+	})
+
+	r := NewRegistry(func(*hubv1.Event) {}, nil)
+	t.Cleanup(r.Close)
+	rev := NewReverseDialer(func(goos, goarch string) (string, string, string, bool) {
+		return wantBuild, "0.5.4", binPath, true
+	})
+	r.AddWithMeta(t.Context(), "rev-gz", "Rev Gzip", rev, NodeMeta{})
+	if err := r.AcceptReverse("rev-gz", tc); err != nil {
+		t.Fatalf("AcceptReverse: %v", err)
+	}
+
+	select {
+	case <-sys.done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("timed out waiting for InstallBuild")
+	}
+
+	if enc, _ := gotEncoding.Load().(string); enc != "gzip" {
+		t.Fatalf("Connect-Content-Encoding = %q, want gzip", enc)
+	}
+	sys.mu.Lock()
+	defer sys.mu.Unlock()
+	if !bytes.Equal(sys.gotData, payload) {
+		t.Fatalf("received %d bytes, want %d matching payload", len(sys.gotData), len(payload))
+	}
+	if sys.gotMeta.GetBuild() != wantBuild || sys.gotMeta.GetSize() != uint64(len(payload)) {
+		t.Fatalf("start meta = %+v, want build=%s size=%d", sys.gotMeta, wantBuild, len(payload))
+	}
+	if sys.chunks < 3 {
+		t.Fatalf("chunks = %d, want >= 3 with 256 KiB chunking", sys.chunks)
 	}
 }

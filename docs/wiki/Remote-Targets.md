@@ -54,8 +54,9 @@ The agent is told which host and directory it works in, and reads the project's 
 | Sessions, approvals, history, notifications | Yes |
 | Agent shell commands, background jobs, file reads and edits, search | Yes, on the target |
 | Files, Git and review panes, file and content search | Yes, over SSH and SFTP |
-| Terminal | Yes: a login shell on the target. It survives a restart of the hub's node but not a dropped connection. Agent terminals and the repository's `.tether/scripts.json` aren't available yet |
-| Ports, preview and browser panes | Not yet |
+| Terminal | Yes: a login shell on the target. When the target has `tmux`, the shell runs in it and the terminal connects again after a dropped connection, with the shell and what runs in it intact; without `tmux` a dropped connection ends it. Closing the terminal ends the `tmux` session. Agent terminals aren't available yet |
+| Scripts from the repository's `.tether/scripts.json` | Yes, read from the target and run in its terminal |
+| Ports, preview and browser panes | Yes: dev servers started from the workspace's directory on the target are listed as `host:port` and forwarded to a loopback port of the hub's node (`ssh -L`, the same port number when it is free), so preview, the browser pane and Desktop port forwarding reach them. Stopping one stops it on the target. The target needs `ss` (Linux) or `lsof` (macOS) |
 | Git worktrees and delegation into a worktree | Not yet |
 | Adding the workspace from Android | No (Android can't add workspaces); using it works |
 

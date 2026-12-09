@@ -10,6 +10,212 @@ timelines survive a target that sleeps or drops off the network (a laptop,
 a handheld);
 targets need nothing installed (plain SSH) or only the small Node.
 
+## Roadmap
+
+Items have names rather than numbers, so the other sections can refer to
+them however the order changes. Tracks group related work; within a track,
+items are in the order they can be done.
+
+| Track | Item | Status |
+|---|---|---|
+| Remote targets | Groundwork | Done |
+| | Target package | Done |
+| | Claude on a remote target | Done |
+| | Workspace panes on a remote target | Done |
+| | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview done |
+| | ACP agents on a remote target | To do |
+| | Codex on a remote target | To do, last of the agents |
+| Machines | One machine list | To do; approach B preferred |
+| | Node-first targets | Dropped; see "Scope" |
+| | VPN per machine | To do, after One machine list |
+| Reach | Push and relay | To do |
+| Agents | pi | To do |
+| Original Tether | Its features | To do; ask the user which first |
+
+### Scope
+
+A machine that can run `tether-node` keeps today's model: the agent runs
+on that machine and its node serves every pane. Remote targets are only for
+machines that can't or shouldn't run the node: nothing may be installed
+there (a locked-down or shared server), it sleeps or drops off often (a
+handheld, a laptop) and the timeline should stay on the hub, or the agent
+CLIs and their sign-ins live only on the hub. Nothing in this track changes
+how a node's workspaces work; everything keys on a workspace whose target
+is `ssh:<host>`.
+
+So the runner is chosen per workspace, not per session: a conversation
+lives with the agent CLI on the machine that ran it and cannot move
+between a node and the hub. A machine with a node gets its workspaces
+there; a machine without one gets an SSH target. "Node-first targets" (an
+agent on the hub whose tools go through the machine's node) is dropped: by
+this rule such a machine runs the agent itself.
+
+### Done
+
+**Groundwork.** Tests get a temporary HOME (`internal/testhome`) instead
+of writing the managed skill into the real `~/.claude/skills`.
+
+**Target package.** `node/target`: `Local` + `SSH` with tests against a
+throwaway sshd (`server/node/target`, `internal/sshdtest`,
+`sshx.Subsystem`): run, terminate/kill of the whole remote process group,
+ctx cancel, file ops, sftp reconnect. `TETHER_TEST_SSHD=1` runs the sshd
+tests; `TETHER_TEST_TARGET_HOST=<host>` checks a real machine.
+
+**Claude on a remote target.** Proto + store: `Workspace.target`; create a
+workspace on an `ssh:` target from the hub's local Node. Claude driver
+remote mode + `mcp-target`. Milestone: from the phone, Claude on the hub
+edits files on a remote machine. Checked with the real `claude` against a
+throwaway sshd and a real remote machine.
+
+- `Workspace.target` / `CreateWorkspaceRequest.target`; clients without
+  the field give `host:/abs/path` (or `host:~/…`) as the path. The web
+  dialog's path bar takes `host:~` and browses the host
+  (`BrowseDirectory` / `CreateDirectory` accept `host:path`). Android
+  cannot add workspaces (upstream), only use them.
+- `workspaces.Path` refuses remote workspaces, so what still reads local
+  paths fails cleanly instead of reading the hub's disk; sessions use
+  `Location`. Worktrees are refused on remote workspaces.
+- A remote session runs its agent in `<node root>/runs/<session id>`
+  (stable, so `--resume` finds the conversation) with
+  `driver.Spec.Remote`; codex and ACP drivers refuse it for now.
+- `tether-node mcp-target` serves Bash (background jobs via
+  BashOutput/KillShell), Read (images too), Write, Edit, Glob, Grep with
+  Claude's argument names; stderr is joined to stdout on the target.
+- Claude: `--mcp-config` with `alwaysLoad` (else tool search defers
+  them), built-ins disallowed, remote Read/Glob/Grep/BashOutput allowed,
+  appended system prompt naming the host and directory and asking to
+  read its CLAUDE.md/AGENTS.md. The driver shows `mcp__target__X` as the
+  built-in X (diffs, shell cards) and allows remote Edit/Write itself in
+  acceptEdits/bypassPermissions, which the CLI does only for its own.
+- Needs: an ssh config alias for the target (the node uses
+  `~/.ssh/config`, BatchMode), a key usable without a prompt by the node
+  daemon.
+
+**Workspace panes on a remote target.** Terminal, git, files and review
+over the Target, with PTY exec for terminals and file search run on the
+target instead of walking SFTP. Checked against a throwaway sshd
+(`TestRemoteTerminal`, `TestRemoteWorkspaceServices`).
+
+- `workspaces.At` gives a request's context the workspace's target
+  (`target.WithContext`); `git`, `files` and the file index take it from
+  there, `Local` when none. The review manager finds each workspace's
+  target itself (its hooks come from sessions, not requests) and keys a
+  remote directory's baseline by target and path.
+- Git runs through `Target.Start`; the temporary index of untracked
+  diffs goes to `FS.MkdirTemp` (`/tmp` over SFTP).
+- Files go through `Target.OpenRoot`: an `os.Root` locally, an SFTP root
+  on an ssh host that checks names lexically. A symlink there leads
+  wherever it points, as it does for the agent's own tools.
+- Search: the file list comes from `git ls-files` on the target, else
+  `find`. Content search keeps the node's matcher; for a fixed string
+  `xargs grep -lF` on the target first picks the files to read, a
+  regular expression reads every listed file over SFTP. `rg` is not
+  used: its regex dialect and ignore rules differ from the matcher's.
+- Terminal: a local PTY (in the node's tmux when there is one) runs
+  `ssh -tt host` with the login shell in the workspace directory.
+- What it leaves out is under "Remaining remote gaps".
+
+**Shared remote setup.** `driver.Remote` gives every driver the MCP
+server (`MCPServer`) and the instruction naming the host and directory
+(`Prompt`); the Claude driver keeps only its flags.
+
+**Remaining remote gaps, done so far.**
+
+- Scripts: `.tether/scripts.json` is read through the target
+  (`workspaces.repoScripts`) and typed into the remote terminal.
+- Terminals that survive a drop: when the host has tmux, the remote
+  shell runs in `tmux new-session -A -s tether-<terminal id>` (status line
+  off), and a local `sh` loop runs ssh again whenever it exits with 255,
+  printing a notice. Killing the terminal ends that tmux session
+  (`SSH.EndShell`). `TestRemoteTerminal` drops the master connection and
+  checks a shell variable survives.
+- Ports, preview, browser: `ports.ScanTarget` runs one script on the host
+  (`ss -Hltnp` and `/proc`, or `lsof` and `ps` on macOS) and keeps the
+  servers whose directory or command line is in a workspace there. The
+  node forwards each to its loopback (`portForwards`: one
+  `ssh -N -L` per host and port with its own connection, `ControlPath=none`,
+  so it doesn't end with the shared master; the same port number when free;
+  restarted when it drops; stopped a minute after scans stop finding the
+  server). `ListeningPort.port` is that loopback port, so preview, the
+  browser pane and Desktop forwards work unchanged; `host` and
+  `remote_port` say where the server is, and `KillPortRequest.workspace`
+  stops it on the host. A host that doesn't answer within 5 s has no
+  servers in that scan, rather than failing the node's list.
+  `TestRemotePorts`.
+
+### To do: remote targets
+
+**Remaining remote gaps.** What a remote workspace still lacks next to a
+local one, in this order:
+
+- worktrees and delegation into a worktree: git already runs on the
+  target; what's left is the worktree's path on the target
+  (`~/.tether/worktrees/<repo>/<branch>`), removal through `FS`, and
+  lifting the refusals in `session/remote.go` and the workspace service;
+- agent terminals: run the agent's own TUI on the hub in the session's
+  scratch directory with the same remote flags (Claude first), so the
+  target still needs nothing installed;
+- knowledge, and external file reads (workspace roots on other machines
+  are left out).
+
+**ACP agents on a remote target.** agy, opencode and copilot, in that order
+(agy is installed on the dev machine; check each against the real CLI):
+
+- pass `driver.Remote.MCPServer` in `mcpServers` of `session/new`,
+  `session/load` and `session/resume` (empty today);
+- only for a remote session, advertise `fs.readTextFile`/`writeTextFile`
+  and `terminal` and serve them in `conn.Request` from the Target (the
+  background shells of `target/tools` back `terminal/output` and
+  `terminal/wait_for_exit`), for agents whose built-ins go through the
+  client;
+- per agent in the registry, how to turn its own file and shell tools off
+  and append `driver.Remote.Prompt` (agy: `--settings` and the
+  `antigravity.systemPrompt.append` meta; opencode: its tool config;
+  copilot: its tool-deny flags). An agent with no reliable way keeps
+  `ErrRemoteUnsupported`;
+- backstop: in a remote session `handlePermission` rejects
+  `execute`/`edit`/`delete`/`move` calls that aren't the target server's;
+- `fakeacp` gets a remote mode that calls the MCP tools and the client fs,
+  and the test checks the files change on the target, not the hub.
+
+**Codex on a remote target.** Built-in shell off, tools through MCP.
+Last of the agents: `apply_patch` still writes locally (see "Agent tool
+remoting"). First check whether the installed version can turn
+`apply_patch` off; if so Codex is like the ACP agents. If not, a fallback
+to weigh: a `workspace-write` sandbox on the scratch directory, so
+`apply_patch` can only write there, and the driver applies the patch
+carried by the `fileChange` approval on the target.
+
+### To do: machines
+
+These build on each other: the machine record first, then the rest on top
+of it.
+
+**One machine list.** One list for both fleets; see "Machines and
+connections" below, approach B preferred.
+
+**Node-first targets.** Dropped (see "Scope"): a machine with a node runs
+its agents itself. Kept only as an idea for an opt-in "keep the timeline on
+the hub" if someone asks for it.
+
+**VPN per machine.** See "VPN per machine" below.
+
+### To do: other
+
+**Push and relay.** Push notifications without a held connection
+(UnifiedPush), and a relay for hubs without a public address.
+
+**pi.** A driver for the `pi` coding agent: check which headless
+interface it offers (its RPC mode over stdio, or an ACP adapter) and
+reuse `driver/rpc` or `acp` accordingly; probe its models and modes like
+the others. Remote targets through the same MCP server. Terms: like
+OpenCode, pi can sign in to subscription plans of other vendors; document
+that Tether users should give it API keys or providers that allow
+third-party use, never a Claude Pro/Max login.
+
+**The original Tether's features.** See "Features from the original
+Tether" below; ask the user which pieces they want first.
+
 ## Model
 
 - **Runner**: the Node on the hub machine (the hub's local Node). It owns the
@@ -18,12 +224,10 @@ targets need nothing installed (plain SSH) or only the small Node.
 - **Target**: where a workspace's files and commands are. A workspace gets a
   `target`:
   - `local` — today's behaviour (default; upstream workspaces migrate to it);
-  - `node:<id>` — a machine running `tether-node`, reached through the hub's
-    existing node link;
   - `ssh:<host>` — a machine reached with the system OpenSSH client
     (`hub/sshx` already gives ControlMaster multiplexing), nothing installed.
-  "Both": a target host may offer the Node and plain SSH; the Node is preferred
-  and plain SSH is the fallback when the Node is missing or will not start.
+  A machine that runs `tether-node` is not a target: its workspaces live on
+  its node and its agents run there (see "Scope").
 - The agent process runs in a scratch directory on the hub
   (`<root>/runs/<session>`), never in a real checkout, so a stray local tool
   call cannot touch hub files that matter. The remote workspace path is the
@@ -77,89 +281,6 @@ are served by the runner Node through the Target:
 4. review — blob snapshots read through `FS`;
 5. ports / preview / browser — later, via `ssh -L`.
 
-## Phases
-
-0. Groundwork. *Done.* Tests get a temporary HOME (`internal/testhome`)
-   instead of writing the managed skill into the real `~/.claude/skills`.
-1. `node/target`: `Local` + `SSH` with tests against a throwaway sshd.
-   *Done* (`server/node/target`, `internal/sshdtest`, `sshx.Subsystem`):
-   run, terminate/kill of the whole remote process group, ctx cancel, file
-   ops, sftp reconnect. `TETHER_TEST_SSHD=1` runs the sshd tests;
-   `TETHER_TEST_TARGET_HOST=<host>` checks a real machine. PTY exec and
-   faster glob/grep moved to phase 4.
-2. Proto + store: `Workspace.target`; create a workspace on an `ssh:` target
-   from the hub's local Node. Claude driver remote mode + `mcp-target`.
-   **Milestone**: from the phone, Claude on the hub edits files on a remote
-   machine. *Done; checked with the real `claude` against a throwaway sshd
-   and a real remote machine.*
-   - `Workspace.target` / `CreateWorkspaceRequest.target`; clients without
-     the field give `host:/abs/path` (or `host:~/…`) as the path. The web
-     dialog's path bar takes `host:~` and browses the host
-     (`BrowseDirectory` / `CreateDirectory` accept `host:path`). Android
-     cannot add workspaces (upstream), only use them.
-   - `workspaces.Path` refuses remote workspaces, so files/git/terminal/
-     review/scripts views fail cleanly instead of reading the hub's disk;
-     sessions use `Location`. Worktrees are refused on remote workspaces.
-   - A remote session runs its agent in `<node root>/runs/<session id>`
-     (stable, so `--resume` finds the conversation) with
-     `driver.Spec.Remote`; codex and ACP drivers refuse it for now.
-   - `tether-node mcp-target` serves Bash (background jobs via
-     BashOutput/KillShell), Read (images too), Write, Edit, Glob, Grep with
-     Claude's argument names; stderr is joined to stdout on the target.
-   - Claude: `--mcp-config` with `alwaysLoad` (else tool search defers
-     them), built-ins disallowed, remote Read/Glob/Grep/BashOutput allowed,
-     appended system prompt naming the host and directory and asking to
-     read its CLAUDE.md/AGENTS.md. The driver shows `mcp__target__X` as the
-     built-in X (diffs, shell cards) and allows remote Edit/Write itself in
-     acceptEdits/bypassPermissions, which the CLI does only for its own.
-   - Needs: an ssh config alias for the target (the node uses
-     `~/.ssh/config`, BatchMode), a key usable without a prompt by the node
-     daemon.
-3. ACP fs/terminal + MCP for agy/opencode/copilot. *Not started.*
-4. Workspace services over Target (terminal, git, files, review), with
-   PTY exec in `node/target` for terminals and glob/grep run on the target
-   (`rg`, else `find`) instead of walking SFTP. *Done; checked against a
-   throwaway sshd (`TestRemoteTerminal`, `TestRemoteWorkspaceServices`).*
-   - `workspaces.At` gives a request's context the workspace's target
-     (`target.WithContext`); `git`, `files` and the file index take it from
-     there, `Local` when none. The review manager finds each workspace's
-     target itself (its hooks come from sessions, not requests) and keys a
-     remote directory's baseline by target and path.
-   - Git runs through `Target.Start`; the temporary index of untracked
-     diffs goes to `FS.MkdirTemp` (`/tmp` over SFTP).
-   - Files go through `Target.OpenRoot`: an `os.Root` locally, an SFTP root
-     on an ssh host that checks names lexically. A symlink there leads
-     wherever it points, as it does for the agent's own tools.
-   - Search: the file list comes from `git ls-files` on the target, else
-     `find`. Content search keeps the node's matcher; for a fixed string
-     `xargs grep -lF` on the target first picks the files to read, a
-     regular expression reads every listed file over SFTP. `rg` is not
-     used: its regex dialect and ignore rules differ from the matcher's.
-   - Terminal: a local PTY (in the node's tmux when there is one) runs
-     `ssh -tt host` with the login shell in the workspace directory. It
-     outlives a node restart, not a dropped connection; no tmux on the
-     target yet. Agent terminals are refused (the CLI would run on the hub);
-     the repository's `.tether/scripts.json` is not read yet.
-   - Not covered: ports/preview/browser, worktrees, knowledge, external
-     files (workspace roots on other machines are left out).
-5. `Node` target + `ExecService`, Node-first with SSH fallback. *Not started.*
-6. Codex. *Not started.*
-7. Push notifications without a held connection (UnifiedPush), and a relay
-   for hubs without a public address. *Not started.*
-8. pi as an agent. A driver for the `pi` coding agent: check which
-   headless interface it offers (its RPC mode over stdio, or an ACP
-   adapter) and reuse `driver/rpc` or `acp` accordingly; probe its models
-   and modes like the others. Remote targets through the same MCP server.
-   Terms: like OpenCode, pi can sign in to subscription plans of other
-   vendors; document that Tether users should give it API keys or
-   providers that allow third-party use, never a Claude Pro/Max login.
-   *Not started.*
-9. One machine list for both fleets (see "Machines and connections" below).
-   *Not started; approach B preferred.*
-10. Bring over the original Tether's features (see "Features from the
-    original Tether" below). *Not started.*
-11. VPN per machine (see "VPN per machine" below). *Not started.*
-
 ## Machines and connections
 
 Today the UI shows the node fleet only. The sidebar has one folder per
@@ -185,10 +306,11 @@ B. **Machines first, connection is a property** (preferred). A machine is
    - `node` — a `tether-node` connection (any of today's kinds);
    - `ssh` — an SSH target (alias, through a tunnel or not).
    Each workspace belongs to a machine and says where its agent runs:
-   "on this machine" (node) or "on the hub" (target). New sessions pick
-   Node when it is online and fall back to SSH, which is phase 5's
-   Node-first rule, made visible. Status per connection: node online,
-   SSH reachable, both, neither.
+   "on this machine" (node) or "on the hub" (target), fixed when the
+   workspace is added: a machine with a node gets its workspaces there, one
+   without gets an SSH target. Sessions don't switch between the two (a
+   conversation stays with the CLI that ran it). Status per connection:
+   node online, SSH reachable, both, neither.
 
 C. **Workspaces first.** Hide machines and list workspaces with a badge for
    where they run. Simple, but loses the machine view (telemetry, adding
@@ -215,7 +337,70 @@ C. **Workspaces first.** Hide machines and list workspaces with a badge for
   node" or "use SSH only" for the same host; Android follows the same model
   (`state/Store` mirrors the web).
 - Order: the machine record and migration first, then the sidebar and the
-  Machines page, then Node-first/SSH-fallback (phase 5) on top of it.
+  Machines page.
+
+## Presenting remote workspaces
+
+The person thinks "work on the Deck", not "an SSH target run from the
+hub". The UI says where the files are and where the agent runs once, at
+the workspace, and otherwise looks like a local workspace. Until "One
+machine list" lands, this is the near-term version; the machine-first
+sidebar of approach B replaces the grouping parts.
+
+**Adding a workspace.**
+
+- The dialog gets a machine picker above the path: this node, then
+  "Another machine over SSH…" listing the `Host` aliases of the node's
+  `~/.ssh/config` (a small `ListSSHHosts` RPC; `host:~` in the path bar
+  keeps working). Picking a host browses it as the path bar does now.
+- If the chosen host already runs a node (a node installed over SSH
+  records its alias; later, the machine record of approach B matches it
+  by machine id), the dialog says so and offers to add the workspace on
+  that node instead, with one line on the difference: "Agents run on the
+  Deck itself" vs "Agents run on the hub; the Deck only needs SSH". The
+  node is the default; SSH is a deliberate choice.
+- The first time someone picks SSH, a short note says what that means:
+  the agent and its history stay on the hub, the machine only has to be
+  reachable while it works, nothing is installed there.
+
+**Telling remote workspaces apart.**
+
+- Sidebar: a remote workspace carries a host chip (`⇄ deck`) after its
+  title, with the path `deck:/srv/proj` in its tooltip. It stays under the
+  hub's node until approach B groups by machine.
+- Session header: "Runs on hub · files on deck" for a remote session, so a
+  phone user knows why a sleeping laptop doesn't end the session.
+- Ports: `deck:5173` rather than `:5173` (done on Web and Android);
+  "Open" goes through the forward without the person seeing it.
+- Terminal: the tab title is the host (done); while it connects again it
+  prints a notice line (done), and the tab could show a dimmed status dot.
+
+**Reachability.**
+
+- The node checks each remote host it has workspaces on cheaply
+  (`ssh host true` over the shared master, backing off when idle) and
+  publishes its state; the chip turns grey when the host can't be
+  reached.
+- While it can't be reached, the panes of that workspace show one
+  banner ("deck can't be reached: <ssh error>. The session is kept; its
+  tools fail until deck is back.") instead of an error per pane. The
+  composer stays usable: the agent can still answer, and a tool call
+  fails with the same message.
+
+**Agents.**
+
+- The agent picker shows agents that can't work on a remote workspace yet
+  greyed out with the reason, rather than failing at start. That needs
+  the drivers to declare it (an agent capability, probed per driver like
+  the rest), filled in as ACP agents and Codex gain support.
+- A remote session's tool cards look like local ones: the driver already
+  names the remote tools as the built-ins.
+
+**After One machine list.** The sidebar groups by machine; each machine
+shows its connections (node, SSH, both) and their state; each workspace
+says "runs here" or "runs on hub". "Add machine" offers "Install the
+Tether node (recommended)" and "SSH only: nothing installed, agents run on
+the hub", with the trade-off table of the Remote Targets wiki page.
 
 ## Features from the original Tether
 
@@ -270,8 +455,8 @@ should go through it. Today the only answer is a reverse tunnel from the
 machine (see docs/wiki/Remote-Targets.md).
 
 The goal is a VPN profile as a property of a machine's connection:
-"reach `uni` through VPN profile `campus`". It builds on phase 9's
-machine record.
+"reach `uni` through VPN profile `campus`". It builds on the
+machine record of One machine list.
 
 - **No system-wide tunnel.** Run the VPN in user space and use it only as
   a dialer for that machine's SSH (and node) connections, so no routes,
@@ -294,5 +479,5 @@ machine record.
   allows.
 - **Policies**: some institutions forbid sharing VPN access or running it
   from a server. Check the acceptable-use policy and say so in the docs.
-- **Order**: after phase 9, start with OpenConnect plus SOCKS (the
+- **Order**: after One machine list, start with OpenConnect plus SOCKS (the
   university case), then WireGuard.

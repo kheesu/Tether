@@ -51,10 +51,11 @@ func (d *Driver) InteractiveRemote(r *driver.Remote) []string {
 // Agent leaves models and modes to Probe.
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	agent := &nodev1.Agent{
-		Id:           "claude",
-		Title:        "Claude Code",
-		DefaultModel: "default",
-		DefaultMode:  "default",
+		Id:               "claude",
+		Title:            "Claude Code",
+		DefaultModel:     "default",
+		DefaultMode:      "default",
+		RemoteWorkspaces: true,
 	}
 	path, err := exec.LookPath(d.Bin)
 	if err == nil {

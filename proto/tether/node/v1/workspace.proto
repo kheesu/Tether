@@ -24,6 +24,9 @@ service WorkspaceService {
   // node's scripts.json in its root. Fails with INVALID_ARGUMENT, naming the
   // file and what is wrong, when a scripts.json cannot be read as such.
   rpc ListScripts(ListScriptsRequest) returns (ListScriptsResponse);
+  // The hosts this node's ssh config names, which a workspace on another
+  // machine can be added on (CreateWorkspaceRequest.target "ssh:<host>").
+  rpc ListSSHHosts(ListSSHHostsRequest) returns (ListSSHHostsResponse);
 }
 
 message Workspace {
@@ -41,6 +44,17 @@ message Workspace {
   // Agents still run on this node; their file and shell tools work on the
   // target, and path is a directory there. Empty for this node.
   string target = 6;
+  // The node's last check that target can be reached; unset for this node
+  // and until the first check.
+  TargetStatus target_status = 7;
+}
+
+// Whether a workspace's machine answered the node.
+message TargetStatus {
+  bool reachable = 1;
+  // Why it can't be reached, as ssh told it; empty when reachable.
+  string error = 2;
+  google.protobuf.Timestamp check_time = 3;
 }
 
 message ProjectScript {
@@ -163,4 +177,12 @@ message UpdateWorkspaceRequest {
 
 message UpdateWorkspaceResponse {
   Workspace workspace = 1;
+}
+
+message ListSSHHostsRequest {}
+
+message ListSSHHostsResponse {
+  // Host aliases of ~/.ssh/config (and the files it includes), in the
+  // order given, without patterns such as "*".
+  repeated string hosts = 1;
 }

@@ -54,6 +54,8 @@ func loadWorkspaces(st *store.Store, publish func(*nodev1.Event), nodeScripts st
 		if ws.Target == "" {
 			ws.Path = filepath.ToSlash(ws.Path)
 		}
+		// The status is the running node's view; targetWatch gives it anew.
+		ws.TargetStatus = nil
 		w.byID[id] = ws
 	}
 	return w, nil

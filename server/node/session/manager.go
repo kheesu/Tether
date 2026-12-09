@@ -910,6 +910,13 @@ func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRe
 	if agent.UnavailableReason != "" {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, agent.UnavailableReason)
 	}
+	if !agent.RemoteWorkspaces {
+		if loc, ok := m.workspaces.(Locator); ok {
+			if target, _, _ := loc.Location(req.Workspace); target != "" {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T(driver.ErrRemoteUnsupported.Error()))
+			}
+		}
+	}
 
 	// Resolve model and mode: delegated sessions apply settings overrides and
 	// default to the target agent's auto posture when explicit values are omitted.

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tether/node/v1/workspace.proto.
  */
 export const file_tether_node_v1_workspace: GenFile = /*@__PURE__*/
-  fileDesc("Ch50ZXRoZXIvbm9kZS92MS93b3Jrc3BhY2UucHJvdG8SDnRldGhlci5ub2RlLnYxIqcBCglXb3Jrc3BhY2USDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBXRpdGxlGAMgASgJEi8KC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgdzY3JpcHRzGAUgAygLMh0udGV0aGVyLm5vZGUudjEuUHJvamVjdFNjcmlwdBIOCgZ0YXJnZXQYBiABKAkipgEKDVByb2plY3RTY3JpcHQSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdjb21tYW5kGAMgASgJEigKBGljb24YBCABKA4yGi50ZXRoZXIubm9kZS52MS5TY3JpcHRJY29uEhIKCmV4dGVuc2lvbnMYBSADKAkSLAoGc291cmNlGAYgASgOMhwudGV0aGVyLm5vZGUudjEuU2NyaXB0U291cmNlIicKEkxpc3RTY3JpcHRzUmVxdWVzdBIRCgl3b3Jrc3BhY2UYASABKAkiRQoTTGlzdFNjcmlwdHNSZXNwb25zZRIuCgdzY3JpcHRzGAEgAygLMh0udGV0aGVyLm5vZGUudjEuUHJvamVjdFNjcmlwdCJACg5Qcm9qZWN0U2NyaXB0cxIuCgdzY3JpcHRzGAEgAygLMh0udGV0aGVyLm5vZGUudjEuUHJvamVjdFNjcmlwdCIXChVMaXN0V29ya3NwYWNlc1JlcXVlc3QiRwoWTGlzdFdvcmtzcGFjZXNSZXNwb25zZRItCgp3b3Jrc3BhY2VzGAEgAygLMhkudGV0aGVyLm5vZGUudjEuV29ya3NwYWNlIkUKFkNyZWF0ZVdvcmtzcGFjZVJlcXVlc3QSDAoEcGF0aBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZ0YXJnZXQYAyABKAkiRwoXQ3JlYXRlV29ya3NwYWNlUmVzcG9uc2USLAoJd29ya3NwYWNlGAEgASgLMhkudGV0aGVyLm5vZGUudjEuV29ya3NwYWNlIiYKFkRlbGV0ZVdvcmtzcGFjZVJlcXVlc3QSDAoEbmFtZRgBIAEoCSIZChdEZWxldGVXb3Jrc3BhY2VSZXNwb25zZSImChZCcm93c2VEaXJlY3RvcnlSZXF1ZXN0EgwKBHBhdGgYASABKAkiaAoXQnJvd3NlRGlyZWN0b3J5UmVzcG9uc2USDAoEcGF0aBgBIAEoCRIOCgZwYXJlbnQYAiABKAkSLwoHZW50cmllcxgDIAMoCzIeLnRldGhlci5ub2RlLnYxLkRpcmVjdG9yeUVudHJ5IlcKDkRpcmVjdG9yeUVudHJ5EgwKBG5hbWUYASABKAkSEQoJZGlyZWN0b3J5GAIgASgIEhYKDmdpdF9yZXBvc2l0b3J5GAMgASgIEgwKBHBhdGgYBCABKAkiNgoWQ3JlYXRlRGlyZWN0b3J5UmVxdWVzdBIOCgZwYXJlbnQYASABKAkSDAoEbmFtZRgCIAEoCSJIChdDcmVhdGVEaXJlY3RvcnlSZXNwb25zZRItCgVlbnRyeRgBIAEoCzIeLnRldGhlci5ub2RlLnYxLkRpcmVjdG9yeUVudHJ5InUKFlVwZGF0ZVdvcmtzcGFjZVJlcXVlc3QSDAoEbmFtZRgBIAEoCRISCgV0aXRsZRgCIAEoCUgAiAEBEi8KB3NjcmlwdHMYAyABKAsyHi50ZXRoZXIubm9kZS52MS5Qcm9qZWN0U2NyaXB0c0IICgZfdGl0bGUiRwoXVXBkYXRlV29ya3NwYWNlUmVzcG9uc2USLAoJd29ya3NwYWNlGAEgASgLMhkudGV0aGVyLm5vZGUudjEuV29ya3NwYWNlKmMKDFNjcmlwdFNvdXJjZRIdChlTQ1JJUFRfU09VUkNFX1VOU1BFQ0lGSUVEEAASHAoYU0NSSVBUX1NPVVJDRV9SRVBPU0lUT1JZEAESFgoSU0NSSVBUX1NPVVJDRV9OT0RFEAIqngEKClNjcmlwdEljb24SGwoXU0NSSVBUX0lDT05fVU5TUEVDSUZJRUQQABIUChBTQ1JJUFRfSUNPTl9URVNUEAESFAoQU0NSSVBUX0lDT05fTElOVBACEhUKEVNDUklQVF9JQ09OX0JVSUxEEAMSFQoRU0NSSVBUX0lDT05fREVCVUcQBBIZChVTQ1JJUFRfSUNPTl9DT05GSUdVUkUQBTK/BQoQV29ya3NwYWNlU2VydmljZRJfCg5MaXN0V29ya3NwYWNlcxIlLnRldGhlci5ub2RlLnYxLkxpc3RXb3Jrc3BhY2VzUmVxdWVzdBomLnRldGhlci5ub2RlLnYxLkxpc3RXb3Jrc3BhY2VzUmVzcG9uc2USYgoPQ3JlYXRlV29ya3NwYWNlEiYudGV0aGVyLm5vZGUudjEuQ3JlYXRlV29ya3NwYWNlUmVxdWVzdBonLnRldGhlci5ub2RlLnYxLkNyZWF0ZVdvcmtzcGFjZVJlc3BvbnNlEmIKD0RlbGV0ZVdvcmtzcGFjZRImLnRldGhlci5ub2RlLnYxLkRlbGV0ZVdvcmtzcGFjZVJlcXVlc3QaJy50ZXRoZXIubm9kZS52MS5EZWxldGVXb3Jrc3BhY2VSZXNwb25zZRJiCg9Ccm93c2VEaXJlY3RvcnkSJi50ZXRoZXIubm9kZS52MS5Ccm93c2VEaXJlY3RvcnlSZXF1ZXN0GicudGV0aGVyLm5vZGUudjEuQnJvd3NlRGlyZWN0b3J5UmVzcG9uc2USYgoPQ3JlYXRlRGlyZWN0b3J5EiYudGV0aGVyLm5vZGUudjEuQ3JlYXRlRGlyZWN0b3J5UmVxdWVzdBonLnRldGhlci5ub2RlLnYxLkNyZWF0ZURpcmVjdG9yeVJlc3BvbnNlEmIKD1VwZGF0ZVdvcmtzcGFjZRImLnRldGhlci5ub2RlLnYxLlVwZGF0ZVdvcmtzcGFjZVJlcXVlc3QaJy50ZXRoZXIubm9kZS52MS5VcGRhdGVXb3Jrc3BhY2VSZXNwb25zZRJWCgtMaXN0U2NyaXB0cxIiLnRldGhlci5ub2RlLnYxLkxpc3RTY3JpcHRzUmVxdWVzdBojLnRldGhlci5ub2RlLnYxLkxpc3RTY3JpcHRzUmVzcG9uc2VCuQEKEmNvbS50ZXRoZXIubm9kZS52MUIOV29ya3NwYWNlUHJvdG9QAVo5Z2l0aHViLmNvbS9raGVlc3UvdGV0aGVyL3NlcnZlci9nZW4vdGV0aGVyL25vZGUvdjE7bm9kZXYxogIDVE5YqgIOVGV0aGVyLk5vZGUuVjHKAg5UZXRoZXJcTm9kZVxWMeICGlRldGhlclxOb2RlXFYxXEdQQk1ldGFkYXRh6gIQVGV0aGVyOjpOb2RlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("Ch50ZXRoZXIvbm9kZS92MS93b3Jrc3BhY2UucHJvdG8SDnRldGhlci5ub2RlLnYxItwBCglXb3Jrc3BhY2USDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBXRpdGxlGAMgASgJEi8KC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgdzY3JpcHRzGAUgAygLMh0udGV0aGVyLm5vZGUudjEuUHJvamVjdFNjcmlwdBIOCgZ0YXJnZXQYBiABKAkSMwoNdGFyZ2V0X3N0YXR1cxgHIAEoCzIcLnRldGhlci5ub2RlLnYxLlRhcmdldFN0YXR1cyJgCgxUYXJnZXRTdGF0dXMSEQoJcmVhY2hhYmxlGAEgASgIEg0KBWVycm9yGAIgASgJEi4KCmNoZWNrX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIqYBCg1Qcm9qZWN0U2NyaXB0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHY29tbWFuZBgDIAEoCRIoCgRpY29uGAQgASgOMhoudGV0aGVyLm5vZGUudjEuU2NyaXB0SWNvbhISCgpleHRlbnNpb25zGAUgAygJEiwKBnNvdXJjZRgGIAEoDjIcLnRldGhlci5ub2RlLnYxLlNjcmlwdFNvdXJjZSInChJMaXN0U2NyaXB0c1JlcXVlc3QSEQoJd29ya3NwYWNlGAEgASgJIkUKE0xpc3RTY3JpcHRzUmVzcG9uc2USLgoHc2NyaXB0cxgBIAMoCzIdLnRldGhlci5ub2RlLnYxLlByb2plY3RTY3JpcHQiQAoOUHJvamVjdFNjcmlwdHMSLgoHc2NyaXB0cxgBIAMoCzIdLnRldGhlci5ub2RlLnYxLlByb2plY3RTY3JpcHQiFwoVTGlzdFdvcmtzcGFjZXNSZXF1ZXN0IkcKFkxpc3RXb3Jrc3BhY2VzUmVzcG9uc2USLQoKd29ya3NwYWNlcxgBIAMoCzIZLnRldGhlci5ub2RlLnYxLldvcmtzcGFjZSJFChZDcmVhdGVXb3Jrc3BhY2VSZXF1ZXN0EgwKBHBhdGgYASABKAkSDQoFdGl0bGUYAiABKAkSDgoGdGFyZ2V0GAMgASgJIkcKF0NyZWF0ZVdvcmtzcGFjZVJlc3BvbnNlEiwKCXdvcmtzcGFjZRgBIAEoCzIZLnRldGhlci5ub2RlLnYxLldvcmtzcGFjZSImChZEZWxldGVXb3Jrc3BhY2VSZXF1ZXN0EgwKBG5hbWUYASABKAkiGQoXRGVsZXRlV29ya3NwYWNlUmVzcG9uc2UiJgoWQnJvd3NlRGlyZWN0b3J5UmVxdWVzdBIMCgRwYXRoGAEgASgJImgKF0Jyb3dzZURpcmVjdG9yeVJlc3BvbnNlEgwKBHBhdGgYASABKAkSDgoGcGFyZW50GAIgASgJEi8KB2VudHJpZXMYAyADKAsyHi50ZXRoZXIubm9kZS52MS5EaXJlY3RvcnlFbnRyeSJXCg5EaXJlY3RvcnlFbnRyeRIMCgRuYW1lGAEgASgJEhEKCWRpcmVjdG9yeRgCIAEoCBIWCg5naXRfcmVwb3NpdG9yeRgDIAEoCBIMCgRwYXRoGAQgASgJIjYKFkNyZWF0ZURpcmVjdG9yeVJlcXVlc3QSDgoGcGFyZW50GAEgASgJEgwKBG5hbWUYAiABKAkiSAoXQ3JlYXRlRGlyZWN0b3J5UmVzcG9uc2USLQoFZW50cnkYASABKAsyHi50ZXRoZXIubm9kZS52MS5EaXJlY3RvcnlFbnRyeSJ1ChZVcGRhdGVXb3Jrc3BhY2VSZXF1ZXN0EgwKBG5hbWUYASABKAkSEgoFdGl0bGUYAiABKAlIAIgBARIvCgdzY3JpcHRzGAMgASgLMh4udGV0aGVyLm5vZGUudjEuUHJvamVjdFNjcmlwdHNCCAoGX3RpdGxlIkcKF1VwZGF0ZVdvcmtzcGFjZVJlc3BvbnNlEiwKCXdvcmtzcGFjZRgBIAEoCzIZLnRldGhlci5ub2RlLnYxLldvcmtzcGFjZSIVChNMaXN0U1NISG9zdHNSZXF1ZXN0IiUKFExpc3RTU0hIb3N0c1Jlc3BvbnNlEg0KBWhvc3RzGAEgAygJKmMKDFNjcmlwdFNvdXJjZRIdChlTQ1JJUFRfU09VUkNFX1VOU1BFQ0lGSUVEEAASHAoYU0NSSVBUX1NPVVJDRV9SRVBPU0lUT1JZEAESFgoSU0NSSVBUX1NPVVJDRV9OT0RFEAIqngEKClNjcmlwdEljb24SGwoXU0NSSVBUX0lDT05fVU5TUEVDSUZJRUQQABIUChBTQ1JJUFRfSUNPTl9URVNUEAESFAoQU0NSSVBUX0lDT05fTElOVBACEhUKEVNDUklQVF9JQ09OX0JVSUxEEAMSFQoRU0NSSVBUX0lDT05fREVCVUcQBBIZChVTQ1JJUFRfSUNPTl9DT05GSUdVUkUQBTKaBgoQV29ya3NwYWNlU2VydmljZRJfCg5MaXN0V29ya3NwYWNlcxIlLnRldGhlci5ub2RlLnYxLkxpc3RXb3Jrc3BhY2VzUmVxdWVzdBomLnRldGhlci5ub2RlLnYxLkxpc3RXb3Jrc3BhY2VzUmVzcG9uc2USYgoPQ3JlYXRlV29ya3NwYWNlEiYudGV0aGVyLm5vZGUudjEuQ3JlYXRlV29ya3NwYWNlUmVxdWVzdBonLnRldGhlci5ub2RlLnYxLkNyZWF0ZVdvcmtzcGFjZVJlc3BvbnNlEmIKD0RlbGV0ZVdvcmtzcGFjZRImLnRldGhlci5ub2RlLnYxLkRlbGV0ZVdvcmtzcGFjZVJlcXVlc3QaJy50ZXRoZXIubm9kZS52MS5EZWxldGVXb3Jrc3BhY2VSZXNwb25zZRJiCg9Ccm93c2VEaXJlY3RvcnkSJi50ZXRoZXIubm9kZS52MS5Ccm93c2VEaXJlY3RvcnlSZXF1ZXN0GicudGV0aGVyLm5vZGUudjEuQnJvd3NlRGlyZWN0b3J5UmVzcG9uc2USYgoPQ3JlYXRlRGlyZWN0b3J5EiYudGV0aGVyLm5vZGUudjEuQ3JlYXRlRGlyZWN0b3J5UmVxdWVzdBonLnRldGhlci5ub2RlLnYxLkNyZWF0ZURpcmVjdG9yeVJlc3BvbnNlEmIKD1VwZGF0ZVdvcmtzcGFjZRImLnRldGhlci5ub2RlLnYxLlVwZGF0ZVdvcmtzcGFjZVJlcXVlc3QaJy50ZXRoZXIubm9kZS52MS5VcGRhdGVXb3Jrc3BhY2VSZXNwb25zZRJWCgtMaXN0U2NyaXB0cxIiLnRldGhlci5ub2RlLnYxLkxpc3RTY3JpcHRzUmVxdWVzdBojLnRldGhlci5ub2RlLnYxLkxpc3RTY3JpcHRzUmVzcG9uc2USWQoMTGlzdFNTSEhvc3RzEiMudGV0aGVyLm5vZGUudjEuTGlzdFNTSEhvc3RzUmVxdWVzdBokLnRldGhlci5ub2RlLnYxLkxpc3RTU0hIb3N0c1Jlc3BvbnNlQrkBChJjb20udGV0aGVyLm5vZGUudjFCDldvcmtzcGFjZVByb3RvUAFaOWdpdGh1Yi5jb20va2hlZXN1L3RldGhlci9zZXJ2ZXIvZ2VuL3RldGhlci9ub2RlL3YxO25vZGV2MaICA1ROWKoCDlRldGhlci5Ob2RlLlYxygIOVGV0aGVyXE5vZGVcVjHiAhpUZXRoZXJcTm9kZVxWMVxHUEJNZXRhZGF0YeoCEFRldGhlcjo6Tm9kZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message tether.node.v1.Workspace
@@ -59,6 +59,14 @@ export type Workspace = Message<"tether.node.v1.Workspace"> & {
    * @generated from field: string target = 6;
    */
   target: string;
+
+  /**
+   * The node's last check that target can be reached; unset for this node
+   * and until the first check.
+   *
+   * @generated from field: tether.node.v1.TargetStatus target_status = 7;
+   */
+  targetStatus?: TargetStatus | undefined;
 };
 
 /**
@@ -67,6 +75,37 @@ export type Workspace = Message<"tether.node.v1.Workspace"> & {
  */
 export const WorkspaceSchema: GenMessage<Workspace> = /*@__PURE__*/
   messageDesc(file_tether_node_v1_workspace, 0);
+
+/**
+ * Whether a workspace's machine answered the node.
+ *
+ * @generated from message tether.node.v1.TargetStatus
+ */
+export type TargetStatus = Message<"tether.node.v1.TargetStatus"> & {
+  /**
+   * @generated from field: bool reachable = 1;
+   */
+  reachable: boolean;
+
+  /**
+   * Why it can't be reached, as ssh told it; empty when reachable.
+   *
+   * @generated from field: string error = 2;
+   */
+  error: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp check_time = 3;
+   */
+  checkTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message tether.node.v1.TargetStatus.
+ * Use `create(TargetStatusSchema)` to create a new message.
+ */
+export const TargetStatusSchema: GenMessage<TargetStatus> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_workspace, 1);
 
 /**
  * @generated from message tether.node.v1.ProjectScript
@@ -121,7 +160,7 @@ export type ProjectScript = Message<"tether.node.v1.ProjectScript"> & {
  * Use `create(ProjectScriptSchema)` to create a new message.
  */
 export const ProjectScriptSchema: GenMessage<ProjectScript> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 1);
+  messageDesc(file_tether_node_v1_workspace, 2);
 
 /**
  * @generated from message tether.node.v1.ListScriptsRequest
@@ -138,7 +177,7 @@ export type ListScriptsRequest = Message<"tether.node.v1.ListScriptsRequest"> & 
  * Use `create(ListScriptsRequestSchema)` to create a new message.
  */
 export const ListScriptsRequestSchema: GenMessage<ListScriptsRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 2);
+  messageDesc(file_tether_node_v1_workspace, 3);
 
 /**
  * @generated from message tether.node.v1.ListScriptsResponse
@@ -155,7 +194,7 @@ export type ListScriptsResponse = Message<"tether.node.v1.ListScriptsResponse"> 
  * Use `create(ListScriptsResponseSchema)` to create a new message.
  */
 export const ListScriptsResponseSchema: GenMessage<ListScriptsResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 3);
+  messageDesc(file_tether_node_v1_workspace, 4);
 
 /**
  * ProjectScripts wraps a list so that a request can tell "replace with this"
@@ -175,7 +214,7 @@ export type ProjectScripts = Message<"tether.node.v1.ProjectScripts"> & {
  * Use `create(ProjectScriptsSchema)` to create a new message.
  */
 export const ProjectScriptsSchema: GenMessage<ProjectScripts> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 4);
+  messageDesc(file_tether_node_v1_workspace, 5);
 
 /**
  * @generated from message tether.node.v1.ListWorkspacesRequest
@@ -188,7 +227,7 @@ export type ListWorkspacesRequest = Message<"tether.node.v1.ListWorkspacesReques
  * Use `create(ListWorkspacesRequestSchema)` to create a new message.
  */
 export const ListWorkspacesRequestSchema: GenMessage<ListWorkspacesRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 5);
+  messageDesc(file_tether_node_v1_workspace, 6);
 
 /**
  * @generated from message tether.node.v1.ListWorkspacesResponse
@@ -205,7 +244,7 @@ export type ListWorkspacesResponse = Message<"tether.node.v1.ListWorkspacesRespo
  * Use `create(ListWorkspacesResponseSchema)` to create a new message.
  */
 export const ListWorkspacesResponseSchema: GenMessage<ListWorkspacesResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 6);
+  messageDesc(file_tether_node_v1_workspace, 7);
 
 /**
  * @generated from message tether.node.v1.CreateWorkspaceRequest
@@ -239,7 +278,7 @@ export type CreateWorkspaceRequest = Message<"tether.node.v1.CreateWorkspaceRequ
  * Use `create(CreateWorkspaceRequestSchema)` to create a new message.
  */
 export const CreateWorkspaceRequestSchema: GenMessage<CreateWorkspaceRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 7);
+  messageDesc(file_tether_node_v1_workspace, 8);
 
 /**
  * @generated from message tether.node.v1.CreateWorkspaceResponse
@@ -256,7 +295,7 @@ export type CreateWorkspaceResponse = Message<"tether.node.v1.CreateWorkspaceRes
  * Use `create(CreateWorkspaceResponseSchema)` to create a new message.
  */
 export const CreateWorkspaceResponseSchema: GenMessage<CreateWorkspaceResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 8);
+  messageDesc(file_tether_node_v1_workspace, 9);
 
 /**
  * @generated from message tether.node.v1.DeleteWorkspaceRequest
@@ -273,7 +312,7 @@ export type DeleteWorkspaceRequest = Message<"tether.node.v1.DeleteWorkspaceRequ
  * Use `create(DeleteWorkspaceRequestSchema)` to create a new message.
  */
 export const DeleteWorkspaceRequestSchema: GenMessage<DeleteWorkspaceRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 9);
+  messageDesc(file_tether_node_v1_workspace, 10);
 
 /**
  * @generated from message tether.node.v1.DeleteWorkspaceResponse
@@ -286,7 +325,7 @@ export type DeleteWorkspaceResponse = Message<"tether.node.v1.DeleteWorkspaceRes
  * Use `create(DeleteWorkspaceResponseSchema)` to create a new message.
  */
 export const DeleteWorkspaceResponseSchema: GenMessage<DeleteWorkspaceResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 10);
+  messageDesc(file_tether_node_v1_workspace, 11);
 
 /**
  * @generated from message tether.node.v1.BrowseDirectoryRequest
@@ -306,7 +345,7 @@ export type BrowseDirectoryRequest = Message<"tether.node.v1.BrowseDirectoryRequ
  * Use `create(BrowseDirectoryRequestSchema)` to create a new message.
  */
 export const BrowseDirectoryRequestSchema: GenMessage<BrowseDirectoryRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 11);
+  messageDesc(file_tether_node_v1_workspace, 12);
 
 /**
  * @generated from message tether.node.v1.BrowseDirectoryResponse
@@ -336,7 +375,7 @@ export type BrowseDirectoryResponse = Message<"tether.node.v1.BrowseDirectoryRes
  * Use `create(BrowseDirectoryResponseSchema)` to create a new message.
  */
 export const BrowseDirectoryResponseSchema: GenMessage<BrowseDirectoryResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 12);
+  messageDesc(file_tether_node_v1_workspace, 13);
 
 /**
  * @generated from message tether.node.v1.DirectoryEntry
@@ -370,7 +409,7 @@ export type DirectoryEntry = Message<"tether.node.v1.DirectoryEntry"> & {
  * Use `create(DirectoryEntrySchema)` to create a new message.
  */
 export const DirectoryEntrySchema: GenMessage<DirectoryEntry> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 13);
+  messageDesc(file_tether_node_v1_workspace, 14);
 
 /**
  * @generated from message tether.node.v1.CreateDirectoryRequest
@@ -397,7 +436,7 @@ export type CreateDirectoryRequest = Message<"tether.node.v1.CreateDirectoryRequ
  * Use `create(CreateDirectoryRequestSchema)` to create a new message.
  */
 export const CreateDirectoryRequestSchema: GenMessage<CreateDirectoryRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 14);
+  messageDesc(file_tether_node_v1_workspace, 15);
 
 /**
  * @generated from message tether.node.v1.CreateDirectoryResponse
@@ -416,7 +455,7 @@ export type CreateDirectoryResponse = Message<"tether.node.v1.CreateDirectoryRes
  * Use `create(CreateDirectoryResponseSchema)` to create a new message.
  */
 export const CreateDirectoryResponseSchema: GenMessage<CreateDirectoryResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 15);
+  messageDesc(file_tether_node_v1_workspace, 16);
 
 /**
  * @generated from message tether.node.v1.UpdateWorkspaceRequest
@@ -445,7 +484,7 @@ export type UpdateWorkspaceRequest = Message<"tether.node.v1.UpdateWorkspaceRequ
  * Use `create(UpdateWorkspaceRequestSchema)` to create a new message.
  */
 export const UpdateWorkspaceRequestSchema: GenMessage<UpdateWorkspaceRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 16);
+  messageDesc(file_tether_node_v1_workspace, 17);
 
 /**
  * @generated from message tether.node.v1.UpdateWorkspaceResponse
@@ -462,7 +501,40 @@ export type UpdateWorkspaceResponse = Message<"tether.node.v1.UpdateWorkspaceRes
  * Use `create(UpdateWorkspaceResponseSchema)` to create a new message.
  */
 export const UpdateWorkspaceResponseSchema: GenMessage<UpdateWorkspaceResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_workspace, 17);
+  messageDesc(file_tether_node_v1_workspace, 18);
+
+/**
+ * @generated from message tether.node.v1.ListSSHHostsRequest
+ */
+export type ListSSHHostsRequest = Message<"tether.node.v1.ListSSHHostsRequest"> & {
+};
+
+/**
+ * Describes the message tether.node.v1.ListSSHHostsRequest.
+ * Use `create(ListSSHHostsRequestSchema)` to create a new message.
+ */
+export const ListSSHHostsRequestSchema: GenMessage<ListSSHHostsRequest> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_workspace, 19);
+
+/**
+ * @generated from message tether.node.v1.ListSSHHostsResponse
+ */
+export type ListSSHHostsResponse = Message<"tether.node.v1.ListSSHHostsResponse"> & {
+  /**
+   * Host aliases of ~/.ssh/config (and the files it includes), in the
+   * order given, without patterns such as "*".
+   *
+   * @generated from field: repeated string hosts = 1;
+   */
+  hosts: string[];
+};
+
+/**
+ * Describes the message tether.node.v1.ListSSHHostsResponse.
+ * Use `create(ListSSHHostsResponseSchema)` to create a new message.
+ */
+export const ListSSHHostsResponseSchema: GenMessage<ListSSHHostsResponse> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_workspace, 20);
 
 /**
  * @generated from enum tether.node.v1.ScriptSource
@@ -613,6 +685,17 @@ export const WorkspaceService: GenService<{
     methodKind: "unary";
     input: typeof ListScriptsRequestSchema;
     output: typeof ListScriptsResponseSchema;
+  },
+  /**
+   * The hosts this node's ssh config names, which a workspace on another
+   * machine can be added on (CreateWorkspaceRequest.target "ssh:<host>").
+   *
+   * @generated from rpc tether.node.v1.WorkspaceService.ListSSHHosts
+   */
+  listSSHHosts: {
+    methodKind: "unary";
+    input: typeof ListSSHHostsRequestSchema;
+    output: typeof ListSSHHostsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_tether_node_v1_workspace, 0);

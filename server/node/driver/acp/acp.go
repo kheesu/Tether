@@ -95,7 +95,7 @@ func New(a Agent, probeDir, command string) driver.Driver {
 // Agent reports the CLI's version. Probe learns what it offers, and a
 // conversation reports changes to that as driver.Catalog.
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
-	agent := &nodev1.Agent{Id: d.agent.ID, Title: d.agent.Title}
+	agent := &nodev1.Agent{Id: d.agent.ID, Title: d.agent.Title, RemoteWorkspaces: d.agent.ID == "antigravity"}
 	path, err := exec.LookPath(d.agent.Command)
 	if err == nil {
 		agent.Path = filepath.ToSlash(path)
@@ -111,7 +111,7 @@ func (d *Driver) Interactive() []string { return []string{d.agent.Command} }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
 	if spec.Remote != nil {
-		// Only agy can be kept to the remote tools so far.
+		// Only agy can be kept to the remote tools so far (see Agent).
 		if d.agent.ID != "antigravity" {
 			return nil, driver.ErrRemoteUnsupported
 		}

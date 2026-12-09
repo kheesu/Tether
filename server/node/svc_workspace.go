@@ -75,3 +75,11 @@ func (s workspaceService) ListScripts(ctx context.Context, req *nodev1.ListScrip
 	}
 	return &nodev1.ListScriptsResponse{Scripts: scripts}, nil
 }
+
+func (s workspaceService) ListSSHHosts(context.Context, *nodev1.ListSSHHostsRequest) (*nodev1.ListSSHHostsResponse, error) {
+	hosts, err := s.n.targets.SSH.Hosts()
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+	}
+	return &nodev1.ListSSHHostsResponse{Hosts: hosts}, nil
+}

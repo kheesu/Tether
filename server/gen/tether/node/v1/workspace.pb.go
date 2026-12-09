@@ -147,7 +147,10 @@ type Workspace struct {
 	// Where the files and commands are when not on this node: "ssh:<host>".
 	// Agents still run on this node; their file and shell tools work on the
 	// target, and path is a directory there. Empty for this node.
-	Target        string `protobuf:"bytes,6,opt,name=target,proto3" json:"target,omitempty"`
+	Target string `protobuf:"bytes,6,opt,name=target,proto3" json:"target,omitempty"`
+	// The node's last check that target can be reached; unset for this node
+	// and until the first check.
+	TargetStatus  *TargetStatus `protobuf:"bytes,7,opt,name=target_status,json=targetStatus,proto3" json:"target_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -224,6 +227,75 @@ func (x *Workspace) GetTarget() string {
 	return ""
 }
 
+func (x *Workspace) GetTargetStatus() *TargetStatus {
+	if x != nil {
+		return x.TargetStatus
+	}
+	return nil
+}
+
+// Whether a workspace's machine answered the node.
+type TargetStatus struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Reachable bool                   `protobuf:"varint,1,opt,name=reachable,proto3" json:"reachable,omitempty"`
+	// Why it can't be reached, as ssh told it; empty when reachable.
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	CheckTime     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=check_time,json=checkTime,proto3" json:"check_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TargetStatus) Reset() {
+	*x = TargetStatus{}
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TargetStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TargetStatus) ProtoMessage() {}
+
+func (x *TargetStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TargetStatus.ProtoReflect.Descriptor instead.
+func (*TargetStatus) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TargetStatus) GetReachable() bool {
+	if x != nil {
+		return x.Reachable
+	}
+	return false
+}
+
+func (x *TargetStatus) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *TargetStatus) GetCheckTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CheckTime
+	}
+	return nil
+}
+
 type ProjectScript struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Given by the node to a new script; keep it when updating one. Scripts of
@@ -247,7 +319,7 @@ type ProjectScript struct {
 
 func (x *ProjectScript) Reset() {
 	*x = ProjectScript{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[1]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -259,7 +331,7 @@ func (x *ProjectScript) String() string {
 func (*ProjectScript) ProtoMessage() {}
 
 func (x *ProjectScript) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[1]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -272,7 +344,7 @@ func (x *ProjectScript) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectScript.ProtoReflect.Descriptor instead.
 func (*ProjectScript) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{1}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ProjectScript) GetId() string {
@@ -326,7 +398,7 @@ type ListScriptsRequest struct {
 
 func (x *ListScriptsRequest) Reset() {
 	*x = ListScriptsRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[2]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -338,7 +410,7 @@ func (x *ListScriptsRequest) String() string {
 func (*ListScriptsRequest) ProtoMessage() {}
 
 func (x *ListScriptsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[2]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +423,7 @@ func (x *ListScriptsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListScriptsRequest.ProtoReflect.Descriptor instead.
 func (*ListScriptsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{2}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListScriptsRequest) GetWorkspace() string {
@@ -370,7 +442,7 @@ type ListScriptsResponse struct {
 
 func (x *ListScriptsResponse) Reset() {
 	*x = ListScriptsResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[3]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +454,7 @@ func (x *ListScriptsResponse) String() string {
 func (*ListScriptsResponse) ProtoMessage() {}
 
 func (x *ListScriptsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[3]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +467,7 @@ func (x *ListScriptsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListScriptsResponse.ProtoReflect.Descriptor instead.
 func (*ListScriptsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{3}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListScriptsResponse) GetScripts() []*ProjectScript {
@@ -416,7 +488,7 @@ type ProjectScripts struct {
 
 func (x *ProjectScripts) Reset() {
 	*x = ProjectScripts{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[4]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -428,7 +500,7 @@ func (x *ProjectScripts) String() string {
 func (*ProjectScripts) ProtoMessage() {}
 
 func (x *ProjectScripts) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[4]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -441,7 +513,7 @@ func (x *ProjectScripts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectScripts.ProtoReflect.Descriptor instead.
 func (*ProjectScripts) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{4}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ProjectScripts) GetScripts() []*ProjectScript {
@@ -459,7 +531,7 @@ type ListWorkspacesRequest struct {
 
 func (x *ListWorkspacesRequest) Reset() {
 	*x = ListWorkspacesRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[5]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -471,7 +543,7 @@ func (x *ListWorkspacesRequest) String() string {
 func (*ListWorkspacesRequest) ProtoMessage() {}
 
 func (x *ListWorkspacesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[5]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -484,7 +556,7 @@ func (x *ListWorkspacesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspacesRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkspacesRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{5}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{6}
 }
 
 type ListWorkspacesResponse struct {
@@ -496,7 +568,7 @@ type ListWorkspacesResponse struct {
 
 func (x *ListWorkspacesResponse) Reset() {
 	*x = ListWorkspacesResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[6]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -508,7 +580,7 @@ func (x *ListWorkspacesResponse) String() string {
 func (*ListWorkspacesResponse) ProtoMessage() {}
 
 func (x *ListWorkspacesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[6]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -521,7 +593,7 @@ func (x *ListWorkspacesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspacesResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkspacesResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{6}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListWorkspacesResponse) GetWorkspaces() []*Workspace {
@@ -546,7 +618,7 @@ type CreateWorkspaceRequest struct {
 
 func (x *CreateWorkspaceRequest) Reset() {
 	*x = CreateWorkspaceRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[7]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -558,7 +630,7 @@ func (x *CreateWorkspaceRequest) String() string {
 func (*CreateWorkspaceRequest) ProtoMessage() {}
 
 func (x *CreateWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[7]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -571,7 +643,7 @@ func (x *CreateWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*CreateWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{7}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateWorkspaceRequest) GetPath() string {
@@ -604,7 +676,7 @@ type CreateWorkspaceResponse struct {
 
 func (x *CreateWorkspaceResponse) Reset() {
 	*x = CreateWorkspaceResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[8]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -616,7 +688,7 @@ func (x *CreateWorkspaceResponse) String() string {
 func (*CreateWorkspaceResponse) ProtoMessage() {}
 
 func (x *CreateWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[8]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -629,7 +701,7 @@ func (x *CreateWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*CreateWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{8}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateWorkspaceResponse) GetWorkspace() *Workspace {
@@ -648,7 +720,7 @@ type DeleteWorkspaceRequest struct {
 
 func (x *DeleteWorkspaceRequest) Reset() {
 	*x = DeleteWorkspaceRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[9]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -660,7 +732,7 @@ func (x *DeleteWorkspaceRequest) String() string {
 func (*DeleteWorkspaceRequest) ProtoMessage() {}
 
 func (x *DeleteWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[9]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -673,7 +745,7 @@ func (x *DeleteWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{9}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DeleteWorkspaceRequest) GetName() string {
@@ -691,7 +763,7 @@ type DeleteWorkspaceResponse struct {
 
 func (x *DeleteWorkspaceResponse) Reset() {
 	*x = DeleteWorkspaceResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[10]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -703,7 +775,7 @@ func (x *DeleteWorkspaceResponse) String() string {
 func (*DeleteWorkspaceResponse) ProtoMessage() {}
 
 func (x *DeleteWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[10]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -716,7 +788,7 @@ func (x *DeleteWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{10}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{11}
 }
 
 type BrowseDirectoryRequest struct {
@@ -730,7 +802,7 @@ type BrowseDirectoryRequest struct {
 
 func (x *BrowseDirectoryRequest) Reset() {
 	*x = BrowseDirectoryRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[11]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +814,7 @@ func (x *BrowseDirectoryRequest) String() string {
 func (*BrowseDirectoryRequest) ProtoMessage() {}
 
 func (x *BrowseDirectoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[11]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +827,7 @@ func (x *BrowseDirectoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowseDirectoryRequest.ProtoReflect.Descriptor instead.
 func (*BrowseDirectoryRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{11}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *BrowseDirectoryRequest) GetPath() string {
@@ -778,7 +850,7 @@ type BrowseDirectoryResponse struct {
 
 func (x *BrowseDirectoryResponse) Reset() {
 	*x = BrowseDirectoryResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[12]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -790,7 +862,7 @@ func (x *BrowseDirectoryResponse) String() string {
 func (*BrowseDirectoryResponse) ProtoMessage() {}
 
 func (x *BrowseDirectoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[12]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -803,7 +875,7 @@ func (x *BrowseDirectoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowseDirectoryResponse.ProtoReflect.Descriptor instead.
 func (*BrowseDirectoryResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{12}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *BrowseDirectoryResponse) GetPath() string {
@@ -840,7 +912,7 @@ type DirectoryEntry struct {
 
 func (x *DirectoryEntry) Reset() {
 	*x = DirectoryEntry{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[13]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -852,7 +924,7 @@ func (x *DirectoryEntry) String() string {
 func (*DirectoryEntry) ProtoMessage() {}
 
 func (x *DirectoryEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[13]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -865,7 +937,7 @@ func (x *DirectoryEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectoryEntry.ProtoReflect.Descriptor instead.
 func (*DirectoryEntry) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{13}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DirectoryEntry) GetName() string {
@@ -909,7 +981,7 @@ type CreateDirectoryRequest struct {
 
 func (x *CreateDirectoryRequest) Reset() {
 	*x = CreateDirectoryRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[14]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +993,7 @@ func (x *CreateDirectoryRequest) String() string {
 func (*CreateDirectoryRequest) ProtoMessage() {}
 
 func (x *CreateDirectoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[14]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1006,7 @@ func (x *CreateDirectoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDirectoryRequest.ProtoReflect.Descriptor instead.
 func (*CreateDirectoryRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{14}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateDirectoryRequest) GetParent() string {
@@ -961,7 +1033,7 @@ type CreateDirectoryResponse struct {
 
 func (x *CreateDirectoryResponse) Reset() {
 	*x = CreateDirectoryResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[15]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -973,7 +1045,7 @@ func (x *CreateDirectoryResponse) String() string {
 func (*CreateDirectoryResponse) ProtoMessage() {}
 
 func (x *CreateDirectoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[15]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -986,7 +1058,7 @@ func (x *CreateDirectoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDirectoryResponse.ProtoReflect.Descriptor instead.
 func (*CreateDirectoryResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{15}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CreateDirectoryResponse) GetEntry() *DirectoryEntry {
@@ -1008,7 +1080,7 @@ type UpdateWorkspaceRequest struct {
 
 func (x *UpdateWorkspaceRequest) Reset() {
 	*x = UpdateWorkspaceRequest{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[16]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1020,7 +1092,7 @@ func (x *UpdateWorkspaceRequest) String() string {
 func (*UpdateWorkspaceRequest) ProtoMessage() {}
 
 func (x *UpdateWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[16]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1033,7 +1105,7 @@ func (x *UpdateWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*UpdateWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{16}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UpdateWorkspaceRequest) GetName() string {
@@ -1066,7 +1138,7 @@ type UpdateWorkspaceResponse struct {
 
 func (x *UpdateWorkspaceResponse) Reset() {
 	*x = UpdateWorkspaceResponse{}
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[17]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1078,7 +1150,7 @@ func (x *UpdateWorkspaceResponse) String() string {
 func (*UpdateWorkspaceResponse) ProtoMessage() {}
 
 func (x *UpdateWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_workspace_proto_msgTypes[17]
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1091,7 +1163,7 @@ func (x *UpdateWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*UpdateWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{17}
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UpdateWorkspaceResponse) GetWorkspace() *Workspace {
@@ -1101,11 +1173,93 @@ func (x *UpdateWorkspaceResponse) GetWorkspace() *Workspace {
 	return nil
 }
 
+type ListSSHHostsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSSHHostsRequest) Reset() {
+	*x = ListSSHHostsRequest{}
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSSHHostsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSSHHostsRequest) ProtoMessage() {}
+
+func (x *ListSSHHostsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSSHHostsRequest.ProtoReflect.Descriptor instead.
+func (*ListSSHHostsRequest) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{19}
+}
+
+type ListSSHHostsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Host aliases of ~/.ssh/config (and the files it includes), in the
+	// order given, without patterns such as "*".
+	Hosts         []string `protobuf:"bytes,1,rep,name=hosts,proto3" json:"hosts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSSHHostsResponse) Reset() {
+	*x = ListSSHHostsResponse{}
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSSHHostsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSSHHostsResponse) ProtoMessage() {}
+
+func (x *ListSSHHostsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_workspace_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSSHHostsResponse.ProtoReflect.Descriptor instead.
+func (*ListSSHHostsResponse) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_workspace_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListSSHHostsResponse) GetHosts() []string {
+	if x != nil {
+		return x.Hosts
+	}
+	return nil
+}
+
 var File_tether_node_v1_workspace_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_workspace_proto_rawDesc = "" +
 	"\n" +
-	"\x1etether/node/v1/workspace.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x01\n" +
+	"\x1etether/node/v1/workspace.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\x02\n" +
 	"\tWorkspace\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x14\n" +
@@ -1113,7 +1267,13 @@ const file_tether_node_v1_workspace_proto_rawDesc = "" +
 	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x127\n" +
 	"\ascripts\x18\x05 \x03(\v2\x1d.tether.node.v1.ProjectScriptR\ascripts\x12\x16\n" +
-	"\x06target\x18\x06 \x01(\tR\x06target\"\xd3\x01\n" +
+	"\x06target\x18\x06 \x01(\tR\x06target\x12A\n" +
+	"\rtarget_status\x18\a \x01(\v2\x1c.tether.node.v1.TargetStatusR\ftargetStatus\"}\n" +
+	"\fTargetStatus\x12\x1c\n" +
+	"\treachable\x18\x01 \x01(\bR\treachable\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x129\n" +
+	"\n" +
+	"check_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcheckTime\"\xd3\x01\n" +
 	"\rProjectScript\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -1165,7 +1325,10 @@ const file_tether_node_v1_workspace_proto_rawDesc = "" +
 	"\ascripts\x18\x03 \x01(\v2\x1e.tether.node.v1.ProjectScriptsR\ascriptsB\b\n" +
 	"\x06_title\"R\n" +
 	"\x17UpdateWorkspaceResponse\x127\n" +
-	"\tworkspace\x18\x01 \x01(\v2\x19.tether.node.v1.WorkspaceR\tworkspace*c\n" +
+	"\tworkspace\x18\x01 \x01(\v2\x19.tether.node.v1.WorkspaceR\tworkspace\"\x15\n" +
+	"\x13ListSSHHostsRequest\",\n" +
+	"\x14ListSSHHostsResponse\x12\x14\n" +
+	"\x05hosts\x18\x01 \x03(\tR\x05hosts*c\n" +
 	"\fScriptSource\x12\x1d\n" +
 	"\x19SCRIPT_SOURCE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SCRIPT_SOURCE_REPOSITORY\x10\x01\x12\x16\n" +
@@ -1177,7 +1340,7 @@ const file_tether_node_v1_workspace_proto_rawDesc = "" +
 	"\x10SCRIPT_ICON_LINT\x10\x02\x12\x15\n" +
 	"\x11SCRIPT_ICON_BUILD\x10\x03\x12\x15\n" +
 	"\x11SCRIPT_ICON_DEBUG\x10\x04\x12\x19\n" +
-	"\x15SCRIPT_ICON_CONFIGURE\x10\x052\xbf\x05\n" +
+	"\x15SCRIPT_ICON_CONFIGURE\x10\x052\x9a\x06\n" +
 	"\x10WorkspaceService\x12_\n" +
 	"\x0eListWorkspaces\x12%.tether.node.v1.ListWorkspacesRequest\x1a&.tether.node.v1.ListWorkspacesResponse\x12b\n" +
 	"\x0fCreateWorkspace\x12&.tether.node.v1.CreateWorkspaceRequest\x1a'.tether.node.v1.CreateWorkspaceResponse\x12b\n" +
@@ -1185,7 +1348,8 @@ const file_tether_node_v1_workspace_proto_rawDesc = "" +
 	"\x0fBrowseDirectory\x12&.tether.node.v1.BrowseDirectoryRequest\x1a'.tether.node.v1.BrowseDirectoryResponse\x12b\n" +
 	"\x0fCreateDirectory\x12&.tether.node.v1.CreateDirectoryRequest\x1a'.tether.node.v1.CreateDirectoryResponse\x12b\n" +
 	"\x0fUpdateWorkspace\x12&.tether.node.v1.UpdateWorkspaceRequest\x1a'.tether.node.v1.UpdateWorkspaceResponse\x12V\n" +
-	"\vListScripts\x12\".tether.node.v1.ListScriptsRequest\x1a#.tether.node.v1.ListScriptsResponseB\xb9\x01\n" +
+	"\vListScripts\x12\".tether.node.v1.ListScriptsRequest\x1a#.tether.node.v1.ListScriptsResponse\x12Y\n" +
+	"\fListSSHHosts\x12#.tether.node.v1.ListSSHHostsRequest\x1a$.tether.node.v1.ListSSHHostsResponseB\xb9\x01\n" +
 	"\x12com.tether.node.v1B\x0eWorkspaceProtoP\x01Z9github.com/kheesu/tether/server/gen/tether/node/v1;nodev1\xa2\x02\x03TNX\xaa\x02\x0eTether.Node.V1\xca\x02\x0eTether\\Node\\V1\xe2\x02\x1aTether\\Node\\V1\\GPBMetadata\xea\x02\x10Tether::Node::V1b\x06proto3"
 
 var (
@@ -1201,62 +1365,69 @@ func file_tether_node_v1_workspace_proto_rawDescGZIP() []byte {
 }
 
 var file_tether_node_v1_workspace_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_tether_node_v1_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_tether_node_v1_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_tether_node_v1_workspace_proto_goTypes = []any{
 	(ScriptSource)(0),               // 0: tether.node.v1.ScriptSource
 	(ScriptIcon)(0),                 // 1: tether.node.v1.ScriptIcon
 	(*Workspace)(nil),               // 2: tether.node.v1.Workspace
-	(*ProjectScript)(nil),           // 3: tether.node.v1.ProjectScript
-	(*ListScriptsRequest)(nil),      // 4: tether.node.v1.ListScriptsRequest
-	(*ListScriptsResponse)(nil),     // 5: tether.node.v1.ListScriptsResponse
-	(*ProjectScripts)(nil),          // 6: tether.node.v1.ProjectScripts
-	(*ListWorkspacesRequest)(nil),   // 7: tether.node.v1.ListWorkspacesRequest
-	(*ListWorkspacesResponse)(nil),  // 8: tether.node.v1.ListWorkspacesResponse
-	(*CreateWorkspaceRequest)(nil),  // 9: tether.node.v1.CreateWorkspaceRequest
-	(*CreateWorkspaceResponse)(nil), // 10: tether.node.v1.CreateWorkspaceResponse
-	(*DeleteWorkspaceRequest)(nil),  // 11: tether.node.v1.DeleteWorkspaceRequest
-	(*DeleteWorkspaceResponse)(nil), // 12: tether.node.v1.DeleteWorkspaceResponse
-	(*BrowseDirectoryRequest)(nil),  // 13: tether.node.v1.BrowseDirectoryRequest
-	(*BrowseDirectoryResponse)(nil), // 14: tether.node.v1.BrowseDirectoryResponse
-	(*DirectoryEntry)(nil),          // 15: tether.node.v1.DirectoryEntry
-	(*CreateDirectoryRequest)(nil),  // 16: tether.node.v1.CreateDirectoryRequest
-	(*CreateDirectoryResponse)(nil), // 17: tether.node.v1.CreateDirectoryResponse
-	(*UpdateWorkspaceRequest)(nil),  // 18: tether.node.v1.UpdateWorkspaceRequest
-	(*UpdateWorkspaceResponse)(nil), // 19: tether.node.v1.UpdateWorkspaceResponse
-	(*timestamppb.Timestamp)(nil),   // 20: google.protobuf.Timestamp
+	(*TargetStatus)(nil),            // 3: tether.node.v1.TargetStatus
+	(*ProjectScript)(nil),           // 4: tether.node.v1.ProjectScript
+	(*ListScriptsRequest)(nil),      // 5: tether.node.v1.ListScriptsRequest
+	(*ListScriptsResponse)(nil),     // 6: tether.node.v1.ListScriptsResponse
+	(*ProjectScripts)(nil),          // 7: tether.node.v1.ProjectScripts
+	(*ListWorkspacesRequest)(nil),   // 8: tether.node.v1.ListWorkspacesRequest
+	(*ListWorkspacesResponse)(nil),  // 9: tether.node.v1.ListWorkspacesResponse
+	(*CreateWorkspaceRequest)(nil),  // 10: tether.node.v1.CreateWorkspaceRequest
+	(*CreateWorkspaceResponse)(nil), // 11: tether.node.v1.CreateWorkspaceResponse
+	(*DeleteWorkspaceRequest)(nil),  // 12: tether.node.v1.DeleteWorkspaceRequest
+	(*DeleteWorkspaceResponse)(nil), // 13: tether.node.v1.DeleteWorkspaceResponse
+	(*BrowseDirectoryRequest)(nil),  // 14: tether.node.v1.BrowseDirectoryRequest
+	(*BrowseDirectoryResponse)(nil), // 15: tether.node.v1.BrowseDirectoryResponse
+	(*DirectoryEntry)(nil),          // 16: tether.node.v1.DirectoryEntry
+	(*CreateDirectoryRequest)(nil),  // 17: tether.node.v1.CreateDirectoryRequest
+	(*CreateDirectoryResponse)(nil), // 18: tether.node.v1.CreateDirectoryResponse
+	(*UpdateWorkspaceRequest)(nil),  // 19: tether.node.v1.UpdateWorkspaceRequest
+	(*UpdateWorkspaceResponse)(nil), // 20: tether.node.v1.UpdateWorkspaceResponse
+	(*ListSSHHostsRequest)(nil),     // 21: tether.node.v1.ListSSHHostsRequest
+	(*ListSSHHostsResponse)(nil),    // 22: tether.node.v1.ListSSHHostsResponse
+	(*timestamppb.Timestamp)(nil),   // 23: google.protobuf.Timestamp
 }
 var file_tether_node_v1_workspace_proto_depIdxs = []int32{
-	20, // 0: tether.node.v1.Workspace.create_time:type_name -> google.protobuf.Timestamp
-	3,  // 1: tether.node.v1.Workspace.scripts:type_name -> tether.node.v1.ProjectScript
-	1,  // 2: tether.node.v1.ProjectScript.icon:type_name -> tether.node.v1.ScriptIcon
-	0,  // 3: tether.node.v1.ProjectScript.source:type_name -> tether.node.v1.ScriptSource
-	3,  // 4: tether.node.v1.ListScriptsResponse.scripts:type_name -> tether.node.v1.ProjectScript
-	3,  // 5: tether.node.v1.ProjectScripts.scripts:type_name -> tether.node.v1.ProjectScript
-	2,  // 6: tether.node.v1.ListWorkspacesResponse.workspaces:type_name -> tether.node.v1.Workspace
-	2,  // 7: tether.node.v1.CreateWorkspaceResponse.workspace:type_name -> tether.node.v1.Workspace
-	15, // 8: tether.node.v1.BrowseDirectoryResponse.entries:type_name -> tether.node.v1.DirectoryEntry
-	15, // 9: tether.node.v1.CreateDirectoryResponse.entry:type_name -> tether.node.v1.DirectoryEntry
-	6,  // 10: tether.node.v1.UpdateWorkspaceRequest.scripts:type_name -> tether.node.v1.ProjectScripts
-	2,  // 11: tether.node.v1.UpdateWorkspaceResponse.workspace:type_name -> tether.node.v1.Workspace
-	7,  // 12: tether.node.v1.WorkspaceService.ListWorkspaces:input_type -> tether.node.v1.ListWorkspacesRequest
-	9,  // 13: tether.node.v1.WorkspaceService.CreateWorkspace:input_type -> tether.node.v1.CreateWorkspaceRequest
-	11, // 14: tether.node.v1.WorkspaceService.DeleteWorkspace:input_type -> tether.node.v1.DeleteWorkspaceRequest
-	13, // 15: tether.node.v1.WorkspaceService.BrowseDirectory:input_type -> tether.node.v1.BrowseDirectoryRequest
-	16, // 16: tether.node.v1.WorkspaceService.CreateDirectory:input_type -> tether.node.v1.CreateDirectoryRequest
-	18, // 17: tether.node.v1.WorkspaceService.UpdateWorkspace:input_type -> tether.node.v1.UpdateWorkspaceRequest
-	4,  // 18: tether.node.v1.WorkspaceService.ListScripts:input_type -> tether.node.v1.ListScriptsRequest
-	8,  // 19: tether.node.v1.WorkspaceService.ListWorkspaces:output_type -> tether.node.v1.ListWorkspacesResponse
-	10, // 20: tether.node.v1.WorkspaceService.CreateWorkspace:output_type -> tether.node.v1.CreateWorkspaceResponse
-	12, // 21: tether.node.v1.WorkspaceService.DeleteWorkspace:output_type -> tether.node.v1.DeleteWorkspaceResponse
-	14, // 22: tether.node.v1.WorkspaceService.BrowseDirectory:output_type -> tether.node.v1.BrowseDirectoryResponse
-	17, // 23: tether.node.v1.WorkspaceService.CreateDirectory:output_type -> tether.node.v1.CreateDirectoryResponse
-	19, // 24: tether.node.v1.WorkspaceService.UpdateWorkspace:output_type -> tether.node.v1.UpdateWorkspaceResponse
-	5,  // 25: tether.node.v1.WorkspaceService.ListScripts:output_type -> tether.node.v1.ListScriptsResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	23, // 0: tether.node.v1.Workspace.create_time:type_name -> google.protobuf.Timestamp
+	4,  // 1: tether.node.v1.Workspace.scripts:type_name -> tether.node.v1.ProjectScript
+	3,  // 2: tether.node.v1.Workspace.target_status:type_name -> tether.node.v1.TargetStatus
+	23, // 3: tether.node.v1.TargetStatus.check_time:type_name -> google.protobuf.Timestamp
+	1,  // 4: tether.node.v1.ProjectScript.icon:type_name -> tether.node.v1.ScriptIcon
+	0,  // 5: tether.node.v1.ProjectScript.source:type_name -> tether.node.v1.ScriptSource
+	4,  // 6: tether.node.v1.ListScriptsResponse.scripts:type_name -> tether.node.v1.ProjectScript
+	4,  // 7: tether.node.v1.ProjectScripts.scripts:type_name -> tether.node.v1.ProjectScript
+	2,  // 8: tether.node.v1.ListWorkspacesResponse.workspaces:type_name -> tether.node.v1.Workspace
+	2,  // 9: tether.node.v1.CreateWorkspaceResponse.workspace:type_name -> tether.node.v1.Workspace
+	16, // 10: tether.node.v1.BrowseDirectoryResponse.entries:type_name -> tether.node.v1.DirectoryEntry
+	16, // 11: tether.node.v1.CreateDirectoryResponse.entry:type_name -> tether.node.v1.DirectoryEntry
+	7,  // 12: tether.node.v1.UpdateWorkspaceRequest.scripts:type_name -> tether.node.v1.ProjectScripts
+	2,  // 13: tether.node.v1.UpdateWorkspaceResponse.workspace:type_name -> tether.node.v1.Workspace
+	8,  // 14: tether.node.v1.WorkspaceService.ListWorkspaces:input_type -> tether.node.v1.ListWorkspacesRequest
+	10, // 15: tether.node.v1.WorkspaceService.CreateWorkspace:input_type -> tether.node.v1.CreateWorkspaceRequest
+	12, // 16: tether.node.v1.WorkspaceService.DeleteWorkspace:input_type -> tether.node.v1.DeleteWorkspaceRequest
+	14, // 17: tether.node.v1.WorkspaceService.BrowseDirectory:input_type -> tether.node.v1.BrowseDirectoryRequest
+	17, // 18: tether.node.v1.WorkspaceService.CreateDirectory:input_type -> tether.node.v1.CreateDirectoryRequest
+	19, // 19: tether.node.v1.WorkspaceService.UpdateWorkspace:input_type -> tether.node.v1.UpdateWorkspaceRequest
+	5,  // 20: tether.node.v1.WorkspaceService.ListScripts:input_type -> tether.node.v1.ListScriptsRequest
+	21, // 21: tether.node.v1.WorkspaceService.ListSSHHosts:input_type -> tether.node.v1.ListSSHHostsRequest
+	9,  // 22: tether.node.v1.WorkspaceService.ListWorkspaces:output_type -> tether.node.v1.ListWorkspacesResponse
+	11, // 23: tether.node.v1.WorkspaceService.CreateWorkspace:output_type -> tether.node.v1.CreateWorkspaceResponse
+	13, // 24: tether.node.v1.WorkspaceService.DeleteWorkspace:output_type -> tether.node.v1.DeleteWorkspaceResponse
+	15, // 25: tether.node.v1.WorkspaceService.BrowseDirectory:output_type -> tether.node.v1.BrowseDirectoryResponse
+	18, // 26: tether.node.v1.WorkspaceService.CreateDirectory:output_type -> tether.node.v1.CreateDirectoryResponse
+	20, // 27: tether.node.v1.WorkspaceService.UpdateWorkspace:output_type -> tether.node.v1.UpdateWorkspaceResponse
+	6,  // 28: tether.node.v1.WorkspaceService.ListScripts:output_type -> tether.node.v1.ListScriptsResponse
+	22, // 29: tether.node.v1.WorkspaceService.ListSSHHosts:output_type -> tether.node.v1.ListSSHHostsResponse
+	22, // [22:30] is the sub-list for method output_type
+	14, // [14:22] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_tether_node_v1_workspace_proto_init() }
@@ -1264,14 +1435,14 @@ func file_tether_node_v1_workspace_proto_init() {
 	if File_tether_node_v1_workspace_proto != nil {
 		return
 	}
-	file_tether_node_v1_workspace_proto_msgTypes[16].OneofWrappers = []any{}
+	file_tether_node_v1_workspace_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_node_v1_workspace_proto_rawDesc), len(file_tether_node_v1_workspace_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   18,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

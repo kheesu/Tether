@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -71,6 +72,22 @@ func TestRemoteWorkspace(t *testing.T) {
 		t.Fatalf("reloaded %v %v", got, err)
 	}
 
+	// The node checks that the host answers, and says when it stops.
+	tw := &targetWatch{w: w, targets: targets}
+	tw.check(t.Context())
+	if got, _ := w.get(ws.Name); !got.GetTargetStatus().GetReachable() || got.TargetStatus.CheckTime == nil {
+		t.Fatalf("status %v", got.GetTargetStatus())
+	}
+	conf, _ := os.ReadFile(cfg)
+	down := regexp.MustCompile(`(?m)^(\s*Port )\d+`).ReplaceAllString(string(conf), "${1}1")
+	os.WriteFile(cfg, []byte(down), 0o600)
+	targets.SSH.CloseMaster(sshdtest.Alias)
+	tw.check(t.Context())
+	if got, _ := w.get(ws.Name); got.GetTargetStatus().GetReachable() || got.TargetStatus.Error == "" {
+		t.Fatalf("status of a host that is down %v", got.GetTargetStatus())
+	}
+	os.WriteFile(cfg, conf, 0o600)
+
 	// The repository's scripts are read on the host.
 	if list, err := w.listScripts(t.Context(), ws.Name); err != nil || len(list) != 0 {
 		t.Fatalf("no manifest: %v %v", list, err)
@@ -128,6 +145,9 @@ func TestRemoteSessionSpec(t *testing.T) {
 	}
 	if _, err := (terminalService{n}).CreateTerminal(t.Context(), &nodev1.CreateTerminalRequest{Workspace: ws.Name, Agent: "two"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("agent without remote support: %v", err)
+	}
+	if _, err := n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "two", Text: "hi"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("session of an agent without remote support: %v", err)
 	}
 	local, err := n.workspaces.create(t.TempDir(), "", "")
 	if err != nil {

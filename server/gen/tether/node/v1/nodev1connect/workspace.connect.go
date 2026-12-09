@@ -45,6 +45,9 @@ const (
 	// WorkspaceServiceListScriptsProcedure is the procedure name of the WorkspaceService's ListScripts
 	// RPC.
 	WorkspaceServiceListScriptsProcedure = "/tether.node.v1.WorkspaceService/ListScripts"
+	// WorkspaceServiceListSSHHostsProcedure is the procedure name of the WorkspaceService's
+	// ListSSHHosts RPC.
+	WorkspaceServiceListSSHHostsProcedure = "/tether.node.v1.WorkspaceService/ListSSHHosts"
 )
 
 var (
@@ -97,6 +100,13 @@ var (
 			Procedure:  WorkspaceServiceListScriptsProcedure,
 		}
 	})
+	workspaceServiceListSSHHostsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_workspace_proto.Services().ByName("WorkspaceService").Methods().ByName("ListSSHHosts"),
+			Procedure:  WorkspaceServiceListSSHHostsProcedure,
+		}
+	})
 )
 
 // WorkspaceServiceClient is a client for the tether.node.v1.WorkspaceService service.
@@ -117,6 +127,9 @@ type WorkspaceServiceClient interface {
 	// node's scripts.json in its root. Fails with INVALID_ARGUMENT, naming the
 	// file and what is wrong, when a scripts.json cannot be read as such.
 	ListScripts(context.Context, *v1.ListScriptsRequest) (*v1.ListScriptsResponse, error)
+	// The hosts this node's ssh config names, which a workspace on another
+	// machine can be added on (CreateWorkspaceRequest.target "ssh:<host>").
+	ListSSHHosts(context.Context, *v1.ListSSHHostsRequest) (*v1.ListSSHHostsResponse, error)
 }
 
 // NewWorkspaceServiceClient constructs a client for the tether.node.v1.WorkspaceService service.
@@ -143,6 +156,9 @@ type WorkspaceServiceHandler interface {
 	// node's scripts.json in its root. Fails with INVALID_ARGUMENT, naming the
 	// file and what is wrong, when a scripts.json cannot be read as such.
 	ListScripts(context.Context, *v1.ListScriptsRequest) (*v1.ListScriptsResponse, error)
+	// The hosts this node's ssh config names, which a workspace on another
+	// machine can be added on (CreateWorkspaceRequest.target "ssh:<host>").
+	ListSSHHosts(context.Context, *v1.ListSSHHostsRequest) (*v1.ListSSHHostsResponse, error)
 }
 
 // RegisterWorkspaceServiceHandler registers svc as the tether.node.v1.WorkspaceService
@@ -157,6 +173,7 @@ func RegisterWorkspaceServiceHandler(server *connect.Server, svc WorkspaceServic
 		connect.Method{Spec: workspaceServiceCreateDirectorySpec(), Handler: adapter.createDirectory},
 		connect.Method{Spec: workspaceServiceUpdateWorkspaceSpec(), Handler: adapter.updateWorkspace},
 		connect.Method{Spec: workspaceServiceListScriptsSpec(), Handler: adapter.listScripts},
+		connect.Method{Spec: workspaceServiceListSSHHostsSpec(), Handler: adapter.listSSHHosts},
 	)
 }
 
@@ -189,6 +206,10 @@ func (UnimplementedWorkspaceServiceHandler) UpdateWorkspace(context.Context, *v1
 
 func (UnimplementedWorkspaceServiceHandler) ListScripts(context.Context, *v1.ListScriptsRequest) (*v1.ListScriptsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.WorkspaceService.ListScripts is not implemented")
+}
+
+func (UnimplementedWorkspaceServiceHandler) ListSSHHosts(context.Context, *v1.ListSSHHostsRequest) (*v1.ListSSHHostsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.WorkspaceService.ListSSHHosts is not implemented")
 }
 
 type workspaceServiceClient struct {
@@ -246,6 +267,14 @@ func (c *workspaceServiceClient) UpdateWorkspace(ctx context.Context, req *v1.Up
 func (c *workspaceServiceClient) ListScripts(ctx context.Context, req *v1.ListScriptsRequest) (*v1.ListScriptsResponse, error) {
 	var res v1.ListScriptsResponse
 	if err := c.client.CallUnary(ctx, workspaceServiceListScriptsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *workspaceServiceClient) ListSSHHosts(ctx context.Context, req *v1.ListSSHHostsRequest) (*v1.ListSSHHostsResponse, error) {
+	var res v1.ListSSHHostsResponse
+	if err := c.client.CallUnary(ctx, workspaceServiceListSSHHostsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -331,6 +360,18 @@ func (h workspaceServiceHandler) listScripts(ctx context.Context, _ connect.Spec
 		return err
 	}
 	res, err := h.svc.ListScripts(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h workspaceServiceHandler) listSSHHosts(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListSSHHostsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSSHHosts(ctx, &req)
 	if err != nil {
 		return err
 	}

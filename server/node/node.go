@@ -53,6 +53,8 @@ type Node struct {
 	targets *wstarget.Registry
 	// forwards reach the servers of remote workspaces.
 	forwards *portForwards
+	// targetWatch checks that the machines of remote workspaces answer.
+	targetWatch *targetWatch
 	// restart is the program InstallBuild placed for main to switch to once
 	// Serve returns.
 	restart atomic.Pointer[string]
@@ -188,6 +190,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	n.browser = browser.NewManager(layout.BrowserProfile(), n.attachments, n.publish)
 	n.rateLimits = newRateLimits(n.sessions, n.publish)
 	n.sessions.SetRateLimits(n.rateLimits)
+	n.targetWatch = newTargetWatch(n.workspaces, n.targets)
 	return n, nil
 }
 
@@ -251,6 +254,7 @@ func (n *Node) Close() error {
 	n.rateLimits.Close()
 	n.review.Close()
 	n.forwards.Close()
+	n.targetWatch.Close()
 	n.targets.Close()
 	return n.store.Close()
 }

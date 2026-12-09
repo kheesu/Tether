@@ -10,6 +10,7 @@ import type { Session } from "@tether/proto/node/v1/session";
 import type { Terminal } from "@tether/proto/node/v1/terminal";
 import type { Workspace } from "@tether/proto/node/v1/workspace";
 
+import { RemoteHostChip, remoteHost, workspaceLocation } from "~/components/RemoteHost";
 import { AggregateDot } from "~/components/SessionBits";
 import { KnowledgeDialog } from "~/components/panes/knowledge/KnowledgePane";
 import { ImportNativeDialog } from "~/components/session/ImportNativeDialog";
@@ -74,7 +75,7 @@ export function WorkspaceFolder(props: {
           type="button"
           aria-expanded={open}
           onClick={() => sidebarView.toggleFolded(key)}
-          title={workspace.path}
+          title={workspaceLocation(workspace)}
           className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-(--sidebar-row-content-inset) text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <FolderIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
@@ -86,6 +87,7 @@ export function WorkspaceFolder(props: {
           >
             {workspace.title}
           </span>
+          <RemoteHostChip workspace={workspace} className="max-w-24" />
           {agg && (
             <AggregateDot
               kind={agg}
@@ -276,11 +278,11 @@ function WorkspaceMenu({
             <SquareTerminalIcon />{tr("Open terminal")}</ContextMenuItem>
           <ContextMenuItem onClick={openKnowledge}>
             <BookOpenIcon />{tr("Project knowledge")}</ContextMenuItem>
-          {canOpenIn && (
+          {canOpenIn && !remoteHost(workspace) && (
             <ContextMenuItem onClick={() => openIn(editor, node.node, workspace.path, { directory: true })}>
               <CodeXmlIcon />{trx("Open in {0}", editorOf(editor).title)}</ContextMenuItem>
           )}
-          <ContextMenuItem onClick={() => void copyText(workspace.path, tr("Path copied"))}>
+          <ContextMenuItem onClick={() => void copyText(workspaceLocation(workspace), tr("Path copied"))}>
             <CopyIcon />{tr("Copy path")}</ContextMenuItem>
           <ContextMenuItem onClick={() => setImporting(true)}>
             <DownloadIcon />{tr("Import local CLI sessions…")}</ContextMenuItem>

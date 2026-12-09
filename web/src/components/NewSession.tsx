@@ -20,6 +20,7 @@ import { SessionState, type DiscussionMode, type DiscussionModeInfo, type Sessio
 
 import { IdeButton } from "~/components/ide/IdeButton";
 import { AgentIcon } from "~/components/AgentIcon";
+import { remoteHost } from "~/components/RemoteHost";
 import { DiscussionSetup } from "~/components/DiscussionSetup";
 import { Composer } from "~/components/session/composer/Composer";
 import { ModelPicker } from "~/components/session/composer/ModelPicker";
@@ -113,7 +114,18 @@ export function NewSession({
   const workspace = workspaces.find((w) => w.name === workspaceChoice) ?? workspaces[0];
   const [worktreePath, setWorktreePath] = useState(worktreeHint ?? "");
 
-  const agents = node?.agents ?? [];
+  const nodeAgents = node?.agents;
+  // On another machine's workspace, agents that can't be kept to its tools are offered greyed out, with why.
+  const remote = remoteHost(workspace) !== "";
+  const agents = useMemo(
+    () =>
+      (nodeAgents ?? []).map((a) =>
+        remote && !a.remoteWorkspaces && a.unavailableReason === ""
+          ? { ...a, unavailableReason: tr("it can't work on a workspace on another machine yet") }
+          : a,
+      ),
+    [nodeAgents, remote],
+  );
   const choice = resolvePrefs(usePrefs(nodeId ?? ""), agents);
   const agent = agents.find((a) => a.id === choice?.agent);
   const choose = (next: Partial<NewSessionPrefs>) => writePrefs(nodeId!, { ...choice!, ...next });

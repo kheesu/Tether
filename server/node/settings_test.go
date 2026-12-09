@@ -64,9 +64,15 @@ func (d commandDriver) Start(ctx context.Context, spec driver.Spec) (driver.Conn
 
 func (d commandDriver) Interactive() []string { return []string{d.command} }
 
-// remoteCommandDriver is a commandDriver whose interactive CLI works on
-// remote workspaces too: its command line ends with the remote directory.
+// remoteCommandDriver is a commandDriver that works on remote workspaces
+// too; its interactive command line ends with the remote directory.
 type remoteCommandDriver struct{ commandDriver }
+
+func (d remoteCommandDriver) Agent(ctx context.Context) *nodev1.Agent {
+	a := d.commandDriver.Agent(ctx)
+	a.RemoteWorkspaces = true
+	return a
+}
 
 func (d remoteCommandDriver) InteractiveRemote(r *driver.Remote) []string {
 	return []string{d.command, "--remote", r.Dir}

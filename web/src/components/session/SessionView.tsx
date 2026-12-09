@@ -22,6 +22,7 @@ import { useSessionHandlers } from "~/components/session/useSessionHandlers";
 import { Button } from "~/components/ui/button";
 import { confirm } from "~/components/ui/confirm";
 import { SidebarTrigger, useSidebar } from "~/components/ui/sidebar";
+import { RemoteHostBanner } from "~/components/RemoteHost";
 import { Spinner } from "~/components/ui/spinner";
 import { useSwipeDrawers } from "~/hooks/useSwipeDrawers";
 import { useWidth } from "~/hooks/useWidth";
@@ -294,6 +295,7 @@ export function SessionView({
               onHandoff={() => openHandoff(0)}
               onSearch={() => setSearchOpen((o) => !o)}
             />
+            <RemoteHostBanner workspace={workspace} />
             {!pane.isMulti && <MobileSessionTabs nodeId={nodeId} session={session} />}
             <div ref={setSwipeEl} className="relative flex min-h-0 flex-1">
               <TimelineSearchBar

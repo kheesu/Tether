@@ -49,6 +49,9 @@ message Agent {
   // Absolute path of the executable the node runs for this agent; empty when
   // it is not installed.
   string path = 15;
+  // Whether it can work on a workspace on another machine
+  // (Workspace.target): the node keeps it to the tools that act there.
+  bool remote_workspaces = 16;
 }
 
 message SlashCommand {

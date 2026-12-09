@@ -2301,6 +2301,10 @@ const zh: Record<string, string> = {
   "Files on {0} ({1}); agents run on the hub": "文件在 {0}（{1}）；智能体在 hub 上运行",
   "{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back.": "无法连接 {0}：{1}。会话会保留；在 {0} 恢复之前，它的工具调用会失败。",
   "it can't work on a workspace on another machine yet": "它暂时不能在其他机器上的工作区工作",
+  "Couldn't read the SSH hosts": "无法读取 SSH 主机",
+  "{0} (this node)": "{0}（本节点）",
+  "{0} runs its own node, {1}. Add the workspace there instead, so its agents run on that machine with all their tools.": "{0} 运行着自己的节点 {1}。请改为在那里添加工作区，这样智能体会在那台机器上运行，并能使用全部工具。",
+  "Agents will run on {0} and work on {1}'s files over SSH. Use this for machines that can't run Tether; Claude Code and Antigravity support it.": "智能体将在 {0} 上运行，并通过 SSH 处理 {1} 上的文件。适用于无法运行 Tether 的机器；Claude Code 和 Antigravity 支持此方式。",
 };
 
 export default zh;

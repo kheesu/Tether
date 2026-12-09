@@ -6,7 +6,9 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  MonitorIcon,
   PencilIcon,
+  ServerIcon,
   SearchIcon,
 } from "lucide-react";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
@@ -14,6 +16,7 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEve
 import type { BrowseDirectoryResponse } from "@tether/proto/node/v1/workspace";
 
 import { Highlight } from "~/components/CommandPalette";
+import { workspaceLocation } from "~/components/RemoteHost";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -28,6 +31,7 @@ import { Hint } from "~/components/ui/hint";
 import { Input } from "~/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { Kbd } from "~/components/ui/kbd";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "~/components/ui/select";
 import {
   NO_HISTORY,
   browserKey,
@@ -63,6 +67,16 @@ export function WorkspaceDialog({
 }) {
   // The list takes the focus first: a text box would bring up a phone's keyboard, and its input method would take the keys.
   const list = useRef<HTMLDivElement>(null);
+  /** The ssh host whose folders are browsed; "" for the node's own. */
+  const [host, setHost] = useState("");
+  const [hosts, setHosts] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setHost("");
+    void attempt(tr("Couldn't read the SSH hosts"), () => nodeApi(nodeId).workspaces.listSSHHosts({})).then(
+      (res) => res && setHosts(res.hosts),
+    );
+  }, [open, nodeId]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg" initialFocus={list}>
@@ -70,10 +84,14 @@ export function WorkspaceDialog({
           <DialogTitle>{tr("Add workspace")}</DialogTitle>
           <DialogDescription>{trx("Choose a directory on {0}; the agent will work there.", nodeTitle)}</DialogDescription>
         </DialogHeader>
+        {hosts && hosts.length > 0 && (
+          <MachinePicker nodeId={nodeId} nodeTitle={nodeTitle} hosts={hosts} host={host} onChange={setHost} />
+        )}
         {/* Inside the popup, it is mounted while the dialog is open: each opening starts afresh at home. */}
         <DirectoryBrowser
-          key={nodeId}
+          key={`${nodeId}/${host}`}
           nodeId={nodeId}
+          host={host}
           list={list}
           onCancel={() => onOpenChange(false)}
           onDone={(workspace) => {
@@ -86,18 +104,94 @@ export function WorkspaceDialog({
   );
 }
 
+const THIS_MACHINE = ":node";
+
+/**
+ * Chooses whose folders to browse: the node's own, or an ssh host's from the
+ * node's ~/.ssh/config, where agents keep running on the node and reach the
+ * files over SSH.
+ */
+function MachinePicker({
+  nodeId,
+  nodeTitle,
+  hosts,
+  host,
+  onChange,
+}: {
+  nodeId: string;
+  nodeTitle: string;
+  hosts: string[];
+  host: string;
+  onChange: (host: string) => void;
+}) {
+  // A machine that runs its own node is better added there: its agents then run on it, with every agent and tool.
+  const nodeThere = useAppStore((s) =>
+    host === ""
+      ? undefined
+      : Object.entries(s.nodes).find(([id, n]) => id !== nodeId && n.node.sshHost === host && !n.node.wslDistro)?.[1].node,
+  );
+  const items = [
+    { value: THIS_MACHINE, label: trx("{0} (this node)", nodeTitle) },
+    ...hosts.map((h) => ({ value: h, label: h })),
+  ];
+  return (
+    <div className="flex flex-col gap-1.5 px-6">
+      <div className="flex items-center gap-2">
+        <span className="font-medium text-sm">{tr("Machine")}</span>
+        <Select<string>
+          value={host === "" ? THIS_MACHINE : host}
+          onValueChange={(v) => onChange(v === THIS_MACHINE || v === null ? "" : v)}
+          items={items}
+        >
+          <SelectTrigger size="sm" className="min-w-0 flex-1" aria-label={tr("Machine")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPopup>
+            {items.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                <span className="flex items-center gap-2">
+                  {value === THIS_MACHINE ? <MonitorIcon className="size-4" /> : <ServerIcon className="size-4" />}
+                  {label}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      </div>
+      {host !== "" && (
+        <p className="text-muted-foreground text-xs">
+          {nodeThere
+            ? trx(
+                "{0} runs its own node, {1}. Add the workspace there instead, so its agents run on that machine with all their tools.",
+                host,
+                nodeThere.title,
+              )
+            : trx(
+                "Agents will run on {0} and work on {1}'s files over SSH. Use this for machines that can't run Tether; Claude Code and Antigravity support it.",
+                nodeTitle,
+                host,
+              )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function DirectoryBrowser({
   nodeId,
+  host,
   list,
   onCancel,
   onDone,
 }: {
   nodeId: string;
+  host: string;
   list: RefObject<HTMLDivElement | null>;
   onCancel: () => void;
   onDone: (workspaceName: string) => void;
 }) {
-  const windows = useAppStore((s) => s.nodes[nodeId]?.node.info?.os === "windows");
+  // An ssh host's paths come as host:/abs; only the node itself may be Windows.
+  const windows = useAppStore((s) => s.nodes[nodeId]?.node.info?.os === "windows") && host === "";
   const workspaces = useAppStore((s) => s.nodes[nodeId]?.workspaces);
   const [listing, setListing] = useState<BrowseDirectoryResponse | null>(null);
   const [history, setHistory] = useState(NO_HISTORY);
@@ -135,7 +229,7 @@ function DirectoryBrowser({
   };
 
   useEffect(() => {
-    void go("");
+    void go(host === "" ? "" : `${host}:`);
   }, []);
 
   const ranked = useMemo(() => rankDirectories(listing?.entries ?? [], query), [listing, query]);
@@ -155,8 +249,8 @@ function DirectoryBrowser({
 
   // On Windows, "/" lists the drives, which is no directory to add or make one in.
   const atDrives = windows && listing?.path === "/";
-  const crumbs = listing ? pathCrumbs(listing.path, windows) : [];
-  const existing = listing && workspaces && Object.values(workspaces).find((w) => w.path === listing.path);
+  const crumbs = listing ? hostCrumbs(listing.path, host, windows) : [];
+  const existing = listing && workspaces && Object.values(workspaces).find((w) => workspaceLocation(w) === listing.path);
 
   const use = async () => {
     if (!listing || atDrives) return;
@@ -435,4 +529,14 @@ function DirectoryBrowser({
       </DialogFooter>
     </div>
   );
+}
+
+/** pathCrumbs for a path on the node, or for host:/abs on an ssh host. */
+function hostCrumbs(path: string, host: string, windows: boolean) {
+  if (host === "") return pathCrumbs(path, windows);
+  const prefix = `${host}:`;
+  return pathCrumbs(path.slice(prefix.length), false).map((c, i) => ({
+    label: i === 0 ? `${host}:/` : c.label,
+    path: prefix + c.path,
+  }));
 }

@@ -143,7 +143,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { id: "keybindings", title: tr("Keyboard shortcuts"), section: "keybindings", keywords: [tr("Keyboard shortcuts"), tr("keyboard"), tr("keys")] },
   { id: "agents", title: tr("Agent"), section: "agents", keywords: [tr("enable"), tr("disable"), tr("Executable"), tr("Path"), tr("Probe again"), "claude", "codex"] },
   { id: "fleet", title: tr("Skills & instructions"), section: "fleet", keywords: [tr("Global instructions"), tr("Hub-managed skills"), "CLAUDE.md", "AGENTS.md", "GEMINI.md", "SKILL.md", "fleet"] },
-  { id: "plugins", title: tr("Plugins"), section: "plugins", keywords: [tr("Plugins"), "mcp", "skill", "openrouter", "llm", "api key", "endpoint"] },
+  { id: "plugins", title: tr("Plugins"), section: "plugins", keywords: [tr("Plugins"), tr("Account quota"), tr("Accounts"), "quota", "rate limit", "mcp", "skill", "openrouter", "llm", "api key", "endpoint"] },
   { id: "new-session", title: tr("Default agent and model"), section: "new-session", keywords: [tr("New session"), tr("Model"), tr("Mode"), tr("Plan")] },
   { id: "workspaces", title: tr("Workspaces"), section: "workspaces", keywords: [tr("Workspaces"), tr("Projects"), tr("Scripts"), tr("Rename"), tr("Delete")] },
   { id: "ide-activity-bar-location", title: tr("Activity bar position"), section: "ide", keywords: ["ide", tr("Activity bar"), tr("Sidebar"), tr("Left side"), tr("top"), tr("Hidden"), "settings.json"] },

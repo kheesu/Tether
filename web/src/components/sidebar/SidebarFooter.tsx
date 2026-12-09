@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 import { undoArchive } from "~/components/session/SessionActions";
 import { useOpenSettings } from "~/components/settings/navigation";
-import { SidebarRateLimits } from "~/components/usage/RateLimits";
+import { AccountQuotaSlot } from "~/plugins/QuotaPluginSlot";
 import { Hint } from "~/components/ui/hint";
 import { Kbd } from "~/components/ui/kbd";
 import { SidebarFooter as SidebarFooterSlot, useSidebar } from "~/components/ui/sidebar";
@@ -92,7 +92,7 @@ export function SidebarFooter() {
           )}
         </div>
       )}
-      <SidebarRateLimits />
+      <AccountQuotaSlot surface="sidebar" />
       <div className="relative flex items-center gap-1">
         <UndoBar />
         <Hint

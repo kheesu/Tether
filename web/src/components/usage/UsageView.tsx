@@ -6,7 +6,7 @@ import type { GetUsageSummaryResponse, ModelPrice, UsageBucket } from "@tether/p
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { IdeButton } from "~/components/ide/IdeButton";
-import { UsageRateLimitsSection } from "~/components/usage/RateLimits";
+import { AccountQuotaSlot } from "~/plugins/QuotaPluginSlot";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { SidebarTrigger, useSidebar } from "~/components/ui/sidebar";
@@ -200,7 +200,7 @@ export function UsageView() {
 
       <div className="pane-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-          <UsageRateLimitsSection />
+          <AccountQuotaSlot surface="usage" />
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-lg border border-border bg-card p-0.5">

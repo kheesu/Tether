@@ -18,6 +18,13 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
 import { tr } from "~/lib/i18n";
+import {
+  BUILTIN_PLUGINS,
+  isPluginActive,
+  toggleBuiltinPlugin,
+  type BuiltinPlugin,
+} from "~/plugins/registry";
+import { useBuiltinPluginState } from "~/plugins/store";
 import { hub, nodeApi } from "~/rpc/client";
 import { useAppStore } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
@@ -107,6 +114,7 @@ export function PluginSettingsPage() {
 
   return (
     <div id="plugins" className="flex scroll-my-6 flex-col gap-8">
+      <BuiltinPluginsSection />
       {online.length === 0 ? (
         <SettingsEmpty>{tr("No machines online")}</SettingsEmpty>
       ) : (
@@ -144,6 +152,68 @@ export function PluginSettingsPage() {
         </>
       )}
     </div>
+  );
+}
+
+function BuiltinPluginsSection() {
+  const state = useBuiltinPluginState();
+  return (
+    <SettingsSection
+      title={tr("Built-in plugins")}
+      description={tr("Modular interface plugins active across all connected machines.")}
+    >
+      {BUILTIN_PLUGINS.map((plugin) => (
+        <BuiltinPluginRow key={plugin.id} plugin={plugin} active={isPluginActive(state, plugin)} />
+      ))}
+    </SettingsSection>
+  );
+}
+
+function BuiltinPluginRow({ plugin, active }: { plugin: BuiltinPlugin; active: boolean }) {
+  const SettingsPanel = plugin.SettingsPanel;
+  return (
+    <SettingsRow
+      id={`builtin-plugin-${plugin.id}`}
+      title={
+        <>
+          <PlugIcon className="size-4 shrink-0 text-muted-foreground" />
+          {plugin.title}
+          {plugin.version && (
+            <Badge variant="secondary" className="font-normal text-muted-foreground">
+              {plugin.version}
+            </Badge>
+          )}
+          {plugin.badges?.map((b) => (
+            <Badge key={b} variant="secondary">
+              {b}
+            </Badge>
+          ))}
+          {active && <Badge variant="secondary">{tr("Active")}</Badge>}
+        </>
+      }
+      description={plugin.description}
+      control={
+        <Switch
+          checked={active}
+          onCheckedChange={(on) => toggleBuiltinPlugin(plugin, on)}
+          aria-label={tr("Enable {0}", plugin.title)}
+        />
+      }
+    >
+      {SettingsPanel && (
+        <Collapsible defaultOpen={active}>
+          <CollapsibleTrigger className="mt-1.5 flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground [&[data-panel-open]>svg]:rotate-90">
+            <ChevronRightIcon className="size-3.5 transition-transform" />
+            {tr("Configuration")}
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
+            <div className="pt-3">
+              <SettingsPanel />
+            </div>
+          </CollapsiblePanel>
+        </Collapsible>
+      )}
+    </SettingsRow>
   );
 }
 

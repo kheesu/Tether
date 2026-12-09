@@ -45,7 +45,7 @@ import { PanePlacementContext } from "~/components/panes/PaneFrame";
 import { Hint } from "~/components/ui/hint";
 import { Menu, MenuCheckboxItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
-import { StatusBarRateLimits } from "~/components/usage/RateLimits";
+import { AccountQuotaSlot } from "~/plugins/QuotaPluginSlot";
 import { useWidth } from "~/hooks/useWidth";
 import { useIdeCommands } from "~/lib/commands";
 import { useGitStatus } from "~/lib/git";
@@ -414,7 +414,7 @@ export function Workbench({ place, workspace, picker }: { place: IdePlace; works
               <span className="px-1.5 tabular-nums">{trx("Ln {0}, Col {1}", cursor.line, cursor.column)}</span>
             )
           )}
-          <StatusBarRateLimits />
+          <AccountQuotaSlot surface="statusBar" />
         </StatusBar>
       )}
     </>

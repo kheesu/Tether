@@ -42,8 +42,10 @@ ssh laptop true     # accept the host key once
 Then add the workspace in the Web or Desktop client:
 
 1. In the sidebar, click **Add workspace** on the hub's own machine.
-2. Click **Edit path** (`⌘/Ctrl+L`) and type the host alias and a path, such as `laptop:~` or `laptop:/srv/project`, then press Enter. The dialog browses the target over SSH.
-3. Pick the directory and start a Claude Code or Antigravity session in it.
+2. Under **Machine**, pick the host from the list of your `~/.ssh/config` aliases. The dialog browses its home directory over SSH. You can also click **Edit path** (`⌘/Ctrl+L`) and type an alias or `user@host` with a path, such as `laptop:~` or `laptop:/srv/project`. If the host already runs its own Tether node, the dialog says so: add the workspace on that node instead, so agents run on the machine itself.
+3. Pick the directory and start a Claude Code or Antigravity session in it. Agents that can't work on a remote workspace yet are greyed out with the reason.
+
+A remote workspace shows its host as a chip next to its name in the sidebar, the session header and the new-session picker; its tooltip and **Copy path** give `host:/path`. The node checks each host every 30 seconds. While a host can't be reached, the chip turns grey and the session shows one banner with the SSH error; the session is kept, and its tools fail until the host is back.
 
 The agent is told which host and directory it works in, and reads the project's `CLAUDE.md` or `AGENTS.md` from the target. Approvals work as usual: shell commands and edits on the target ask for permission according to the session's permission mode.
 
@@ -59,7 +61,8 @@ The agent is told which host and directory it works in, and reads the project's 
 | Scripts from the repository's `.tether/scripts.json` | Yes, read from the target and run in its terminal |
 | Ports, preview and browser panes | Yes: dev servers started from the workspace's directory on the target are listed as `host:port` and forwarded to a loopback port of the hub's node (`ssh -L`, the same port number when it is free), so preview, the browser pane and Desktop port forwarding reach them. Stopping one stops it on the target. The target needs `ss` (Linux) or `lsof` (macOS) |
 | Git worktrees and delegation into a worktree | Yes: the worktree is made on the target, beside the checkout (`<repo>.worktrees/<branch>`), and the agent works in it |
-| Adding the workspace from Android | No (Android can't add workspaces); using it works |
+| Adding the workspace from Android | No (Android can't add workspaces); using it works, with the host, agent greying and the unreachable banner |
+| Open in an editor (VS Code and the like) | No: the button is hidden for remote workspaces |
 
 ## Machines behind a VPN or NAT
 

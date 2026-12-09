@@ -417,6 +417,17 @@ sidebar of approach B replaces the grouping parts.
 - A remote session's tool cards look like local ones: the driver already
   names the remote tools as the built-ins.
 
+**Status.** Done on Web: the machine picker in Add workspace (with the
+"runs its own node" hint; the SSH note shows whenever a host is picked,
+not only the first time), the host chip in the sidebar, session header and
+new-session picker, `host:path` in tooltips and "Copy path", "Open in"
+hidden for remote workspaces, the reachability watch (every 30 s) with the
+grey chip and the session banner, and agents greyed out through
+`Agent.remote_workspaces`. Done on Android: `host:path` in the workspace
+list, the host in the new-session header, agent greying and the session
+banner; no machine picker there yet (Android doesn't add workspaces).
+Still open: a status dot on reconnecting terminal tabs.
+
 **After One machine list.** The sidebar groups by machine; each machine
 shows its connections (node, SSH, both) and their state; each workspace
 says "runs here" or "runs on hub". "Add machine" offers "Install the

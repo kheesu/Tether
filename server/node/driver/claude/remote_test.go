@@ -87,3 +87,16 @@ func TestRemoteEditsFollowMode(t *testing.T) {
 		}
 	}
 }
+
+// Claude Code's own interface opened on a remote workspace has the same
+// remote tools as its sessions.
+func TestInteractiveRemote(t *testing.T) {
+	d := &Driver{Bin: "/bin/claude"}
+	argv := d.InteractiveRemote(&driver.Remote{Target: "ssh:deck", Dir: "/home/deck/game", Tools: []string{"/n/tether-node", "mcp-target"}})
+	if argv[0] != "/bin/claude" || !slices.Contains(argv, "--mcp-config") || !slices.Contains(argv, "--disallowedTools") || !slices.Contains(argv, "--append-system-prompt") {
+		t.Fatalf("argv %q", argv)
+	}
+	if slices.Contains(argv, "--session-id") || slices.Contains(argv, "-p") {
+		t.Fatalf("not interactive: %q", argv)
+	}
+}

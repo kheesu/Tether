@@ -22,7 +22,7 @@ items are in the order they can be done.
 | | Target package | Done |
 | | Claude on a remote target | Done |
 | | Workspace panes on a remote target | Done |
-| | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview, worktrees done |
+| | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview, worktrees, agent terminals done |
 | | ACP agents on a remote target | To do |
 | | Codex on a remote target | To do, last of the agents |
 | Machines | One machine list | To do; approach B preferred |
@@ -151,15 +151,18 @@ server (`MCPServer`) and the instruction naming the host and directory
   agent's tools (`mcp-target --root`) and prompt name the worktree.
   Delegation into a worktree goes through the same path.
   `TestRemoteWorktree`.
+- Agent terminals: a driver whose CLI can work on a remote workspace
+  implements `driver.RemoteInteractive` (Claude: its own binary with the
+  remote flags of its sessions). The terminal runs it on the hub in
+  `<node root>/runs/workspaces/<workspace id>`, kept so the CLI finds its
+  conversations again; other agents are refused with
+  `ErrRemoteUnsupported` until they gain remote support.
 
 ### To do: remote targets
 
 **Remaining remote gaps.** What a remote workspace still lacks next to a
 local one, in this order:
 
-- agent terminals: run the agent's own TUI on the hub in the session's
-  scratch directory with the same remote flags (Claude first), so the
-  target still needs nothing installed;
 - knowledge, and external file reads (workspace roots on other machines
   are left out).
 

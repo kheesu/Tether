@@ -64,12 +64,24 @@ func (d commandDriver) Start(ctx context.Context, spec driver.Spec) (driver.Conn
 
 func (d commandDriver) Interactive() []string { return []string{d.command} }
 
+// remoteCommandDriver is a commandDriver whose interactive CLI works on
+// remote workspaces too: its command line ends with the remote directory.
+type remoteCommandDriver struct{ commandDriver }
+
+func (d remoteCommandDriver) InteractiveRemote(r *driver.Remote) []string {
+	return []string{d.command, "--remote", r.Dir}
+}
+
 // openNode opens a node on root whose agents are "one" and "two".
 func openNode(t *testing.T, root string, log *agentLog) *Node {
 	t.Helper()
 	fs := make(map[string]factory)
 	for _, id := range []string{"one", "two"} {
 		fs[id] = func(c string) driver.Driver { return commandDriver{id: id, command: c, log: log} }
+	}
+	// Only "one" opens its own interface on a remote workspace.
+	fs["one"] = func(c string) driver.Driver {
+		return remoteCommandDriver{commandDriver{id: "one", command: c, log: log}}
 	}
 	n, err := open(t.Context(), Layout{Root: root}, func() {}, fs, []string{"one", "two"})
 	if err != nil {

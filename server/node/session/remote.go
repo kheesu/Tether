@@ -36,16 +36,22 @@ func (m *Manager) at(ctx context.Context, workspace string) (context.Context, st
 // remote is how a session of a workspace on another machine reaches it, nil
 // for a workspace on this node.
 func (m *Manager) remote(d *nodev1.Session) (*driver.Remote, error) {
+	return m.remoteIn(d.Workspace, d.WorktreePath)
+}
+
+// remoteIn is how an agent reaches workspace on another machine, working in
+// worktree when it is set; nil for a workspace on this node.
+func (m *Manager) remoteIn(workspace, worktree string) (*driver.Remote, error) {
 	loc, ok := m.workspaces.(Locator)
 	if !ok {
 		return nil, nil
 	}
-	target, dir, err := loc.Location(d.Workspace)
+	target, dir, err := loc.Location(workspace)
 	if err != nil || target == "" || target == "local" {
 		return nil, err
 	}
-	if d.WorktreePath != "" {
-		dir = d.WorktreePath
+	if worktree != "" {
+		dir = worktree
 	}
 	m.mu.Lock()
 	cli, root := m.cliPath, m.nodeRoot
@@ -68,13 +74,42 @@ func (m *Manager) remote(d *nodev1.Session) (*driver.Remote, error) {
 // workspace runs in. It stays the same for the session, as agents keep
 // their conversations by directory.
 func (m *Manager) scratchDir(session string) (string, error) {
+	id, _ := ids.ID("sessions", session)
+	return m.runDir(id)
+}
+
+// runDir makes the directory rel under the node's runs directory.
+func (m *Manager) runDir(rel ...string) (string, error) {
 	m.mu.Lock()
 	root := m.nodeRoot
 	m.mu.Unlock()
 	if root == "" {
 		root = os.TempDir()
 	}
-	id, _ := ids.ID("sessions", session)
-	dir := filepath.Join(root, "runs", id)
+	dir := filepath.Join(append([]string{root, "runs"}, rel...)...)
 	return dir, os.MkdirAll(dir, 0o700)
+}
+
+// InteractiveIn is Interactive for a terminal of workspace. For a workspace
+// on another machine, the CLI runs on this node in dir, a scratch directory
+// of the workspace that stays the same so the CLI finds its conversations
+// again, with the workspace's remote tools; dir is "" otherwise.
+func (m *Manager) InteractiveIn(id, workspace string) (agent *nodev1.Agent, argv []string, dir string, err error) {
+	agent, argv, err = m.Interactive(id)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	r, err := m.remoteIn(workspace, "")
+	if err != nil || r == nil {
+		return agent, argv, "", err
+	}
+	d, ok := m.driver(id).(driver.RemoteInteractive)
+	if !ok {
+		return nil, nil, "", connect.NewError(connect.CodeFailedPrecondition, driver.ErrRemoteUnsupported.Error()).WithCause(driver.ErrRemoteUnsupported)
+	}
+	wsID, _ := ids.ID("workspaces", workspace)
+	if dir, err = m.runDir("workspaces", wsID); err != nil {
+		return nil, nil, "", err
+	}
+	return agent, d.InteractiveRemote(r), dir, nil
 }

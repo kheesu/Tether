@@ -69,6 +69,12 @@ type Remote struct {
 	Tools []string
 }
 
+// RemoteInteractive is a Driver whose interactive CLI can work on a
+// workspace on another machine, with the tools Remote.Tools serves.
+type RemoteInteractive interface {
+	InteractiveRemote(r *Remote) []string
+}
+
 // ErrRemoteUnsupported tells that a driver cannot yet run an agent whose
 // workspace is on another machine.
 var ErrRemoteUnsupported = errors.New("this agent cannot work on a workspace on another machine yet; use Claude Code")

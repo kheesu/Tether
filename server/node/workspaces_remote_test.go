@@ -99,11 +99,12 @@ func TestRemoteSessionSpec(t *testing.T) {
 	_, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "one", Text: "hi"})
 	t.Logf("create: %v", err)
 	log.mu.Lock()
-	defer log.mu.Unlock()
-	if len(log.specs) != 1 {
-		t.Fatalf("started %d times", len(log.specs))
+	specs := slices.Clone(log.specs)
+	log.mu.Unlock()
+	if len(specs) != 1 {
+		t.Fatalf("started %d times", len(specs))
 	}
-	spec := log.specs[0]
+	spec := specs[0]
 	r := spec.Remote
 	if r == nil || r.Target != "ssh:"+sshdtest.Alias || r.Dir != dir {
 		t.Fatalf("remote %+v", r)
@@ -114,6 +115,26 @@ func TestRemoteSessionSpec(t *testing.T) {
 	want := []string{"mcp-target", "--target", "ssh:" + sshdtest.Alias, "--root", dir}
 	if len(r.Tools) < 6 || !slices.Equal(r.Tools[1:6], want) {
 		t.Fatalf("tools %q", r.Tools)
+	}
+
+	// An agent's own interface runs on this node, in a scratch directory of
+	// the workspace, working on the host; an agent that can't is refused.
+	_, argv, scratch, err := n.sessions.InteractiveIn("one", ws.Name)
+	if err != nil || argv[len(argv)-1] != dir || !strings.HasPrefix(scratch, filepath.Join(root, "runs", "workspaces")+string(filepath.Separator)) {
+		t.Fatalf("interactive %q in %q: %v", argv, scratch, err)
+	}
+	if _, err := os.Stat(scratch); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (terminalService{n}).CreateTerminal(t.Context(), &nodev1.CreateTerminalRequest{Workspace: ws.Name, Agent: "two"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("agent without remote support: %v", err)
+	}
+	local, err := n.workspaces.create(t.TempDir(), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, scratch, err := n.sessions.InteractiveIn("two", local.Name); err != nil || scratch != "" {
+		t.Fatalf("local workspace: %q %v", scratch, err)
 	}
 }
 

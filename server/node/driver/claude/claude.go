@@ -41,6 +41,11 @@ func New(command string) *Driver { return &Driver{Bin: cmp.Or(command, "claude")
 
 func (d *Driver) Interactive() []string { return []string{d.Bin} }
 
+// InteractiveRemote is Claude Code's own interface working on r.
+func (d *Driver) InteractiveRemote(r *driver.Remote) []string {
+	return append([]string{d.Bin}, remoteArgs(driver.Spec{Remote: r})...)
+}
+
 // Agent leaves models and modes to Probe.
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	agent := &nodev1.Agent{

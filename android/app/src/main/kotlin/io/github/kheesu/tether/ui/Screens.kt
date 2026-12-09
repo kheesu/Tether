@@ -92,7 +92,8 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
     val chosenWorkspaceObj = workspaces.firstOrNull { it.name == chosenWorkspace }
     val agents = node?.agents.orEmpty()
     var agentId by rememberSaveable { mutableStateOf<String?>(null) }
-    val agent = agents.firstOrNull { it.id == agentId } ?: agents.firstOrNull { it.unavailableReason.isEmpty() }
+    val agent = agents.firstOrNull { it.id == agentId && it.unavailableIn(chosenWorkspaceObj).isEmpty() }
+        ?: agents.firstOrNull { it.unavailableIn(chosenWorkspaceObj).isEmpty() }
     var model by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("") }
     var planMode by rememberSaveable { mutableStateOf(false) }
@@ -300,6 +301,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                             val sub = listOfNotNull(
                                 node?.node?.title,
                                 chosenWorkspaceObj?.title,
+                                chosenWorkspaceObj?.remoteHost()?.takeIf { it.isNotEmpty() }?.let { tr("files on {0}", it) },
                             ).joinToString(" · ")
                             if (sub.isNotBlank()) Muted(sub)
                         }
@@ -357,7 +359,8 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                     ) {
                         for (a in agents) {
                             val selected = a.id == agent?.id
-                            val available = a.unavailableReason.isEmpty()
+                            val unavailable = a.unavailableIn(chosenWorkspaceObj)
+                            val available = unavailable.isEmpty()
                             val border = when {
                                 selected && isClaudeAgent(a.id) -> extra.clay
                                 selected -> MaterialTheme.colorScheme.primary
@@ -385,7 +388,8 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                             ) {
                                 AgentBrandIcon(a.id, size = 19.dp)
                                 Text(
-                                    text = agentProductName(a.id, a.title),
+                                    // Only the remote reason is short enough for the chip; the others are told where the agent is set up.
+                                    text = if (a.unavailableReason.isEmpty() && !available) "${agentProductName(a.id, a.title)} · $unavailable" else agentProductName(a.id, a.title),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (available) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
@@ -428,7 +432,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                             if (idx > 0) GroupDivider()
                             GroupRow(
                                 title = ws.title,
-                                note = ws.path,
+                                note = if (ws.hostUnreachable()) tr("{0} can't be reached: {1}", ws.remoteHost(), ws.targetStatus.error) else ws.location(),
                                 trailing = { TickMark(ws.name == chosenWorkspace, tint = accent) },
                                 onClick = { workspace = ws.name },
                             )

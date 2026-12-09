@@ -852,6 +852,8 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                 )
             }
 
+            RemoteHostBanner(workspace)
+
             Composer(
                 placeholder = when {
                     isDiscussion && running -> tr("Interjections apply to the next round · long-press to inject now · @ participants")

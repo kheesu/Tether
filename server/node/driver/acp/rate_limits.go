@@ -69,14 +69,16 @@ func parseAntigravityUsage(raw []byte, now time.Time) (*nodev1.AgentRateLimits, 
 			default:
 				return nil, fmt.Errorf(l10n.T("agy usage returned an unknown quota window %q"), b.Window)
 			}
-			t, err := time.Parse(time.RFC3339Nano, b.ResetTime)
-			if err != nil {
-				return nil, fmt.Errorf(l10n.T("agy usage's reset_time %q couldn't be parsed: %w"), b.ResetTime, err)
-			}
-			// agy reports the Unix epoch for a window that has not started.
+			// agy omits reset_time (or reports the Unix epoch) for a window that has not started.
 			var reset *timestamppb.Timestamp
-			if t.Unix() > 0 {
-				reset = timestamppb.New(t)
+			if b.ResetTime != "" {
+				t, err := time.Parse(time.RFC3339Nano, b.ResetTime)
+				if err != nil {
+					return nil, fmt.Errorf(l10n.T("agy usage's reset_time %q couldn't be parsed: %w"), b.ResetTime, err)
+				}
+				if t.Unix() > 0 {
+					reset = timestamppb.New(t)
+				}
 			}
 			windows = append(windows, &nodev1.RateLimitWindow{
 				Id:            b.ID,

@@ -17,7 +17,7 @@ func TestScriptManifest(t *testing.T) {
 	dir := t.TempDir()
 
 	// Missing file means no scripts.
-	got, err := loadScriptManifest(filepath.Join(dir, "missing.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+	got, err := loadScriptManifest(t.Context(), wstarget.Local{}.FS(), filepath.Join(dir, "missing.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
 	if err != nil || len(got) != 0 {
 		t.Fatalf("missing manifest = %v, %v; want empty", got, err)
 	}
@@ -32,7 +32,7 @@ func TestScriptManifest(t *testing.T) {
 	}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err = loadScriptManifest(validPath, "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+	got, err = loadScriptManifest(t.Context(), wstarget.Local{}.FS(), validPath, "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
 	if err != nil {
 		t.Fatalf("valid manifest: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestScriptManifest(t *testing.T) {
 			if err := os.WriteFile(p, []byte(tc.body), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			_, err := loadScriptManifest(p, "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+			_, err := loadScriptManifest(t.Context(), wstarget.Local{}.FS(), p, "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("code = %v (%v), want InvalidArgument", connect.CodeOf(err), err)
 			}
@@ -111,7 +111,7 @@ func TestListScriptsMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	list, err := w.listScripts(ws.Name)
+	list, err := w.listScripts(t.Context(), ws.Name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestListScriptsMerge(t *testing.T) {
 		if list[i].Id != exp.id || list[i].Source != exp.source {
 			t.Errorf("list[%d] = (%q, %v), want (%q, %v)", i, list[i].Id, list[i].Source, exp.id, exp.source)
 		}
-		sc, err := w.script(ws.Name, exp.id)
+		sc, err := w.script(t.Context(), ws.Name, exp.id)
 		if err != nil || sc.Id != exp.id {
 			t.Errorf("script(%q) = %v, %v", exp.id, sc, err)
 		}

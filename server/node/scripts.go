@@ -2,11 +2,11 @@ package node
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -15,6 +15,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
 	"github.com/kheesu/tether/server/internal/l10n"
+	wstarget "github.com/kheesu/tether/server/node/target"
 )
 
 type scriptManifest struct {
@@ -39,10 +40,13 @@ var scriptIcons = map[string]nodev1.ScriptIcon{
 	"configure": nodev1.ScriptIcon_SCRIPT_ICON_CONFIGURE,
 }
 
+// maxScriptManifest bounds a manifest read, which may come over ssh.
+const maxScriptManifest = 1 << 20
+
 // loadScriptManifest parses a workspace (.tether/scripts.json) or node
-// (scripts.json) manifest file. A missing file means no scripts.
-func loadScriptManifest(path, prefix string, source nodev1.ScriptSource) ([]*nodev1.ProjectScript, error) {
-	data, err := os.ReadFile(path)
+// (scripts.json) manifest file of fsys. A missing file means no scripts.
+func loadScriptManifest(ctx context.Context, fsys wstarget.FS, path, prefix string, source nodev1.ScriptSource) ([]*nodev1.ProjectScript, error) {
+	data, err := fsys.ReadFile(ctx, path, maxScriptManifest)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}

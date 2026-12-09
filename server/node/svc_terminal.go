@@ -49,7 +49,7 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 		}
 	}
 	if req.Script != "" {
-		if spec.Script, err = s.n.workspaces.script(req.Workspace, req.Script); err != nil {
+		if spec.Script, err = s.n.workspaces.script(ctx, req.Workspace, req.Script); err != nil {
 			return nil, err
 		}
 		if req.File != "" {

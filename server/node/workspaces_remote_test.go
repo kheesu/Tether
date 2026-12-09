@@ -68,6 +68,16 @@ func TestRemoteWorkspace(t *testing.T) {
 	if got, err := reloaded.get(ws.Name); err != nil || got.Target != ws.Target {
 		t.Fatalf("reloaded %v %v", got, err)
 	}
+
+	// The repository's scripts are read on the host.
+	if list, err := w.listScripts(t.Context(), ws.Name); err != nil || len(list) != 0 {
+		t.Fatalf("no manifest: %v %v", list, err)
+	}
+	os.MkdirAll(filepath.Join(dir, ".tether"), 0o755)
+	os.WriteFile(filepath.Join(dir, ".tether", "scripts.json"), []byte(`{"scripts":[{"id":"test","name":"Test","command":"make test"}]}`), 0o644)
+	if sc, err := w.script(t.Context(), ws.Name, "repo:test"); err != nil || sc.Command != "make test" {
+		t.Fatalf("repo script: %v %v", sc, err)
+	}
 }
 
 // A session of a workspace on an ssh host starts its agent in a scratch

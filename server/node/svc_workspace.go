@@ -69,7 +69,7 @@ func (s workspaceService) CreateDirectory(ctx context.Context, req *nodev1.Creat
 }
 
 func (s workspaceService) ListScripts(ctx context.Context, req *nodev1.ListScriptsRequest) (*nodev1.ListScriptsResponse, error) {
-	scripts, err := s.n.workspaces.listScripts(req.Workspace)
+	scripts, err := s.n.workspaces.listScripts(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}

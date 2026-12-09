@@ -249,19 +249,16 @@ func (w *workspaces) update(name string, title *string, scripts *nodev1.ProjectS
 
 // listScripts merges scripts from the app, the workspace's .tether/scripts.json,
 // and the node's scripts.json in that order.
-func (w *workspaces) listScripts(name string) ([]*nodev1.ProjectScript, error) {
+func (w *workspaces) listScripts(ctx context.Context, name string) ([]*nodev1.ProjectScript, error) {
 	ws, err := w.get(name)
 	if err != nil {
 		return nil, err
 	}
-	var repo []*nodev1.ProjectScript
-	if ws.Target == "" { // a remote repository's manifest is not read yet
-		repo, err = loadScriptManifest(filepath.Join(ws.Path, ".tether", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
-		if err != nil {
-			return nil, err
-		}
+	repo, err := w.repoScripts(ctx, name)
+	if err != nil {
+		return nil, err
 	}
-	nodeList, err := loadScriptManifest(w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)
+	nodeList, err := loadScriptManifest(ctx, wstarget.Local{}.FS(), w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)
 	if err != nil {
 		return nil, err
 	}
@@ -272,18 +269,31 @@ func (w *workspaces) listScripts(name string) ([]*nodev1.ProjectScript, error) {
 	return out, nil
 }
 
+// repoScripts reads the workspace's .tether/scripts.json on its target.
+func (w *workspaces) repoScripts(ctx context.Context, name string) ([]*nodev1.ProjectScript, error) {
+	t, dir, err := w.Place(name)
+	if err != nil {
+		return nil, err
+	}
+	file := filepath.Join(dir, ".tether", "scripts.json")
+	if _, local := t.(wstarget.Local); !local {
+		file = pathpkg.Join(dir, ".tether", "scripts.json")
+	}
+	return loadScriptManifest(ctx, t.FS(), file, "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+}
+
 // script returns the workspace's script with id from whichever source owns it.
-func (w *workspaces) script(name, id string) (*nodev1.ProjectScript, error) {
+func (w *workspaces) script(ctx context.Context, name, id string) (*nodev1.ProjectScript, error) {
 	ws, err := w.get(name)
 	if err != nil {
 		return nil, err
 	}
 	var list []*nodev1.ProjectScript
 	switch {
-	case strings.HasPrefix(id, "repo:") && ws.Target == "":
-		list, err = loadScriptManifest(filepath.Join(ws.Path, ".tether", "scripts.json"), "repo:", nodev1.ScriptSource_SCRIPT_SOURCE_REPOSITORY)
+	case strings.HasPrefix(id, "repo:"):
+		list, err = w.repoScripts(ctx, name)
 	case strings.HasPrefix(id, "node:"):
-		list, err = loadScriptManifest(w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)
+		list, err = loadScriptManifest(ctx, wstarget.Local{}.FS(), w.nodeScripts, "node:", nodev1.ScriptSource_SCRIPT_SOURCE_NODE)
 	default:
 		list = ws.Scripts
 	}

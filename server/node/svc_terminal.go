@@ -2,7 +2,9 @@ package node
 
 import (
 	"context"
+	"log/slog"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -34,14 +36,11 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 	}
 	spec := terminal.Spec{Workspace: req.Workspace, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
 	// A target on another machine opens its shell through a local command.
-	if sh, ok := tgt.(interface {
-		ShellCommand(dir string) ([]string, error)
-	}); ok {
-		argv, err := sh.ShellCommand(dir)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+	if sh, ok := tgt.(remoteShell); ok {
+		spec.Remote = &terminal.Remote{
+			Title: strings.TrimPrefix(tgt.ID(), "ssh:"),
+			Argv:  func(id string) ([]string, error) { return sh.ShellCommand(dir, remoteShellSession(id)) },
 		}
-		spec.Remote = &terminal.Remote{Title: strings.TrimPrefix(tgt.ID(), "ssh:"), Argv: argv}
 	}
 	if req.Agent != "" {
 		if spec.Agent, spec.Argv, err = s.n.sessions.Interactive(req.Agent); err != nil {
@@ -82,8 +81,39 @@ func (s terminalService) UpdateTerminal(ctx context.Context, req *nodev1.UpdateT
 	return &nodev1.UpdateTerminalResponse{Terminal: t}, nil
 }
 
+// remoteShell is a target on another machine whose shells a local pty opens.
+type remoteShell interface {
+	ShellCommand(dir, session string) ([]string, error)
+	EndShell(ctx context.Context, session string) error
+}
+
+// remoteShellSession names the tmux session on the target that the
+// terminal with id runs its shell in.
+func remoteShellSession(id string) string { return "tether-" + id }
+
 func (s terminalService) KillTerminal(ctx context.Context, req *nodev1.KillTerminalRequest) (*nodev1.KillTerminalResponse, error) {
-	return &nodev1.KillTerminalResponse{}, s.n.terminals.Kill(req.Name)
+	t, err := s.n.terminals.Get(req.Name)
+	if err != nil {
+		return nil, err
+	}
+	workspace := t.Workspace()
+	if err := s.n.terminals.Kill(req.Name); err != nil {
+		return nil, err
+	}
+	// The shell of a terminal on another machine may live on in tmux there.
+	if tgt, _, err := s.n.workspaces.Place(workspace); err == nil {
+		if sh, ok := tgt.(remoteShell); ok {
+			session := remoteShellSession(strings.TrimPrefix(req.Name, "terminals/"))
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				if err := sh.EndShell(ctx, session); err != nil {
+					slog.Warn("end remote shell", "target", tgt.ID(), "session", session, "err", err)
+				}
+			}()
+		}
+	}
+	return &nodev1.KillTerminalResponse{}, nil
 }
 
 func (s terminalService) AttachTerminal(ctx context.Context, stream nodev1connect.TerminalServiceAttachTerminalServerStream) error {

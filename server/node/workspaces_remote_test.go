@@ -16,6 +16,7 @@ import (
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/l10n"
 	"github.com/kheesu/tether/server/internal/sshdtest"
 	"github.com/kheesu/tether/server/node/store"
 	wstarget "github.com/kheesu/tether/server/node/target"
@@ -191,17 +192,45 @@ func TestRemoteTerminal(t *testing.T) {
 	snapshot, out, detach := term.Attach()
 	defer detach()
 	seen := string(snapshot)
-	deadline := time.After(20 * time.Second)
-	for !strings.Contains(seen, "tether-42 "+dir) {
-		select {
-		case chunk, ok := <-out:
-			if !ok {
-				t.Fatalf("terminal ended: %q", seen)
+	waitFor := func(want string) {
+		t.Helper()
+		deadline := time.After(20 * time.Second)
+		for !strings.Contains(seen, want) {
+			select {
+			case chunk, ok := <-out:
+				if !ok {
+					t.Fatalf("terminal ended: %q", seen)
+				}
+				seen += string(chunk)
+			case <-deadline:
+				t.Fatalf("no %q in %q", want, seen)
 			}
-			seen += string(chunk)
-		case <-deadline:
-			t.Fatalf("no output in %q", seen)
 		}
+	}
+	waitFor("tether-42 " + dir)
+
+	// With tmux on the host, the shell outlives a dropped connection and the
+	// terminal connects again; killing the terminal ends it.
+	if _, err := exec.LookPath("tmux"); err != nil {
+		svc.KillTerminal(t.Context(), &nodev1.KillTerminalRequest{Name: res.Terminal.Name})
+		t.Skip("no tmux on the host")
+	}
+	session := remoteShellSession(strings.TrimPrefix(res.Terminal.Name, "terminals/"))
+	term.Write([]byte("KEPT=tether-kept\r"))
+	time.Sleep(500 * time.Millisecond)
+	n.targets.SSH.CloseMaster(sshdtest.Alias)
+	waitFor(l10n.T("Connection lost; connecting again"))
+	seen = ""
+	term.Write([]byte("echo \"$KEPT-$((1+1))\"\r"))
+	waitFor("tether-kept-2")
+	if _, err := svc.KillTerminal(t.Context(), &nodev1.KillTerminalRequest{Name: res.Terminal.Name}); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; exec.Command("tmux", "has-session", "-t", "="+session).Run() == nil; i++ {
+		if i == 100 {
+			t.Fatalf("tmux session %s outlived its terminal", session)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }
 

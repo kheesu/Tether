@@ -490,6 +490,7 @@ var zh = map[string]string{
 	"Note %s not found": "找不到笔记 %s",
 	"Note: loginctl linger is off, so the service may stop after you log out; run: sudo loginctl enable-linger %s\n": "提示：loginctl linger 未开启，退出登录后服务可能停止；可执行：sudo loginctl enable-linger %s\n",
 	"Nothing is listening on port %d":                                           "端口 %d 没有在监听",
+	"Connection lost; connecting again":                                         "连接已断开，正在重新连接",
 	"On Windows machines, --remote-dir %q may only use letters, digits and ._-": "Windows 机器上的 --remote-dir %q 只能用字母、数字和 ._-",
 	"On Windows machines, --remote-dir %q must be relative to the home directory or an absolute path with a drive letter, like C:/…":                    "Windows 机器上的 --remote-dir %q 要么相对家目录，要么是 C:/… 这样带盘符的绝对路径",
 	"Once removed, this entry stops being valid too, and the members it approved lose validity with it; remove it from another entry or the root entry": "移除之后本入口也不再有效，它批准的成员会随之失效；请在其他入口或根入口上移除",

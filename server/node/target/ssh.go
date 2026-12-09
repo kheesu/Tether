@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/pkg/sftp"
 
 	"github.com/kheesu/tether/server/hub/sshx"
+	"github.com/kheesu/tether/server/internal/l10n"
 )
 
 // SSH is a machine reached with the system's OpenSSH client; nothing needs
@@ -86,10 +88,28 @@ func remoteCommand(spec ExecSpec) string {
 }
 
 // ShellCommand is the local command line that opens the remote user's login
-// shell in dir, for a local pty to run.
-func (t *SSH) ShellCommand(dir string) ([]string, error) {
-	line := fmt.Sprintf(`cd -- %s || exit 126; exec "${SHELL:-/bin/sh}" -l`, sshx.Quote(dir))
-	return t.SSH.TTYCommand(t.Host, "exec sh -c "+sshx.Quote(line))
+// shell in dir, for a local pty to run. When the host has tmux, the shell
+// runs in the tmux session named session, made or attached again, and the
+// command connects again when the connection drops (ssh exits with 255):
+// the shell and what runs in it outlive the connection. EndShell ends that
+// session.
+func (t *SSH) ShellCommand(dir, session string) ([]string, error) {
+	line := fmt.Sprintf(`cd -- %[1]s || exit 126
+if command -v tmux >/dev/null 2>&1; then exec tmux new-session -A -s %[2]s -c %[1]s \; set-option status off; fi
+exec "${SHELL:-/bin/sh}" -l`, sshx.Quote(dir), sshx.Quote(session))
+	argv, err := t.SSH.TTYCommand(t.Host, "exec sh -c "+sshx.Quote(line))
+	if err != nil || runtime.GOOS == "windows" {
+		return argv, err
+	}
+	// $0 is the notice, "$@" the ssh command line.
+	const reconnect = `while :; do "$@"; s=$?; [ "$s" -eq 255 ] || exit "$s"; printf '\r\n[%s]\r\n' "$0"; sleep 3; done`
+	return append([]string{"sh", "-c", reconnect, l10n.T("Connection lost; connecting again")}, argv...), nil
+}
+
+// EndShell ends the tmux session of ShellCommand, if there is one.
+func (t *SSH) EndShell(ctx context.Context, session string) error {
+	_, err := Run(ctx, t, ExecSpec{Argv: []string{"sh", "-c", `! command -v tmux >/dev/null 2>&1 || tmux kill-session -t "$1" 2>/dev/null; true`, "sh", session}})
+	return err
 }
 
 func (t *SSH) Start(ctx context.Context, spec ExecSpec) (Proc, error) {

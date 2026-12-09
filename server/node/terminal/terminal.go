@@ -224,7 +224,8 @@ type Spec struct {
 // Remote is a shell on another machine.
 type Remote struct {
 	Title string
-	Argv  []string
+	// Argv is the local command line of the terminal with id.
+	Argv func(id string) ([]string, error)
 }
 
 // Create starts the requested (or default) shell in spec.Dir, or the agent's CLI,
@@ -241,13 +242,17 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		extraEnv []string
 	)
 	localDir := spec.Dir
+	id := ids.New()
 	switch {
 	case spec.Remote != nil:
 		if spec.Agent != nil || spec.Shell != "" {
 			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("A terminal on another machine opens its login shell; it can't choose a shell or an agent"))
 		}
 		title = spec.Remote.Title
-		argv = spec.Remote.Argv
+		var err error
+		if argv, err = spec.Remote.Argv(id); err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		}
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -280,7 +285,6 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		}
 	}
 
-	id := ids.New()
 	ws := winsize(spec.Size)
 	env := terminalEnv(append(os.Environ(), extraEnv...), runtime.GOOS)
 	var (
@@ -566,6 +570,9 @@ func (t *Terminal) Attach() (snapshot []byte, out <-chan []byte, detach func()) 
 }
 
 // Exited reports whether the shell exited, and its exit code.
+// Workspace is the name of the workspace the terminal was opened in.
+func (t *Terminal) Workspace() string { return t.workspace }
+
 func (t *Terminal) Exited() (bool, int32) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

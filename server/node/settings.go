@@ -77,6 +77,7 @@ func (n *Node) UpdateSettings(ctx context.Context, next *nodev1.NodeSettings) (*
 		}
 	}
 	n.sessions.ApplySettings(next)
+	n.applyPlugins(next)
 	for _, id := range changed {
 		n.sessions.Reprobe(id)
 	}

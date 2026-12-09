@@ -13,6 +13,7 @@ import {
   MessageSquareTextIcon,
   MessagesSquareIcon,
   PaletteIcon,
+  PlugIcon,
   ServerIcon,
   Settings2Icon,
   ShieldCheckIcon,
@@ -29,6 +30,7 @@ export type SettingsSectionId =
   | "diffs"
   | "keybindings"
   | "agents"
+  | "plugins"
   | "new-session"
   | "workspaces"
   | "ide"
@@ -60,6 +62,7 @@ export const SECTION_GROUPS: { title?: string; sections: SettingsSectionInfo[] }
     title: tr("Agent"),
     sections: [
       { id: "agents", title: tr("Agent"), icon: BotIcon },
+      { id: "plugins", title: tr("Plugins"), icon: PlugIcon },
       { id: "new-session", title: tr("New session"), icon: MessagesSquareIcon },
     ],
   },
@@ -136,6 +139,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { id: "diff-collapsed", title: tr("Collapse files by default"), section: "diffs", keywords: [tr("Diff"), tr("fold")] },
   { id: "keybindings", title: tr("Keyboard shortcuts"), section: "keybindings", keywords: [tr("Keyboard shortcuts"), tr("keyboard"), tr("keys")] },
   { id: "agents", title: tr("Agent"), section: "agents", keywords: [tr("enable"), tr("disable"), tr("Executable"), tr("Path"), tr("Probe again"), "claude", "codex"] },
+  { id: "plugins", title: tr("Plugins"), section: "plugins", keywords: [tr("Plugins"), "mcp", "skill", "openrouter", "llm", "api key", "endpoint"] },
   { id: "new-session", title: tr("Default agent and model"), section: "new-session", keywords: [tr("New session"), tr("Model"), tr("Mode"), tr("Plan")] },
   { id: "workspaces", title: tr("Workspaces"), section: "workspaces", keywords: [tr("Workspaces"), tr("Projects"), tr("Scripts"), tr("Rename"), tr("Delete")] },
   { id: "ide-activity-bar-location", title: tr("Activity bar position"), section: "ide", keywords: ["ide", tr("Activity bar"), tr("Sidebar"), tr("Left side"), tr("top"), tr("Hidden"), "settings.json"] },

@@ -995,13 +995,14 @@ func (s *Session) startConn(ctx context.Context) error {
 		return err
 	}
 	conn, err := s.mgr.driver(s.data.Agent).Start(ctx, driver.Spec{
-		Cwd:      cwd,
-		Resume:   cmp.Or(s.handle, s.forkFrom),
-		Fork:     s.handle == "" && s.forkFrom != "",
-		ReadOnly: s.data.ReadOnly,
-		Settings: effective(agent, settings(s.data)),
-		Env:      s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
-		Remote:   remote,
+		Cwd:             cwd,
+		Resume:          cmp.Or(s.handle, s.forkFrom),
+		Fork:            s.handle == "" && s.forkFrom != "",
+		ReadOnly:        s.data.ReadOnly,
+		Settings:        effective(agent, settings(s.data)),
+		Env:             s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
+		ExtraMCPServers: s.mgr.extraMCP(),
+		Remote:          remote,
 	})
 	if err != nil {
 		return err

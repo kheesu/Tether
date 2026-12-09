@@ -17,6 +17,8 @@ service SystemService {
   // Replaces the settings. Agents whose command changed are probed again;
   // sessions already running keep their process until it restarts.
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+  // Lists modular plugins installed on this node (from <node-root>/plugins/*/plugin.json).
+  rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse);
   // Opens a persistent bidirectional control bridge from the hub to the node.
   // The hub sends an initial hello announcing the node's hub id, and replies to
   // cross-node orchestration calls initiated by sessions running on this node.
@@ -151,6 +153,52 @@ message NodeSettings {
   bool disable_auto_title = 2;
   // Optional extra instructions appended to the session title generation prompt.
   string title_instructions = 3;
+  // Per-plugin enablement and setting values, keyed by Plugin.id.
+  map<string, PluginSettings> plugins = 4;
+}
+
+message PluginSettings {
+  bool enabled = 1;
+  // Setting key -> configured value (mapped to the plugin's declared env vars).
+  map<string, string> values = 2;
+}
+
+message ListPluginsRequest {}
+
+message ListPluginsResponse {
+  repeated Plugin plugins = 1;
+  // Primary directory where the node scans for installed plugins.
+  string plugins_dir = 2;
+}
+
+message Plugin {
+  string id = 1;
+  string title = 2;
+  string version = 3;
+  string description = 4;
+  string dir = 5;
+  bool has_mcp = 6;
+  bool has_skill = 7;
+  repeated PluginSettingField settings = 8;
+  // Non-empty when the plugin manifest or executable has an error.
+  string error = 9;
+}
+
+message PluginSettingField {
+  string key = 1;
+  string label = 2;
+  string description = 3;
+  // "string", "url", "secret", "number", "boolean", or "select".
+  string type = 4;
+  bool required = 5;
+  string default_value = 6;
+  string placeholder = 7;
+  repeated PluginSettingOption options = 8;
+}
+
+message PluginSettingOption {
+  string value = 1;
+  string label = 2;
 }
 
 message AgentSettings {

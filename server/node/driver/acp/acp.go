@@ -115,7 +115,7 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 		if d.agent.ID != "antigravity" {
 			return nil, driver.ErrRemoteUnsupported
 		}
-		if err := writeAgyRemoteAgent(spec.Cwd, spec.Remote); err != nil {
+		if err := writeAgyRemoteAgent(spec.Cwd, spec.Remote, spec.ExtraMCPServers); err != nil {
 			return nil, err
 		}
 	}
@@ -439,14 +439,14 @@ func (c *conn) openSession(ctx context.Context) error {
 	}
 	newParams := newSessionParams{
 		Cwd:                   c.spec.Cwd,
-		McpServers:            mcpServers(c.spec.Remote),
+		McpServers:            mcpServers(c.spec.Remote, c.spec.ExtraMCPServers),
 		AdditionalDirectories: addDirs,
 		Meta:                  meta,
 	}
 	loadParams := loadSessionParams{
 		SessionID:             c.spec.Resume,
 		Cwd:                   c.spec.Cwd,
-		McpServers:            mcpServers(c.spec.Remote),
+		McpServers:            mcpServers(c.spec.Remote, c.spec.ExtraMCPServers),
 		AdditionalDirectories: addDirs,
 		Meta:                  meta,
 	}

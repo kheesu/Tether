@@ -2229,6 +2229,19 @@ const zh: Record<string, string> = {
   "· {0} turns": "· {0} 轮",
   "← connected in": "← 主动接入",
   "− Unstage": "− 取消暂存",
+  "Active": "已启用",
+  "Changes apply to new sessions (or after restarting an active agent).": "更改将应用于新会话（或重启当前智能体后生效）。",
+  "Configuration": "配置",
+  "Couldn't list plugins": "无法获取插件列表",
+  "Couldn't save plugin settings": "无法保存插件设置",
+  "Error": "错误",
+  "Hide secret": "隐藏密钥",
+  "Needs configuration": "需要配置",
+  "No plugins installed on this machine. Place plugin folders containing plugin.json in {0}.": "此机器尚未安装插件。将包含 plugin.json 的插件目录放入 {0}。",
+  "Plugin settings saved": "插件设置已保存",
+  "Plugins directory: {0}": "插件目录：{0}",
+  "Refreshing…": "刷新中…",
+  "Show secret": "显示密钥",
 };
 
 export default zh;

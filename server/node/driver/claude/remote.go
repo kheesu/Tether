@@ -25,24 +25,55 @@ func builtinName(name string) string {
 	return name
 }
 
+// mcpConfigArgs returns the --mcp-config flag combining any remote target
+// server and plugin-supplied ExtraMCPServers, or nil when neither is set.
+func mcpConfigArgs(spec driver.Spec) []string {
+	servers := make(map[string]any)
+	if r := spec.Remote; r != nil && len(r.Tools) > 0 {
+		name, command, args := r.MCPServer()
+		// alwaysLoad keeps the tools in the prompt rather than behind tool
+		// search: they replace the built-ins the agent always has.
+		servers[name] = map[string]any{"type": "stdio", "command": command, "args": args, "alwaysLoad": true}
+	}
+	for _, s := range spec.ExtraMCPServers {
+		if s.Name == "" || s.Command == "" {
+			continue
+		}
+		if _, exists := servers[s.Name]; exists {
+			continue
+		}
+		args := s.Args
+		if args == nil {
+			args = []string{}
+		}
+		entry := map[string]any{
+			"type":    "stdio",
+			"command": s.Command,
+			"args":    args,
+		}
+		if len(s.Env) > 0 {
+			entry["env"] = s.Env
+		}
+		servers[s.Name] = entry
+	}
+	if len(servers) == 0 {
+		return nil
+	}
+	config, _ := json.Marshal(map[string]any{"mcpServers": servers})
+	return []string{"--mcp-config", string(config)}
+}
+
 // remoteArgs are the flags that make a conversation work on spec.Remote.
 func remoteArgs(spec driver.Spec) []string {
 	r := spec.Remote
 	if r == nil || len(r.Tools) == 0 {
 		return nil
 	}
-	name, command, args := r.MCPServer()
-	config, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{
-		// alwaysLoad keeps the tools in the prompt rather than behind tool
-		// search: they replace the built-ins the agent always has.
-		name: map[string]any{"type": "stdio", "command": command, "args": args, "alwaysLoad": true},
-	}})
 	var allowed []string
 	for _, name := range tools.ReadOnly {
 		allowed = append(allowed, remoteTool(name))
 	}
 	return []string{
-		"--mcp-config", string(config),
 		"--disallowedTools", strings.Join(localTools, ","),
 		// Reading needs no approval, as with the built-ins.
 		"--allowedTools", strings.Join(allowed, ","),

@@ -117,3 +117,20 @@ func TestRemoteUnsupported(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+func TestExtraMCPServers(t *testing.T) {
+	got := mcpServers(nil, []driver.MCPServer{{
+		Name:    "tailnet-worker",
+		Command: "/p/tailnet-worker",
+		Args:    []string{"mcp"},
+		Env:     map[string]string{"TAILNET_LLM_BASE_URL": "https://openrouter.ai/api/v1"},
+	}})
+	if len(got) != 1 {
+		t.Fatalf("expected 1 mcp server, got %d", len(got))
+	}
+	entry := got[0].(map[string]any)
+	env := entry["env"].([]map[string]string)
+	if entry["name"] != "tailnet-worker" || len(env) != 1 || env[0]["name"] != "TAILNET_LLM_BASE_URL" {
+		t.Fatalf("unexpected acp mcp server entry: %#v", entry)
+	}
+}

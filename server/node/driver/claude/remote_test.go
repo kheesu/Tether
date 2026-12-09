@@ -100,3 +100,33 @@ func TestInteractiveRemote(t *testing.T) {
 		t.Fatalf("not interactive: %q", argv)
 	}
 }
+
+func TestExtraMCPServersArgs(t *testing.T) {
+	spec := driver.Spec{
+		ExtraMCPServers: []driver.MCPServer{{
+			Name:    "tailnet-worker",
+			Command: "/p/tailnet-worker",
+			Args:    []string{"mcp"},
+			Env:     map[string]string{"TAILNET_LLM_BASE_URL": "https://openrouter.ai/api/v1"},
+		}},
+	}
+	argv := args(spec, "s1")
+	idx := slices.Index(argv, "--mcp-config")
+	if idx < 0 || idx+1 >= len(argv) {
+		t.Fatalf("missing --mcp-config: %q", argv)
+	}
+	var cfg struct {
+		MCPServers map[string]struct {
+			Command string            `json:"command"`
+			Args    []string          `json:"args"`
+			Env     map[string]string `json:"env"`
+		} `json:"mcpServers"`
+	}
+	if err := json.Unmarshal([]byte(argv[idx+1]), &cfg); err != nil {
+		t.Fatalf("invalid mcp-config: %v", err)
+	}
+	srv := cfg.MCPServers["tailnet-worker"]
+	if srv.Command != "/p/tailnet-worker" || srv.Env["TAILNET_LLM_BASE_URL"] != "https://openrouter.ai/api/v1" {
+		t.Fatalf("unexpected mcp-config entry: %+v", srv)
+	}
+}

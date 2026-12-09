@@ -28,6 +28,7 @@ import { KeybindingSettings } from "./KeybindingSettings";
 import { MachineSettings } from "./MachineSettings";
 import { useCloseSettings, useOpenSettings } from "./navigation";
 import { NewSessionSettings } from "./NewSessionSettings";
+import { PluginSettingsPage } from "./PluginSettings";
 import { SettingsNav } from "./SettingsNav";
 import { SECTIONS, sectionOf, type SettingsSectionId } from "./settingsIndex";
 import { TerminalSettings } from "./TerminalSettings";
@@ -42,6 +43,7 @@ const PAGES: Record<SettingsSectionId, ComponentType> = {
   diffs: DiffSettings,
   keybindings: KeybindingSettings,
   agents: AgentSettingsPage,
+  plugins: PluginSettingsPage,
   "new-session": NewSessionSettings,
   workspaces: WorkspaceSettings,
   ide: IdeSettings,

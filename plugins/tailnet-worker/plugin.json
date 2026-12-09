@@ -1,0 +1,104 @@
+{
+  "id": "tailnet-worker",
+  "title": "Tailnet / External LLM Worker",
+  "version": "0.1.0",
+  "description": "Bounded high-throughput LLM worker (MinionS scan, verify-and-repair implement, few-shot map-edit) supporting self-hosted servers (Basalt, vLLM, llama-server, Ollama) and hosted APIs (OpenRouter, Groq, Cerebras, OpenAI, Anthropic, Gemini).",
+  "mcp": {
+    "name": "tailnet-worker",
+    "type": "stdio",
+    "command": "./tailnet-worker",
+    "args": ["mcp"]
+  },
+  "skill": "SKILL.md",
+  "settings": [
+    {
+      "key": "api_format",
+      "env": "TAILNET_LLM_API_FORMAT",
+      "label": "API Format",
+      "type": "select",
+      "default": "openai",
+      "description": "Wire protocol spoken by your provider.",
+      "options": [
+        { "value": "openai", "label": "OpenAI-compatible (Basalt, OpenRouter, vLLM, Ollama, Groq, Cerebras, OpenAI)" },
+        { "value": "anthropic", "label": "Anthropic Messages (/v1/messages)" },
+        { "value": "gemini", "label": "Google Gemini (v1beta generateContent)" }
+      ]
+    },
+    {
+      "key": "base_url",
+      "env": "TAILNET_LLM_BASE_URL",
+      "label": "Endpoint URL",
+      "type": "url",
+      "required": true,
+      "placeholder": "http://gpu-box.tailnet.ts.net:9931/v1 or https://openrouter.ai/api/v1",
+      "description": "Base URL including version prefix (e.g. /v1, /api/v1, or /v1beta)."
+    },
+    {
+      "key": "api_key",
+      "env": "TAILNET_LLM_API_KEY",
+      "label": "API Key",
+      "type": "secret",
+      "placeholder": "Bearer / x-api-key / x-goog-api-key (optional for local servers)"
+    },
+    {
+      "key": "model",
+      "env": "TAILNET_LLM_MODEL",
+      "label": "Model ID",
+      "type": "string",
+      "placeholder": "Auto-discover from /models, or e.g. qwen/qwen3-32b",
+      "description": "Required for multi-model hosted gateways like OpenRouter, Anthropic, or Gemini."
+    },
+    {
+      "key": "structured_mode",
+      "env": "TAILNET_LLM_STRUCTURED_MODE",
+      "label": "Structured Output Mode",
+      "type": "select",
+      "default": "auto",
+      "description": "Used by OpenAI-compatible APIs. Auto tries json_schema and falls back cleanly on providers that only allow json_object or prompt-enforced JSON.",
+      "options": [
+        { "value": "auto", "label": "Auto (json_schema with automatic fallback)" },
+        { "value": "json_schema", "label": "Strict JSON Schema (Basalt, vLLM, OpenAI)" },
+        { "value": "json_object", "label": "JSON Object + prompt schema" },
+        { "value": "prompt", "label": "Prompt-only JSON (universal fallback)" }
+      ]
+    },
+    {
+      "key": "extra_headers",
+      "env": "TAILNET_LLM_EXTRA_HEADERS",
+      "label": "Extra HTTP Headers",
+      "type": "string",
+      "placeholder": "HTTP-Referer: https://tether.local; X-Title: Tether",
+      "description": "Optional semicolon-separated 'Key: Value' pairs or JSON object (useful for OpenRouter attribution headers)."
+    },
+    {
+      "key": "max_concurrency",
+      "env": "TAILNET_LLM_MAX_CONCURRENCY",
+      "label": "Max Concurrency",
+      "type": "number",
+      "default": "4"
+    },
+    {
+      "key": "start_cmd",
+      "env": "TAILNET_LLM_START_CMD",
+      "label": "Start Engine Command",
+      "type": "string",
+      "placeholder": "ssh -o BatchMode=yes gpu-box 'systemctl --user start basalt'",
+      "description": "Optional operator-approved command to expose local_engine_start."
+    },
+    {
+      "key": "stop_cmd",
+      "env": "TAILNET_LLM_STOP_CMD",
+      "label": "Stop Engine Command",
+      "type": "string",
+      "placeholder": "ssh -o BatchMode=yes gpu-box 'systemctl --user stop basalt'",
+      "description": "Optional operator-approved command to expose local_engine_stop."
+    },
+    {
+      "key": "ready_timeout_s",
+      "env": "TAILNET_LLM_READY_TIMEOUT_S",
+      "label": "Startup Timeout (s)",
+      "type": "number",
+      "default": "90"
+    }
+  ]
+}

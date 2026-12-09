@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tether/node/v1/system.proto.
  */
 export const file_tether_node_v1_system: GenFile = /*@__PURE__*/
-  fileDesc("Cht0ZXRoZXIvbm9kZS92MS9zeXN0ZW0ucHJvdG8SDnRldGhlci5ub2RlLnYxIhAKDkdldEluZm9SZXF1ZXN0IjkKD0dldEluZm9SZXNwb25zZRImCgRpbmZvGAEgASgLMhgudGV0aGVyLm5vZGUudjEuTm9kZUluZm8irQIKCE5vZGVJbmZvEg8KB3ZlcnNpb24YASABKAkSEAoIaG9zdG5hbWUYAiABKAkSCgoCb3MYAyABKAkSDAoEYXJjaBgEIAEoCRIQCghob21lX2RpchgFIAEoCRIuCgpzdGFydF90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVidWlsZBgHIAEoCRIMCgR1c2VyGAggASgJEioKBmhlYWx0aBgJIAEoCzIaLnRldGhlci5ub2RlLnYxLk5vZGVIZWFsdGgSDgoGa2VybmVsGAogASgJEg8KB29zX25hbWUYCyABKAkSEQoJY3B1X21vZGVsGAwgASgJEhEKCWNwdV9jb3JlcxgNIAEoDRISCgpwdWJsaWNfa2V5GA4gASgMIvUDCgpOb2RlSGVhbHRoEhMKC2NwdV9wZXJjZW50GAEgASgBEhYKDm1lbV91c2VkX2J5dGVzGAIgASgEEhcKD21lbV90b3RhbF9ieXRlcxgDIAEoBBIXCg9kaXNrX3VzZWRfYnl0ZXMYBCABKAQSGAoQZGlza190b3RhbF9ieXRlcxgFIAEoBBIPCgdsb2FkXzFtGAYgASgBEhYKDnVwdGltZV9zZWNvbmRzGAcgASgEEi8KC3NhbXBsZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdsb2FkXzVtGAkgASgBEhAKCGxvYWRfMTVtGAogASgBEhcKD3N3YXBfdXNlZF9ieXRlcxgLIAEoBBIYChBzd2FwX3RvdGFsX2J5dGVzGAwgASgEEhUKDXByb2Nlc3NfY291bnQYDSABKA0SGQoRY3B1X2NvcmVfcGVyY2VudHMYDiADKAESHAoUbmV0X3J4X2J5dGVzX3Blcl9zZWMYDyABKAESHAoUbmV0X3R4X2J5dGVzX3Blcl9zZWMYECABKAESGwoTbWVtX2F2YWlsYWJsZV9ieXRlcxgRIAEoBBIZChFtZW1fYnVmZmVyc19ieXRlcxgSIAEoBBIYChBtZW1fY2FjaGVkX2J5dGVzGBMgASgEIlAKDE5ldEludGVyZmFjZRIMCgRuYW1lGAEgASgJEhgKEHJ4X2J5dGVzX3Blcl9zZWMYAiABKAESGAoQdHhfYnl0ZXNfcGVyX3NlYxgDIAEoASJYCglEaXNrVXNhZ2USDQoFbW91bnQYASABKAkSEgoKdXNlZF9ieXRlcxgCIAEoBBITCgthdmFpbF9ieXRlcxgDIAEoBBITCgt0b3RhbF9ieXRlcxgEIAEoBCJTCgxQcm9jZXNzVXNhZ2USDAoEbmFtZRgBIAEoCRINCgVjb3VudBgCIAEoDRITCgtjcHVfcGVyY2VudBgDIAEoARIRCglyc3NfYnl0ZXMYBCABKAQi0AEKEE5vZGVIZWFsdGhEZXRhaWwSNAoObmV0X2ludGVyZmFjZXMYASADKAsyHC50ZXRoZXIubm9kZS52MS5OZXRJbnRlcmZhY2USKAoFZGlza3MYAiADKAsyGS50ZXRoZXIubm9kZS52MS5EaXNrVXNhZ2USLQoHdG9wX2NwdRgDIAMoCzIcLnRldGhlci5ub2RlLnYxLlByb2Nlc3NVc2FnZRItCgd0b3BfbWVtGAQgAygLMhwudGV0aGVyLm5vZGUudjEuUHJvY2Vzc1VzYWdlIhIKEEdldEhlYWx0aFJlcXVlc3QiPwoRR2V0SGVhbHRoUmVzcG9uc2USKgoGaGVhbHRoGAEgASgLMhoudGV0aGVyLm5vZGUudjEuTm9kZUhlYWx0aCIkChJXYXRjaEhlYWx0aFJlcXVlc3QSDgoGZGV0YWlsGAEgASgIIqABChNXYXRjaEhlYWx0aFJlc3BvbnNlEioKBmhlYWx0aBgBIAEoCzIaLnRldGhlci5ub2RlLnYxLk5vZGVIZWFsdGgSMAoGZGV0YWlsGAIgASgLMiAudGV0aGVyLm5vZGUudjEuTm9kZUhlYWx0aERldGFpbBIrCgdoaXN0b3J5GAMgAygLMhoudGV0aGVyLm5vZGUudjEuTm9kZUhlYWx0aCIRCg9TaHV0ZG93blJlcXVlc3QiEgoQU2h1dGRvd25SZXNwb25zZSLOAQoMTm9kZVNldHRpbmdzEjgKBmFnZW50cxgBIAMoCzIoLnRldGhlci5ub2RlLnYxLk5vZGVTZXR0aW5ncy5BZ2VudHNFbnRyeRIaChJkaXNhYmxlX2F1dG9fdGl0bGUYAiABKAgSGgoSdGl0bGVfaW5zdHJ1Y3Rpb25zGAMgASgJGkwKC0FnZW50c0VudHJ5EgsKA2tleRgBIAEoCRIsCgV2YWx1ZRgCIAEoCzIdLnRldGhlci5ub2RlLnYxLkFnZW50U2V0dGluZ3M6AjgBImUKDUFnZW50U2V0dGluZ3MSEAoIZGlzYWJsZWQYASABKAgSDwoHY29tbWFuZBgCIAEoCRIYChBkZWxlZ2F0aW9uX21vZGVsGAMgASgJEhcKD2RlbGVnYXRpb25fbW9kZRgEIAEoCSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiRQoTR2V0U2V0dGluZ3NSZXNwb25zZRIuCghzZXR0aW5ncxgBIAEoCzIcLnRldGhlci5ub2RlLnYxLk5vZGVTZXR0aW5ncyJHChVVcGRhdGVTZXR0aW5nc1JlcXVlc3QSLgoIc2V0dGluZ3MYASABKAsyHC50ZXRoZXIubm9kZS52MS5Ob2RlU2V0dGluZ3MiSAoWVXBkYXRlU2V0dGluZ3NSZXNwb25zZRIuCghzZXR0aW5ncxgBIAEoCzIcLnRldGhlci5ub2RlLnYxLk5vZGVTZXR0aW5ncyJ+ChhPcGVuQ29udHJvbEJyaWRnZVJlcXVlc3QSLAoFaGVsbG8YASABKAsyGy50ZXRoZXIubm9kZS52MS5CcmlkZ2VIZWxsb0gAEiwKBXJlcGx5GAIgASgLMhsudGV0aGVyLm5vZGUudjEuQnJpZGdlUmVwbHlIAEIGCgRraW5kIq4BCgtCcmlkZ2VIZWxsbxIPCgdub2RlX2lkGAEgASgJEhEKCWVudHJ5X2tleRgCIAEoDBIQCghlbnRyeV9pZBgDIAEoCRI5CgdyZW5hbWVkGAQgAygLMigudGV0aGVyLm5vZGUudjEuQnJpZGdlSGVsbG8uUmVuYW1lZEVudHJ5Gi4KDFJlbmFtZWRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIloKC0JyaWRnZVJlcGx5Eg8KB2NhbGxfaWQYASABKAkSDwoHcGF5bG9hZBgCIAEoDBISCgplcnJvcl9jb2RlGAMgASgJEhUKDWVycm9yX21lc3NhZ2UYBCABKAkiTQoZT3BlbkNvbnRyb2xCcmlkZ2VSZXNwb25zZRIPCgdjYWxsX2lkGAEgASgJEg4KBm1ldGhvZBgCIAEoCRIPCgdwYXlsb2FkGAMgASgMIk8KEVN5bmNSb3N0ZXJSZXF1ZXN0EgwKBHJvb3QYASABKAwSLAoKc3RhdGVtZW50cxgCIAMoCzIYLnRldGhlci5yb3N0ZXIudjEuU2lnbmVkIkIKElN5bmNSb3N0ZXJSZXNwb25zZRIsCgpzdGF0ZW1lbnRzGAEgAygLMhgudGV0aGVyLnJvc3Rlci52MS5TaWduZWQiYgoTSW5zdGFsbEJ1aWxkUmVxdWVzdBIyCgVzdGFydBgBIAEoCzIhLnRldGhlci5ub2RlLnYxLkluc3RhbGxCdWlsZFN0YXJ0SAASDwoFY2h1bmsYAiABKAxIAEIGCgRraW5kIlEKEUluc3RhbGxCdWlsZFN0YXJ0Eg8KB3ZlcnNpb24YASABKAkSDQoFYnVpbGQYAiABKAkSDgoGc2hhMjU2GAMgASgMEgwKBHNpemUYBCABKAQiFgoUSW5zdGFsbEJ1aWxkUmVzcG9uc2UyrwYKDVN5c3RlbVNlcnZpY2USSgoHR2V0SW5mbxIeLnRldGhlci5ub2RlLnYxLkdldEluZm9SZXF1ZXN0Gh8udGV0aGVyLm5vZGUudjEuR2V0SW5mb1Jlc3BvbnNlEk0KCFNodXRkb3duEh8udGV0aGVyLm5vZGUudjEuU2h1dGRvd25SZXF1ZXN0GiAudGV0aGVyLm5vZGUudjEuU2h1dGRvd25SZXNwb25zZRJWCgtHZXRTZXR0aW5ncxIiLnRldGhlci5ub2RlLnYxLkdldFNldHRpbmdzUmVxdWVzdBojLnRldGhlci5ub2RlLnYxLkdldFNldHRpbmdzUmVzcG9uc2USXwoOVXBkYXRlU2V0dGluZ3MSJS50ZXRoZXIubm9kZS52MS5VcGRhdGVTZXR0aW5nc1JlcXVlc3QaJi50ZXRoZXIubm9kZS52MS5VcGRhdGVTZXR0aW5nc1Jlc3BvbnNlEmwKEU9wZW5Db250cm9sQnJpZGdlEigudGV0aGVyLm5vZGUudjEuT3BlbkNvbnRyb2xCcmlkZ2VSZXF1ZXN0GikudGV0aGVyLm5vZGUudjEuT3BlbkNvbnRyb2xCcmlkZ2VSZXNwb25zZSgBMAESUAoJR2V0SGVhbHRoEiAudGV0aGVyLm5vZGUudjEuR2V0SGVhbHRoUmVxdWVzdBohLnRldGhlci5ub2RlLnYxLkdldEhlYWx0aFJlc3BvbnNlElgKC1dhdGNoSGVhbHRoEiIudGV0aGVyLm5vZGUudjEuV2F0Y2hIZWFsdGhSZXF1ZXN0GiMudGV0aGVyLm5vZGUudjEuV2F0Y2hIZWFsdGhSZXNwb25zZTABElMKClN5bmNSb3N0ZXISIS50ZXRoZXIubm9kZS52MS5TeW5jUm9zdGVyUmVxdWVzdBoiLnRldGhlci5ub2RlLnYxLlN5bmNSb3N0ZXJSZXNwb25zZRJbCgxJbnN0YWxsQnVpbGQSIy50ZXRoZXIubm9kZS52MS5JbnN0YWxsQnVpbGRSZXF1ZXN0GiQudGV0aGVyLm5vZGUudjEuSW5zdGFsbEJ1aWxkUmVzcG9uc2UoAUK2AQoSY29tLnRldGhlci5ub2RlLnYxQgtTeXN0ZW1Qcm90b1ABWjlnaXRodWIuY29tL2toZWVzdS90ZXRoZXIvc2VydmVyL2dlbi90ZXRoZXIvbm9kZS92MTtub2RldjGiAgNUTliqAg5UZXRoZXIuTm9kZS5WMcoCDlRldGhlclxOb2RlXFYx4gIaVGV0aGVyXE5vZGVcVjFcR1BCTWV0YWRhdGHqAhBUZXRoZXI6Ok5vZGU6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_tether_roster_v1_roster]);
+  fileDesc("Cht0ZXRoZXIvbm9kZS92MS9zeXN0ZW0ucHJvdG8SDnRldGhlci5ub2RlLnYxIhAKDkdldEluZm9SZXF1ZXN0IjkKD0dldEluZm9SZXNwb25zZRImCgRpbmZvGAEgASgLMhgudGV0aGVyLm5vZGUudjEuTm9kZUluZm8irQIKCE5vZGVJbmZvEg8KB3ZlcnNpb24YASABKAkSEAoIaG9zdG5hbWUYAiABKAkSCgoCb3MYAyABKAkSDAoEYXJjaBgEIAEoCRIQCghob21lX2RpchgFIAEoCRIuCgpzdGFydF90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVidWlsZBgHIAEoCRIMCgR1c2VyGAggASgJEioKBmhlYWx0aBgJIAEoCzIaLnRldGhlci5ub2RlLnYxLk5vZGVIZWFsdGgSDgoGa2VybmVsGAogASgJEg8KB29zX25hbWUYCyABKAkSEQoJY3B1X21vZGVsGAwgASgJEhEKCWNwdV9jb3JlcxgNIAEoDRISCgpwdWJsaWNfa2V5GA4gASgMIvUDCgpOb2RlSGVhbHRoEhMKC2NwdV9wZXJjZW50GAEgASgBEhYKDm1lbV91c2VkX2J5dGVzGAIgASgEEhcKD21lbV90b3RhbF9ieXRlcxgDIAEoBBIXCg9kaXNrX3VzZWRfYnl0ZXMYBCABKAQSGAoQZGlza190b3RhbF9ieXRlcxgFIAEoBBIPCgdsb2FkXzFtGAYgASgBEhYKDnVwdGltZV9zZWNvbmRzGAcgASgEEi8KC3NhbXBsZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdsb2FkXzVtGAkgASgBEhAKCGxvYWRfMTVtGAogASgBEhcKD3N3YXBfdXNlZF9ieXRlcxgLIAEoBBIYChBzd2FwX3RvdGFsX2J5dGVzGAwgASgEEhUKDXByb2Nlc3NfY291bnQYDSABKA0SGQoRY3B1X2NvcmVfcGVyY2VudHMYDiADKAESHAoUbmV0X3J4X2J5dGVzX3Blcl9zZWMYDyABKAESHAoUbmV0X3R4X2J5dGVzX3Blcl9zZWMYECABKAESGwoTbWVtX2F2YWlsYWJsZV9ieXRlcxgRIAEoBBIZChFtZW1fYnVmZmVyc19ieXRlcxgSIAEoBBIYChBtZW1fY2FjaGVkX2J5dGVzGBMgASgEIlAKDE5ldEludGVyZmFjZRIMCgRuYW1lGAEgASgJEhgKEHJ4X2J5dGVzX3Blcl9zZWMYAiABKAESGAoQdHhfYnl0ZXNfcGVyX3NlYxgDIAEoASJYCglEaXNrVXNhZ2USDQoFbW91bnQYASABKAkSEgoKdXNlZF9ieXRlcxgCIAEoBBITCgthdmFpbF9ieXRlcxgDIAEoBBITCgt0b3RhbF9ieXRlcxgEIAEoBCJTCgxQcm9jZXNzVXNhZ2USDAoEbmFtZRgBIAEoCRINCgVjb3VudBgCIAEoDRITCgtjcHVfcGVyY2VudBgDIAEoARIRCglyc3NfYnl0ZXMYBCABKAQi0AEKEE5vZGVIZWFsdGhEZXRhaWwSNAoObmV0X2ludGVyZmFjZXMYASADKAsyHC50ZXRoZXIubm9kZS52MS5OZXRJbnRlcmZhY2USKAoFZGlza3MYAiADKAsyGS50ZXRoZXIubm9kZS52MS5EaXNrVXNhZ2USLQoHdG9wX2NwdRgDIAMoCzIcLnRldGhlci5ub2RlLnYxLlByb2Nlc3NVc2FnZRItCgd0b3BfbWVtGAQgAygLMhwudGV0aGVyLm5vZGUudjEuUHJvY2Vzc1VzYWdlIhIKEEdldEhlYWx0aFJlcXVlc3QiPwoRR2V0SGVhbHRoUmVzcG9uc2USKgoGaGVhbHRoGAEgASgLMhoudGV0aGVyLm5vZGUudjEuTm9kZUhlYWx0aCIkChJXYXRjaEhlYWx0aFJlcXVlc3QSDgoGZGV0YWlsGAEgASgIIqABChNXYXRjaEhlYWx0aFJlc3BvbnNlEioKBmhlYWx0aBgBIAEoCzIaLnRldGhlci5ub2RlLnYxLk5vZGVIZWFsdGgSMAoGZGV0YWlsGAIgASgLMiAudGV0aGVyLm5vZGUudjEuTm9kZUhlYWx0aERldGFpbBIrCgdoaXN0b3J5GAMgAygLMhoudGV0aGVyLm5vZGUudjEuTm9kZUhlYWx0aCIRCg9TaHV0ZG93blJlcXVlc3QiEgoQU2h1dGRvd25SZXNwb25zZSLaAgoMTm9kZVNldHRpbmdzEjgKBmFnZW50cxgBIAMoCzIoLnRldGhlci5ub2RlLnYxLk5vZGVTZXR0aW5ncy5BZ2VudHNFbnRyeRIaChJkaXNhYmxlX2F1dG9fdGl0bGUYAiABKAgSGgoSdGl0bGVfaW5zdHJ1Y3Rpb25zGAMgASgJEjoKB3BsdWdpbnMYBCADKAsyKS50ZXRoZXIubm9kZS52MS5Ob2RlU2V0dGluZ3MuUGx1Z2luc0VudHJ5GkwKC0FnZW50c0VudHJ5EgsKA2tleRgBIAEoCRIsCgV2YWx1ZRgCIAEoCzIdLnRldGhlci5ub2RlLnYxLkFnZW50U2V0dGluZ3M6AjgBGk4KDFBsdWdpbnNFbnRyeRILCgNrZXkYASABKAkSLQoFdmFsdWUYAiABKAsyHi50ZXRoZXIubm9kZS52MS5QbHVnaW5TZXR0aW5nczoCOAEijAEKDlBsdWdpblNldHRpbmdzEg8KB2VuYWJsZWQYASABKAgSOgoGdmFsdWVzGAIgAygLMioudGV0aGVyLm5vZGUudjEuUGx1Z2luU2V0dGluZ3MuVmFsdWVzRW50cnkaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIUChJMaXN0UGx1Z2luc1JlcXVlc3QiUwoTTGlzdFBsdWdpbnNSZXNwb25zZRInCgdwbHVnaW5zGAEgAygLMhYudGV0aGVyLm5vZGUudjEuUGx1Z2luEhMKC3BsdWdpbnNfZGlyGAIgASgJIr8BCgZQbHVnaW4SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDwoHdmVyc2lvbhgDIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCRILCgNkaXIYBSABKAkSDwoHaGFzX21jcBgGIAEoCBIRCgloYXNfc2tpbGwYByABKAgSNAoIc2V0dGluZ3MYCCADKAsyIi50ZXRoZXIubm9kZS52MS5QbHVnaW5TZXR0aW5nRmllbGQSDQoFZXJyb3IYCSABKAkixwEKElBsdWdpblNldHRpbmdGaWVsZBILCgNrZXkYASABKAkSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDAoEdHlwZRgEIAEoCRIQCghyZXF1aXJlZBgFIAEoCBIVCg1kZWZhdWx0X3ZhbHVlGAYgASgJEhMKC3BsYWNlaG9sZGVyGAcgASgJEjQKB29wdGlvbnMYCCADKAsyIy50ZXRoZXIubm9kZS52MS5QbHVnaW5TZXR0aW5nT3B0aW9uIjMKE1BsdWdpblNldHRpbmdPcHRpb24SDQoFdmFsdWUYASABKAkSDQoFbGFiZWwYAiABKAkiZQoNQWdlbnRTZXR0aW5ncxIQCghkaXNhYmxlZBgBIAEoCBIPCgdjb21tYW5kGAIgASgJEhgKEGRlbGVnYXRpb25fbW9kZWwYAyABKAkSFwoPZGVsZWdhdGlvbl9tb2RlGAQgASgJIhQKEkdldFNldHRpbmdzUmVxdWVzdCJFChNHZXRTZXR0aW5nc1Jlc3BvbnNlEi4KCHNldHRpbmdzGAEgASgLMhwudGV0aGVyLm5vZGUudjEuTm9kZVNldHRpbmdzIkcKFVVwZGF0ZVNldHRpbmdzUmVxdWVzdBIuCghzZXR0aW5ncxgBIAEoCzIcLnRldGhlci5ub2RlLnYxLk5vZGVTZXR0aW5ncyJIChZVcGRhdGVTZXR0aW5nc1Jlc3BvbnNlEi4KCHNldHRpbmdzGAEgASgLMhwudGV0aGVyLm5vZGUudjEuTm9kZVNldHRpbmdzIn4KGE9wZW5Db250cm9sQnJpZGdlUmVxdWVzdBIsCgVoZWxsbxgBIAEoCzIbLnRldGhlci5ub2RlLnYxLkJyaWRnZUhlbGxvSAASLAoFcmVwbHkYAiABKAsyGy50ZXRoZXIubm9kZS52MS5CcmlkZ2VSZXBseUgAQgYKBGtpbmQirgEKC0JyaWRnZUhlbGxvEg8KB25vZGVfaWQYASABKAkSEQoJZW50cnlfa2V5GAIgASgMEhAKCGVudHJ5X2lkGAMgASgJEjkKB3JlbmFtZWQYBCADKAsyKC50ZXRoZXIubm9kZS52MS5CcmlkZ2VIZWxsby5SZW5hbWVkRW50cnkaLgoMUmVuYW1lZEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWgoLQnJpZGdlUmVwbHkSDwoHY2FsbF9pZBgBIAEoCRIPCgdwYXlsb2FkGAIgASgMEhIKCmVycm9yX2NvZGUYAyABKAkSFQoNZXJyb3JfbWVzc2FnZRgEIAEoCSJNChlPcGVuQ29udHJvbEJyaWRnZVJlc3BvbnNlEg8KB2NhbGxfaWQYASABKAkSDgoGbWV0aG9kGAIgASgJEg8KB3BheWxvYWQYAyABKAwiTwoRU3luY1Jvc3RlclJlcXVlc3QSDAoEcm9vdBgBIAEoDBIsCgpzdGF0ZW1lbnRzGAIgAygLMhgudGV0aGVyLnJvc3Rlci52MS5TaWduZWQiQgoSU3luY1Jvc3RlclJlc3BvbnNlEiwKCnN0YXRlbWVudHMYASADKAsyGC50ZXRoZXIucm9zdGVyLnYxLlNpZ25lZCJiChNJbnN0YWxsQnVpbGRSZXF1ZXN0EjIKBXN0YXJ0GAEgASgLMiEudGV0aGVyLm5vZGUudjEuSW5zdGFsbEJ1aWxkU3RhcnRIABIPCgVjaHVuaxgCIAEoDEgAQgYKBGtpbmQiUQoRSW5zdGFsbEJ1aWxkU3RhcnQSDwoHdmVyc2lvbhgBIAEoCRINCgVidWlsZBgCIAEoCRIOCgZzaGEyNTYYAyABKAwSDAoEc2l6ZRgEIAEoBCIWChRJbnN0YWxsQnVpbGRSZXNwb25zZTKHBwoNU3lzdGVtU2VydmljZRJKCgdHZXRJbmZvEh4udGV0aGVyLm5vZGUudjEuR2V0SW5mb1JlcXVlc3QaHy50ZXRoZXIubm9kZS52MS5HZXRJbmZvUmVzcG9uc2USTQoIU2h1dGRvd24SHy50ZXRoZXIubm9kZS52MS5TaHV0ZG93blJlcXVlc3QaIC50ZXRoZXIubm9kZS52MS5TaHV0ZG93blJlc3BvbnNlElYKC0dldFNldHRpbmdzEiIudGV0aGVyLm5vZGUudjEuR2V0U2V0dGluZ3NSZXF1ZXN0GiMudGV0aGVyLm5vZGUudjEuR2V0U2V0dGluZ3NSZXNwb25zZRJfCg5VcGRhdGVTZXR0aW5ncxIlLnRldGhlci5ub2RlLnYxLlVwZGF0ZVNldHRpbmdzUmVxdWVzdBomLnRldGhlci5ub2RlLnYxLlVwZGF0ZVNldHRpbmdzUmVzcG9uc2USVgoLTGlzdFBsdWdpbnMSIi50ZXRoZXIubm9kZS52MS5MaXN0UGx1Z2luc1JlcXVlc3QaIy50ZXRoZXIubm9kZS52MS5MaXN0UGx1Z2luc1Jlc3BvbnNlEmwKEU9wZW5Db250cm9sQnJpZGdlEigudGV0aGVyLm5vZGUudjEuT3BlbkNvbnRyb2xCcmlkZ2VSZXF1ZXN0GikudGV0aGVyLm5vZGUudjEuT3BlbkNvbnRyb2xCcmlkZ2VSZXNwb25zZSgBMAESUAoJR2V0SGVhbHRoEiAudGV0aGVyLm5vZGUudjEuR2V0SGVhbHRoUmVxdWVzdBohLnRldGhlci5ub2RlLnYxLkdldEhlYWx0aFJlc3BvbnNlElgKC1dhdGNoSGVhbHRoEiIudGV0aGVyLm5vZGUudjEuV2F0Y2hIZWFsdGhSZXF1ZXN0GiMudGV0aGVyLm5vZGUudjEuV2F0Y2hIZWFsdGhSZXNwb25zZTABElMKClN5bmNSb3N0ZXISIS50ZXRoZXIubm9kZS52MS5TeW5jUm9zdGVyUmVxdWVzdBoiLnRldGhlci5ub2RlLnYxLlN5bmNSb3N0ZXJSZXNwb25zZRJbCgxJbnN0YWxsQnVpbGQSIy50ZXRoZXIubm9kZS52MS5JbnN0YWxsQnVpbGRSZXF1ZXN0GiQudGV0aGVyLm5vZGUudjEuSW5zdGFsbEJ1aWxkUmVzcG9uc2UoAUK2AQoSY29tLnRldGhlci5ub2RlLnYxQgtTeXN0ZW1Qcm90b1ABWjlnaXRodWIuY29tL2toZWVzdS90ZXRoZXIvc2VydmVyL2dlbi90ZXRoZXIvbm9kZS92MTtub2RldjGiAgNUTliqAg5UZXRoZXIuTm9kZS5WMcoCDlRldGhlclxOb2RlXFYx4gIaVGV0aGVyXE5vZGVcVjFcR1BCTWV0YWRhdGHqAhBUZXRoZXI6Ok5vZGU6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_tether_roster_v1_roster]);
 
 /**
  * @generated from message tether.node.v1.GetInfoRequest
@@ -515,6 +515,13 @@ export type NodeSettings = Message<"tether.node.v1.NodeSettings"> & {
    * @generated from field: string title_instructions = 3;
    */
   titleInstructions: string;
+
+  /**
+   * Per-plugin enablement and setting values, keyed by Plugin.id.
+   *
+   * @generated from field: map<string, tether.node.v1.PluginSettings> plugins = 4;
+   */
+  plugins: { [key: string]: PluginSettings };
 };
 
 /**
@@ -523,6 +530,202 @@ export type NodeSettings = Message<"tether.node.v1.NodeSettings"> & {
  */
 export const NodeSettingsSchema: GenMessage<NodeSettings> = /*@__PURE__*/
   messageDesc(file_tether_node_v1_system, 14);
+
+/**
+ * @generated from message tether.node.v1.PluginSettings
+ */
+export type PluginSettings = Message<"tether.node.v1.PluginSettings"> & {
+  /**
+   * @generated from field: bool enabled = 1;
+   */
+  enabled: boolean;
+
+  /**
+   * Setting key -> configured value (mapped to the plugin's declared env vars).
+   *
+   * @generated from field: map<string, string> values = 2;
+   */
+  values: { [key: string]: string };
+};
+
+/**
+ * Describes the message tether.node.v1.PluginSettings.
+ * Use `create(PluginSettingsSchema)` to create a new message.
+ */
+export const PluginSettingsSchema: GenMessage<PluginSettings> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_system, 15);
+
+/**
+ * @generated from message tether.node.v1.ListPluginsRequest
+ */
+export type ListPluginsRequest = Message<"tether.node.v1.ListPluginsRequest"> & {
+};
+
+/**
+ * Describes the message tether.node.v1.ListPluginsRequest.
+ * Use `create(ListPluginsRequestSchema)` to create a new message.
+ */
+export const ListPluginsRequestSchema: GenMessage<ListPluginsRequest> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_system, 16);
+
+/**
+ * @generated from message tether.node.v1.ListPluginsResponse
+ */
+export type ListPluginsResponse = Message<"tether.node.v1.ListPluginsResponse"> & {
+  /**
+   * @generated from field: repeated tether.node.v1.Plugin plugins = 1;
+   */
+  plugins: Plugin[];
+
+  /**
+   * Primary directory where the node scans for installed plugins.
+   *
+   * @generated from field: string plugins_dir = 2;
+   */
+  pluginsDir: string;
+};
+
+/**
+ * Describes the message tether.node.v1.ListPluginsResponse.
+ * Use `create(ListPluginsResponseSchema)` to create a new message.
+ */
+export const ListPluginsResponseSchema: GenMessage<ListPluginsResponse> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_system, 17);
+
+/**
+ * @generated from message tether.node.v1.Plugin
+ */
+export type Plugin = Message<"tether.node.v1.Plugin"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string version = 3;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string description = 4;
+   */
+  description: string;
+
+  /**
+   * @generated from field: string dir = 5;
+   */
+  dir: string;
+
+  /**
+   * @generated from field: bool has_mcp = 6;
+   */
+  hasMcp: boolean;
+
+  /**
+   * @generated from field: bool has_skill = 7;
+   */
+  hasSkill: boolean;
+
+  /**
+   * @generated from field: repeated tether.node.v1.PluginSettingField settings = 8;
+   */
+  settings: PluginSettingField[];
+
+  /**
+   * Non-empty when the plugin manifest or executable has an error.
+   *
+   * @generated from field: string error = 9;
+   */
+  error: string;
+};
+
+/**
+ * Describes the message tether.node.v1.Plugin.
+ * Use `create(PluginSchema)` to create a new message.
+ */
+export const PluginSchema: GenMessage<Plugin> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_system, 18);
+
+/**
+ * @generated from message tether.node.v1.PluginSettingField
+ */
+export type PluginSettingField = Message<"tether.node.v1.PluginSettingField"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * "string", "url", "secret", "number", "boolean", or "select".
+   *
+   * @generated from field: string type = 4;
+   */
+  type: string;
+
+  /**
+   * @generated from field: bool required = 5;
+   */
+  required: boolean;
+
+  /**
+   * @generated from field: string default_value = 6;
+   */
+  defaultValue: string;
+
+  /**
+   * @generated from field: string placeholder = 7;
+   */
+  placeholder: string;
+
+  /**
+   * @generated from field: repeated tether.node.v1.PluginSettingOption options = 8;
+   */
+  options: PluginSettingOption[];
+};
+
+/**
+ * Describes the message tether.node.v1.PluginSettingField.
+ * Use `create(PluginSettingFieldSchema)` to create a new message.
+ */
+export const PluginSettingFieldSchema: GenMessage<PluginSettingField> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_system, 19);
+
+/**
+ * @generated from message tether.node.v1.PluginSettingOption
+ */
+export type PluginSettingOption = Message<"tether.node.v1.PluginSettingOption"> & {
+  /**
+   * @generated from field: string value = 1;
+   */
+  value: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+};
+
+/**
+ * Describes the message tether.node.v1.PluginSettingOption.
+ * Use `create(PluginSettingOptionSchema)` to create a new message.
+ */
+export const PluginSettingOptionSchema: GenMessage<PluginSettingOption> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_system, 20);
 
 /**
  * @generated from message tether.node.v1.AgentSettings
@@ -563,7 +766,7 @@ export type AgentSettings = Message<"tether.node.v1.AgentSettings"> & {
  * Use `create(AgentSettingsSchema)` to create a new message.
  */
 export const AgentSettingsSchema: GenMessage<AgentSettings> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 15);
+  messageDesc(file_tether_node_v1_system, 21);
 
 /**
  * @generated from message tether.node.v1.GetSettingsRequest
@@ -576,7 +779,7 @@ export type GetSettingsRequest = Message<"tether.node.v1.GetSettingsRequest"> & 
  * Use `create(GetSettingsRequestSchema)` to create a new message.
  */
 export const GetSettingsRequestSchema: GenMessage<GetSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 16);
+  messageDesc(file_tether_node_v1_system, 22);
 
 /**
  * @generated from message tether.node.v1.GetSettingsResponse
@@ -593,7 +796,7 @@ export type GetSettingsResponse = Message<"tether.node.v1.GetSettingsResponse"> 
  * Use `create(GetSettingsResponseSchema)` to create a new message.
  */
 export const GetSettingsResponseSchema: GenMessage<GetSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 17);
+  messageDesc(file_tether_node_v1_system, 23);
 
 /**
  * @generated from message tether.node.v1.UpdateSettingsRequest
@@ -610,7 +813,7 @@ export type UpdateSettingsRequest = Message<"tether.node.v1.UpdateSettingsReques
  * Use `create(UpdateSettingsRequestSchema)` to create a new message.
  */
 export const UpdateSettingsRequestSchema: GenMessage<UpdateSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 18);
+  messageDesc(file_tether_node_v1_system, 24);
 
 /**
  * @generated from message tether.node.v1.UpdateSettingsResponse
@@ -627,7 +830,7 @@ export type UpdateSettingsResponse = Message<"tether.node.v1.UpdateSettingsRespo
  * Use `create(UpdateSettingsResponseSchema)` to create a new message.
  */
 export const UpdateSettingsResponseSchema: GenMessage<UpdateSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 19);
+  messageDesc(file_tether_node_v1_system, 25);
 
 /**
  * @generated from message tether.node.v1.OpenControlBridgeRequest
@@ -660,7 +863,7 @@ export type OpenControlBridgeRequest = Message<"tether.node.v1.OpenControlBridge
  * Use `create(OpenControlBridgeRequestSchema)` to create a new message.
  */
 export const OpenControlBridgeRequestSchema: GenMessage<OpenControlBridgeRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 20);
+  messageDesc(file_tether_node_v1_system, 26);
 
 /**
  * @generated from message tether.node.v1.BridgeHello
@@ -701,7 +904,7 @@ export type BridgeHello = Message<"tether.node.v1.BridgeHello"> & {
  * Use `create(BridgeHelloSchema)` to create a new message.
  */
 export const BridgeHelloSchema: GenMessage<BridgeHello> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 21);
+  messageDesc(file_tether_node_v1_system, 27);
 
 /**
  * @generated from message tether.node.v1.BridgeReply
@@ -733,7 +936,7 @@ export type BridgeReply = Message<"tether.node.v1.BridgeReply"> & {
  * Use `create(BridgeReplySchema)` to create a new message.
  */
 export const BridgeReplySchema: GenMessage<BridgeReply> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 22);
+  messageDesc(file_tether_node_v1_system, 28);
 
 /**
  * @generated from message tether.node.v1.OpenControlBridgeResponse
@@ -760,7 +963,7 @@ export type OpenControlBridgeResponse = Message<"tether.node.v1.OpenControlBridg
  * Use `create(OpenControlBridgeResponseSchema)` to create a new message.
  */
 export const OpenControlBridgeResponseSchema: GenMessage<OpenControlBridgeResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 23);
+  messageDesc(file_tether_node_v1_system, 29);
 
 /**
  * @generated from message tether.node.v1.SyncRosterRequest
@@ -784,7 +987,7 @@ export type SyncRosterRequest = Message<"tether.node.v1.SyncRosterRequest"> & {
  * Use `create(SyncRosterRequestSchema)` to create a new message.
  */
 export const SyncRosterRequestSchema: GenMessage<SyncRosterRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 24);
+  messageDesc(file_tether_node_v1_system, 30);
 
 /**
  * @generated from message tether.node.v1.SyncRosterResponse
@@ -803,7 +1006,7 @@ export type SyncRosterResponse = Message<"tether.node.v1.SyncRosterResponse"> & 
  * Use `create(SyncRosterResponseSchema)` to create a new message.
  */
 export const SyncRosterResponseSchema: GenMessage<SyncRosterResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 25);
+  messageDesc(file_tether_node_v1_system, 31);
 
 /**
  * @generated from message tether.node.v1.InstallBuildRequest
@@ -836,7 +1039,7 @@ export type InstallBuildRequest = Message<"tether.node.v1.InstallBuildRequest"> 
  * Use `create(InstallBuildRequestSchema)` to create a new message.
  */
 export const InstallBuildRequestSchema: GenMessage<InstallBuildRequest> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 26);
+  messageDesc(file_tether_node_v1_system, 32);
 
 /**
  * @generated from message tether.node.v1.InstallBuildStart
@@ -872,7 +1075,7 @@ export type InstallBuildStart = Message<"tether.node.v1.InstallBuildStart"> & {
  * Use `create(InstallBuildStartSchema)` to create a new message.
  */
 export const InstallBuildStartSchema: GenMessage<InstallBuildStart> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 27);
+  messageDesc(file_tether_node_v1_system, 33);
 
 /**
  * @generated from message tether.node.v1.InstallBuildResponse
@@ -885,7 +1088,7 @@ export type InstallBuildResponse = Message<"tether.node.v1.InstallBuildResponse"
  * Use `create(InstallBuildResponseSchema)` to create a new message.
  */
 export const InstallBuildResponseSchema: GenMessage<InstallBuildResponse> = /*@__PURE__*/
-  messageDesc(file_tether_node_v1_system, 28);
+  messageDesc(file_tether_node_v1_system, 34);
 
 /**
  * SystemService describes the node process itself.
@@ -930,6 +1133,16 @@ export const SystemService: GenService<{
     methodKind: "unary";
     input: typeof UpdateSettingsRequestSchema;
     output: typeof UpdateSettingsResponseSchema;
+  },
+  /**
+   * Lists modular plugins installed on this node (from <node-root>/plugins/*\/plugin.json).
+   *
+   * @generated from rpc tether.node.v1.SystemService.ListPlugins
+   */
+  listPlugins: {
+    methodKind: "unary";
+    input: typeof ListPluginsRequestSchema;
+    output: typeof ListPluginsResponseSchema;
   },
   /**
    * Opens a persistent bidirectional control bridge from the hub to the node.

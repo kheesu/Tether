@@ -108,6 +108,8 @@ type Manager struct {
 	cliPath     string
 	socketPath  string
 	remoteWatch WatchDeliverer
+	// extraMCPServers are stdio MCP servers injected by enabled node plugins.
+	extraMCPServers []driver.MCPServer
 
 	// Automatic session title generation settings & backend (t3code-style).
 	disableAutoTitle  bool
@@ -459,6 +461,21 @@ func (m *Manager) ApplySettings(settings *nodev1.NodeSettings) {
 		m.offer(id, false)
 	}
 	m.publishAgents()
+}
+
+// SetExtraMCPServers replaces the plugin-supplied MCP servers attached to new
+// agent processes. Running agent processes keep their existing MCP config until
+// restarted.
+func (m *Manager) SetExtraMCPServers(servers []driver.MCPServer) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.extraMCPServers = slices.Clone(servers)
+}
+
+func (m *Manager) extraMCP() []driver.MCPServer {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.extraMCPServers)
 }
 
 // SetTitleGenerator overrides the title generator (primarily for tests).

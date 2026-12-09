@@ -144,6 +144,24 @@ func installManagedSkill(dir, content string) error {
 	return writeFileAtomic(markerPath, []byte(wantHash), 0o644)
 }
 
+// removeManagedSkill removes dir/SKILL.md only when it still matches the hash
+// recorded by installManagedSkill, leaving user-edited files intact.
+func removeManagedSkill(dir string) {
+	skillPath := filepath.Join(dir, "SKILL.md")
+	markerPath := filepath.Join(dir, managedSkillMarker)
+	existing, err := os.ReadFile(skillPath)
+	if err != nil {
+		return
+	}
+	recorded, merr := os.ReadFile(markerPath)
+	if merr != nil || string(recorded) != sha256Hex(existing) {
+		return
+	}
+	_ = os.Remove(skillPath)
+	_ = os.Remove(markerPath)
+	_ = os.Remove(dir)
+}
+
 func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".tether-skill-*")
 	if err != nil {

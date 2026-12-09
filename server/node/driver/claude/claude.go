@@ -43,7 +43,9 @@ func (d *Driver) Interactive() []string { return []string{d.Bin} }
 
 // InteractiveRemote is Claude Code's own interface working on r.
 func (d *Driver) InteractiveRemote(r *driver.Remote) []string {
-	return append([]string{d.Bin}, remoteArgs(driver.Spec{Remote: r})...)
+	spec := driver.Spec{Remote: r}
+	out := append([]string{d.Bin}, mcpConfigArgs(spec)...)
+	return append(out, remoteArgs(spec)...)
 }
 
 // Agent leaves models and modes to Probe.
@@ -118,6 +120,7 @@ func args(spec driver.Spec, session string) []string {
 	if pm := permissionMode(s); pm != "" {
 		out = append(out, "--permission-mode", pm)
 	}
+	out = append(out, mcpConfigArgs(spec)...)
 	out = append(out, remoteArgs(spec)...)
 	if spec.ReadOnly {
 		disallowed := "Edit,Write,NotebookEdit"

@@ -94,6 +94,9 @@ func (l Layout) ReviewBlobs() string { return filepath.Join(l.Root, "review", "b
 // Scripts is the node-wide scripts manifest shared by every workspace.
 func (l Layout) Scripts() string { return filepath.Join(l.Root, "scripts.json") }
 
+// Plugins is the directory scanned for modular node plugins (<dir>/*/plugin.json).
+func (l Layout) Plugins() string { return filepath.Join(l.Root, "plugins") }
+
 // SSHControl holds the sockets of ssh master connections to targets.
 func (l Layout) SSHControl() string { return filepath.Join(l.Root, "run", "ssh") }
 

@@ -52,10 +52,21 @@ type Spec struct {
 	Settings Settings
 	// Extra KEY=VALUE environment variables injected into the agent subprocess.
 	Env []string
+	// ExtraMCPServers are additional stdio MCP servers (e.g. from enabled node
+	// plugins) attached to the session alongside any Remote tools.
+	ExtraMCPServers []MCPServer
 	// Remote, when set, has the agent work on another machine: Cwd is then a
 	// scratch directory of the session on this node, and the agent's file
 	// and shell tools are replaced by those Remote.Tools serves.
 	Remote *Remote
+}
+
+// MCPServer describes a stdio MCP server attached to an agent session.
+type MCPServer struct {
+	Name    string
+	Command string
+	Args    []string
+	Env     map[string]string
 }
 
 // Remote is a workspace on another machine.

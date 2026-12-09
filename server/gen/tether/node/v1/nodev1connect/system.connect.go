@@ -33,6 +33,8 @@ const (
 	// SystemServiceUpdateSettingsProcedure is the procedure name of the SystemService's UpdateSettings
 	// RPC.
 	SystemServiceUpdateSettingsProcedure = "/tether.node.v1.SystemService/UpdateSettings"
+	// SystemServiceListPluginsProcedure is the procedure name of the SystemService's ListPlugins RPC.
+	SystemServiceListPluginsProcedure = "/tether.node.v1.SystemService/ListPlugins"
 	// SystemServiceOpenControlBridgeProcedure is the procedure name of the SystemService's
 	// OpenControlBridge RPC.
 	SystemServiceOpenControlBridgeProcedure = "/tether.node.v1.SystemService/OpenControlBridge"
@@ -73,6 +75,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_tether_node_v1_system_proto.Services().ByName("SystemService").Methods().ByName("UpdateSettings"),
 			Procedure:  SystemServiceUpdateSettingsProcedure,
+		}
+	})
+	systemServiceListPluginsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_system_proto.Services().ByName("SystemService").Methods().ByName("ListPlugins"),
+			Procedure:  SystemServiceListPluginsProcedure,
 		}
 	})
 	systemServiceOpenControlBridgeSpec = sync.OnceValue(func() connect.Spec {
@@ -122,6 +131,8 @@ type SystemServiceClient interface {
 	// Replaces the settings. Agents whose command changed are probed again;
 	// sessions already running keep their process until it restarts.
 	UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error)
+	// Lists modular plugins installed on this node (from <node-root>/plugins/*/plugin.json).
+	ListPlugins(context.Context, *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error)
 	// Opens a persistent bidirectional control bridge from the hub to the node.
 	// The hub sends an initial hello announcing the node's hub id, and replies to
 	// cross-node orchestration calls initiated by sessions running on this node.
@@ -244,6 +255,8 @@ type SystemServiceHandler interface {
 	// Replaces the settings. Agents whose command changed are probed again;
 	// sessions already running keep their process until it restarts.
 	UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error)
+	// Lists modular plugins installed on this node (from <node-root>/plugins/*/plugin.json).
+	ListPlugins(context.Context, *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error)
 	// Opens a persistent bidirectional control bridge from the hub to the node.
 	// The hub sends an initial hello announcing the node's hub id, and replies to
 	// cross-node orchestration calls initiated by sessions running on this node.
@@ -271,6 +284,7 @@ func RegisterSystemServiceHandler(server *connect.Server, svc SystemServiceHandl
 		connect.Method{Spec: systemServiceShutdownSpec(), Handler: adapter.shutdown},
 		connect.Method{Spec: systemServiceGetSettingsSpec(), Handler: adapter.getSettings},
 		connect.Method{Spec: systemServiceUpdateSettingsSpec(), Handler: adapter.updateSettings},
+		connect.Method{Spec: systemServiceListPluginsSpec(), Handler: adapter.listPlugins},
 		connect.Method{Spec: systemServiceOpenControlBridgeSpec(), Handler: adapter.openControlBridge},
 		connect.Method{Spec: systemServiceGetHealthSpec(), Handler: adapter.getHealth},
 		connect.Method{Spec: systemServiceWatchHealthSpec(), Handler: adapter.watchHealth},
@@ -354,6 +368,10 @@ func (UnimplementedSystemServiceHandler) UpdateSettings(context.Context, *v1.Upd
 	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SystemService.UpdateSettings is not implemented")
 }
 
+func (UnimplementedSystemServiceHandler) ListPlugins(context.Context, *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SystemService.ListPlugins is not implemented")
+}
+
 func (UnimplementedSystemServiceHandler) OpenControlBridge(context.Context, SystemServiceOpenControlBridgeServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SystemService.OpenControlBridge is not implemented")
 }
@@ -405,6 +423,14 @@ func (c *systemServiceClient) GetSettings(ctx context.Context, req *v1.GetSettin
 func (c *systemServiceClient) UpdateSettings(ctx context.Context, req *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error) {
 	var res v1.UpdateSettingsResponse
 	if err := c.client.CallUnary(ctx, systemServiceUpdateSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *systemServiceClient) ListPlugins(ctx context.Context, req *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error) {
+	var res v1.ListPluginsResponse
+	if err := c.client.CallUnary(ctx, systemServiceListPluginsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -494,6 +520,18 @@ func (h systemServiceHandler) updateSettings(ctx context.Context, _ connect.Spec
 		return err
 	}
 	res, err := h.svc.UpdateSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h systemServiceHandler) listPlugins(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListPluginsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListPlugins(ctx, &req)
 	if err != nil {
 		return err
 	}

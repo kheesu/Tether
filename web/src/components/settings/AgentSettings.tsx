@@ -69,6 +69,7 @@ function updateAgent(
       settings: {
         disableAutoTitle: settings.disableAutoTitle,
         titleInstructions: settings.titleInstructions,
+        plugins: settings.plugins,
         agents: {
           ...settings.agents,
           [id]: create(AgentSettingsSchema, { disabled, command, delegationModel, delegationMode, ...patch }),

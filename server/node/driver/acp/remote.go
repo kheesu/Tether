@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/kheesu/tether/server/node/driver"
 	"github.com/kheesu/tether/server/node/target/tools"
@@ -20,12 +22,18 @@ const agyRemoteAgent = "tether-remote"
 
 // writeAgyRemoteAgent writes agyRemoteAgent for r into cwd, where agy looks
 // for a project's agents.
-func writeAgyRemoteAgent(cwd string, r *driver.Remote) error {
+func writeAgyRemoteAgent(cwd string, r *driver.Remote, extra []driver.MCPServer) error {
 	dir := filepath.Join(cwd, ".agents", "agents")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 	name, _, _ := r.MCPServer()
+	mcpNames := []string{name}
+	for _, s := range extra {
+		if s.Name != "" && s.Name != name {
+			mcpNames = append(mcpNames, s.Name)
+		}
+	}
 	body := fmt.Sprintf(`---
 name: %s
 description: Works on a project on another machine, only through the tools of the %q MCP server.
@@ -35,18 +43,41 @@ tools: []
 mcp: [%s]
 ---
 %s
-`, agyRemoteAgent, name, name, r.Prompt(fmt.Sprintf("%q MCP server's", name)))
+`, agyRemoteAgent, name, strings.Join(mcpNames, ", "), r.Prompt(fmt.Sprintf("%q MCP server's", name)))
 	return os.WriteFile(filepath.Join(dir, agyRemoteAgent+".md"), []byte(body), 0o600)
 }
 
 // mcpServers are the MCP servers a session is given: the remote tools for a
-// workspace on another machine, else none.
-func mcpServers(r *driver.Remote) []any {
-	if r == nil {
-		return []any{}
+// workspace on another machine, plus any plugin-supplied extra MCP servers.
+func mcpServers(r *driver.Remote, extra []driver.MCPServer) []any {
+	out := []any{}
+	seen := map[string]bool{}
+	if r != nil {
+		name, command, args := r.MCPServer()
+		seen[name] = true
+		out = append(out, map[string]any{"name": name, "command": command, "args": args, "env": []any{}})
 	}
-	name, command, args := r.MCPServer()
-	return []any{map[string]any{"name": name, "command": command, "args": args, "env": []any{}}}
+	for _, s := range extra {
+		if s.Name == "" || s.Command == "" || seen[s.Name] {
+			continue
+		}
+		seen[s.Name] = true
+		args := s.Args
+		if args == nil {
+			args = []string{}
+		}
+		env := make([]map[string]string, 0, len(s.Env))
+		for _, k := range slices.Sorted(maps.Keys(s.Env)) {
+			env = append(env, map[string]string{"name": k, "value": s.Env[k]})
+		}
+		out = append(out, map[string]any{
+			"name":    s.Name,
+			"command": s.Command,
+			"args":    args,
+			"env":     env,
+		})
+	}
+	return out
 }
 
 // mcpCall is how agy shows a call of an MCP tool.

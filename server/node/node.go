@@ -159,6 +159,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	}
 	n.sessions.SetNodeRoot(layout.Root)
 	n.sessions.SetCLIEnv(layout.OrchCLI(), layout.OrchSocket())
+	n.applyPlugins(n.settings.current)
 	n.sessions.SetRemoteWatchDeliverer(func(ctx context.Context, targetNodeID, targetSession string, callbacks []*nodev1.WatchCallback) (bool, error) {
 		req := orch.WatchDeliverRequest{TargetNode: targetNodeID, TargetSession: targetSession}
 		for _, cb := range callbacks {

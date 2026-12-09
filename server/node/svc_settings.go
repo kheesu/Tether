@@ -22,3 +22,7 @@ func (s systemService) UpdateSettings(ctx context.Context, req *nodev1.UpdateSet
 	}
 	return &nodev1.UpdateSettingsResponse{Settings: ns}, nil
 }
+
+func (s systemService) ListPlugins(ctx context.Context, _ *nodev1.ListPluginsRequest) (*nodev1.ListPluginsResponse, error) {
+	return s.n.ListPlugins(), nil
+}

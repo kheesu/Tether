@@ -984,8 +984,10 @@ type NodeSettings struct {
 	DisableAutoTitle bool `protobuf:"varint,2,opt,name=disable_auto_title,json=disableAutoTitle,proto3" json:"disable_auto_title,omitempty"`
 	// Optional extra instructions appended to the session title generation prompt.
 	TitleInstructions string `protobuf:"bytes,3,opt,name=title_instructions,json=titleInstructions,proto3" json:"title_instructions,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Per-plugin enablement and setting values, keyed by Plugin.id.
+	Plugins       map[string]*PluginSettings `protobuf:"bytes,4,rep,name=plugins,proto3" json:"plugins,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NodeSettings) Reset() {
@@ -1039,6 +1041,417 @@ func (x *NodeSettings) GetTitleInstructions() string {
 	return ""
 }
 
+func (x *NodeSettings) GetPlugins() map[string]*PluginSettings {
+	if x != nil {
+		return x.Plugins
+	}
+	return nil
+}
+
+type PluginSettings struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Setting key -> configured value (mapped to the plugin's declared env vars).
+	Values        map[string]string `protobuf:"bytes,2,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginSettings) Reset() {
+	*x = PluginSettings{}
+	mi := &file_tether_node_v1_system_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginSettings) ProtoMessage() {}
+
+func (x *PluginSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_system_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginSettings.ProtoReflect.Descriptor instead.
+func (*PluginSettings) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *PluginSettings) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *PluginSettings) GetValues() map[string]string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+type ListPluginsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPluginsRequest) Reset() {
+	*x = ListPluginsRequest{}
+	mi := &file_tether_node_v1_system_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPluginsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPluginsRequest) ProtoMessage() {}
+
+func (x *ListPluginsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_system_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPluginsRequest.ProtoReflect.Descriptor instead.
+func (*ListPluginsRequest) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{16}
+}
+
+type ListPluginsResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Plugins []*Plugin              `protobuf:"bytes,1,rep,name=plugins,proto3" json:"plugins,omitempty"`
+	// Primary directory where the node scans for installed plugins.
+	PluginsDir    string `protobuf:"bytes,2,opt,name=plugins_dir,json=pluginsDir,proto3" json:"plugins_dir,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPluginsResponse) Reset() {
+	*x = ListPluginsResponse{}
+	mi := &file_tether_node_v1_system_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPluginsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPluginsResponse) ProtoMessage() {}
+
+func (x *ListPluginsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_system_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPluginsResponse.ProtoReflect.Descriptor instead.
+func (*ListPluginsResponse) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListPluginsResponse) GetPlugins() []*Plugin {
+	if x != nil {
+		return x.Plugins
+	}
+	return nil
+}
+
+func (x *ListPluginsResponse) GetPluginsDir() string {
+	if x != nil {
+		return x.PluginsDir
+	}
+	return ""
+}
+
+type Plugin struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title       string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Version     string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	Description string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Dir         string                 `protobuf:"bytes,5,opt,name=dir,proto3" json:"dir,omitempty"`
+	HasMcp      bool                   `protobuf:"varint,6,opt,name=has_mcp,json=hasMcp,proto3" json:"has_mcp,omitempty"`
+	HasSkill    bool                   `protobuf:"varint,7,opt,name=has_skill,json=hasSkill,proto3" json:"has_skill,omitempty"`
+	Settings    []*PluginSettingField  `protobuf:"bytes,8,rep,name=settings,proto3" json:"settings,omitempty"`
+	// Non-empty when the plugin manifest or executable has an error.
+	Error         string `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Plugin) Reset() {
+	*x = Plugin{}
+	mi := &file_tether_node_v1_system_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Plugin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Plugin) ProtoMessage() {}
+
+func (x *Plugin) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_system_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Plugin.ProtoReflect.Descriptor instead.
+func (*Plugin) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *Plugin) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Plugin) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Plugin) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *Plugin) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Plugin) GetDir() string {
+	if x != nil {
+		return x.Dir
+	}
+	return ""
+}
+
+func (x *Plugin) GetHasMcp() bool {
+	if x != nil {
+		return x.HasMcp
+	}
+	return false
+}
+
+func (x *Plugin) GetHasSkill() bool {
+	if x != nil {
+		return x.HasSkill
+	}
+	return false
+}
+
+func (x *Plugin) GetSettings() []*PluginSettingField {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *Plugin) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type PluginSettingField struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Key         string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Label       string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	// "string", "url", "secret", "number", "boolean", or "select".
+	Type          string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	Required      bool                   `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
+	DefaultValue  string                 `protobuf:"bytes,6,opt,name=default_value,json=defaultValue,proto3" json:"default_value,omitempty"`
+	Placeholder   string                 `protobuf:"bytes,7,opt,name=placeholder,proto3" json:"placeholder,omitempty"`
+	Options       []*PluginSettingOption `protobuf:"bytes,8,rep,name=options,proto3" json:"options,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginSettingField) Reset() {
+	*x = PluginSettingField{}
+	mi := &file_tether_node_v1_system_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginSettingField) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginSettingField) ProtoMessage() {}
+
+func (x *PluginSettingField) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_system_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginSettingField.ProtoReflect.Descriptor instead.
+func (*PluginSettingField) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *PluginSettingField) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *PluginSettingField) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *PluginSettingField) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *PluginSettingField) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *PluginSettingField) GetRequired() bool {
+	if x != nil {
+		return x.Required
+	}
+	return false
+}
+
+func (x *PluginSettingField) GetDefaultValue() string {
+	if x != nil {
+		return x.DefaultValue
+	}
+	return ""
+}
+
+func (x *PluginSettingField) GetPlaceholder() string {
+	if x != nil {
+		return x.Placeholder
+	}
+	return ""
+}
+
+func (x *PluginSettingField) GetOptions() []*PluginSettingOption {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+type PluginSettingOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Value         string                 `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginSettingOption) Reset() {
+	*x = PluginSettingOption{}
+	mi := &file_tether_node_v1_system_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginSettingOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginSettingOption) ProtoMessage() {}
+
+func (x *PluginSettingOption) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_system_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginSettingOption.ProtoReflect.Descriptor instead.
+func (*PluginSettingOption) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *PluginSettingOption) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *PluginSettingOption) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
 type AgentSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The agent is not offered, nor probed.
@@ -1056,7 +1469,7 @@ type AgentSettings struct {
 
 func (x *AgentSettings) Reset() {
 	*x = AgentSettings{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[15]
+	mi := &file_tether_node_v1_system_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1068,7 +1481,7 @@ func (x *AgentSettings) String() string {
 func (*AgentSettings) ProtoMessage() {}
 
 func (x *AgentSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[15]
+	mi := &file_tether_node_v1_system_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1081,7 +1494,7 @@ func (x *AgentSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentSettings.ProtoReflect.Descriptor instead.
 func (*AgentSettings) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{15}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AgentSettings) GetDisabled() bool {
@@ -1120,7 +1533,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[16]
+	mi := &file_tether_node_v1_system_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1132,7 +1545,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[16]
+	mi := &file_tether_node_v1_system_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1145,7 +1558,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{16}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{22}
 }
 
 type GetSettingsResponse struct {
@@ -1157,7 +1570,7 @@ type GetSettingsResponse struct {
 
 func (x *GetSettingsResponse) Reset() {
 	*x = GetSettingsResponse{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[17]
+	mi := &file_tether_node_v1_system_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1169,7 +1582,7 @@ func (x *GetSettingsResponse) String() string {
 func (*GetSettingsResponse) ProtoMessage() {}
 
 func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[17]
+	mi := &file_tether_node_v1_system_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1182,7 +1595,7 @@ func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{17}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetSettingsResponse) GetSettings() *NodeSettings {
@@ -1201,7 +1614,7 @@ type UpdateSettingsRequest struct {
 
 func (x *UpdateSettingsRequest) Reset() {
 	*x = UpdateSettingsRequest{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[18]
+	mi := &file_tether_node_v1_system_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1213,7 +1626,7 @@ func (x *UpdateSettingsRequest) String() string {
 func (*UpdateSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[18]
+	mi := &file_tether_node_v1_system_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1226,7 +1639,7 @@ func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{18}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UpdateSettingsRequest) GetSettings() *NodeSettings {
@@ -1245,7 +1658,7 @@ type UpdateSettingsResponse struct {
 
 func (x *UpdateSettingsResponse) Reset() {
 	*x = UpdateSettingsResponse{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[19]
+	mi := &file_tether_node_v1_system_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1257,7 +1670,7 @@ func (x *UpdateSettingsResponse) String() string {
 func (*UpdateSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[19]
+	mi := &file_tether_node_v1_system_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1270,7 +1683,7 @@ func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{19}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UpdateSettingsResponse) GetSettings() *NodeSettings {
@@ -1293,7 +1706,7 @@ type OpenControlBridgeRequest struct {
 
 func (x *OpenControlBridgeRequest) Reset() {
 	*x = OpenControlBridgeRequest{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[20]
+	mi := &file_tether_node_v1_system_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1305,7 +1718,7 @@ func (x *OpenControlBridgeRequest) String() string {
 func (*OpenControlBridgeRequest) ProtoMessage() {}
 
 func (x *OpenControlBridgeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[20]
+	mi := &file_tether_node_v1_system_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1318,7 +1731,7 @@ func (x *OpenControlBridgeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenControlBridgeRequest.ProtoReflect.Descriptor instead.
 func (*OpenControlBridgeRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{20}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *OpenControlBridgeRequest) GetKind() isOpenControlBridgeRequest_Kind {
@@ -1381,7 +1794,7 @@ type BridgeHello struct {
 
 func (x *BridgeHello) Reset() {
 	*x = BridgeHello{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[21]
+	mi := &file_tether_node_v1_system_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1393,7 +1806,7 @@ func (x *BridgeHello) String() string {
 func (*BridgeHello) ProtoMessage() {}
 
 func (x *BridgeHello) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[21]
+	mi := &file_tether_node_v1_system_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1406,7 +1819,7 @@ func (x *BridgeHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BridgeHello.ProtoReflect.Descriptor instead.
 func (*BridgeHello) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{21}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *BridgeHello) GetNodeId() string {
@@ -1449,7 +1862,7 @@ type BridgeReply struct {
 
 func (x *BridgeReply) Reset() {
 	*x = BridgeReply{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[22]
+	mi := &file_tether_node_v1_system_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1461,7 +1874,7 @@ func (x *BridgeReply) String() string {
 func (*BridgeReply) ProtoMessage() {}
 
 func (x *BridgeReply) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[22]
+	mi := &file_tether_node_v1_system_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1474,7 +1887,7 @@ func (x *BridgeReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BridgeReply.ProtoReflect.Descriptor instead.
 func (*BridgeReply) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{22}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *BridgeReply) GetCallId() string {
@@ -1516,7 +1929,7 @@ type OpenControlBridgeResponse struct {
 
 func (x *OpenControlBridgeResponse) Reset() {
 	*x = OpenControlBridgeResponse{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[23]
+	mi := &file_tether_node_v1_system_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1528,7 +1941,7 @@ func (x *OpenControlBridgeResponse) String() string {
 func (*OpenControlBridgeResponse) ProtoMessage() {}
 
 func (x *OpenControlBridgeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[23]
+	mi := &file_tether_node_v1_system_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1541,7 +1954,7 @@ func (x *OpenControlBridgeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenControlBridgeResponse.ProtoReflect.Descriptor instead.
 func (*OpenControlBridgeResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{23}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *OpenControlBridgeResponse) GetCallId() string {
@@ -1576,7 +1989,7 @@ type SyncRosterRequest struct {
 
 func (x *SyncRosterRequest) Reset() {
 	*x = SyncRosterRequest{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[24]
+	mi := &file_tether_node_v1_system_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1588,7 +2001,7 @@ func (x *SyncRosterRequest) String() string {
 func (*SyncRosterRequest) ProtoMessage() {}
 
 func (x *SyncRosterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[24]
+	mi := &file_tether_node_v1_system_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1601,7 +2014,7 @@ func (x *SyncRosterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncRosterRequest.ProtoReflect.Descriptor instead.
 func (*SyncRosterRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{24}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SyncRosterRequest) GetRoot() []byte {
@@ -1628,7 +2041,7 @@ type SyncRosterResponse struct {
 
 func (x *SyncRosterResponse) Reset() {
 	*x = SyncRosterResponse{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[25]
+	mi := &file_tether_node_v1_system_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1640,7 +2053,7 @@ func (x *SyncRosterResponse) String() string {
 func (*SyncRosterResponse) ProtoMessage() {}
 
 func (x *SyncRosterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[25]
+	mi := &file_tether_node_v1_system_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1653,7 +2066,7 @@ func (x *SyncRosterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncRosterResponse.ProtoReflect.Descriptor instead.
 func (*SyncRosterResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{25}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SyncRosterResponse) GetStatements() []*v1.Signed {
@@ -1676,7 +2089,7 @@ type InstallBuildRequest struct {
 
 func (x *InstallBuildRequest) Reset() {
 	*x = InstallBuildRequest{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[26]
+	mi := &file_tether_node_v1_system_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +2101,7 @@ func (x *InstallBuildRequest) String() string {
 func (*InstallBuildRequest) ProtoMessage() {}
 
 func (x *InstallBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[26]
+	mi := &file_tether_node_v1_system_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +2114,7 @@ func (x *InstallBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallBuildRequest.ProtoReflect.Descriptor instead.
 func (*InstallBuildRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{26}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *InstallBuildRequest) GetKind() isInstallBuildRequest_Kind {
@@ -1761,7 +2174,7 @@ type InstallBuildStart struct {
 
 func (x *InstallBuildStart) Reset() {
 	*x = InstallBuildStart{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[27]
+	mi := &file_tether_node_v1_system_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1773,7 +2186,7 @@ func (x *InstallBuildStart) String() string {
 func (*InstallBuildStart) ProtoMessage() {}
 
 func (x *InstallBuildStart) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[27]
+	mi := &file_tether_node_v1_system_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1786,7 +2199,7 @@ func (x *InstallBuildStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallBuildStart.ProtoReflect.Descriptor instead.
 func (*InstallBuildStart) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{27}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *InstallBuildStart) GetVersion() string {
@@ -1825,7 +2238,7 @@ type InstallBuildResponse struct {
 
 func (x *InstallBuildResponse) Reset() {
 	*x = InstallBuildResponse{}
-	mi := &file_tether_node_v1_system_proto_msgTypes[28]
+	mi := &file_tether_node_v1_system_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1837,7 +2250,7 @@ func (x *InstallBuildResponse) String() string {
 func (*InstallBuildResponse) ProtoMessage() {}
 
 func (x *InstallBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_system_proto_msgTypes[28]
+	mi := &file_tether_node_v1_system_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1850,7 +2263,7 @@ func (x *InstallBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallBuildResponse.ProtoReflect.Descriptor instead.
 func (*InstallBuildResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{28}
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{34}
 }
 
 var File_tether_node_v1_system_proto protoreflect.FileDescriptor
@@ -1936,14 +2349,51 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\x06detail\x18\x02 \x01(\v2 .tether.node.v1.NodeHealthDetailR\x06detail\x124\n" +
 	"\ahistory\x18\x03 \x03(\v2\x1a.tether.node.v1.NodeHealthR\ahistory\"\x11\n" +
 	"\x0fShutdownRequest\"\x12\n" +
-	"\x10ShutdownResponse\"\x87\x02\n" +
+	"\x10ShutdownResponse\"\xa8\x03\n" +
 	"\fNodeSettings\x12@\n" +
 	"\x06agents\x18\x01 \x03(\v2(.tether.node.v1.NodeSettings.AgentsEntryR\x06agents\x12,\n" +
 	"\x12disable_auto_title\x18\x02 \x01(\bR\x10disableAutoTitle\x12-\n" +
-	"\x12title_instructions\x18\x03 \x01(\tR\x11titleInstructions\x1aX\n" +
+	"\x12title_instructions\x18\x03 \x01(\tR\x11titleInstructions\x12C\n" +
+	"\aplugins\x18\x04 \x03(\v2).tether.node.v1.NodeSettings.PluginsEntryR\aplugins\x1aX\n" +
 	"\vAgentsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
-	"\x05value\x18\x02 \x01(\v2\x1d.tether.node.v1.AgentSettingsR\x05value:\x028\x01\"\x99\x01\n" +
+	"\x05value\x18\x02 \x01(\v2\x1d.tether.node.v1.AgentSettingsR\x05value:\x028\x01\x1aZ\n" +
+	"\fPluginsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x124\n" +
+	"\x05value\x18\x02 \x01(\v2\x1e.tether.node.v1.PluginSettingsR\x05value:\x028\x01\"\xa9\x01\n" +
+	"\x0ePluginSettings\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12B\n" +
+	"\x06values\x18\x02 \x03(\v2*.tether.node.v1.PluginSettings.ValuesEntryR\x06values\x1a9\n" +
+	"\vValuesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x14\n" +
+	"\x12ListPluginsRequest\"h\n" +
+	"\x13ListPluginsResponse\x120\n" +
+	"\aplugins\x18\x01 \x03(\v2\x16.tether.node.v1.PluginR\aplugins\x12\x1f\n" +
+	"\vplugins_dir\x18\x02 \x01(\tR\n" +
+	"pluginsDir\"\x88\x02\n" +
+	"\x06Plugin\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x10\n" +
+	"\x03dir\x18\x05 \x01(\tR\x03dir\x12\x17\n" +
+	"\ahas_mcp\x18\x06 \x01(\bR\x06hasMcp\x12\x1b\n" +
+	"\thas_skill\x18\a \x01(\bR\bhasSkill\x12>\n" +
+	"\bsettings\x18\b \x03(\v2\".tether.node.v1.PluginSettingFieldR\bsettings\x12\x14\n" +
+	"\x05error\x18\t \x01(\tR\x05error\"\x94\x02\n" +
+	"\x12PluginSettingField\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04type\x18\x04 \x01(\tR\x04type\x12\x1a\n" +
+	"\brequired\x18\x05 \x01(\bR\brequired\x12#\n" +
+	"\rdefault_value\x18\x06 \x01(\tR\fdefaultValue\x12 \n" +
+	"\vplaceholder\x18\a \x01(\tR\vplaceholder\x12=\n" +
+	"\aoptions\x18\b \x03(\v2#.tether.node.v1.PluginSettingOptionR\aoptions\"A\n" +
+	"\x13PluginSettingOption\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\"\x99\x01\n" +
 	"\rAgentSettings\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12\x18\n" +
 	"\acommand\x18\x02 \x01(\tR\acommand\x12)\n" +
@@ -1996,12 +2446,13 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\x05build\x18\x02 \x01(\tR\x05build\x12\x16\n" +
 	"\x06sha256\x18\x03 \x01(\fR\x06sha256\x12\x12\n" +
 	"\x04size\x18\x04 \x01(\x04R\x04size\"\x16\n" +
-	"\x14InstallBuildResponse2\xaf\x06\n" +
+	"\x14InstallBuildResponse2\x87\a\n" +
 	"\rSystemService\x12J\n" +
 	"\aGetInfo\x12\x1e.tether.node.v1.GetInfoRequest\x1a\x1f.tether.node.v1.GetInfoResponse\x12M\n" +
 	"\bShutdown\x12\x1f.tether.node.v1.ShutdownRequest\x1a .tether.node.v1.ShutdownResponse\x12V\n" +
 	"\vGetSettings\x12\".tether.node.v1.GetSettingsRequest\x1a#.tether.node.v1.GetSettingsResponse\x12_\n" +
-	"\x0eUpdateSettings\x12%.tether.node.v1.UpdateSettingsRequest\x1a&.tether.node.v1.UpdateSettingsResponse\x12l\n" +
+	"\x0eUpdateSettings\x12%.tether.node.v1.UpdateSettingsRequest\x1a&.tether.node.v1.UpdateSettingsResponse\x12V\n" +
+	"\vListPlugins\x12\".tether.node.v1.ListPluginsRequest\x1a#.tether.node.v1.ListPluginsResponse\x12l\n" +
 	"\x11OpenControlBridge\x12(.tether.node.v1.OpenControlBridgeRequest\x1a).tether.node.v1.OpenControlBridgeResponse(\x010\x01\x12P\n" +
 	"\tGetHealth\x12 .tether.node.v1.GetHealthRequest\x1a!.tether.node.v1.GetHealthResponse\x12X\n" +
 	"\vWatchHealth\x12\".tether.node.v1.WatchHealthRequest\x1a#.tether.node.v1.WatchHealthResponse0\x01\x12S\n" +
@@ -2022,7 +2473,7 @@ func file_tether_node_v1_system_proto_rawDescGZIP() []byte {
 	return file_tether_node_v1_system_proto_rawDescData
 }
 
-var file_tether_node_v1_system_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_tether_node_v1_system_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_tether_node_v1_system_proto_goTypes = []any{
 	(*GetInfoRequest)(nil),            // 0: tether.node.v1.GetInfoRequest
 	(*GetInfoResponse)(nil),           // 1: tether.node.v1.GetInfoResponse
@@ -2039,30 +2490,38 @@ var file_tether_node_v1_system_proto_goTypes = []any{
 	(*ShutdownRequest)(nil),           // 12: tether.node.v1.ShutdownRequest
 	(*ShutdownResponse)(nil),          // 13: tether.node.v1.ShutdownResponse
 	(*NodeSettings)(nil),              // 14: tether.node.v1.NodeSettings
-	(*AgentSettings)(nil),             // 15: tether.node.v1.AgentSettings
-	(*GetSettingsRequest)(nil),        // 16: tether.node.v1.GetSettingsRequest
-	(*GetSettingsResponse)(nil),       // 17: tether.node.v1.GetSettingsResponse
-	(*UpdateSettingsRequest)(nil),     // 18: tether.node.v1.UpdateSettingsRequest
-	(*UpdateSettingsResponse)(nil),    // 19: tether.node.v1.UpdateSettingsResponse
-	(*OpenControlBridgeRequest)(nil),  // 20: tether.node.v1.OpenControlBridgeRequest
-	(*BridgeHello)(nil),               // 21: tether.node.v1.BridgeHello
-	(*BridgeReply)(nil),               // 22: tether.node.v1.BridgeReply
-	(*OpenControlBridgeResponse)(nil), // 23: tether.node.v1.OpenControlBridgeResponse
-	(*SyncRosterRequest)(nil),         // 24: tether.node.v1.SyncRosterRequest
-	(*SyncRosterResponse)(nil),        // 25: tether.node.v1.SyncRosterResponse
-	(*InstallBuildRequest)(nil),       // 26: tether.node.v1.InstallBuildRequest
-	(*InstallBuildStart)(nil),         // 27: tether.node.v1.InstallBuildStart
-	(*InstallBuildResponse)(nil),      // 28: tether.node.v1.InstallBuildResponse
-	nil,                               // 29: tether.node.v1.NodeSettings.AgentsEntry
-	nil,                               // 30: tether.node.v1.BridgeHello.RenamedEntry
-	(*timestamppb.Timestamp)(nil),     // 31: google.protobuf.Timestamp
-	(*v1.Signed)(nil),                 // 32: tether.roster.v1.Signed
+	(*PluginSettings)(nil),            // 15: tether.node.v1.PluginSettings
+	(*ListPluginsRequest)(nil),        // 16: tether.node.v1.ListPluginsRequest
+	(*ListPluginsResponse)(nil),       // 17: tether.node.v1.ListPluginsResponse
+	(*Plugin)(nil),                    // 18: tether.node.v1.Plugin
+	(*PluginSettingField)(nil),        // 19: tether.node.v1.PluginSettingField
+	(*PluginSettingOption)(nil),       // 20: tether.node.v1.PluginSettingOption
+	(*AgentSettings)(nil),             // 21: tether.node.v1.AgentSettings
+	(*GetSettingsRequest)(nil),        // 22: tether.node.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),       // 23: tether.node.v1.GetSettingsResponse
+	(*UpdateSettingsRequest)(nil),     // 24: tether.node.v1.UpdateSettingsRequest
+	(*UpdateSettingsResponse)(nil),    // 25: tether.node.v1.UpdateSettingsResponse
+	(*OpenControlBridgeRequest)(nil),  // 26: tether.node.v1.OpenControlBridgeRequest
+	(*BridgeHello)(nil),               // 27: tether.node.v1.BridgeHello
+	(*BridgeReply)(nil),               // 28: tether.node.v1.BridgeReply
+	(*OpenControlBridgeResponse)(nil), // 29: tether.node.v1.OpenControlBridgeResponse
+	(*SyncRosterRequest)(nil),         // 30: tether.node.v1.SyncRosterRequest
+	(*SyncRosterResponse)(nil),        // 31: tether.node.v1.SyncRosterResponse
+	(*InstallBuildRequest)(nil),       // 32: tether.node.v1.InstallBuildRequest
+	(*InstallBuildStart)(nil),         // 33: tether.node.v1.InstallBuildStart
+	(*InstallBuildResponse)(nil),      // 34: tether.node.v1.InstallBuildResponse
+	nil,                               // 35: tether.node.v1.NodeSettings.AgentsEntry
+	nil,                               // 36: tether.node.v1.NodeSettings.PluginsEntry
+	nil,                               // 37: tether.node.v1.PluginSettings.ValuesEntry
+	nil,                               // 38: tether.node.v1.BridgeHello.RenamedEntry
+	(*timestamppb.Timestamp)(nil),     // 39: google.protobuf.Timestamp
+	(*v1.Signed)(nil),                 // 40: tether.roster.v1.Signed
 }
 var file_tether_node_v1_system_proto_depIdxs = []int32{
 	2,  // 0: tether.node.v1.GetInfoResponse.info:type_name -> tether.node.v1.NodeInfo
-	31, // 1: tether.node.v1.NodeInfo.start_time:type_name -> google.protobuf.Timestamp
+	39, // 1: tether.node.v1.NodeInfo.start_time:type_name -> google.protobuf.Timestamp
 	3,  // 2: tether.node.v1.NodeInfo.health:type_name -> tether.node.v1.NodeHealth
-	31, // 3: tether.node.v1.NodeHealth.sample_time:type_name -> google.protobuf.Timestamp
+	39, // 3: tether.node.v1.NodeHealth.sample_time:type_name -> google.protobuf.Timestamp
 	4,  // 4: tether.node.v1.NodeHealthDetail.net_interfaces:type_name -> tether.node.v1.NetInterface
 	5,  // 5: tether.node.v1.NodeHealthDetail.disks:type_name -> tether.node.v1.DiskUsage
 	6,  // 6: tether.node.v1.NodeHealthDetail.top_cpu:type_name -> tether.node.v1.ProcessUsage
@@ -2071,40 +2530,48 @@ var file_tether_node_v1_system_proto_depIdxs = []int32{
 	3,  // 9: tether.node.v1.WatchHealthResponse.health:type_name -> tether.node.v1.NodeHealth
 	7,  // 10: tether.node.v1.WatchHealthResponse.detail:type_name -> tether.node.v1.NodeHealthDetail
 	3,  // 11: tether.node.v1.WatchHealthResponse.history:type_name -> tether.node.v1.NodeHealth
-	29, // 12: tether.node.v1.NodeSettings.agents:type_name -> tether.node.v1.NodeSettings.AgentsEntry
-	14, // 13: tether.node.v1.GetSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
-	14, // 14: tether.node.v1.UpdateSettingsRequest.settings:type_name -> tether.node.v1.NodeSettings
-	14, // 15: tether.node.v1.UpdateSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
-	21, // 16: tether.node.v1.OpenControlBridgeRequest.hello:type_name -> tether.node.v1.BridgeHello
-	22, // 17: tether.node.v1.OpenControlBridgeRequest.reply:type_name -> tether.node.v1.BridgeReply
-	30, // 18: tether.node.v1.BridgeHello.renamed:type_name -> tether.node.v1.BridgeHello.RenamedEntry
-	32, // 19: tether.node.v1.SyncRosterRequest.statements:type_name -> tether.roster.v1.Signed
-	32, // 20: tether.node.v1.SyncRosterResponse.statements:type_name -> tether.roster.v1.Signed
-	27, // 21: tether.node.v1.InstallBuildRequest.start:type_name -> tether.node.v1.InstallBuildStart
-	15, // 22: tether.node.v1.NodeSettings.AgentsEntry.value:type_name -> tether.node.v1.AgentSettings
-	0,  // 23: tether.node.v1.SystemService.GetInfo:input_type -> tether.node.v1.GetInfoRequest
-	12, // 24: tether.node.v1.SystemService.Shutdown:input_type -> tether.node.v1.ShutdownRequest
-	16, // 25: tether.node.v1.SystemService.GetSettings:input_type -> tether.node.v1.GetSettingsRequest
-	18, // 26: tether.node.v1.SystemService.UpdateSettings:input_type -> tether.node.v1.UpdateSettingsRequest
-	20, // 27: tether.node.v1.SystemService.OpenControlBridge:input_type -> tether.node.v1.OpenControlBridgeRequest
-	8,  // 28: tether.node.v1.SystemService.GetHealth:input_type -> tether.node.v1.GetHealthRequest
-	10, // 29: tether.node.v1.SystemService.WatchHealth:input_type -> tether.node.v1.WatchHealthRequest
-	24, // 30: tether.node.v1.SystemService.SyncRoster:input_type -> tether.node.v1.SyncRosterRequest
-	26, // 31: tether.node.v1.SystemService.InstallBuild:input_type -> tether.node.v1.InstallBuildRequest
-	1,  // 32: tether.node.v1.SystemService.GetInfo:output_type -> tether.node.v1.GetInfoResponse
-	13, // 33: tether.node.v1.SystemService.Shutdown:output_type -> tether.node.v1.ShutdownResponse
-	17, // 34: tether.node.v1.SystemService.GetSettings:output_type -> tether.node.v1.GetSettingsResponse
-	19, // 35: tether.node.v1.SystemService.UpdateSettings:output_type -> tether.node.v1.UpdateSettingsResponse
-	23, // 36: tether.node.v1.SystemService.OpenControlBridge:output_type -> tether.node.v1.OpenControlBridgeResponse
-	9,  // 37: tether.node.v1.SystemService.GetHealth:output_type -> tether.node.v1.GetHealthResponse
-	11, // 38: tether.node.v1.SystemService.WatchHealth:output_type -> tether.node.v1.WatchHealthResponse
-	25, // 39: tether.node.v1.SystemService.SyncRoster:output_type -> tether.node.v1.SyncRosterResponse
-	28, // 40: tether.node.v1.SystemService.InstallBuild:output_type -> tether.node.v1.InstallBuildResponse
-	32, // [32:41] is the sub-list for method output_type
-	23, // [23:32] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	35, // 12: tether.node.v1.NodeSettings.agents:type_name -> tether.node.v1.NodeSettings.AgentsEntry
+	36, // 13: tether.node.v1.NodeSettings.plugins:type_name -> tether.node.v1.NodeSettings.PluginsEntry
+	37, // 14: tether.node.v1.PluginSettings.values:type_name -> tether.node.v1.PluginSettings.ValuesEntry
+	18, // 15: tether.node.v1.ListPluginsResponse.plugins:type_name -> tether.node.v1.Plugin
+	19, // 16: tether.node.v1.Plugin.settings:type_name -> tether.node.v1.PluginSettingField
+	20, // 17: tether.node.v1.PluginSettingField.options:type_name -> tether.node.v1.PluginSettingOption
+	14, // 18: tether.node.v1.GetSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
+	14, // 19: tether.node.v1.UpdateSettingsRequest.settings:type_name -> tether.node.v1.NodeSettings
+	14, // 20: tether.node.v1.UpdateSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
+	27, // 21: tether.node.v1.OpenControlBridgeRequest.hello:type_name -> tether.node.v1.BridgeHello
+	28, // 22: tether.node.v1.OpenControlBridgeRequest.reply:type_name -> tether.node.v1.BridgeReply
+	38, // 23: tether.node.v1.BridgeHello.renamed:type_name -> tether.node.v1.BridgeHello.RenamedEntry
+	40, // 24: tether.node.v1.SyncRosterRequest.statements:type_name -> tether.roster.v1.Signed
+	40, // 25: tether.node.v1.SyncRosterResponse.statements:type_name -> tether.roster.v1.Signed
+	33, // 26: tether.node.v1.InstallBuildRequest.start:type_name -> tether.node.v1.InstallBuildStart
+	21, // 27: tether.node.v1.NodeSettings.AgentsEntry.value:type_name -> tether.node.v1.AgentSettings
+	15, // 28: tether.node.v1.NodeSettings.PluginsEntry.value:type_name -> tether.node.v1.PluginSettings
+	0,  // 29: tether.node.v1.SystemService.GetInfo:input_type -> tether.node.v1.GetInfoRequest
+	12, // 30: tether.node.v1.SystemService.Shutdown:input_type -> tether.node.v1.ShutdownRequest
+	22, // 31: tether.node.v1.SystemService.GetSettings:input_type -> tether.node.v1.GetSettingsRequest
+	24, // 32: tether.node.v1.SystemService.UpdateSettings:input_type -> tether.node.v1.UpdateSettingsRequest
+	16, // 33: tether.node.v1.SystemService.ListPlugins:input_type -> tether.node.v1.ListPluginsRequest
+	26, // 34: tether.node.v1.SystemService.OpenControlBridge:input_type -> tether.node.v1.OpenControlBridgeRequest
+	8,  // 35: tether.node.v1.SystemService.GetHealth:input_type -> tether.node.v1.GetHealthRequest
+	10, // 36: tether.node.v1.SystemService.WatchHealth:input_type -> tether.node.v1.WatchHealthRequest
+	30, // 37: tether.node.v1.SystemService.SyncRoster:input_type -> tether.node.v1.SyncRosterRequest
+	32, // 38: tether.node.v1.SystemService.InstallBuild:input_type -> tether.node.v1.InstallBuildRequest
+	1,  // 39: tether.node.v1.SystemService.GetInfo:output_type -> tether.node.v1.GetInfoResponse
+	13, // 40: tether.node.v1.SystemService.Shutdown:output_type -> tether.node.v1.ShutdownResponse
+	23, // 41: tether.node.v1.SystemService.GetSettings:output_type -> tether.node.v1.GetSettingsResponse
+	25, // 42: tether.node.v1.SystemService.UpdateSettings:output_type -> tether.node.v1.UpdateSettingsResponse
+	17, // 43: tether.node.v1.SystemService.ListPlugins:output_type -> tether.node.v1.ListPluginsResponse
+	29, // 44: tether.node.v1.SystemService.OpenControlBridge:output_type -> tether.node.v1.OpenControlBridgeResponse
+	9,  // 45: tether.node.v1.SystemService.GetHealth:output_type -> tether.node.v1.GetHealthResponse
+	11, // 46: tether.node.v1.SystemService.WatchHealth:output_type -> tether.node.v1.WatchHealthResponse
+	31, // 47: tether.node.v1.SystemService.SyncRoster:output_type -> tether.node.v1.SyncRosterResponse
+	34, // 48: tether.node.v1.SystemService.InstallBuild:output_type -> tether.node.v1.InstallBuildResponse
+	39, // [39:49] is the sub-list for method output_type
+	29, // [29:39] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_tether_node_v1_system_proto_init() }
@@ -2112,11 +2579,11 @@ func file_tether_node_v1_system_proto_init() {
 	if File_tether_node_v1_system_proto != nil {
 		return
 	}
-	file_tether_node_v1_system_proto_msgTypes[20].OneofWrappers = []any{
+	file_tether_node_v1_system_proto_msgTypes[26].OneofWrappers = []any{
 		(*OpenControlBridgeRequest_Hello)(nil),
 		(*OpenControlBridgeRequest_Reply)(nil),
 	}
-	file_tether_node_v1_system_proto_msgTypes[26].OneofWrappers = []any{
+	file_tether_node_v1_system_proto_msgTypes[32].OneofWrappers = []any{
 		(*InstallBuildRequest_Start)(nil),
 		(*InstallBuildRequest_Chunk)(nil),
 	}
@@ -2126,7 +2593,7 @@ func file_tether_node_v1_system_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_node_v1_system_proto_rawDesc), len(file_tether_node_v1_system_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   31,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

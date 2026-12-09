@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 
@@ -17,6 +18,19 @@ type Locator interface {
 	// Location is the workspace's target ("" for this node) and its
 	// directory there.
 	Location(name string) (target, dir string, err error)
+	// At gives ctx the workspace's target, for package git, and returns the
+	// workspace's directory there.
+	At(ctx context.Context, name string) (context.Context, string, error)
+}
+
+// at is the workspace's directory and a ctx whose git commands and files are
+// on its machine.
+func (m *Manager) at(ctx context.Context, workspace string) (context.Context, string, error) {
+	if loc, ok := m.workspaces.(Locator); ok {
+		return loc.At(ctx, workspace)
+	}
+	dir, err := m.workspaces.Path(workspace)
+	return ctx, dir, err
 }
 
 // remote is how a session of a workspace on another machine reaches it, nil
@@ -31,7 +45,7 @@ func (m *Manager) remote(d *nodev1.Session) (*driver.Remote, error) {
 		return nil, err
 	}
 	if d.WorktreePath != "" {
-		return nil, connect.Errorf(connect.CodeFailedPrecondition, "worktrees are not supported on %s yet", target)
+		dir = d.WorktreePath
 	}
 	m.mu.Lock()
 	cli, root := m.cliPath, m.nodeRoot
@@ -63,18 +77,4 @@ func (m *Manager) scratchDir(session string) (string, error) {
 	id, _ := ids.ID("sessions", session)
 	dir := filepath.Join(root, "runs", id)
 	return dir, os.MkdirAll(dir, 0o700)
-}
-
-// targetOf is the target of a workspace on another machine, "" for one on
-// this node or not found.
-func (m *Manager) targetOf(workspace string) string {
-	loc, ok := m.workspaces.(Locator)
-	if !ok {
-		return ""
-	}
-	target, _, err := loc.Location(workspace)
-	if err != nil || target == "local" {
-		return ""
-	}
-	return target
 }

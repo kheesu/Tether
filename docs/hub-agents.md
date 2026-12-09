@@ -22,7 +22,7 @@ items are in the order they can be done.
 | | Target package | Done |
 | | Claude on a remote target | Done |
 | | Workspace panes on a remote target | Done |
-| | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview done |
+| | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview, worktrees done |
 | | ACP agents on a remote target | To do |
 | | Codex on a remote target | To do, last of the agents |
 | Machines | One machine list | To do; approach B preferred |
@@ -74,7 +74,8 @@ throwaway sshd and a real remote machine.
   cannot add workspaces (upstream), only use them.
 - `workspaces.Path` refuses remote workspaces, so what still reads local
   paths fails cleanly instead of reading the hub's disk; sessions use
-  `Location`. Worktrees are refused on remote workspaces.
+  `Location`. Worktrees were refused on remote workspaces until
+  "Remaining remote gaps" (below).
 - A remote session runs its agent in `<node root>/runs/<session id>`
   (stable, so `--resume` finds the conversation) with
   `driver.Spec.Remote`; codex and ACP drivers refuse it for now.
@@ -142,16 +143,20 @@ server (`MCPServer`) and the instruction naming the host and directory
   stops it on the host. A host that doesn't answer within 5 s has no
   servers in that scan, rather than failing the node's list.
   `TestRemotePorts`.
+- Worktrees: the session manager runs a worktree's git on the workspace's
+  target (`Locator.At`), and `git.CreateWorktree` and friends check and
+  make directories through the target's `FS`, with POSIX paths there. A
+  remote worktree goes where a local one does,
+  `<repo>.worktrees/<branch>` beside the checkout on the host, and the
+  agent's tools (`mcp-target --root`) and prompt name the worktree.
+  Delegation into a worktree goes through the same path.
+  `TestRemoteWorktree`.
 
 ### To do: remote targets
 
 **Remaining remote gaps.** What a remote workspace still lacks next to a
 local one, in this order:
 
-- worktrees and delegation into a worktree: git already runs on the
-  target; what's left is the worktree's path on the target
-  (`~/.tether/worktrees/<repo>/<branch>`), removal through `FS`, and
-  lifting the refusals in `session/remote.go` and the workspace service;
 - agent terminals: run the agent's own TUI on the hub in the session's
   scratch directory with the same remote flags (Claude first), so the
   target still needs nothing installed;

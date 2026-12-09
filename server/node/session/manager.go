@@ -881,17 +881,10 @@ func (m *Manager) Create(ctx context.Context, req *nodev1.CreateSessionRequest) 
 }
 
 func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRequest, resolveParent bool) (*nodev1.Session, error) {
-	wsPath, err := m.workspaces.Path(req.Workspace)
+	// gitCtx runs the worktree's git commands on the workspace's machine.
+	gitCtx, wsPath, err := m.at(ctx, req.Workspace)
 	if err != nil {
-		// A workspace on another machine has no local path, which only
-		// worktrees need.
-		target := m.targetOf(req.Workspace)
-		if target == "" {
-			return nil, err
-		}
-		if strings.TrimSpace(req.WorktreeBranch) != "" || req.WorktreePath != "" {
-			return nil, connect.Errorf(connect.CodeFailedPrecondition, "worktrees are not supported on %s yet", target)
-		}
+		return nil, err
 	}
 	agent, err := m.agent(req.Agent)
 	if err != nil {
@@ -945,13 +938,13 @@ func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRe
 		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("worktree_branch and worktree_path can't both be given"))
 	}
 	if hasWTBranch {
-		wt, err := git.CreateWorktree(ctx, wsPath, req.WorktreeBranch, req.WorktreeBase)
+		wt, err := git.CreateWorktree(gitCtx, wsPath, req.WorktreeBranch, req.WorktreeBase)
 		if err != nil {
 			return nil, err
 		}
 		wtPath, wtBranch, createdWT = wt.Path, wt.Branch, true
 	} else if hasWTPath {
-		wt, err := git.ResolveWorktree(ctx, wsPath, req.WorktreePath)
+		wt, err := git.ResolveWorktree(gitCtx, wsPath, req.WorktreePath)
 		if err != nil {
 			return nil, err
 		}
@@ -985,14 +978,14 @@ func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRe
 	s.titleLocked = strings.TrimSpace(req.Title) != ""
 	if err := m.store.PutSession(s.id, data, ""); err != nil {
 		if createdWT {
-			_ = git.RemoveWorktree(ctx, wsPath, wtPath, false, false)
+			_ = git.RemoveWorktree(gitCtx, wsPath, wtPath, false, false)
 		}
 		return nil, err
 	}
 	if err := cmp.Or(m.store.PutPendingContext(s.id, req.PendingContext), m.store.PutAttachments(s.id, req.Attachments)); err != nil {
 		_ = m.store.DeleteSession(s.id)
 		if createdWT {
-			_ = git.RemoveWorktree(ctx, wsPath, wtPath, false, false)
+			_ = git.RemoveWorktree(gitCtx, wsPath, wtPath, false, false)
 		}
 		return nil, err
 	}
@@ -1149,13 +1142,14 @@ func (m *Manager) Delete(ctx context.Context, name string, removeWorktree bool) 
 		return connect.NewError(connect.CodeNotFound, "session not found")
 	}
 	var repoDir string
+	gitCtx := ctx
 	if removeWorktree && snap.WorktreePath != "" {
-		repoDir, err = m.workspaces.Path(snap.Workspace)
+		gitCtx, repoDir, err = m.at(ctx, snap.Workspace)
 		if err != nil {
 			return err
 		}
 		// Pre-check cleanly before stopping/deleting so a dirty worktree leaves the session intact.
-		if err := git.CheckWorktreeClean(ctx, snap.WorktreePath); err != nil {
+		if err := git.CheckWorktreeClean(gitCtx, snap.WorktreePath); err != nil {
 			return err
 		}
 	}
@@ -1191,7 +1185,7 @@ func (m *Manager) Delete(ctx context.Context, name string, removeWorktree bool) 
 	// The worktree goes last: one that cannot be removed leaves its directory
 	// behind, not a session that is stopped but still listed.
 	if removeWorktree && snap.WorktreePath != "" {
-		if err := git.RemoveWorktree(ctx, repoDir, snap.WorktreePath, false, false); err != nil {
+		if err := git.RemoveWorktree(gitCtx, repoDir, snap.WorktreePath, false, false); err != nil {
 			var kept *connect.Error // which says the directory was kept, and why
 			errors.As(err, &kept)
 			return connect.Errorf(kept.Code(), l10n.T("Session deleted. %s"), kept.Message())

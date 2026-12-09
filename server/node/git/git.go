@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -133,4 +134,49 @@ func find(ctx context.Context, dir string) (t workTree, ok bool, err error) {
 		index = filepath.Join(dir, index)
 	}
 	return workTree{root: lines[0], prefix: lines[1], index: index, head: lines[3]}, true, nil
+}
+
+// paths joins and splits paths of the target ctx names: its own form on this
+// machine, POSIX on a remote one.
+type paths struct{ remote bool }
+
+func pathsOf(ctx context.Context) paths {
+	_, local := target.FromContext(ctx).(target.Local)
+	return paths{remote: !local}
+}
+
+func (p paths) Join(elem ...string) string {
+	if p.remote {
+		return path.Join(elem...)
+	}
+	return filepath.Join(elem...)
+}
+
+func (p paths) Dir(s string) string {
+	if p.remote {
+		return path.Dir(s)
+	}
+	return filepath.Dir(s)
+}
+
+func (p paths) Base(s string) string {
+	if p.remote {
+		return path.Base(s)
+	}
+	return filepath.Base(s)
+}
+
+func (p paths) IsAbs(s string) bool {
+	if p.remote {
+		return path.IsAbs(s)
+	}
+	return filepath.IsAbs(s)
+}
+
+// FromSlash turns a forward-slash path into the target's form.
+func (p paths) FromSlash(s string) string {
+	if p.remote {
+		return s
+	}
+	return filepath.FromSlash(s)
 }

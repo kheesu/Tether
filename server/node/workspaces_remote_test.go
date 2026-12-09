@@ -18,6 +18,7 @@ import (
 	"github.com/kheesu/tether/server/hub/sshx"
 	"github.com/kheesu/tether/server/internal/l10n"
 	"github.com/kheesu/tether/server/internal/sshdtest"
+	"github.com/kheesu/tether/server/node/driver"
 	"github.com/kheesu/tether/server/node/store"
 	wstarget "github.com/kheesu/tether/server/node/target"
 )
@@ -113,6 +114,69 @@ func TestRemoteSessionSpec(t *testing.T) {
 	want := []string{"mcp-target", "--target", "ssh:" + sshdtest.Alias, "--root", dir}
 	if len(r.Tools) < 6 || !slices.Equal(r.Tools[1:6], want) {
 		t.Fatalf("tools %q", r.Tools)
+	}
+}
+
+// A session of a remote workspace may get its own worktree, made and
+// removed on the host; its agent's tools work there.
+func TestRemoteWorktree(t *testing.T) {
+	cfg := sshdtest.Start(t, "", t.TempDir())
+	log := newAgentLog()
+	n := openNode(t, t.TempDir(), log)
+	defer n.Close()
+	n.targets.SSH.ConfigFile = cfg
+	n.targets.SSH.ControlDir = t.TempDir()
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"commit", "-q", "--allow-empty", "-m", "first"}} {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	ws, err := n.workspaces.create(sshdtest.Alias+":"+dir, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess, err := n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "one", Text: "hi", WorktreeBranch: "try/it"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wt := sess.WorktreePath
+	if !strings.HasPrefix(wt, dir+".worktrees/") || sess.WorktreeBranch != "try/it" {
+		t.Fatalf("worktree %q on %q", wt, sess.WorktreeBranch)
+	}
+	if _, err := os.Stat(filepath.Join(wt, ".git")); err != nil {
+		t.Fatalf("no checkout: %v", err)
+	}
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		log.mu.Lock()
+		started := len(log.specs)
+		var r *driver.Remote
+		if started > 0 {
+			r = log.specs[0].Remote
+		}
+		log.mu.Unlock()
+		if started > 0 {
+			if r == nil || r.Dir != wt || !slices.Contains(r.Tools, wt) {
+				t.Fatalf("remote %+v", r)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the agent didn't start")
+		}
+	}
+
+	list, err := gitService{n}.ListWorktrees(t.Context(), &nodev1.ListWorktreesRequest{Workspace: ws.Name})
+	if err != nil || len(list.Worktrees) != 2 || list.Worktrees[1].Path != wt {
+		t.Fatalf("worktrees %v %v", list, err)
+	}
+	if err := n.sessions.Delete(t.Context(), sess.Name, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(wt); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("worktree kept: %v", err)
 	}
 }
 

@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"os"
+	"errors"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 
 	"github.com/kheesu/tether/server/internal/l10n"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // Worktree describes an isolated git worktree created for a delegated session.
@@ -83,21 +85,22 @@ func CreateWorktree(ctx context.Context, repoDir, branch, baseRef string) (Workt
 		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, l10n.T("Branch %q already exists; choose another name"), branch)
 	}
 
-	worktreesDir := filepath.Join(filepath.Dir(mainRoot), filepath.Base(mainRoot)+".worktrees")
-	target := filepath.Join(worktreesDir, sanitizeBranchDir(branch))
-	if _, err := os.Lstat(target); err == nil {
-		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, l10n.T("The worktree directory already exists: %s"), target)
+	p, fsys := pathsOf(ctx), target.FromContext(ctx).FS()
+	worktreesDir := p.Join(p.Dir(mainRoot), p.Base(mainRoot)+".worktrees")
+	dir := p.Join(worktreesDir, sanitizeBranchDir(branch))
+	if _, err := fsys.Lstat(ctx, dir); err == nil {
+		return Worktree{}, connect.Errorf(connect.CodeAlreadyExists, l10n.T("The worktree directory already exists: %s"), dir)
 	}
-	if err := os.MkdirAll(worktreesDir, 0o755); err != nil {
+	if err := fsys.MkdirAll(ctx, worktreesDir, 0o755); err != nil {
 		return Worktree{}, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't create the worktree's parent directory: %v"), err)
 	}
 
 	if _, err := run(ctx, repoDir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-		"worktree", "add", "-b", branch, target, baseSHA); err != nil {
+		"worktree", "add", "-b", branch, dir, baseSHA); err != nil {
 		return Worktree{}, err
 	}
 	return Worktree{
-		Path:       target,
+		Path:       dir,
 		Branch:     branch,
 		BaseCommit: baseSHA,
 	}, nil
@@ -110,7 +113,7 @@ func CheckWorktreeClean(ctx context.Context, worktreePath string) error {
 	if worktreePath == "" {
 		return nil
 	}
-	if _, err := os.Lstat(worktreePath); os.IsNotExist(err) {
+	if _, err := target.FromContext(ctx).FS().Lstat(ctx, worktreePath); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	out, err := run(ctx, worktreePath, "-c", "core.fsmonitor=false", "status", "--porcelain")
@@ -325,14 +328,17 @@ func CommonDir(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	p := strings.TrimSpace(string(out))
-	if !filepath.IsAbs(p) {
-		p = filepath.Join(dir, p)
+	p, paths := strings.TrimSpace(string(out)), pathsOf(ctx)
+	if !paths.IsAbs(p) {
+		p = paths.Join(dir, p)
 	}
-	if real, err := filepath.EvalSymlinks(p); err == nil {
-		p = real
+	if !paths.remote {
+		if real, err := filepath.EvalSymlinks(p); err == nil {
+			p = real
+		}
+		p = filepath.Clean(p)
 	}
-	return filepath.ToSlash(filepath.Clean(p)), nil
+	return filepath.ToSlash(p), nil
 }
 
 func parseWorktrees(ctx context.Context, dir string) ([]WorktreeInfo, error) {
@@ -387,7 +393,7 @@ func mainWorktreeRoot(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", connect.Errorf(connect.CodeFailedPrecondition, l10n.T("%s isn't a valid git repo: %v"), dir, err)
 	}
-	return filepath.FromSlash(entries[0].Path), nil
+	return pathsOf(ctx).FromSlash(entries[0].Path), nil
 }
 
 func checkCleanGitState(ctx context.Context, dir string) error {
@@ -395,12 +401,13 @@ func checkCleanGitState(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	gitDir := strings.TrimSpace(string(gitDirOut))
-	if !filepath.IsAbs(gitDir) {
-		gitDir = filepath.Join(dir, gitDir)
+	gitDir, p := strings.TrimSpace(string(gitDirOut)), pathsOf(ctx)
+	if !p.IsAbs(gitDir) {
+		gitDir = p.Join(dir, gitDir)
 	}
+	fsys := target.FromContext(ctx).FS()
 	for _, marker := range []string{"MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"} {
-		if _, err := os.Stat(filepath.Join(gitDir, marker)); err == nil {
+		if _, err := fsys.Stat(ctx, p.Join(gitDir, marker)); err == nil {
 			return connect.Errorf(connect.CodeFailedPrecondition, l10n.T("The repo is in the middle of a merge/rebase/cherry-pick (found %s); finish it before creating a worktree"), marker)
 		}
 	}

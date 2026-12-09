@@ -12,19 +12,20 @@ YES=0
 
 usage() {
   cat <<'EOF'
-用法:
-  setup.sh [--role hub|entry|join|node] [--hub URL] [--version vX.Y.Z] [--yes] [-- <向导参数...>]
+Usage:
+  setup.sh [--role hub|entry|join|node] [--hub URL] [--version vX.Y.Z] [--yes] [-- <wizard args...>]
 
-选项:
-  --role ROLE      安装角色：hub（Hub + 本机节点）、entry（纯入口）、join（备用入口）、node（反向节点）
-  --hub URL        反向节点接入的 Hub 地址（--role node 时传给向导）
-  --version VER    指定发布版本（如 v0.11.0，默认最新）
-  --yes, -y        非交互模式（不提问、不播放动画）
-  --               其后参数原样传给 tether-hub setup 或 tether-node setup
+Options:
+  --role ROLE      Role to install: hub (hub + local node), entry (entry only),
+                   join (standby entry), node (reverse node)
+  --hub URL        Hub address for a reverse node (passed to the wizard with --role node)
+  --version VER    Release to install (e.g. v0.11.0; default: latest)
+  --yes, -y        Non-interactive (no questions, no animation)
+  --               Pass the remaining arguments to tether-hub setup or tether-node setup
 
-环境变量:
-  TETHER_RELEASE_BASE  覆盖发布文件下载基地址（用于镜像或本地测试）
-  NO_COLOR              禁用彩色输出与动画
+Environment:
+  TETHER_RELEASE_BASE  Override the release download base URL (mirrors, local testing)
+  NO_COLOR             Disable colours and animation
 EOF
 }
 
@@ -37,7 +38,7 @@ die() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --role)
-      [ $# -ge 2 ] || die "[setup] error code=MISSING_VALUE: --role 需要参数值" 2
+      [ $# -ge 2 ] || die "[setup] error code=MISSING_VALUE: --role needs a value" 2
       ROLE="$2"
       shift 2
       ;;
@@ -46,7 +47,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --hub)
-      [ $# -ge 2 ] || die "[setup] error code=MISSING_VALUE: --hub 需要参数值" 2
+      [ $# -ge 2 ] || die "[setup] error code=MISSING_VALUE: --hub needs a value" 2
       HUB="$2"
       shift 2
       ;;
@@ -55,7 +56,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --version)
-      [ $# -ge 2 ] || die "[setup] error code=MISSING_VALUE: --version 需要参数值" 2
+      [ $# -ge 2 ] || die "[setup] error code=MISSING_VALUE: --version needs a value" 2
       VERSION="$2"
       shift 2
       ;;
@@ -76,7 +77,7 @@ while [ $# -gt 0 ]; do
       break
       ;;
     *)
-      die "[setup] error code=UNKNOWN_FLAG: 未知参数 $1（向导参数请放在 -- 之后）" 2
+      die "[setup] error code=UNKNOWN_FLAG: unknown flag $1 (put wizard arguments after --)" 2
       ;;
   esac
 done
@@ -86,14 +87,14 @@ UNAME_S=$(uname -s)
 case "$UNAME_S" in
   Linux)  OS="linux" ;;
   Darwin) OS="darwin" ;;
-  *)      die "不支持的系统：$UNAME_S（Windows 请使用 setup.ps1）" 1 ;;
+  *)      die "Unsupported system: $UNAME_S (on Windows use setup.ps1)" 1 ;;
 esac
 
 UNAME_M=$(uname -m)
 case "$UNAME_M" in
   x86_64|amd64)  ARCH="amd64" ;;
   aarch64|arm64) ARCH="arm64" ;;
-  *)             die "不支持的 CPU 架构：$UNAME_M" 1 ;;
+  *)             die "Unsupported CPU architecture: $UNAME_M" 1 ;;
 esac
 
 # Terminal capabilities.
@@ -117,34 +118,34 @@ if [ -z "$ROLE" ]; then
   if [ "$YES" = 1 ] || [ "$HAS_TTY_IN" = 0 ]; then
     die "[setup] error code=MISSING_FLAG: --role is required in non-interactive mode (hub|entry|join|node)" 2
   fi
-  printf '\n这台机器要承担什么角色？\n'
-  printf '  1) Hub + 本机节点（推荐）  — 管理网页与所有机器，本机也作为节点\n'
-  printf '  2) 纯入口                 — 仅运行管理入口，不启用本机节点\n'
-  printf '  3) 加入已有 Hub 作为备用入口 — 多入口高可用，接入现有名册\n'
-  printf '  4) 反向节点               — 仅安装节点程序，主动连回已有 Hub\n'
+  printf '\nWhat role will this machine play?\n'
+  printf '  1) Hub + local node (recommended) — web UI for all machines; this one is a node too\n'
+  printf '  2) Entry only                     — runs the entry without a local node\n'
+  printf '  3) Standby entry of an existing hub — extra entry for availability, joins the roster\n'
+  printf '  4) Reverse node                   — installs only the node, which connects back to a hub\n'
   while [ -z "$ROLE" ]; do
-    printf '请输入编号 [1-4，默认 1]: '
+    printf 'Choose [1-4, default 1]: '
     if [ -t 0 ]; then
-      IFS= read -r choice || die "已取消安装" 1
+      IFS= read -r choice || die "Setup cancelled" 1
     else
-      IFS= read -r choice </dev/tty || die "已取消安装" 1
+      IFS= read -r choice </dev/tty || die "Setup cancelled" 1
     fi
     case "${choice:-1}" in
       1) ROLE="hub" ;;
       2) ROLE="entry" ;;
       3) ROLE="join" ;;
       4) ROLE="node" ;;
-      *) printf '无效输入，请输入 1 到 4。\n' ;;
+      *) printf 'Invalid choice; enter 1 to 4.\n' ;;
     esac
   done
 fi
 
 case "$ROLE" in
-  hub)   ROLE_LABEL="Hub + 本机节点" ;;
-  entry) ROLE_LABEL="纯入口" ;;
-  join)  ROLE_LABEL="备用入口" ;;
-  node)  ROLE_LABEL="反向节点" ;;
-  *)     die "[setup] error code=INVALID_ROLE: 不支持的角色 $ROLE（可选 hub|entry|join|node）" 2 ;;
+  hub)   ROLE_LABEL="hub + local node" ;;
+  entry) ROLE_LABEL="entry only" ;;
+  join)  ROLE_LABEL="standby entry" ;;
+  node)  ROLE_LABEL="reverse node" ;;
+  *)     die "[setup] error code=INVALID_ROLE: unsupported role $ROLE (hub|entry|join|node)" 2 ;;
 esac
 
 # Check required host tools.
@@ -153,7 +154,7 @@ if command -v curl >/dev/null 2>&1; then
 elif command -v wget >/dev/null 2>&1; then
   DL_TOOL="wget"
 else
-  die "未找到 curl 或 wget，无法下载安装文件" 1
+  die "Neither curl nor wget found; cannot download" 1
 fi
 
 if command -v sha256sum >/dev/null 2>&1; then
@@ -161,11 +162,11 @@ if command -v sha256sum >/dev/null 2>&1; then
 elif command -v shasum >/dev/null 2>&1; then
   SHA_TOOL="shasum"
 else
-  die "未找到 sha256sum 或 shasum，无法校验文件完整性" 1
+  die "Neither sha256sum nor shasum found; cannot verify downloads" 1
 fi
 
 if [ "$ROLE" != "node" ] && ! command -v tar >/dev/null 2>&1; then
-  die "未找到 tar，无法解压 Hub 安装包" 1
+  die "tar not found; cannot unpack the hub archive" 1
 fi
 
 download_file() {
@@ -372,7 +373,7 @@ elif [ -n "$VERSION" ]; then
 else
   # Resolve latest release tag via redirect to avoid GitHub API rate limits.
   if [ "$DL_TOOL" = "curl" ]; then
-    FINAL_URL=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") || die "无法获取最新版本信息" 1
+    FINAL_URL=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") || die "Cannot find the latest release" 1
     case "$FINAL_URL" in
       */releases/tag/*)
         TAG="${FINAL_URL##*/}"
@@ -389,7 +390,7 @@ fi
 
 # Fetch SHA256SUMS first.
 SUMS_FILE="$TMP_DIR/SHA256SUMS"
-download_file "$BASE_URL/SHA256SUMS" "$SUMS_FILE" || die "下载 SHA256SUMS 失败：$BASE_URL/SHA256SUMS" 1
+download_file "$BASE_URL/SHA256SUMS" "$SUMS_FILE" || die "Failed to download $BASE_URL/SHA256SUMS" 1
 
 # Determine asset filename for this role.
 if [ "$ROLE" = "node" ]; then
@@ -408,7 +409,7 @@ else
         exit
       }
     }' "$SUMS_FILE")
-    [ -n "$ASSET" ] || die "SHA256SUMS 中未找到匹配 ${OS}/${ARCH} 的 Hub 归档" 1
+    [ -n "$ASSET" ] || die "No hub archive for ${OS}/${ARCH} in SHA256SUMS" 1
     VER="${ASSET#tether_}"
     VER="${VER%_${OS}_${ARCH}.tar.gz}"
     TAG="v$VER"
@@ -417,15 +418,15 @@ fi
 
 DISPLAY_VER="${TAG:-latest}"
 EXPECTED_SHA=$(lookup_sha256 "$SUMS_FILE" "$ASSET")
-[ -n "$EXPECTED_SHA" ] || die "SHA256SUMS 中未找到 $ASSET 的校验值" 1
+[ -n "$EXPECTED_SHA" ] || die "No checksum for $ASSET in SHA256SUMS" 1
 
 ASSET_PATH="$TMP_DIR/$ASSET"
 DL_ERR="$TMP_DIR/dl.err"
 
 if [ "$USE_ANIM" = 1 ]; then
-  TITLE_LINE=$(printf '\033[1mTether 安装脚本\033[0m \033[2m%s\033[0m' "$DISPLAY_VER")
-  META_LINE=$(printf '\033[2m%s/%s · 角色: %s\033[0m' "$OS" "$ARCH" "$ROLE_LABEL")
-  SPIN_LINE=$(printf '\033[38;2;227;143;115m↻\033[0m \033[2m正在下载 %s…\033[0m' "$ASSET")
+  TITLE_LINE=$(printf '\033[1mTether setup\033[0m \033[2m%s\033[0m' "$DISPLAY_VER")
+  META_LINE=$(printf '\033[2m%s/%s · role: %s\033[0m' "$OS" "$ARCH" "$ROLE_LABEL")
+  SPIN_LINE=$(printf '\033[38;2;227;143;115m↻\033[0m \033[2mDownloading %s…\033[0m' "$ASSET")
 
   printf '\033[?25l'
   CURSOR_HIDDEN=1
@@ -452,10 +453,10 @@ if [ "$USE_ANIM" = 1 ]; then
     printf '\033[9A'
   fi
   if [ "$dl_rc" = 0 ]; then
-    DONE_LINE=$(printf '\033[32m✓\033[0m \033[2m下载完成：%s\033[0m' "$ASSET")
+    DONE_LINE=$(printf '\033[32m✓\033[0m \033[2mDownloaded %s\033[0m' "$ASSET")
     print_logo_frame 0 "$TITLE_LINE" "$META_LINE" "$DONE_LINE"
   else
-    FAIL_LINE=$(printf '\033[31m✗\033[0m 下载失败：%s' "$ASSET")
+    FAIL_LINE=$(printf '\033[31m✗\033[0m Download failed: %s' "$ASSET")
     print_logo_frame 0 "$TITLE_LINE" "$META_LINE" "$FAIL_LINE"
   fi
   printf '\033[?25h'
@@ -463,23 +464,23 @@ if [ "$USE_ANIM" = 1 ]; then
 
   if [ "$dl_rc" != 0 ]; then
     cat "$DL_ERR" >&2
-    die "下载 $ASSET 失败" 1
+    die "Failed to download $ASSET" 1
   fi
 else
   printf '[setup] version=%s platform=%s/%s role=%s\n' "$DISPLAY_VER" "$OS" "$ARCH" "$ROLE"
   printf '[setup] downloading %s\n' "$ASSET"
-  download_file "$BASE_URL/$ASSET" "$ASSET_PATH" || die "下载 $ASSET 失败" 1
+  download_file "$BASE_URL/$ASSET" "$ASSET_PATH" || die "Failed to download $ASSET" 1
 fi
 
 # Verify SHA256 checksum.
 ACTUAL_SHA=$(compute_sha256 "$ASSET_PATH")
 if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
   rm -f "$ASSET_PATH"
-  die "SHA256SUMS 校验失败（$ASSET）：期望 $EXPECTED_SHA，实际 $ACTUAL_SHA" 1
+  die "SHA256SUMS mismatch for $ASSET: expected $EXPECTED_SHA, got $ACTUAL_SHA" 1
 fi
 
 if [ "$USE_ANIM" = 1 ]; then
-  printf '\033[32m✓\033[0m  SHA256SUMS 校验通过 \033[2m(%s)\033[0m\n' "$ASSET"
+  printf '\033[32m✓\033[0m  SHA256SUMS verified \033[2m(%s)\033[0m\n' "$ASSET"
 else
   printf '[setup] sha256 ok: %s (%s)\n' "$ASSET" "$ACTUAL_SHA"
 fi
@@ -509,7 +510,7 @@ else
   else
     EXTRACTED="$STAGE_DIR"
   fi
-  [ -f "$EXTRACTED/tether-hub" ] || die "归档中未找到 tether-hub" 1
+  [ -f "$EXTRACTED/tether-hub" ] || die "tether-hub not found in the archive" 1
   if [ -e "$APP_DIR" ]; then
     mv "$APP_DIR" "$OLD_DIR"
   fi
@@ -518,7 +519,7 @@ else
       mv "$OLD_DIR" "$APP_DIR" || true
     fi
     rm -rf "$STAGE_DIR"
-    die "替换 $APP_DIR 失败" 1
+    die "Failed to replace $APP_DIR" 1
   fi
   rm -rf "$OLD_DIR" "$STAGE_DIR"
   chmod 755 "$APP_DIR/tether-hub"
@@ -533,7 +534,7 @@ else
 fi
 
 if [ "$USE_ANIM" = 1 ]; then
-  printf '\033[32m✓\033[0m  已安装至 %s\n' "$INSTALLED_MSG"
+  printf '\033[32m✓\033[0m  Installed to %s\n' "$INSTALLED_MSG"
 else
   printf '[setup] installed %s\n' "$INSTALLED_MSG"
 fi
@@ -542,7 +543,7 @@ case ":${PATH:-}:" in
   *":$BIN_DIR:"*) ;;
   *)
     if [ "$USE_ANIM" = 1 ]; then
-      printf '\033[33m▲\033[0m  提示：%s 不在 PATH 中，可加入 shell 配置文件以便直接运行命令\n' "$BIN_DIR"
+      printf '\033[33m▲\033[0m  Note: %s is not on PATH; add it in your shell profile to run the commands directly\n' "$BIN_DIR"
     else
       printf '[setup] note: %s is not in PATH\n' "$BIN_DIR"
     fi

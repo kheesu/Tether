@@ -1,6 +1,8 @@
-﻿# Tether Windows reverse node setup script.
+# Tether Windows reverse node setup script.
 # Downloads tether-node_windows_<arch>.exe, verifies SHA256SUMS, installs into
 # %LOCALAPPDATA%\Tether\bin, updates user PATH, and launches `tether-node setup`.
+# Runs as `irm …/setup.ps1 | iex`, so keep it free of a UTF-8 BOM (a BOM before
+# param() makes iex fail) and never call `exit`, which would close the caller's shell.
 param(
   [string]$Hub = $env:TETHER_HUB,
   [string]$Version = $env:TETHER_VERSION,
@@ -28,8 +30,7 @@ if (-not $Arch) {
   }
 }
 if (-not $Arch) {
-  Write-Error "不支持的 Windows 架构：$env:PROCESSOR_ARCHITECTURE"
-  exit 1
+  throw "Unsupported Windows architecture: $env:PROCESSOR_ARCHITECTURE"
 }
 
 $UseAnim = (-not [Console]::IsOutputRedirected) -and (-not $env:NO_COLOR) -and (-not $Yes)
@@ -247,15 +248,15 @@ try {
     }
   }
   if (-not $ExpectedSha) {
-    throw "SHA256SUMS 中未找到 $Asset 的校验值"
+    throw "No checksum for $Asset in SHA256SUMS"
   }
 
   # Download binary with animated logo when interactive.
   if ($UseAnim) {
     $e = $script:Esc
-    $titleLine = "${e}[1mTether Windows 节点安装${e}[0m ${e}[2m$DisplayVer${e}[0m"
-    $metaLine  = "${e}[2mwindows/$Arch · 反向节点${e}[0m"
-    $spinLine  = "${e}[38;2;227;143;115m↻${e}[0m ${e}[2m正在下载 $Asset…${e}[0m"
+    $titleLine = "${e}[1mTether Windows node setup${e}[0m ${e}[2m$DisplayVer${e}[0m"
+    $metaLine  = "${e}[2mwindows/$Arch · reverse node${e}[0m"
+    $spinLine  = "${e}[38;2;227;143;115m↻${e}[0m ${e}[2mDownloading $Asset…${e}[0m"
 
     $wc = New-Object Net.WebClient
     $cursorHidden = $false
@@ -274,11 +275,11 @@ try {
       }
       if (-not $first) { [Console]::Write("${e}[9A") }
       if ($task.IsFaulted) {
-        $failLine = "${e}[31m✗${e}[0m 下载失败：$Asset"
+        $failLine = "${e}[31m✗${e}[0m Download failed: $Asset"
         Show-LogoFrame -Index 0 -Line3 $titleLine -Line4 $metaLine -Line5 $failLine
         throw $task.Exception.InnerException
       }
-      $doneLine = "${e}[32m✓${e}[0m ${e}[2m下载完成：$Asset${e}[0m"
+      $doneLine = "${e}[32m✓${e}[0m ${e}[2mDownloaded $Asset${e}[0m"
       Show-LogoFrame -Index 0 -Line3 $titleLine -Line4 $metaLine -Line5 $doneLine
     } finally {
       if ($cursorHidden) { [Console]::Write("${e}[?25h") }
@@ -299,11 +300,11 @@ try {
   $ActualSha = (Get-FileHash -Path $AssetPath -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($ActualSha -ne $ExpectedSha) {
     Remove-Item -Force -ErrorAction SilentlyContinue $AssetPath
-    throw "SHA256SUMS 校验失败（$Asset）：期望 $ExpectedSha，实际 $ActualSha"
+    throw "SHA256SUMS mismatch for ${Asset}: expected $ExpectedSha, got $ActualSha"
   }
   if ($UseAnim) {
     $e = $script:Esc
-    [Console]::Write("${e}[32m✓${e}[0m  SHA256SUMS 校验通过 ${e}[2m($Asset)${e}[0m`n")
+    [Console]::Write("${e}[32m✓${e}[0m  SHA256SUMS verified ${e}[2m($Asset)${e}[0m`n")
   } else {
     Write-Output "[setup] sha256 ok: $Asset ($ActualSha)"
   }
@@ -333,7 +334,7 @@ try {
 
   if ($UseAnim) {
     $e = $script:Esc
-    [Console]::Write("${e}[32m✓${e}[0m  已安装至 $Target`n")
+    [Console]::Write("${e}[32m✓${e}[0m  Installed to $Target`n")
   } else {
     Write-Output "[setup] installed $Target"
   }
@@ -350,4 +351,3 @@ if ($Yes) {
   $SetupArgs += "--yes"
 }
 & $Target @SetupArgs
-exit $LASTEXITCODE

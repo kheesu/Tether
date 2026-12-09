@@ -1590,6 +1590,7 @@ const zh: Record<string, string> = {
   "Send when this turn ends": "等这一轮结束再发送",
   "Send with": "发送方式",
   "Sends a stop signal to process {0} (PID {1}).": "将向进程 {0}（PID {1}）发送停止信号。",
+  "Sends a stop signal to process {0} (PID {1}) on {2}.": "将向 {2} 上的进程 {0}（PID {1}）发送停止信号。",
   "Sent to the current session": "已发送到当前会话",
   "Separate questions that stay out of the main session's context": "不污染主会话上下文的独立追问",
   "Server": "服务器",

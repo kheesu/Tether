@@ -14,7 +14,7 @@ import { nodeApi } from "~/rpc/client";
 import { useNode } from "~/state/store";
 import { attempt } from "~/state/toast";
 
-import { portSecondaryLabel, sortListeningPorts, useListeningPorts } from "./usePorts";
+import { portAddress, portNamed, portSecondaryLabel, sortListeningPorts, useListeningPorts } from "./usePorts";
 import { tr } from "~/lib/i18n";
 
 const EMPTY_WS: Record<string, { title: string }> = {};
@@ -38,10 +38,12 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
   };
 
   const stopPort = async (p: ListeningPort) => {
-    const label = p.name && p.name !== `:${p.port}` ? `${p.name} (:${p.port})` : `:${p.port}`;
+    const label = p.name && portNamed(p) ? `${p.name} (${portAddress(p)})` : portAddress(p);
     const ok = await confirm({
       title: tr("Stop {0}?", label),
-      description: tr("Sends a stop signal to process {0} (PID {1}).", p.process || p.pid, p.pid),
+      description: p.host
+        ? tr("Sends a stop signal to process {0} (PID {1}) on {2}.", p.process || p.pid, p.pid, p.host)
+        : tr("Sends a stop signal to process {0} (PID {1}).", p.process || p.pid, p.pid),
       action: tr("Stop"),
       destructive: true,
     });
@@ -49,7 +51,7 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
     const key = `kill:${p.port}:${p.pid}`;
     setBusyKey(key);
     try {
-      await attempt(tr("Couldn't stop the service"), () => nodeApi(nodeId).ports.killPort({ pid: p.pid }));
+      await attempt(tr("Couldn't stop the service"), () => nodeApi(nodeId).ports.killPort({ pid: p.pid, workspace: p.host ? p.workspace : "" }));
     } finally {
       setBusyKey(null);
     }
@@ -69,7 +71,7 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
         <ul aria-label={tr("Dev server list")} className="pane-scroll flex min-h-0 flex-1 flex-col divide-y divide-divider overflow-y-auto p-2">
           {sorted.map((p) => {
             const secondary = portSecondaryLabel(p, workspaces);
-            const showPortSuffix = p.name !== `:${p.port}`;
+            const showPortSuffix = portNamed(p);
             const isMine = p.workspace === workspace.name;
             const opening = busyKey === `open:${p.port}:${p.pid}`;
             const killing = busyKey === `kill:${p.port}:${p.pid}`;
@@ -82,7 +84,7 @@ export function ServicesPane({ scope, nodeId, workspace }: PaneProps) {
                   <div className="flex items-baseline gap-1.5">
                     <span className="truncate font-medium text-[13px] text-foreground">{p.name}</span>
                     {showPortSuffix && (
-                      <span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">:{p.port}</span>
+                      <span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">{portAddress(p)}</span>
                     )}
                     {isMine && (
                       <span className="shrink-0 rounded bg-primary/12 px-1.5 py-0.5 font-medium text-[10px] text-primary">{tr("Current workspace")}</span>

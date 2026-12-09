@@ -12,7 +12,7 @@ import { openBrowserUrl } from "~/components/panes/browser/open";
 import { parseLauncherUrl } from "~/components/panes/browser/url";
 import { baseName, charPositions, dirName } from "~/components/panes/files/files";
 import { PANES } from "~/components/panes/registry";
-import { portSecondaryLabel, sortListeningPorts, useListeningPorts } from "~/components/panes/services/usePorts";
+import { portAddress, portNamed, portSecondaryLabel, sortListeningPorts, useListeningPorts } from "~/components/panes/services/usePorts";
 import { Kbd } from "~/components/ui/kbd";
 import { fileIcon } from "~/lib/fileIcon";
 import { useCachedGitStatus } from "~/lib/git";
@@ -348,8 +348,8 @@ export function NewTabLauncher({
                       >
                         <GlobeIcon className="size-3.5 shrink-0 text-subtle" />
                         <span className="truncate font-medium text-foreground">{p.name}</span>
-                        {p.name !== `:${p.port}` && (
-                          <span className="shrink-0 font-mono text-muted-foreground tabular-nums">:{p.port}</span>
+                        {portNamed(p) && (
+                          <span className="shrink-0 font-mono text-muted-foreground tabular-nums">{portAddress(p)}</span>
                         )}
                         {secondary && (
                           <span className="ms-auto min-w-0 truncate text-[11px] text-muted-foreground">{secondary}</span>

@@ -24,6 +24,11 @@ message ListeningPort {
   string workspace = 6;
   // Display name resolved from HTML title, workspace+framework, script/process or :port.
   string name = 7;
+  // Set for a server on the ssh host of a remote workspace: the host, and
+  // the port there. port is then the node's loopback port forwarded to it,
+  // and pid and cwd are the host's.
+  string host = 8;
+  uint32 remote_port = 9;
 }
 
 message WatchPortsRequest {}
@@ -34,6 +39,9 @@ message WatchPortsResponse {
 
 message KillPortRequest {
   uint32 pid = 1;
+  // Set to stop a process on the ssh host of this remote workspace
+  // (ListeningPort.workspace when ListeningPort.host is set).
+  string workspace = 2;
 }
 
 message KillPortResponse {}

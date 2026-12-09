@@ -51,6 +51,8 @@ type Node struct {
 	stop   func()
 	// targets are the machines of workspaces not on this node.
 	targets *wstarget.Registry
+	// forwards reach the servers of remote workspaces.
+	forwards *portForwards
 	// restart is the program InstallBuild placed for main to switch to once
 	// Serve returns.
 	restart atomic.Pointer[string]
@@ -119,6 +121,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	n.terminals = terminal.NewManager(n.publish)
 	n.terminals.EnablePersistence(st, filepath.Join(filepath.Dir(layout.Socket()), "tmux.sock"))
 	n.targets = wstarget.NewRegistry(&sshx.Client{ControlDir: layout.SSHControl()})
+	n.forwards = newPortForwards(n.targets.SSH)
 	if n.workspaces, err = loadWorkspaces(st, n.publish, layout.Scripts(), n.targets); err != nil {
 		st.Close()
 		return nil, err
@@ -241,6 +244,7 @@ func (n *Node) Close() error {
 	n.sessions.Close()
 	n.rateLimits.Close()
 	n.review.Close()
+	n.forwards.Close()
 	n.targets.Close()
 	return n.store.Close()
 }
@@ -248,6 +252,9 @@ func (n *Node) Close() error {
 func (n *Node) excludedPortPIDs() map[int]bool {
 	out := map[int]bool{os.Getpid(): true}
 	for _, pid := range n.browser.PIDs() {
+		out[pid] = true
+	}
+	for _, pid := range n.forwards.pids() {
 		out[pid] = true
 	}
 	return out

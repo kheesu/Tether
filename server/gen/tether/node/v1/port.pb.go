@@ -32,7 +32,12 @@ type ListeningPort struct {
 	// Workspace resource name ("workspaces/{id}") when attributed, else empty.
 	Workspace string `protobuf:"bytes,6,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	// Display name resolved from HTML title, workspace+framework, script/process or :port.
-	Name          string `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
+	// Set for a server on the ssh host of a remote workspace: the host, and
+	// the port there. port is then the node's loopback port forwarded to it,
+	// and pid and cwd are the host's.
+	Host          string `protobuf:"bytes,8,opt,name=host,proto3" json:"host,omitempty"`
+	RemotePort    uint32 `protobuf:"varint,9,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -116,6 +121,20 @@ func (x *ListeningPort) GetName() string {
 	return ""
 }
 
+func (x *ListeningPort) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *ListeningPort) GetRemotePort() uint32 {
+	if x != nil {
+		return x.RemotePort
+	}
+	return 0
+}
+
 type WatchPortsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -197,8 +216,11 @@ func (x *WatchPortsResponse) GetPorts() []*ListeningPort {
 }
 
 type KillPortRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Pid           uint32                 `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Pid   uint32                 `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
+	// Set to stop a process on the ssh host of this remote workspace
+	// (ListeningPort.workspace when ListeningPort.host is set).
+	Workspace     string `protobuf:"bytes,2,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -238,6 +260,13 @@ func (x *KillPortRequest) GetPid() uint32 {
 		return x.Pid
 	}
 	return 0
+}
+
+func (x *KillPortRequest) GetWorkspace() string {
+	if x != nil {
+		return x.Workspace
+	}
+	return ""
 }
 
 type KillPortResponse struct {
@@ -280,7 +309,7 @@ var File_tether_node_v1_port_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_port_proto_rawDesc = "" +
 	"\n" +
-	"\x19tether/node/v1/port.proto\x12\x0etether.node.v1\"\xad\x01\n" +
+	"\x19tether/node/v1/port.proto\x12\x0etether.node.v1\"\xe2\x01\n" +
 	"\rListeningPort\x12\x12\n" +
 	"\x04port\x18\x01 \x01(\rR\x04port\x12\x10\n" +
 	"\x03pid\x18\x02 \x01(\rR\x03pid\x12\x18\n" +
@@ -288,12 +317,16 @@ const file_tether_node_v1_port_proto_rawDesc = "" +
 	"\acmdline\x18\x04 \x01(\tR\acmdline\x12\x10\n" +
 	"\x03cwd\x18\x05 \x01(\tR\x03cwd\x12\x1c\n" +
 	"\tworkspace\x18\x06 \x01(\tR\tworkspace\x12\x12\n" +
-	"\x04name\x18\a \x01(\tR\x04name\"\x13\n" +
+	"\x04name\x18\a \x01(\tR\x04name\x12\x12\n" +
+	"\x04host\x18\b \x01(\tR\x04host\x12\x1f\n" +
+	"\vremote_port\x18\t \x01(\rR\n" +
+	"remotePort\"\x13\n" +
 	"\x11WatchPortsRequest\"I\n" +
 	"\x12WatchPortsResponse\x123\n" +
-	"\x05ports\x18\x01 \x03(\v2\x1d.tether.node.v1.ListeningPortR\x05ports\"#\n" +
+	"\x05ports\x18\x01 \x03(\v2\x1d.tether.node.v1.ListeningPortR\x05ports\"A\n" +
 	"\x0fKillPortRequest\x12\x10\n" +
-	"\x03pid\x18\x01 \x01(\rR\x03pid\"\x12\n" +
+	"\x03pid\x18\x01 \x01(\rR\x03pid\x12\x1c\n" +
+	"\tworkspace\x18\x02 \x01(\tR\tworkspace\"\x12\n" +
 	"\x10KillPortResponse2\xb3\x01\n" +
 	"\vPortService\x12U\n" +
 	"\n" +

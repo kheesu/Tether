@@ -48,6 +48,16 @@ export function sortListeningPorts(ports: ListeningPort[], currentWorkspace: str
 }
 
 /** Right-hand secondary label: matched workspace title, or the final directory segment of cwd. */
+/** Where the server listens: `:port` on the node, `host:port` on a remote workspace's host. */
+export function portAddress(port: ListeningPort): string {
+  return port.host ? `${port.host}:${port.remotePort}` : `:${port.port}`;
+}
+
+/** Whether the name says more than the address the server's port was named after. */
+export function portNamed(port: ListeningPort): boolean {
+  return port.name !== `:${port.host ? port.remotePort : port.port}`;
+}
+
 export function portSecondaryLabel(
   port: ListeningPort,
   workspaces: Record<string, { title: string }>,

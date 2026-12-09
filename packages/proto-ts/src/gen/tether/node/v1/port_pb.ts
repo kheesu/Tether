@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tether/node/v1/port.proto.
  */
 export const file_tether_node_v1_port: GenFile = /*@__PURE__*/
-  fileDesc("Chl0ZXRoZXIvbm9kZS92MS9wb3J0LnByb3RvEg50ZXRoZXIubm9kZS52MSJ6Cg1MaXN0ZW5pbmdQb3J0EgwKBHBvcnQYASABKA0SCwoDcGlkGAIgASgNEg8KB3Byb2Nlc3MYAyABKAkSDwoHY21kbGluZRgEIAEoCRILCgNjd2QYBSABKAkSEQoJd29ya3NwYWNlGAYgASgJEgwKBG5hbWUYByABKAkiEwoRV2F0Y2hQb3J0c1JlcXVlc3QiQgoSV2F0Y2hQb3J0c1Jlc3BvbnNlEiwKBXBvcnRzGAEgAygLMh0udGV0aGVyLm5vZGUudjEuTGlzdGVuaW5nUG9ydCIeCg9LaWxsUG9ydFJlcXVlc3QSCwoDcGlkGAEgASgNIhIKEEtpbGxQb3J0UmVzcG9uc2UyswEKC1BvcnRTZXJ2aWNlElUKCldhdGNoUG9ydHMSIS50ZXRoZXIubm9kZS52MS5XYXRjaFBvcnRzUmVxdWVzdBoiLnRldGhlci5ub2RlLnYxLldhdGNoUG9ydHNSZXNwb25zZTABEk0KCEtpbGxQb3J0Eh8udGV0aGVyLm5vZGUudjEuS2lsbFBvcnRSZXF1ZXN0GiAudGV0aGVyLm5vZGUudjEuS2lsbFBvcnRSZXNwb25zZUK0AQoSY29tLnRldGhlci5ub2RlLnYxQglQb3J0UHJvdG9QAVo5Z2l0aHViLmNvbS9raGVlc3UvdGV0aGVyL3NlcnZlci9nZW4vdGV0aGVyL25vZGUvdjE7bm9kZXYxogIDVE5YqgIOVGV0aGVyLk5vZGUuVjHKAg5UZXRoZXJcTm9kZVxWMeICGlRldGhlclxOb2RlXFYxXEdQQk1ldGFkYXRh6gIQVGV0aGVyOjpOb2RlOjpWMWIGcHJvdG8z");
+  fileDesc("Chl0ZXRoZXIvbm9kZS92MS9wb3J0LnByb3RvEg50ZXRoZXIubm9kZS52MSKdAQoNTGlzdGVuaW5nUG9ydBIMCgRwb3J0GAEgASgNEgsKA3BpZBgCIAEoDRIPCgdwcm9jZXNzGAMgASgJEg8KB2NtZGxpbmUYBCABKAkSCwoDY3dkGAUgASgJEhEKCXdvcmtzcGFjZRgGIAEoCRIMCgRuYW1lGAcgASgJEgwKBGhvc3QYCCABKAkSEwoLcmVtb3RlX3BvcnQYCSABKA0iEwoRV2F0Y2hQb3J0c1JlcXVlc3QiQgoSV2F0Y2hQb3J0c1Jlc3BvbnNlEiwKBXBvcnRzGAEgAygLMh0udGV0aGVyLm5vZGUudjEuTGlzdGVuaW5nUG9ydCIxCg9LaWxsUG9ydFJlcXVlc3QSCwoDcGlkGAEgASgNEhEKCXdvcmtzcGFjZRgCIAEoCSISChBLaWxsUG9ydFJlc3BvbnNlMrMBCgtQb3J0U2VydmljZRJVCgpXYXRjaFBvcnRzEiEudGV0aGVyLm5vZGUudjEuV2F0Y2hQb3J0c1JlcXVlc3QaIi50ZXRoZXIubm9kZS52MS5XYXRjaFBvcnRzUmVzcG9uc2UwARJNCghLaWxsUG9ydBIfLnRldGhlci5ub2RlLnYxLktpbGxQb3J0UmVxdWVzdBogLnRldGhlci5ub2RlLnYxLktpbGxQb3J0UmVzcG9uc2VCtAEKEmNvbS50ZXRoZXIubm9kZS52MUIJUG9ydFByb3RvUAFaOWdpdGh1Yi5jb20va2hlZXN1L3RldGhlci9zZXJ2ZXIvZ2VuL3RldGhlci9ub2RlL3YxO25vZGV2MaICA1ROWKoCDlRldGhlci5Ob2RlLlYxygIOVGV0aGVyXE5vZGVcVjHiAhpUZXRoZXJcTm9kZVxWMVxHUEJNZXRhZGF0YeoCEFRldGhlcjo6Tm9kZTo6VjFiBnByb3RvMw");
 
 /**
  * @generated from message tether.node.v1.ListeningPort
@@ -56,6 +56,20 @@ export type ListeningPort = Message<"tether.node.v1.ListeningPort"> & {
    * @generated from field: string name = 7;
    */
   name: string;
+
+  /**
+   * Set for a server on the ssh host of a remote workspace: the host, and
+   * the port there. port is then the node's loopback port forwarded to it,
+   * and pid and cwd are the host's.
+   *
+   * @generated from field: string host = 8;
+   */
+  host: string;
+
+  /**
+   * @generated from field: uint32 remote_port = 9;
+   */
+  remotePort: number;
 };
 
 /**
@@ -103,6 +117,14 @@ export type KillPortRequest = Message<"tether.node.v1.KillPortRequest"> & {
    * @generated from field: uint32 pid = 1;
    */
   pid: number;
+
+  /**
+   * Set to stop a process on the ssh host of this remote workspace
+   * (ListeningPort.workspace when ListeningPort.host is set).
+   *
+   * @generated from field: string workspace = 2;
+   */
+  workspace: string;
 };
 
 /**

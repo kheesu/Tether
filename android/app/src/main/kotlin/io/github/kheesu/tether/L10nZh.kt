@@ -631,6 +631,7 @@ internal val zhText: Map<String, String> = mapOf(
     "Sending queues automatically · long-press send to interject now" to "发送将自动排队 · 长按发送按钮立即插话",
     "Sending queues · long-press send to interject now" to "发送将排队 · 长按发送立即插话",
     "Sends a stop signal to process {0} (PID {1})." to "将向进程 {0}（PID {1}）发送停止信号。",
+    "Sends a stop signal to process {0} (PID {1}) on {2}." to "将向 {2} 上的进程 {0}（PID {1}）发送停止信号。",
     "Sent to the current session" to "已发送到当前会话",
     "Server" to "服务器",
     "Services" to "服务",

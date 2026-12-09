@@ -89,6 +89,28 @@ func (c *Client) TTYCommand(host, remoteCommand string) ([]string, error) {
 	return append(append([]string{"ssh", "-tt"}, c.options(host)...), "--", host, remoteCommand), nil
 }
 
+// ForwardCommand returns the ssh command that forwards the loopback port
+// local here to the loopback port remote on host until it is stopped. It
+// has a connection of its own: a forward made through a shared master
+// would end with that master.
+func (c *Client) ForwardCommand(ctx context.Context, host string, local, remote uint32) (*exec.Cmd, error) {
+	if err := c.prepare(host); err != nil {
+		return nil, err
+	}
+	args := []string{"-N", "-o", "ExitOnForwardFailure=yes", "-L", fmt.Sprintf("127.0.0.1:%d:127.0.0.1:%d", local, remote)}
+	if c.ConfigFile != "" {
+		args = append(args, "-F", c.ConfigFile)
+	}
+	args = append(args,
+		"-o", "BatchMode=yes",
+		"-o", "ConnectTimeout=15",
+		"-o", "ServerAliveInterval=15",
+		"-o", "ServerAliveCountMax=3",
+		"-o", "ControlPath=none",
+		"--", host)
+	return exec.CommandContext(ctx, "ssh", args...), nil
+}
+
 // Subsystem returns the ssh command that starts subsystem name, e.g. "sftp",
 // on host; its stdin and stdout are the subsystem's.
 func (c *Client) Subsystem(ctx context.Context, host, name string) (*exec.Cmd, error) {

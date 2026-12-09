@@ -652,11 +652,17 @@ private fun SidePanelOverview(
     }
 
     confirmStopPort?.let { p ->
-        val label = if (p.name.isNotBlank() && p.name != ":${p.port}") "${p.name} (:${p.port})" else ":${p.port}"
+        val label = if (p.name.isNotBlank() && portNamed(p)) "${p.name} (${portAddress(p)})" else portAddress(p)
         AlertDialog(
             onDismissRequest = { confirmStopPort = null },
             title = { Text(tr("Stop {0}?", label)) },
-            text = { Text(tr("Sends a stop signal to process {0} (PID {1}).", p.process.ifBlank { p.pid.toString() }, p.pid)) },
+            text = {
+                val process = p.process.ifBlank { p.pid.toString() }
+                Text(
+                    if (p.host.isNotEmpty()) tr("Sends a stop signal to process {0} (PID {1}) on {2}.", process, p.pid, p.host)
+                    else tr("Sends a stop signal to process {0} (PID {1}).", process, p.pid),
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -664,7 +670,10 @@ private fun SidePanelOverview(
                         killingPid = p.pid
                         attempt(tr("Couldn't stop the service")) {
                             try {
-                                hub.node(nodeId).ports.killPort(killPortRequest { pid = p.pid }).getOrThrow()
+                                hub.node(nodeId).ports.killPort(killPortRequest {
+                                    pid = p.pid
+                                    if (p.host.isNotEmpty()) workspace = p.workspace
+                                }).getOrThrow()
                             } finally {
                                 killingPid = null
                             }
@@ -682,6 +691,14 @@ internal fun sortListeningPorts(ports: List<ListeningPort>, currentWorkspace: St
         compareBy<ListeningPort> { if (it.workspace == currentWorkspace) 0 else 1 }
             .thenBy { it.port },
     )
+
+/** Where the server listens: `:port` on the node, `host:port` on a remote workspace's host. */
+internal fun portAddress(port: ListeningPort): String =
+    if (port.host.isNotEmpty()) "${port.host}:${port.remotePort}" else ":${port.port}"
+
+/** Whether the name says more than the address the server's port was named after. */
+internal fun portNamed(port: ListeningPort): Boolean =
+    port.name != ":${if (port.host.isNotEmpty()) port.remotePort else port.port}"
 
 internal fun portSecondaryLabel(port: ListeningPort, workspaces: Map<String, Workspace>): String {
     if (port.workspace.isNotEmpty()) {
@@ -735,7 +752,7 @@ private fun ServicesPanelSection(
                     ports.forEachIndexed { idx, p ->
                         if (idx > 0) GroupDivider(12.dp)
                         val isMine = p.workspace.isNotEmpty() && p.workspace == currentWorkspace
-                        val showPortSuffix = p.name != ":${p.port}"
+                        val showPortSuffix = portNamed(p)
                         val secondary = portSecondaryLabel(p, workspaces)
                         val killing = killingPid == p.pid
                         Row(
@@ -760,7 +777,7 @@ private fun ServicesPanelSection(
                                     )
                                     if (showPortSuffix) {
                                         Text(
-                                            ":${p.port}",
+                                            portAddress(p),
                                             style = Mono,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )

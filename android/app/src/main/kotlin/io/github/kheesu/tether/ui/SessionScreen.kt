@@ -2778,14 +2778,14 @@ private fun PreviewPickerSheet(
                 else -> SurfaceGroup {
                     sorted.forEachIndexed { idx, p ->
                         if (idx > 0) GroupDivider(12.dp)
-                        val showPort = p.name != ":${p.port}"
+                        val showPort = portNamed(p)
                         val secondary = portSecondaryLabel(p, workspaces)
                         val note = listOfNotNull(
                             p.process.takeIf { it.isNotBlank() } ?: "PID ${p.pid}",
                             secondary.takeIf { it.isNotEmpty() },
                         ).joinToString(" · ")
                         GroupRow(
-                            title = if (showPort) "${p.name} :${p.port}" else p.name,
+                            title = if (showPort) "${p.name} ${portAddress(p)}" else p.name,
                             note = note,
                             leading = { Icon(Icons.Outlined.Language, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) },
                             chevron = true,

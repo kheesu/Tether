@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package tether.hub.v1;
+
+import "tether/node/v1/system.proto";
+
+option java_multiple_files = true;
+
+// FleetService manages hub-wide global instructions, skills, and shared plugin
+// defaults pushed to every connected node.
+service FleetService {
+  rpc GetFleetConfig(GetFleetConfigRequest) returns (GetFleetConfigResponse);
+  rpc UpdateFleetConfig(UpdateFleetConfigRequest) returns (UpdateFleetConfigResponse);
+}
+
+message GetFleetConfigRequest {}
+
+message GetFleetConfigResponse {
+  tether.node.v1.FleetConfig config = 1;
+}
+
+message UpdateFleetConfigRequest {
+  tether.node.v1.FleetConfig config = 1;
+}
+
+message UpdateFleetConfigResponse {
+  tether.node.v1.FleetConfig config = 1;
+  // Online node IDs that failed to apply the update, mapped to the error text.
+  map<string, string> sync_errors = 2;
+}

@@ -19,6 +19,9 @@ service SystemService {
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
   // Lists modular plugins installed on this node (from <node-root>/plugins/*/plugin.json).
   rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse);
+  // Pushes hub-managed fleet configuration (global instructions, skills, and
+  // shared plugin defaults) to this node.
+  rpc SyncFleetConfig(SyncFleetConfigRequest) returns (SyncFleetConfigResponse);
   // Opens a persistent bidirectional control bridge from the hub to the node.
   // The hub sends an initial hello announcing the node's hub id, and replies to
   // cross-node orchestration calls initiated by sessions running on this node.
@@ -199,6 +202,33 @@ message PluginSettingField {
 message PluginSettingOption {
   string value = 1;
   string label = 2;
+}
+
+message SyncFleetConfigRequest {
+  FleetConfig config = 1;
+}
+
+message SyncFleetConfigResponse {}
+
+// FleetConfig holds hub-managed global instructions, skills, and shared plugin
+// defaults synced down to connected nodes.
+message FleetConfig {
+  // Markdown synced into a managed block inside each installed agent's global
+  // instruction file (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, etc.).
+  string global_instructions = 1;
+  // Hub-managed skills synced into ~/.claude/skills/<id>/SKILL.md and
+  // ~/.agents/skills/<id>/SKILL.md.
+  repeated FleetSkill skills = 2;
+  // Shared default plugin settings keyed by Plugin.id. Per-node PluginSettings
+  // in NodeSettings override values set here.
+  map<string, PluginSettings> plugin_defaults = 3;
+}
+
+message FleetSkill {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  bool enabled = 4;
 }
 
 message AgentSettings {

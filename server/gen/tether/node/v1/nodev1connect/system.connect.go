@@ -35,6 +35,9 @@ const (
 	SystemServiceUpdateSettingsProcedure = "/tether.node.v1.SystemService/UpdateSettings"
 	// SystemServiceListPluginsProcedure is the procedure name of the SystemService's ListPlugins RPC.
 	SystemServiceListPluginsProcedure = "/tether.node.v1.SystemService/ListPlugins"
+	// SystemServiceSyncFleetConfigProcedure is the procedure name of the SystemService's
+	// SyncFleetConfig RPC.
+	SystemServiceSyncFleetConfigProcedure = "/tether.node.v1.SystemService/SyncFleetConfig"
 	// SystemServiceOpenControlBridgeProcedure is the procedure name of the SystemService's
 	// OpenControlBridge RPC.
 	SystemServiceOpenControlBridgeProcedure = "/tether.node.v1.SystemService/OpenControlBridge"
@@ -82,6 +85,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_tether_node_v1_system_proto.Services().ByName("SystemService").Methods().ByName("ListPlugins"),
 			Procedure:  SystemServiceListPluginsProcedure,
+		}
+	})
+	systemServiceSyncFleetConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_system_proto.Services().ByName("SystemService").Methods().ByName("SyncFleetConfig"),
+			Procedure:  SystemServiceSyncFleetConfigProcedure,
 		}
 	})
 	systemServiceOpenControlBridgeSpec = sync.OnceValue(func() connect.Spec {
@@ -133,6 +143,9 @@ type SystemServiceClient interface {
 	UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error)
 	// Lists modular plugins installed on this node (from <node-root>/plugins/*/plugin.json).
 	ListPlugins(context.Context, *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error)
+	// Pushes hub-managed fleet configuration (global instructions, skills, and
+	// shared plugin defaults) to this node.
+	SyncFleetConfig(context.Context, *v1.SyncFleetConfigRequest) (*v1.SyncFleetConfigResponse, error)
 	// Opens a persistent bidirectional control bridge from the hub to the node.
 	// The hub sends an initial hello announcing the node's hub id, and replies to
 	// cross-node orchestration calls initiated by sessions running on this node.
@@ -257,6 +270,9 @@ type SystemServiceHandler interface {
 	UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error)
 	// Lists modular plugins installed on this node (from <node-root>/plugins/*/plugin.json).
 	ListPlugins(context.Context, *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error)
+	// Pushes hub-managed fleet configuration (global instructions, skills, and
+	// shared plugin defaults) to this node.
+	SyncFleetConfig(context.Context, *v1.SyncFleetConfigRequest) (*v1.SyncFleetConfigResponse, error)
 	// Opens a persistent bidirectional control bridge from the hub to the node.
 	// The hub sends an initial hello announcing the node's hub id, and replies to
 	// cross-node orchestration calls initiated by sessions running on this node.
@@ -285,6 +301,7 @@ func RegisterSystemServiceHandler(server *connect.Server, svc SystemServiceHandl
 		connect.Method{Spec: systemServiceGetSettingsSpec(), Handler: adapter.getSettings},
 		connect.Method{Spec: systemServiceUpdateSettingsSpec(), Handler: adapter.updateSettings},
 		connect.Method{Spec: systemServiceListPluginsSpec(), Handler: adapter.listPlugins},
+		connect.Method{Spec: systemServiceSyncFleetConfigSpec(), Handler: adapter.syncFleetConfig},
 		connect.Method{Spec: systemServiceOpenControlBridgeSpec(), Handler: adapter.openControlBridge},
 		connect.Method{Spec: systemServiceGetHealthSpec(), Handler: adapter.getHealth},
 		connect.Method{Spec: systemServiceWatchHealthSpec(), Handler: adapter.watchHealth},
@@ -372,6 +389,10 @@ func (UnimplementedSystemServiceHandler) ListPlugins(context.Context, *v1.ListPl
 	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SystemService.ListPlugins is not implemented")
 }
 
+func (UnimplementedSystemServiceHandler) SyncFleetConfig(context.Context, *v1.SyncFleetConfigRequest) (*v1.SyncFleetConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SystemService.SyncFleetConfig is not implemented")
+}
+
 func (UnimplementedSystemServiceHandler) OpenControlBridge(context.Context, SystemServiceOpenControlBridgeServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SystemService.OpenControlBridge is not implemented")
 }
@@ -431,6 +452,14 @@ func (c *systemServiceClient) UpdateSettings(ctx context.Context, req *v1.Update
 func (c *systemServiceClient) ListPlugins(ctx context.Context, req *v1.ListPluginsRequest) (*v1.ListPluginsResponse, error) {
 	var res v1.ListPluginsResponse
 	if err := c.client.CallUnary(ctx, systemServiceListPluginsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *systemServiceClient) SyncFleetConfig(ctx context.Context, req *v1.SyncFleetConfigRequest) (*v1.SyncFleetConfigResponse, error) {
+	var res v1.SyncFleetConfigResponse
+	if err := c.client.CallUnary(ctx, systemServiceSyncFleetConfigSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -532,6 +561,18 @@ func (h systemServiceHandler) listPlugins(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.ListPlugins(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h systemServiceHandler) syncFleetConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SyncFleetConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SyncFleetConfig(ctx, &req)
 	if err != nil {
 		return err
 	}

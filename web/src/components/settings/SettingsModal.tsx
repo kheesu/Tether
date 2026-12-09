@@ -22,6 +22,7 @@ import { ChoiceSelect } from "./controls";
 import { DeviceSettings } from "./DeviceSettings";
 import { DiffSettings } from "./DiffSettings";
 import { EditorSettings } from "./EditorSettings";
+import { FleetSettingsPage } from "./FleetSettings";
 import { GeneralSettings } from "./GeneralSettings";
 import { IdeSettings } from "./IdeSettings";
 import { KeybindingSettings } from "./KeybindingSettings";
@@ -43,6 +44,7 @@ const PAGES: Record<SettingsSectionId, ComponentType> = {
   diffs: DiffSettings,
   keybindings: KeybindingSettings,
   agents: AgentSettingsPage,
+  fleet: FleetSettingsPage,
   plugins: PluginSettingsPage,
   "new-session": NewSessionSettings,
   workspaces: WorkspaceSettings,

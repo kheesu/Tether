@@ -4,6 +4,7 @@ import type { DescService } from "@bufbuild/protobuf";
 
 import { AuthService, DeviceService } from "@tether/proto/hub/v1/auth";
 import { EventService as HubEventService } from "@tether/proto/hub/v1/event";
+import { FleetService } from "@tether/proto/hub/v1/fleet";
 import { NodeService } from "@tether/proto/hub/v1/node";
 import { OrchestrationService } from "@tether/proto/hub/v1/orchestration";
 import { UsageService as HubUsageService } from "@tether/proto/hub/v1/usage";
@@ -62,6 +63,7 @@ export const hub = {
   devices: createClient(DeviceService, hubTransport),
   nodes: createClient(NodeService, hubTransport),
   events: createClient(HubEventService, hubTransport),
+  fleet: createClient(FleetService, hubTransport),
   orchestration: createClient(OrchestrationService, hubTransport),
   usage: createClient(HubUsageService, hubTransport),
 };

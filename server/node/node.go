@@ -130,6 +130,10 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 		st.Close()
 		return nil, err
 	}
+	if n.settings.fleet, err = st.FleetConfig(); err != nil {
+		st.Close()
+		return nil, err
+	}
 	// The manager reads which agents are off from the store itself.
 	if n.sessions, err = session.NewManager(ctx, st, n.publish, n.workspaces, n.attachments, drivers(fs, n.settings.current), order); err != nil {
 		n.review.Close()
@@ -159,7 +163,8 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	}
 	n.sessions.SetNodeRoot(layout.Root)
 	n.sessions.SetCLIEnv(layout.OrchCLI(), layout.OrchSocket())
-	n.applyPlugins(n.settings.current)
+	n.applyFleetLocked(nil, n.settings.fleet)
+	n.applyPluginsLocked(n.settings.current, n.settings.fleet)
 	n.sessions.SetRemoteWatchDeliverer(func(ctx context.Context, targetNodeID, targetSession string, callbacks []*nodev1.WatchCallback) (bool, error) {
 		req := orch.WatchDeliverRequest{TargetNode: targetNodeID, TargetSession: targetSession}
 		for _, cb := range callbacks {

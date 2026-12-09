@@ -39,6 +39,7 @@ func factories(layout Layout) (map[string]factory, []string) {
 type nodeSettings struct {
 	mu      sync.Mutex
 	current *nodev1.NodeSettings
+	fleet   *nodev1.FleetConfig
 }
 
 func (n *Node) Settings() *nodev1.NodeSettings {
@@ -77,7 +78,7 @@ func (n *Node) UpdateSettings(ctx context.Context, next *nodev1.NodeSettings) (*
 		}
 	}
 	n.sessions.ApplySettings(next)
-	n.applyPlugins(next)
+	n.applyPluginsLocked(next, n.settings.fleet)
 	for _, id := range changed {
 		n.sessions.Reprobe(id)
 	}

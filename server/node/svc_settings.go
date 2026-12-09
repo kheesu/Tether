@@ -26,3 +26,10 @@ func (s systemService) UpdateSettings(ctx context.Context, req *nodev1.UpdateSet
 func (s systemService) ListPlugins(ctx context.Context, _ *nodev1.ListPluginsRequest) (*nodev1.ListPluginsResponse, error) {
 	return s.n.ListPlugins(), nil
 }
+
+func (s systemService) SyncFleetConfig(ctx context.Context, req *nodev1.SyncFleetConfigRequest) (*nodev1.SyncFleetConfigResponse, error) {
+	if err := s.n.SyncFleetConfig(ctx, req.Config); err != nil {
+		return nil, err
+	}
+	return &nodev1.SyncFleetConfigResponse{}, nil
+}

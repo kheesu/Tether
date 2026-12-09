@@ -145,7 +145,13 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 		return nil, err
 	}
 	h.auth.SetRoster(h.roster)
-	h.nodes.SetRosterHooks(nodes.RosterHooks{Online: h.roster.nodeOnline, Changed: h.roster.sync})
+	h.nodes.SetRosterHooks(nodes.RosterHooks{
+		Online: func(n *hubv1.Node) {
+			h.roster.nodeOnline(n)
+			h.syncFleetConfigToNode(n)
+		},
+		Changed: h.roster.sync,
+	})
 	h.nodes.SetEntry(h.roster.entry)
 	if !cfg.NoLocalNode {
 		hostname, err := os.Hostname()
@@ -302,6 +308,7 @@ func (h *Hub) Handler() http.Handler {
 	hubv1connect.RegisterEventServiceHandler(server, eventService{h})
 	hubv1connect.RegisterOrchestrationServiceHandler(server, orchService{h})
 	hubv1connect.RegisterUsageServiceHandler(server, usageService{h})
+	hubv1connect.RegisterFleetServiceHandler(server, fleetService{h})
 
 	// Public unauthenticated node enrollment endpoints get a tight 8 KiB body cap.
 	enrollServer := connect.NewServer()

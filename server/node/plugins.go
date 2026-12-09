@@ -88,13 +88,14 @@ func (n *Node) ListPlugins() *nodev1.ListPluginsResponse {
 	}
 }
 
-// applyPlugins resolves active plugin MCP servers and syncs plugin skills into
-// standard agent skill directories.
-func (n *Node) applyPlugins(ns *nodev1.NodeSettings) {
+// applyPluginsLocked resolves active plugin MCP servers (merging hub fleet
+// defaults with per-node overrides) and syncs plugin skills into standard
+// agent skill directories. Caller holds n.settings.mu or is in open().
+func (n *Node) applyPluginsLocked(ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) {
 	loaded := loadPlugins(n.pluginDirs())
-	n.sessions.SetExtraMCPServers(resolvePluginMCPServers(loaded, ns))
+	n.sessions.SetExtraMCPServers(resolvePluginMCPServers(loaded, ns, fleet))
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		syncPluginSkills(home, loaded, ns)
+		syncPluginSkills(home, loaded, ns, fleet)
 	}
 }
 
@@ -260,21 +261,52 @@ func resolvePluginCommand(dir, cmd string) (string, error) {
 	return found, nil
 }
 
-func resolvePluginMCPServers(plugins []loadedPlugin, ns *nodev1.NodeSettings) []driver.MCPServer {
-	if ns == nil || len(plugins) == 0 {
+func effectivePluginSettings(id string, ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) (enabled bool, values map[string]string) {
+	var fleetDef, nodeOwn *nodev1.PluginSettings
+	if fleet != nil {
+		fleetDef = fleet.PluginDefaults[id]
+	}
+	if ns != nil {
+		nodeOwn = ns.Plugins[id]
+	}
+	if nodeOwn != nil {
+		enabled = nodeOwn.Enabled
+	} else if fleetDef != nil {
+		enabled = fleetDef.Enabled
+	}
+	values = make(map[string]string)
+	if fleetDef != nil {
+		for k, v := range fleetDef.Values {
+			if strings.TrimSpace(v) != "" {
+				values[k] = v
+			}
+		}
+	}
+	if nodeOwn != nil {
+		for k, v := range nodeOwn.Values {
+			if strings.TrimSpace(v) != "" {
+				values[k] = v
+			}
+		}
+	}
+	return enabled, values
+}
+
+func resolvePluginMCPServers(plugins []loadedPlugin, ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) []driver.MCPServer {
+	if len(plugins) == 0 {
 		return nil
 	}
 	var out []driver.MCPServer
 	for _, p := range plugins {
-		ps := ns.Plugins[p.ID]
-		if ps == nil || !ps.Enabled || !p.Proto.HasMcp || p.MCPCommand == "" || p.Proto.Error != "" {
+		enabled, vals := effectivePluginSettings(p.ID, ns, fleet)
+		if !enabled || !p.Proto.HasMcp || p.MCPCommand == "" || p.Proto.Error != "" {
 			continue
 		}
 		env := make(map[string]string)
 		maps.Copy(env, p.Manifest.MCP.Env)
 		missingRequired := false
 		for _, f := range p.Manifest.Settings {
-			val := strings.TrimSpace(ps.Values[f.Key])
+			val := strings.TrimSpace(vals[f.Key])
 			if val == "" {
 				val = strings.TrimSpace(f.Default)
 			}
@@ -303,7 +335,7 @@ func resolvePluginMCPServers(plugins []loadedPlugin, ns *nodev1.NodeSettings) []
 	return out
 }
 
-func syncPluginSkills(homeDir string, plugins []loadedPlugin, ns *nodev1.NodeSettings) {
+func syncPluginSkills(homeDir string, plugins []loadedPlugin, ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) {
 	roots := []string{
 		filepath.Join(homeDir, ".agents", "skills"),
 		filepath.Join(homeDir, ".claude", "skills"),
@@ -312,7 +344,8 @@ func syncPluginSkills(homeDir string, plugins []loadedPlugin, ns *nodev1.NodeSet
 		if !p.Proto.HasSkill || p.SkillContent == "" {
 			continue
 		}
-		enabled := ns != nil && ns.Plugins[p.ID].GetEnabled() && p.Proto.Error == ""
+		effEnabled, _ := effectivePluginSettings(p.ID, ns, fleet)
+		enabled := effEnabled && p.Proto.Error == ""
 		for _, root := range roots {
 			dir := filepath.Join(root, p.ID)
 			if enabled {

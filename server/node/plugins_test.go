@@ -49,7 +49,7 @@ func TestLoadAndResolvePlugins(t *testing.T) {
 	}
 
 	// Disabled plugin produces no MCP servers.
-	if got := resolvePluginMCPServers(loaded, &nodev1.NodeSettings{}); len(got) != 0 {
+	if got := resolvePluginMCPServers(loaded, &nodev1.NodeSettings{}, nil); len(got) != 0 {
 		t.Fatalf("expected 0 servers when disabled, got %+v", got)
 	}
 
@@ -59,23 +59,39 @@ func TestLoadAndResolvePlugins(t *testing.T) {
 			"tailnet-worker": {Enabled: true, Values: map[string]string{}},
 		},
 	}
-	if got := resolvePluginMCPServers(loaded, nsMissing); len(got) != 0 {
+	if got := resolvePluginMCPServers(loaded, nsMissing, nil); len(got) != 0 {
 		t.Fatalf("expected 0 servers when required setting missing, got %+v", got)
 	}
 
-	// Enabled plugin with base_url and api_key maps values + defaults into Env.
-	nsReady := &nodev1.NodeSettings{
-		Plugins: map[string]*nodev1.PluginSettings{
+	// Enabled via Hub fleet defaults works with empty per-node NodeSettings.
+	fleetDefaults := &nodev1.FleetConfig{
+		PluginDefaults: map[string]*nodev1.PluginSettings{
 			"tailnet-worker": {
 				Enabled: true,
 				Values: map[string]string{
 					"base_url": "https://openrouter.ai/api/v1",
-					"api_key":  "sk-or-secret",
+					"api_key":  "sk-or-fleet",
 				},
 			},
 		},
 	}
-	got := resolvePluginMCPServers(loaded, nsReady)
+	gotFleet := resolvePluginMCPServers(loaded, &nodev1.NodeSettings{}, fleetDefaults)
+	if len(gotFleet) != 1 || gotFleet[0].Env["TAILNET_LLM_BASE_URL"] != "https://openrouter.ai/api/v1" || gotFleet[0].Env["TAILNET_LLM_API_KEY"] != "sk-or-fleet" {
+		t.Fatalf("expected fleet defaults to activate plugin, got %+v", gotFleet)
+	}
+
+	// Per-node override wins on base_url while inheriting api_key from fleet defaults.
+	nsOverride := &nodev1.NodeSettings{
+		Plugins: map[string]*nodev1.PluginSettings{
+			"tailnet-worker": {
+				Enabled: true,
+				Values: map[string]string{
+					"base_url": "http://127.0.0.1:9931/v1",
+				},
+			},
+		},
+	}
+	got := resolvePluginMCPServers(loaded, nsOverride, fleetDefaults)
 	if len(got) != 1 {
 		t.Fatalf("expected 1 MCP server, got %d", len(got))
 	}
@@ -83,19 +99,19 @@ func TestLoadAndResolvePlugins(t *testing.T) {
 		t.Fatalf("unexpected server: %+v", got[0])
 	}
 	if got[0].Env["TAILNET_LLM_API_FORMAT"] != "openai" ||
-		got[0].Env["TAILNET_LLM_BASE_URL"] != "https://openrouter.ai/api/v1" ||
-		got[0].Env["TAILNET_LLM_API_KEY"] != "sk-or-secret" {
+		got[0].Env["TAILNET_LLM_BASE_URL"] != "http://127.0.0.1:9931/v1" ||
+		got[0].Env["TAILNET_LLM_API_KEY"] != "sk-or-fleet" {
 		t.Fatalf("unexpected env: %+v", got[0].Env)
 	}
 
 	// Skill sync installs on enable and cleanly removes on disable.
 	home := t.TempDir()
-	syncPluginSkills(home, loaded, nsReady)
+	syncPluginSkills(home, loaded, nsOverride, fleetDefaults)
 	claudeSkill := filepath.Join(home, ".claude", "skills", "tailnet-worker", "SKILL.md")
 	if b, err := os.ReadFile(claudeSkill); err != nil || string(b) != skillBody {
 		t.Fatalf("expected installed skill, err=%v got=%q", err, b)
 	}
-	syncPluginSkills(home, loaded, &nodev1.NodeSettings{})
+	syncPluginSkills(home, loaded, &nodev1.NodeSettings{}, nil)
 	if _, err := os.Stat(claudeSkill); !os.IsNotExist(err) {
 		t.Fatalf("expected managed skill removed when plugin disabled, err=%v", err)
 	}

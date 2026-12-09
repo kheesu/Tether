@@ -1,9 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { ChevronRightIcon, EyeIcon, EyeOffIcon, PlugIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
+  FleetConfigSchema,
   PluginSettingsSchema,
+  type FleetConfig,
   type NodeSettings,
   type Plugin,
   type PluginSettingField,
@@ -16,132 +18,154 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
 import { tr } from "~/lib/i18n";
-import { nodeApi } from "~/rpc/client";
+import { hub, nodeApi } from "~/rpc/client";
 import { useAppStore } from "~/state/store";
 import { attempt, toast } from "~/state/toast";
 
 import { useOnlineNodes } from "./nodes";
 import { SettingsEmpty, SettingsRow, SettingsSection } from "./SettingsSection";
 
-/** Modular plugins installed on each online machine; settings are stored per node. */
+interface NodePluginState {
+  plugins: Plugin[];
+  pluginsDir: string;
+}
+
+/** Modular plugins installed on each online machine, plus Hub-wide shared defaults. */
 export function PluginSettingsPage() {
   const online = useOnlineNodes();
+  const [fleet, setFleet] = useState<FleetConfig>(() => create(FleetConfigSchema));
+  const [byNode, setByNode] = useState<Record<string, NodePluginState>>({});
+  const [loading, setLoading] = useState(true);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    const [fleetRes, ...nodeResults] = await Promise.all([
+      attempt(tr("Couldn't load hub plugin defaults"), () => hub.fleet.getFleetConfig({})),
+      ...online.map(async (nodeId) => {
+        const res = await attempt(tr("Couldn't list plugins"), () => nodeApi(nodeId).system.listPlugins({}));
+        return [nodeId, res] as const;
+      }),
+    ]);
+    if (fleetRes?.config) setFleet(fleetRes.config);
+    const next: Record<string, NodePluginState> = {};
+    for (const [nodeId, res] of nodeResults) {
+      if (res) next[nodeId] = { plugins: res.plugins, pluginsDir: res.pluginsDir };
+    }
+    setByNode(next);
+    setLoading(false);
+  }, [online.join(",")]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  // Unique plugin descriptors across all online nodes for the Hub Fleet Defaults section.
+  const catalog = useMemo(() => {
+    const map = new Map<string, Plugin>();
+    for (const st of Object.values(byNode)) {
+      for (const p of st.plugins) {
+        if (!map.has(p.id) || (map.get(p.id)!.error && !p.error)) {
+          map.set(p.id, p);
+        }
+      }
+    }
+    return [...map.values()].sort((a, b) => a.id.localeCompare(b.id));
+  }, [byNode]);
+
+  const updateFleetPlugin = async (id: string, patch: Partial<Pick<PluginSettings, "enabled" | "values">>) => {
+    const cur = fleet.pluginDefaults[id];
+    const nextEntry = create(PluginSettingsSchema, {
+      enabled: patch.enabled ?? cur?.enabled ?? false,
+      values: patch.values ?? cur?.values ?? {},
+    });
+    const res = await attempt(tr("Couldn't save hub plugin defaults"), () =>
+      hub.fleet.updateFleetConfig({
+        config: create(FleetConfigSchema, {
+          globalInstructions: fleet.globalInstructions,
+          skills: fleet.skills,
+          pluginDefaults: {
+            ...fleet.pluginDefaults,
+            [id]: nextEntry,
+          },
+        }),
+      }),
+    );
+    if (!res?.config) return false;
+    setFleet(res.config);
+    const failed = Object.entries(res.syncErrors);
+    if (failed.length > 0) {
+      toast(
+        tr("Saved on Hub, but some nodes failed to sync"),
+        failed.map(([nid, err]) => `${nid}: ${err}`).join("; "),
+        { tone: "warning", duration: 5000 },
+      );
+    } else {
+      toast(tr("Hub plugin defaults saved"), tr("Synced to connected nodes"), { tone: "success", duration: 2000 });
+    }
+    return true;
+  };
+
   return (
     <div id="plugins" className="flex scroll-my-6 flex-col gap-8">
-      {online.length === 0 ? <SettingsEmpty>{tr("No machines online")}</SettingsEmpty> : online.map((id) => <NodePlugins key={id} nodeId={id} />)}
+      {online.length === 0 ? (
+        <SettingsEmpty>{tr("No machines online")}</SettingsEmpty>
+      ) : (
+        <>
+          {catalog.length > 0 && (
+            <SettingsSection
+              title={tr("Hub defaults (all nodes)")}
+              description={tr("Shared plugin settings pushed automatically to every connected node. Individual nodes below can override any field.")}
+              action={
+                <Button size="xs" variant="outline" disabled={loading} onClick={() => void loadAll()}>
+                  {loading ? tr("Refreshing…") : tr("Refresh")}
+                </Button>
+              }
+            >
+              {catalog.map((plugin) => (
+                <FleetPluginRow
+                  key={plugin.id}
+                  plugin={plugin}
+                  saved={fleet.pluginDefaults[plugin.id]}
+                  onSave={(patch) => updateFleetPlugin(plugin.id, patch)}
+                />
+              ))}
+            </SettingsSection>
+          )}
+          {online.map((id) => (
+            <NodePlugins
+              key={id}
+              nodeId={id}
+              state={byNode[id]}
+              loading={loading}
+              fleetDefaults={fleet.pluginDefaults}
+              onRefresh={loadAll}
+            />
+          ))}
+        </>
+      )}
     </div>
   );
 }
 
-function NodePlugins({ nodeId }: { nodeId: string }) {
-  const data = useAppStore((s) => s.nodes[nodeId]!);
-  const [plugins, setPlugins] = useState<Plugin[]>([]);
-  const [pluginsDir, setPluginsDir] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const res = await attempt(tr("Couldn't list plugins"), () => nodeApi(nodeId).system.listPlugins({}));
-    if (res) {
-      setPlugins(res.plugins);
-      setPluginsDir(res.pluginsDir);
-    }
-    setLoading(false);
-  }, [nodeId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (!data.settings) return null;
-
-  return (
-    <SettingsSection
-      title={data.node.title}
-      description={pluginsDir ? tr("Plugins directory: {0}", pluginsDir) : undefined}
-      action={
-        <Button size="xs" variant="outline" disabled={loading} onClick={() => void load()}>
-          {loading ? tr("Refreshing…") : tr("Refresh")}
-        </Button>
-      }
-    >
-      {!loading && plugins.length === 0 ? (
-        <SettingsEmpty>
-          {tr("No plugins installed on this machine. Place plugin folders containing plugin.json in {0}.", pluginsDir || "~/.tether/node/plugins")}
-        </SettingsEmpty>
-      ) : (
-        plugins.map((plugin) => (
-          <PluginRow key={plugin.id} nodeId={nodeId} nodeTitle={data.node.title} plugin={plugin} settings={data.settings!} />
-        ))
-      )}
-    </SettingsSection>
-  );
-}
-
-function updatePlugin(
-  nodeId: string,
-  settings: NodeSettings,
-  id: string,
-  patch: Partial<Pick<PluginSettings, "enabled" | "values">>,
-) {
-  const cur = settings.plugins[id];
-  const next = create(PluginSettingsSchema, {
-    enabled: patch.enabled ?? cur?.enabled ?? false,
-    values: patch.values ?? cur?.values ?? {},
-  });
-  return attempt(tr("Couldn't save plugin settings"), () =>
-    nodeApi(nodeId).system.updateSettings({
-      settings: {
-        agents: settings.agents,
-        disableAutoTitle: settings.disableAutoTitle,
-        titleInstructions: settings.titleInstructions,
-        plugins: {
-          ...settings.plugins,
-          [id]: next,
-        },
-      },
-    }),
-  );
-}
-
-function initialDraft(plugin: Plugin, saved: Record<string, string> | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const field of plugin.settings) {
-    out[field.key] = saved?.[field.key] ?? field.defaultValue ?? "";
-  }
-  return out;
-}
-
-function missingRequiredFields(plugin: Plugin, values: Record<string, string> | undefined): boolean {
-  return plugin.settings.some((f) => f.required && !(values?.[f.key]?.trim() || f.defaultValue.trim()));
-}
-
-function sameValues(plugin: Plugin, a: Record<string, string>, b: Record<string, string> | undefined): boolean {
-  return plugin.settings.every((f) => (a[f.key] ?? "").trim() === (b?.[f.key] ?? f.defaultValue ?? "").trim());
-}
-
-function PluginRow({
-  nodeId,
-  nodeTitle,
+function FleetPluginRow({
   plugin,
-  settings,
+  saved,
+  onSave,
 }: {
-  nodeId: string;
-  nodeTitle: string;
   plugin: Plugin;
-  settings: NodeSettings;
+  saved: PluginSettings | undefined;
+  onSave: (patch: Partial<Pick<PluginSettings, "enabled" | "values">>) => Promise<boolean>;
 }) {
-  const own = settings.plugins[plugin.id];
-  const enabled = own?.enabled ?? false;
-  const [draft, setDraft] = useState<Record<string, string>>(() => initialDraft(plugin, own?.values));
+  const enabled = saved?.enabled ?? false;
+  const [draft, setDraft] = useState<Record<string, string>>(() => initialDraft(plugin, saved?.values));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setDraft(initialDraft(plugin, own?.values));
-  }, [plugin, own]);
+    setDraft(initialDraft(plugin, saved?.values));
+  }, [plugin, saved]);
 
-  const missingReq = missingRequiredFields(plugin, own?.values);
-  const dirty = !sameValues(plugin, draft, own?.values);
+  const missingReq = missingRequiredFields(plugin, saved?.values);
+  const dirty = !sameValues(plugin, draft, saved?.values);
 
   const saveValues = async () => {
     const cleaned: Record<string, string> = {};
@@ -150,16 +174,13 @@ function PluginRow({
       if (v) cleaned[f.key] = v;
     }
     setSaving(true);
-    const res = await updatePlugin(nodeId, settings, plugin.id, { values: cleaned });
+    await onSave({ values: cleaned });
     setSaving(false);
-    if (res) {
-      toast(tr("Plugin settings saved"), `${plugin.title} · ${nodeTitle}`, { tone: "success", duration: 2000 });
-    }
   };
 
   return (
     <SettingsRow
-      id={`plugin-${nodeId}-${plugin.id}`}
+      id={`fleet-plugin-${plugin.id}`}
       title={
         <>
           <PlugIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -171,21 +192,15 @@ function PluginRow({
           )}
           {plugin.hasMcp && <Badge variant="secondary">MCP</Badge>}
           {plugin.hasSkill && <Badge variant="secondary">Skill</Badge>}
-          {plugin.error && <Badge variant="warning">{tr("Error")}</Badge>}
-          {!plugin.error && enabled && missingReq && <Badge variant="warning">{tr("Needs configuration")}</Badge>}
-          {!plugin.error && enabled && !missingReq && <Badge variant="secondary">{tr("Active")}</Badge>}
+          {enabled && missingReq && <Badge variant="warning">{tr("Needs configuration")}</Badge>}
+          {enabled && !missingReq && <Badge variant="secondary">{tr("Active")}</Badge>}
         </>
       }
-      description={
-        <span className={plugin.error ? "text-warning-foreground" : undefined}>
-          {plugin.error || plugin.description || plugin.dir}
-        </span>
-      }
+      description={plugin.description || plugin.dir}
       control={
         <Switch
           checked={enabled}
-          disabled={Boolean(plugin.error)}
-          onCheckedChange={(on) => void updatePlugin(nodeId, settings, plugin.id, { enabled: on })}
+          onCheckedChange={(on) => void onSave({ enabled: on })}
           aria-label={tr("Enable {0}", plugin.title)}
         />
       }
@@ -210,6 +225,252 @@ function PluginRow({
                 <Button size="sm" variant="outline" disabled={!dirty || saving} onClick={() => void saveValues()}>
                   {saving ? tr("Saving…") : tr("Save")}
                 </Button>
+                <span className="text-muted-foreground text-xs">
+                  {tr("Synced to all connected nodes; applies to new sessions.")}
+                </span>
+              </div>
+            </div>
+          </CollapsiblePanel>
+        </Collapsible>
+      )}
+    </SettingsRow>
+  );
+}
+
+function NodePlugins({
+  nodeId,
+  state,
+  loading,
+  fleetDefaults,
+  onRefresh,
+}: {
+  nodeId: string;
+  state: NodePluginState | undefined;
+  loading: boolean;
+  fleetDefaults: Record<string, PluginSettings>;
+  onRefresh: () => Promise<void>;
+}) {
+  const data = useAppStore((s) => s.nodes[nodeId]!);
+  if (!data.settings) return null;
+
+  const plugins = state?.plugins ?? [];
+  const pluginsDir = state?.pluginsDir ?? "";
+
+  return (
+    <SettingsSection
+      title={data.node.title}
+      description={pluginsDir ? tr("Plugins directory: {0}", pluginsDir) : undefined}
+      action={
+        <Button size="xs" variant="outline" disabled={loading} onClick={() => void onRefresh()}>
+          {loading ? tr("Refreshing…") : tr("Refresh")}
+        </Button>
+      }
+    >
+      {!loading && plugins.length === 0 ? (
+        <SettingsEmpty>
+          {tr("No plugins installed on this machine. Place plugin folders containing plugin.json in {0}.", pluginsDir || "~/.tether/node/plugins")}
+        </SettingsEmpty>
+      ) : (
+        plugins.map((plugin) => (
+          <PluginRow
+            key={plugin.id}
+            nodeId={nodeId}
+            nodeTitle={data.node.title}
+            plugin={plugin}
+            settings={data.settings!}
+            fleetDefault={fleetDefaults[plugin.id]}
+          />
+        ))
+      )}
+    </SettingsSection>
+  );
+}
+
+function updatePlugin(
+  nodeId: string,
+  settings: NodeSettings,
+  id: string,
+  patch: Partial<Pick<PluginSettings, "enabled" | "values">> | null,
+) {
+  const nextPlugins = { ...settings.plugins };
+  if (patch === null) {
+    delete nextPlugins[id];
+  } else {
+    const cur = settings.plugins[id];
+    nextPlugins[id] = create(PluginSettingsSchema, {
+      enabled: patch.enabled ?? cur?.enabled ?? false,
+      values: patch.values ?? cur?.values ?? {},
+    });
+  }
+  return attempt(tr("Couldn't save plugin settings"), () =>
+    nodeApi(nodeId).system.updateSettings({
+      settings: {
+        agents: settings.agents,
+        disableAutoTitle: settings.disableAutoTitle,
+        titleInstructions: settings.titleInstructions,
+        plugins: nextPlugins,
+      },
+    }),
+  );
+}
+
+function initialDraft(
+  plugin: Plugin,
+  saved: Record<string, string> | undefined,
+  fallback?: Record<string, string>,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const field of plugin.settings) {
+    out[field.key] = saved?.[field.key] ?? fallback?.[field.key] ?? field.defaultValue ?? "";
+  }
+  return out;
+}
+
+function effectiveValues(
+  plugin: Plugin,
+  own: Record<string, string> | undefined,
+  fleet: Record<string, string> | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of plugin.settings) {
+    out[f.key] = own?.[f.key]?.trim() || fleet?.[f.key]?.trim() || f.defaultValue.trim();
+  }
+  return out;
+}
+
+function missingRequiredFields(
+  plugin: Plugin,
+  values: Record<string, string> | undefined,
+  fallback?: Record<string, string>,
+): boolean {
+  const eff = effectiveValues(plugin, values, fallback);
+  return plugin.settings.some((f) => f.required && !eff[f.key]);
+}
+
+function sameValues(
+  plugin: Plugin,
+  a: Record<string, string>,
+  b: Record<string, string> | undefined,
+  fallback?: Record<string, string>,
+): boolean {
+  return plugin.settings.every(
+    (f) => (a[f.key] ?? "").trim() === (b?.[f.key] ?? fallback?.[f.key] ?? f.defaultValue ?? "").trim(),
+  );
+}
+
+function PluginRow({
+  nodeId,
+  nodeTitle,
+  plugin,
+  settings,
+  fleetDefault,
+}: {
+  nodeId: string;
+  nodeTitle: string;
+  plugin: Plugin;
+  settings: NodeSettings;
+  fleetDefault: PluginSettings | undefined;
+}) {
+  const own = settings.plugins[plugin.id];
+  const inherited = !own && Boolean(fleetDefault);
+  const enabled = own ? own.enabled : (fleetDefault?.enabled ?? false);
+  const [draft, setDraft] = useState<Record<string, string>>(() =>
+    initialDraft(plugin, own?.values, fleetDefault?.values),
+  );
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setDraft(initialDraft(plugin, own?.values, fleetDefault?.values));
+  }, [plugin, own, fleetDefault]);
+
+  const missingReq = missingRequiredFields(plugin, own?.values, fleetDefault?.values);
+  const dirty = !sameValues(plugin, draft, own?.values, fleetDefault?.values);
+
+  const saveValues = async () => {
+    const cleaned: Record<string, string> = {};
+    for (const f of plugin.settings) {
+      const v = (draft[f.key] ?? "").trim();
+      const base = (fleetDefault?.values?.[f.key] ?? "").trim();
+      // Store only values that differ from Hub default (or all non-empty when no Hub default).
+      if (v && v !== base) cleaned[f.key] = v;
+    }
+    setSaving(true);
+    const res = await updatePlugin(nodeId, settings, plugin.id, { enabled, values: cleaned });
+    setSaving(false);
+    if (res) {
+      toast(tr("Plugin settings saved"), `${plugin.title} · ${nodeTitle}`, { tone: "success", duration: 2000 });
+    }
+  };
+
+  const resetOverride = async () => {
+    setSaving(true);
+    const res = await updatePlugin(nodeId, settings, plugin.id, null);
+    setSaving(false);
+    if (res) {
+      toast(tr("Reset to Hub default"), `${plugin.title} · ${nodeTitle}`, { tone: "success", duration: 2000 });
+    }
+  };
+
+  return (
+    <SettingsRow
+      id={`plugin-${nodeId}-${plugin.id}`}
+      title={
+        <>
+          <PlugIcon className="size-4 shrink-0 text-muted-foreground" />
+          {plugin.title}
+          {plugin.version && (
+            <Badge variant="secondary" className="font-normal text-muted-foreground">
+              {plugin.version}
+            </Badge>
+          )}
+          {plugin.hasMcp && <Badge variant="secondary">MCP</Badge>}
+          {plugin.hasSkill && <Badge variant="secondary">Skill</Badge>}
+          {plugin.error && <Badge variant="warning">{tr("Error")}</Badge>}
+          {!plugin.error && inherited && <Badge variant="secondary">{tr("Inherited from Hub")}</Badge>}
+          {!plugin.error && own && fleetDefault && <Badge variant="secondary">{tr("Node override")}</Badge>}
+          {!plugin.error && enabled && missingReq && <Badge variant="warning">{tr("Needs configuration")}</Badge>}
+          {!plugin.error && enabled && !missingReq && <Badge variant="secondary">{tr("Active")}</Badge>}
+        </>
+      }
+      description={
+        <span className={plugin.error ? "text-warning-foreground" : undefined}>
+          {plugin.error || plugin.description || plugin.dir}
+        </span>
+      }
+      control={
+        <Switch
+          checked={enabled}
+          disabled={Boolean(plugin.error)}
+          onCheckedChange={(on) => void updatePlugin(nodeId, settings, plugin.id, { enabled: on })}
+          aria-label={tr("Enable {0}", plugin.title)}
+        />
+      }
+    >
+      {plugin.settings.length > 0 && (
+        <Collapsible defaultOpen={enabled && missingReq}>
+          <CollapsibleTrigger className="mt-1.5 flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground [&[data-panel-open]>svg]:rotate-90">
+            <ChevronRightIcon className="size-3.5 transition-transform" />
+            {fleetDefault ? tr("Node override") : tr("Configuration")}
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
+            <div className="flex max-w-2xl flex-col gap-3 pt-3">
+              {plugin.settings.map((field) => (
+                <PluginFieldInput
+                  key={field.key}
+                  field={field}
+                  value={draft[field.key] ?? ""}
+                  onChange={(val) => setDraft((prev) => ({ ...prev, [field.key]: val }))}
+                />
+              ))}
+              <div className="flex items-center gap-2 pt-1">
+                <Button size="sm" variant="outline" disabled={!dirty || saving} onClick={() => void saveValues()}>
+                  {saving ? tr("Saving…") : tr("Save")}
+                </Button>
+                {own && fleetDefault && (
+                  <Button size="sm" variant="ghost" disabled={saving} onClick={() => void resetOverride()}>
+                    {tr("Use Hub default")}
+                  </Button>
+                )}
                 <span className="text-muted-foreground text-xs">
                   {tr("Changes apply to new sessions (or after restarting an active agent).")}
                 </span>

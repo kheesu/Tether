@@ -627,6 +627,30 @@ func (s *Store) PutNodeSettings(ns *nodev1.NodeSettings) error {
 	return err
 }
 
+// FleetConfig returns the last hub-synced fleet config, empty when none is stored.
+func (s *Store) FleetConfig() (*nodev1.FleetConfig, error) {
+	var data []byte
+	err := s.db.QueryRow(`SELECT data FROM settings WHERE key = 'fleet'`).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return new(nodev1.FleetConfig), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	fc := new(nodev1.FleetConfig)
+	return fc, proto.Unmarshal(data, fc)
+}
+
+func (s *Store) PutFleetConfig(fc *nodev1.FleetConfig) error {
+	data, err := proto.Marshal(fc)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`INSERT INTO settings (key, data) VALUES ('fleet', ?)
+		ON CONFLICT (key) DO UPDATE SET data = excluded.data`, data)
+	return err
+}
+
 // Passes returns how many one-time passes over every stored timeline the
 // node has made: what it began to keep apart from the timelines, it once
 // reads out of those that older nodes stored.

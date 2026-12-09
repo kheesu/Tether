@@ -16,9 +16,9 @@
 
 ## 要求
 
-- **智能体**：Claude Code。Codex、Antigravity、OpenCode 和 Copilot 暂不支持远程目标。
+- **智能体**：Claude Code 或 Antigravity。Codex、OpenCode 和 Copilot 暂不支持远程目标。Antigravity 会话以 Tether 写入其临时目录的自定义智能体（`.agents/agents/tether-remote.md`）运行，它没有 Antigravity 自带的文件和 shell 工具，只有目标机器的工具。
 - **hub 机器上**，以运行 hub 的用户身份：
-  - 装好并登录 `claude`；
+  - 装好并登录智能体的 CLI（`claude` 或 `agy`）；
   - 一把不用输口令的 SSH 密钥（或运行中的 `ssh-agent`），节点以 `BatchMode=yes` 连接；
   - `~/.ssh/config` 里为目标写好 `Host` 条目，并且已经接受过目标的主机密钥。
 - **目标机器上**：开启 `sftp` 子系统的 `sshd`（默认就开），`~/.ssh/authorized_keys` 里有你的公钥。
@@ -43,7 +43,7 @@ ssh laptop true     # 接受一次主机密钥
 
 1. 在侧栏里 hub 本机下点 **添加工作区**。
 2. 点 **编辑路径**（`⌘/Ctrl+L`），输入主机别名和路径，例如 `laptop:~` 或 `laptop:/srv/project`，按回车；对话框会经 SSH 浏览目标机器。
-3. 选中目录，在里面开一个 Claude Code 会话。
+3. 选中目录，在里面开一个 Claude Code 或 Antigravity 会话。
 
 智能体会被告知它工作在哪台主机、哪个目录，并读取目标机器上项目的 `CLAUDE.md` 或 `AGENTS.md`。批准照常进行：目标上的命令和修改按会话的权限模式请求批准。
 

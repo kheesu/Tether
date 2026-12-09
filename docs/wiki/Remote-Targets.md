@@ -16,9 +16,9 @@ How it differs from a node:
 
 ## Requirements
 
-- **Agent**: Claude Code. Codex, Antigravity, OpenCode and Copilot can't use remote targets yet.
+- **Agent**: Claude Code or Antigravity. Codex, OpenCode and Copilot can't use remote targets yet. An Antigravity session runs as a custom agent Tether writes into its scratch directory (`.agents/agents/tether-remote.md`), which has none of Antigravity's own file and shell tools, only the target's.
 - **On the hub machine**, as the user the hub runs as:
-  - `claude` installed and signed in;
+  - the agent's CLI (`claude` or `agy`) installed and signed in;
   - an SSH key that works without a passphrase prompt (or a running `ssh-agent`), because the node connects with `BatchMode=yes`;
   - a `Host` entry for the target in `~/.ssh/config`, with the target's host key already accepted.
 - **On the target**: `sshd` with the `sftp` subsystem enabled (the default), and your public key in `~/.ssh/authorized_keys`.
@@ -43,7 +43,7 @@ Then add the workspace in the Web or Desktop client:
 
 1. In the sidebar, click **Add workspace** on the hub's own machine.
 2. Click **Edit path** (`⌘/Ctrl+L`) and type the host alias and a path, such as `laptop:~` or `laptop:/srv/project`, then press Enter. The dialog browses the target over SSH.
-3. Pick the directory and start a Claude Code session in it.
+3. Pick the directory and start a Claude Code or Antigravity session in it.
 
 The agent is told which host and directory it works in, and reads the project's `CLAUDE.md` or `AGENTS.md` from the target. Approvals work as usual: shell commands and edits on the target ask for permission according to the session's permission mode.
 

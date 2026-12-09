@@ -23,7 +23,7 @@ items are in the order they can be done.
 | | Claude on a remote target | Done |
 | | Workspace panes on a remote target | Done |
 | | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview, worktrees, agent terminals done |
-| | ACP agents on a remote target | To do |
+| | ACP agents on a remote target | In progress: agy done |
 | | Codex on a remote target | To do, last of the agents |
 | Machines | One machine list | To do; approach B preferred |
 | | Node-first targets | Dropped; see "Scope" |
@@ -166,25 +166,38 @@ local one, in this order:
 - knowledge, and external file reads (workspace roots on other machines
   are left out).
 
-**ACP agents on a remote target.** agy, opencode and copilot, in that order
-(agy is installed on the dev machine; check each against the real CLI):
+**ACP agents on a remote target.** agy done; opencode and copilot next,
+each checked against the real CLI. What agy taught (checked with the real
+`agy` 1.5):
 
-- pass `driver.Remote.MCPServer` in `mcpServers` of `session/new`,
-  `session/load` and `session/resume` (empty today);
-- only for a remote session, advertise `fs.readTextFile`/`writeTextFile`
-  and `terminal` and serve them in `conn.Request` from the Target (the
-  background shells of `target/tools` back `terminal/output` and
-  `terminal/wait_for_exit`), for agents whose built-ins go through the
-  client;
-- per agent in the registry, how to turn its own file and shell tools off
-  and append `driver.Remote.Prompt` (agy: `--settings` and the
-  `antigravity.systemPrompt.append` meta; opencode: its tool config;
-  copilot: its tool-deny flags). An agent with no reliable way keeps
-  `ErrRemoteUnsupported`;
-- backstop: in a remote session `handlePermission` rejects
-  `execute`/`edit`/`delete`/`move` calls that aren't the target server's;
-- `fakeacp` gets a remote mode that calls the MCP tools and the client fs,
-  and the test checks the files change on the target, not the hub.
+- agy ignores the client's `fs` and `terminal` capabilities: its
+  `run_command` and `view_file` act on its own machine whatever the client
+  advertises, so serving them from the Target buys nothing for it.
+- It takes stdio MCP servers in `session/new` and shows their calls as
+  `call_mcp_tool` with `{ServerName, ToolName, Arguments}`.
+- A project agent, `.agents/agents/<name>.md` in its working directory,
+  with `mainAgent: true`, `tools: []` and `mcp: [target]`, leaves it with
+  only `call_mcp_tool`, `list_resources`, `read_resource` and
+  `manage_task`: none of its file or shell tools. This holds in untrusted
+  directories too. An unknown `--agent` falls back to the default agent
+  with only a log warning, so Tether writes the file itself before every
+  start.
+
+So a remote agy session: `writeAgyRemoteAgent` writes `tether-remote.md`
+(body `driver.Remote.Prompt`) into the scratch directory, agy starts with
+`--agent tether-remote`, the MCP server goes in `mcpServers` of
+`session/new`, `load` and `resume`, the delegation prompt is left out (no
+shell here to run `$TETHER_CLI`), `unwrapRemoteTool` shows remote calls as
+the built-ins (shell, read, edit with a diff, search), remote reads are
+allowed without asking, and as a backstop `handlePermission` refuses any
+other tool with a notice. `TestRemoteAntigravity` (fakeacp calls the
+target tools as agy does); a one-off run of the real agy through the
+driver edited the remote file and left the scratch directory alone.
+
+For opencode and copilot: check whether they honour client `fs` and
+`terminal` (then serve them from the Target), else how to turn their own
+tools off (opencode: tool config; copilot: tool-deny flags). Until then
+they keep `ErrRemoteUnsupported`.
 
 **Codex on a remote target.** Built-in shell off, tools through MCP.
 Last of the agents: `apply_patch` still writes locally (see "Agent tool

@@ -10,7 +10,11 @@
 // $FAKEACP_SESSIONS names a JSON file of the conversations it keeps, each a
 // listSession with the session/update payloads session/load replays. Like
 // Antigravity, session/list lists those of the directory and of its parents,
-// two at a time; with FAKEACP_SIGNED_OUT=1 it wants a sign-in first.
+// two at a time; with FAKEACP_SIGNED_OUT=1 it wants a sign-in first. With
+// $FAKEACP_ARGV set it writes its arguments there, one per line.
+//
+// A prompt mentioning remote-read or remote-edit calls the Read or Edit tool
+// of the "target" MCP server, wrapped as Antigravity wraps MCP calls.
 package main
 
 import (
@@ -33,6 +37,11 @@ func main() {
 	case len(os.Args) > 1 && os.Args[1] == "--version":
 		fmt.Println("2.0.20")
 	case len(os.Args) > 1 && os.Args[1] == "acp":
+		if path := os.Getenv("FAKEACP_ARGV"); path != "" {
+			if err := os.WriteFile(path, []byte(strings.Join(os.Args[1:], "\n")), 0o644); err != nil {
+				panic(err)
+			}
+		}
 		serve()
 	default:
 		interactive()
@@ -345,6 +354,29 @@ func prompt(id json.RawMessage, sessionID, text string, turn int) {
 			"rawInput":   map[string]any{"path": "README.md"},
 		}, stdOpts)
 		fmt.Fprintf(&suffix, " [edit-file:%s]", opt)
+	}
+	mcp := func(tool string, args map[string]any) map[string]any {
+		return map[string]any{"ServerName": "target", "ToolName": tool, "Arguments": args}
+	}
+	if strings.Contains(text, "remote-read") {
+		opt := requestPermission(sessionID, map[string]any{
+			"toolCallId": fmt.Sprintf("tc-remote-read-%d", turn),
+			"name":       "call_mcp_tool",
+			"kind":       "execute",
+			"title":      "MCP Tool Read",
+			"rawInput":   mcp("Read", map[string]any{"file_path": "/srv/p/README.md"}),
+		}, stdOpts)
+		fmt.Fprintf(&suffix, " [remote-read:%s]", opt)
+	}
+	if strings.Contains(text, "remote-edit") {
+		opt := requestPermission(sessionID, map[string]any{
+			"toolCallId": fmt.Sprintf("tc-remote-edit-%d", turn),
+			"name":       "call_mcp_tool",
+			"kind":       "execute",
+			"title":      "MCP Tool Edit",
+			"rawInput":   mcp("Edit", map[string]any{"file_path": "/srv/p/a.go", "old_string": "one", "new_string": "two"}),
+		}, stdOpts)
+		fmt.Fprintf(&suffix, " [remote-edit:%s]", opt)
 	}
 	if strings.Contains(text, "ask-user") {
 		opt := requestPermission(sessionID, map[string]any{

@@ -35,6 +35,7 @@ import (
 	"github.com/kheesu/tether/server/node/driver/elicitation"
 	"github.com/kheesu/tether/server/node/driver/proc"
 	"github.com/kheesu/tether/server/node/driver/rpc"
+	"github.com/kheesu/tether/server/node/target/tools"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -110,7 +111,13 @@ func (d *Driver) Interactive() []string { return []string{d.agent.Command} }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
 	if spec.Remote != nil {
-		return nil, driver.ErrRemoteUnsupported
+		// Only agy can be kept to the remote tools so far.
+		if d.agent.ID != "antigravity" {
+			return nil, driver.ErrRemoteUnsupported
+		}
+		if err := writeAgyRemoteAgent(spec.Cwd, spec.Remote); err != nil {
+			return nil, err
+		}
 	}
 	env := append(append([]string(nil), d.agent.Env...), spec.Env...)
 	cliPath := envValue(spec.Env, "TETHER_CLI")
@@ -118,6 +125,9 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 	extraDirs := orchExtraDirs(cliPath, socketPath, spec.Cwd)
 	skipPermissions := d.agent.ID == "antigravity" && spec.Settings.Mode == antigravitySkipPermissionsMode
 	launchArgs := buildLaunchArgs(d.agent, extraDirs, skipPermissions)
+	if spec.Remote != nil {
+		launchArgs = append(launchArgs, "--agent", agyRemoteAgent)
+	}
 
 	p, err := proc.StartWithEnv(spec.Cwd, env, d.agent.Command, launchArgs...)
 	if err != nil {
@@ -417,7 +427,8 @@ func (c *conn) openSession(ctx context.Context) error {
 		addDirs = c.extraDirs
 	}
 	var meta map[string]any
-	if c.agentID == "antigravity" && c.cliPath != "" && antigravitySupportsSystemPromptAppend(init.AgentCapabilities.Meta) {
+	// A remote session has no shell here to run "$TETHER_CLI" in.
+	if c.agentID == "antigravity" && c.cliPath != "" && c.spec.Remote == nil && antigravitySupportsSystemPromptAppend(init.AgentCapabilities.Meta) {
 		meta = map[string]any{
 			"antigravity": map[string]any{
 				"systemPrompt": map[string]any{
@@ -428,14 +439,14 @@ func (c *conn) openSession(ctx context.Context) error {
 	}
 	newParams := newSessionParams{
 		Cwd:                   c.spec.Cwd,
-		McpServers:            []any{},
+		McpServers:            mcpServers(c.spec.Remote),
 		AdditionalDirectories: addDirs,
 		Meta:                  meta,
 	}
 	loadParams := loadSessionParams{
 		SessionID:             c.spec.Resume,
 		Cwd:                   c.spec.Cwd,
-		McpServers:            []any{},
+		McpServers:            mcpServers(c.spec.Remote),
 		AdditionalDirectories: addDirs,
 		Meta:                  meta,
 	}
@@ -956,6 +967,7 @@ func (c *conn) handlePermission(id json.RawMessage, params json.RawMessage) erro
 	if strings.HasPrefix(p.ToolCall.ToolCallID, "interaction_") {
 		return c.handleInteractionQuestion(id, &p)
 	}
+	remote := remoteTool(&p.ToolCall)
 	call := c.updateTool(&p.ToolCall)
 	if p.ToolCall.ToolCallID != "" {
 		if toolIt, ok := c.tools[p.ToolCall.ToolCallID]; ok {
@@ -972,6 +984,24 @@ func (c *conn) handlePermission(id json.RawMessage, params json.RawMessage) erro
 		}
 		if kind == nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ALWAYS {
 			hasAllowAlways = true
+		}
+	}
+
+	if c.spec.Remote != nil {
+		// Only the remote tools may act: anything else would act on this
+		// machine, not the workspace's. Reading there needs no approval, as
+		// with the built-ins.
+		if remote == "" {
+			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Refused a tool that would run on the hub instead of the workspace's machine:")+" "+firstNonEmpty(call.Title, call.Name)))
+			for _, o := range p.Options {
+				if optionKind(o.Kind) == nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY {
+					return c.peer.Reply(id, permissionResult{Outcome: permissionOutcome{Outcome: "selected", OptionID: o.OptionID}})
+				}
+			}
+			return c.peer.Reply(id, permissionResult{Outcome: permissionOutcome{Outcome: "cancelled"}})
+		}
+		if allowOnceID != "" && slices.Contains(tools.ReadOnly, remote) {
+			return c.peer.Reply(id, permissionResult{Outcome: permissionOutcome{Outcome: "selected", OptionID: allowOnceID}})
 		}
 	}
 
@@ -1418,6 +1448,9 @@ func (c *conn) newItemID(prefix string) string {
 
 // updateTool merges a tool call or an update of one into the tool's item.
 func (c *conn) updateTool(u *toolCallUpdate) *nodev1.ToolCall {
+	if c.spec.Remote != nil {
+		unwrapRemoteTool(u)
+	}
 	it, ok := c.tools[u.ToolCallID]
 	if !ok {
 		it = &nodev1.Item{Id: u.ToolCallID, Body: &nodev1.Item_Tool{Tool: &nodev1.ToolCall{

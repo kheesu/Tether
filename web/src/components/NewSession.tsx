@@ -20,7 +20,7 @@ import { SessionState, type DiscussionMode, type DiscussionModeInfo, type Sessio
 
 import { IdeButton } from "~/components/ide/IdeButton";
 import { AgentIcon } from "~/components/AgentIcon";
-import { remoteHost } from "~/components/RemoteHost";
+import { RemoteHostChip, remoteHost } from "~/components/RemoteHost";
 import { DiscussionSetup } from "~/components/DiscussionSetup";
 import { Composer } from "~/components/session/composer/Composer";
 import { ModelPicker } from "~/components/session/composer/ModelPicker";
@@ -405,12 +405,13 @@ export function NewSession({
                 icon={<FolderIcon />}
                 label={tr("Choose workspace")}
                 value={workspace?.name}
-                options={workspaces.map((w) => ({ id: w.name, title: w.title }))}
+                options={workspaces.map((w) => ({ id: w.name, title: remoteHost(w) ? `${w.title} · ${remoteHost(w)}` : w.title }))}
                 onChange={(w) => {
                   setWorkspaceChoice(w);
                   setWorktreePath("");
                 }}
               />
+              {workspace && <RemoteHostChip workspace={workspace} />}
               {node && (
                 <Hint label={tr("Add a new workspace directory")}>
                   <Button

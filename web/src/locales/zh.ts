@@ -2297,6 +2297,10 @@ const zh: Record<string, string> = {
   "Synced to connected nodes": "已同步到已连接节点",
   "Synced to ~/.claude/skills/{0} and ~/.agents/skills/{0}": "同步到 ~/.claude/skills/{0} 与 ~/.agents/skills/{0}",
   "Use Hub default": "使用 Hub 默认",
+  "{0} can't be reached: {1}": "无法连接 {0}：{1}",
+  "Files on {0} ({1}); agents run on the hub": "文件在 {0}（{1}）；智能体在 hub 上运行",
+  "{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back.": "无法连接 {0}：{1}。会话会保留；在 {0} 恢复之前，它的工具调用会失败。",
+  "it can't work on a workspace on another machine yet": "它暂时不能在其他机器上的工作区工作",
 };
 
 export default zh;

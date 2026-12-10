@@ -16,7 +16,7 @@ How it differs from a node:
 
 ## Requirements
 
-- **Agent**: Claude Code or Antigravity. Codex, OpenCode and Copilot can't use remote targets yet. An Antigravity session runs as a custom agent Tether writes into its scratch directory (`.agents/agents/tether-remote.md`), which has none of Antigravity's own file and shell tools, only the target's.
+- **Agent**: any. Claude Code and Antigravity get tools that act on the target. Codex, OpenCode and Copilot work over SSH by following instructions (see [Agents without remote tools](#agents-without-remote-tools)). An Antigravity session runs as a custom agent Tether writes into its scratch directory (`.agents/agents/tether-remote.md`), which has none of Antigravity's own file and shell tools, only the target's.
 - **On the hub machine**, as the user the hub runs as:
   - the agent's CLI (`claude` or `agy`) installed and signed in;
   - an SSH key that works without a passphrase prompt (or a running `ssh-agent`), because the node connects with `BatchMode=yes`;
@@ -43,7 +43,7 @@ Then add the workspace in the Web or Desktop client:
 
 1. In the sidebar, click **Add workspace** on the hub's own machine.
 2. Under **Machine**, pick the host from the list of your `~/.ssh/config` aliases. The dialog browses its home directory over SSH. You can also click **Edit path** (`⌘/Ctrl+L`) and type an alias or `user@host` with a path, such as `laptop:~` or `laptop:/srv/project`. If the host already runs its own Tether node, the dialog says so: add the workspace on that node instead, so agents run on the machine itself.
-3. Pick the directory and start a Claude Code or Antigravity session in it. Agents that can't work on a remote workspace yet are greyed out with the reason.
+3. Pick the directory and start a session in it. Agents without remote tools are labelled as working over SSH.
 
 A remote workspace shows its host as a chip next to its name in the sidebar, the session header and the new-session picker; its tooltip and **Copy path** give `host:/path`. The node checks each host every 30 seconds. While a host can't be reached, the chip turns grey and the session shows one banner with the SSH error; the session is kept, and its tools fail until the host is back.
 
@@ -61,8 +61,17 @@ The agent is told which host and directory it works in, and reads the project's 
 | Scripts from the repository's `.tether/scripts.json` | Yes, read from the target and run in its terminal |
 | Ports, preview and browser panes | Yes: dev servers started from the workspace's directory on the target are listed as `host:port` and forwarded to a loopback port of the hub's node (`ssh -L`, the same port number when it is free), so preview, the browser pane and Desktop port forwarding reach them. Stopping one stops it on the target. The target needs `ss` (Linux) or `lsof` (macOS) |
 | Git worktrees and delegation into a worktree | Yes: the worktree is made on the target, beside the checkout (`<repo>.worktrees/<branch>`), and the agent works in it |
-| Adding the workspace from Android | No (Android can't add workspaces); using it works, with the host, agent greying and the unreachable banner |
+| Adding the workspace from Android | No (Android can't add workspaces); using it works, with the host, the "over SSH" label and the unreachable banner |
 | Open in an editor (VS Code and the like) | No: the button is hidden for remote workspaces |
+
+## Agents without remote tools
+
+Codex, OpenCode and Copilot have no tools that act on the target yet. Their sessions run in a scratch directory on the hub's node that holds an `AGENTS.md` naming the host and directory, and a `remote` helper:
+
+- `./remote '<command>'` runs a shell command on the target, in the project, over one shared SSH connection;
+- `./remote --pull PATH` copies a file to `files/PATH` in the scratch directory, where the agent edits it with its own tools, and `./remote --push PATH` copies it back.
+
+Codex's workspace sandbox is given network access so that `ssh` works. This mode is weaker than remote tools: it relies on the agent following the instructions, edits go through copies or the shell, and approvals see only shell commands, so they can't tell reading from writing. The workspace's panes (files, Git, review, terminal, ports) work the same for every agent.
 
 ## Machines behind a VPN or NAT
 

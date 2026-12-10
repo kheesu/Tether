@@ -23,8 +23,9 @@ items are in the order they can be done.
 | | Claude on a remote target | Done |
 | | Workspace panes on a remote target | Done |
 | | Remaining remote gaps | In progress: scripts, terminals that survive a drop, ports and preview, worktrees, agent terminals done |
-| | ACP agents on a remote target | In progress: agy done |
-| | Codex on a remote target | To do, last of the agents |
+| | SSH instructions fallback | Done: every agent without remote tools works over ssh as told |
+| | ACP agents on a remote target | In progress: agy done; others use the fallback |
+| | Codex on a remote target | To do, last of the agents; uses the fallback until then |
 | Machines | One machine list | To do; approach B preferred |
 | | Node-first targets | Dropped; see "Scope" |
 | | VPN per machine | To do, after One machine list |
@@ -197,7 +198,23 @@ driver edited the remote file and left the scratch directory alone.
 For opencode and copilot: check whether they honour client `fs` and
 `terminal` (then serve them from the Target), else how to turn their own
 tools off (opencode: tool config; copilot: tool-deny flags). Until then
-they keep `ErrRemoteUnsupported`.
+they use the SSH instructions fallback below.
+
+**SSH instructions fallback (done).** An agent whose driver doesn't set
+`Agent.remote_workspaces` is no longer refused. Its session (and its
+interactive terminal) runs in the scratch directory, which holds a
+generated `AGENTS.md` naming the host and directory and a `remote` helper
+(`session/ssh_instructions.go`): `./remote '<cmd>'` runs a command in the
+project over one ssh master connection whose socket is in the scratch
+directory; `--pull PATH` and `--push PATH` copy a file to `files/PATH` and
+back, so the agent edits with its own tools. The spec carries
+`Network: true`; Codex then sends `networkAccess: true` with its
+`workspaceWrite` sandbox so `ssh` isn't blocked. It costs what remote tools
+avoid: reliability depends on the agent following the instructions, edits
+are copies or shell, and approvals can't tell reading from writing (every
+action is a shell command). Clients label such agents "over SSH" rather
+than greying them out. Remote tools per agent remain the goal where they
+pay off.
 
 **Codex on a remote target.** Built-in shell off, tools through MCP.
 Last of the agents: `apply_patch` still writes locally (see "Agent tool
@@ -410,10 +427,9 @@ sidebar of approach B replaces the grouping parts.
 
 **Agents.**
 
-- The agent picker shows agents that can't work on a remote workspace yet
-  greyed out with the reason, rather than failing at start. That needs
-  the drivers to declare it (an agent capability, probed per driver like
-  the rest), filled in as ACP agents and Codex gain support.
+- Agents without remote tools (`Agent.remote_workspaces` false) work
+  through the SSH instructions fallback; the picker says so ("over SSH"
+  and a hint on what is weaker) instead of greying them out.
 - A remote session's tool cards look like local ones: the driver already
   names the remote tools as the built-ins.
 
@@ -422,9 +438,9 @@ sidebar of approach B replaces the grouping parts.
 not only the first time), the host chip in the sidebar, session header and
 new-session picker, `host:path` in tooltips and "Copy path", "Open in"
 hidden for remote workspaces, the reachability watch (every 30 s) with the
-grey chip and the session banner, and agents greyed out through
-`Agent.remote_workspaces`. Done on Android: `host:path` in the workspace
-list, the host in the new-session header, agent greying and the session
+grey chip and the session banner, and the "over SSH" hint for agents
+without remote tools. Done on Android: `host:path` in the workspace list,
+the host in the new-session header, the "over SSH" label and the session
 banner; no machine picker there yet (Android doesn't add workspaces).
 Still open: a status dot on reconnecting terminal tabs.
 

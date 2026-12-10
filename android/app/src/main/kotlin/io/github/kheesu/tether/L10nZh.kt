@@ -905,4 +905,7 @@ internal val zhText: Map<String, String> = mapOf(
     "files on {0}" to "文件在 {0}",
     "{0} can't be reached: {1}" to "无法连接 {0}：{1}",
     "{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back." to "无法连接 {0}：{1}。会话会保留；在 {0} 恢复之前，它的工具调用会失败。",
+    "Usage limit reached" to "已达用量上限",
+    "Usage limit reached · resets in {0}" to "已达用量上限 · {0} 后重置",
+    "Usage limit reached · reset at {0}" to "已达用量上限 · 已于 {0} 重置",
 )

@@ -100,6 +100,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -777,6 +778,10 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+
+            if (session.state == SessionState.SESSION_STATE_FAILED && session.hasUsageLimit()) {
+                UsageLimitLine(session.usageLimit)
             }
 
             if (session.queuedMessagesCount > 0) {
@@ -2826,4 +2831,26 @@ fun OptionPicker(value: String, options: List<Pair<String, String>>, label: Stri
             }
         }
     }
+}
+
+/** When the limit that stopped the session's last turn resets. */
+@Composable
+private fun UsageLimitLine(limit: tether.node.v1.UsageLimit) {
+    val now by produceState(System.currentTimeMillis(), limit) {
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    val text = when {
+        !limit.hasResetTime() -> tr("Usage limit reached")
+        timestampToMs(limit.resetTime) > now -> tr("Usage limit reached · resets in {0}", formatResetsIn(limit.resetTime, now))
+        else -> tr("Usage limit reached · reset at {0}", formatResetsIn(limit.resetTime, now))
+    }
+    Text(
+        text,
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        color = MaterialTheme.colorScheme.tertiary,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }

@@ -421,7 +421,7 @@ private fun rateLimitAgentRank(agent: String): Int = when (agent) {
     else -> 99
 }
 
-private fun timestampToMs(ts: Timestamp): Long = ts.seconds * 1000L + ts.nanos / 1_000_000L
+internal fun timestampToMs(ts: Timestamp): Long = ts.seconds * 1000L + ts.nanos / 1_000_000L
 
 private fun mergeRateLimits(nodes: Map<String, NodeData>, nowMs: Long): List<RateLimitAccount> {
     val merged = LinkedHashMap<String, RateLimitAccount>()
@@ -623,7 +623,7 @@ private fun PaceBar(window: RateLimitWindow, nowMs: Long) {
     }
 }
 
-private fun formatResetsIn(resetTime: Timestamp, nowMs: Long): String {
+internal fun formatResetsIn(resetTime: Timestamp, nowMs: Long): String {
     val resetMs = timestampToMs(resetTime)
     val diffMs = resetMs - nowMs
     if (diffMs <= 0L) {

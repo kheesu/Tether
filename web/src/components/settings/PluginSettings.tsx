@@ -10,6 +10,7 @@ import {
   type Plugin,
   type PluginSettingField,
   type PluginSettings,
+  PluginServiceState,
 } from "@tether/proto/node/v1/system";
 
 import { Badge } from "~/components/ui/badge";
@@ -262,6 +263,7 @@ function FleetPluginRow({
           )}
           {plugin.hasMcp && <Badge variant="secondary">MCP</Badge>}
           {plugin.hasSkill && <Badge variant="secondary">Skill</Badge>}
+          {plugin.hasService && <Badge variant="secondary">{tr("Service")}</Badge>}
           {enabled && missingReq && <Badge variant="warning">{tr("Needs configuration")}</Badge>}
           {enabled && !missingReq && <Badge variant="secondary">{tr("Active")}</Badge>}
         </>
@@ -275,6 +277,7 @@ function FleetPluginRow({
         />
       }
     >
+      <PluginPermissions plugin={plugin} />
       {plugin.settings.length > 0 && (
         <Collapsible defaultOpen={enabled && missingReq}>
           <CollapsibleTrigger className="mt-1.5 flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground [&[data-panel-open]>svg]:rotate-90">
@@ -455,6 +458,7 @@ function PluginRow({
 
   const missingReq = missingRequiredFields(plugin, own?.values, fleetDefault?.values);
   const dirty = !sameValues(plugin, draft, own?.values, fleetDefault?.values);
+  const serviceFailed = plugin.serviceState === PluginServiceState.FAILED;
 
   const saveValues = async () => {
     const cleaned: Record<string, string> = {};
@@ -495,16 +499,18 @@ function PluginRow({
           )}
           {plugin.hasMcp && <Badge variant="secondary">MCP</Badge>}
           {plugin.hasSkill && <Badge variant="secondary">Skill</Badge>}
+          {plugin.hasService && <Badge variant="secondary">{tr("Service")}</Badge>}
           {plugin.error && <Badge variant="warning">{tr("Error")}</Badge>}
           {!plugin.error && inherited && <Badge variant="secondary">{tr("Inherited from Hub")}</Badge>}
           {!plugin.error && own && fleetDefault && <Badge variant="secondary">{tr("Node override")}</Badge>}
           {!plugin.error && enabled && missingReq && <Badge variant="warning">{tr("Needs configuration")}</Badge>}
           {!plugin.error && enabled && !missingReq && <Badge variant="secondary">{tr("Active")}</Badge>}
+          {serviceFailed && <Badge variant="warning">{tr("Service failed")}</Badge>}
         </>
       }
       description={
-        <span className={plugin.error ? "text-warning-foreground" : undefined}>
-          {plugin.error || plugin.description || plugin.dir}
+        <span className={plugin.error || serviceFailed ? "text-warning-foreground" : undefined}>
+          {plugin.error || (serviceFailed && plugin.serviceError) || plugin.description || plugin.dir}
         </span>
       }
       control={
@@ -516,6 +522,7 @@ function PluginRow({
         />
       }
     >
+      <PluginPermissions plugin={plugin} />
       {plugin.settings.length > 0 && (
         <Collapsible defaultOpen={enabled && missingReq}>
           <CollapsibleTrigger className="mt-1.5 flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground [&[data-panel-open]>svg]:rotate-90">
@@ -550,6 +557,18 @@ function PluginRow({
         </Collapsible>
       )}
     </SettingsRow>
+  );
+}
+
+/** What a plugin's service may call on the node, shown before it is enabled. */
+function PluginPermissions({ plugin }: { plugin: Plugin }) {
+  if (!plugin.hasService) return null;
+  return (
+    <p className="mt-1 text-muted-foreground text-xs">
+      {plugin.permissions.length > 0
+        ? tr("Its service may call: {0}", plugin.permissions.join(", "))
+        : tr("Its service may not call the node API.")}
+    </p>
   );
 }
 

@@ -2305,6 +2305,13 @@ const zh: Record<string, string> = {
   "{0} (this node)": "{0}（本节点）",
   "{0} runs its own node, {1}. Add the workspace there instead, so its agents run on that machine with all their tools.": "{0} 运行着自己的节点 {1}。请改为在那里添加工作区，这样智能体会在那台机器上运行，并能使用全部工具。",
   "Agents will run on {0} and work on {1}'s files over SSH. Use this for machines that can't run Tether; Claude Code and Antigravity support it.": "智能体将在 {0} 上运行，并通过 SSH 处理 {1} 上的文件。适用于无法运行 Tether 的机器；Claude Code 和 Antigravity 支持此方式。",
+  "Service": "服务",
+  "Service failed": "服务失败",
+  "Its service may call: {0}": "其服务可调用：{0}",
+  "Its service may not call the node API.": "其服务不能调用节点 API。",
+  "Usage limit reached": "已达用量上限",
+  "Usage limit reached · resets in {0}": "已达用量上限 · {0} 后重置",
+  "Usage limit reached · reset at {0}": "已达用量上限 · 已于 {0} 重置",
 };
 
 export default zh;

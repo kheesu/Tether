@@ -55,6 +55,7 @@ import { SendButton } from "./SendButton";
 import { SubagentsDock } from "./SubagentsDock";
 import { TelemetryBar } from "./TelemetryBar";
 import { TodosDock } from "./TodosDock";
+import { UsageLimitBar } from "./UsageLimitBar";
 import { tr, trx } from "~/lib/i18n";
 
 export type { DraftAttachment };
@@ -910,6 +911,7 @@ export function SessionComposer({
             onRemove={(id) => onRemoveAnnotation?.(id)}
             onClear={() => onClearAnnotations?.()}
           />
+          <UsageLimitBar session={session} />
           <PinnedKnowledgeBar
             nodeId={nodeId}
             session={session}

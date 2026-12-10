@@ -64,6 +64,7 @@ release: hub-release android
 
 test:
 	cd server && go vet ./... && GOOS=windows go vet ./... && TETHER_TEST_SSHD=1 go test -race ./...
+	cd plugins/auto-resume && go vet ./... && GOOS=windows go vet ./... && go test -race ./...
 	pnpm --filter @tether/web typecheck
 
 # Run the hub on 127.0.0.1:47900 with a local node; pair with `make dev-web`,

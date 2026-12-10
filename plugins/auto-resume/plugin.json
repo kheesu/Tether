@@ -1,0 +1,40 @@
+{
+  "id": "auto-resume",
+  "title": "Auto-resume after usage limits",
+  "version": "0.1.0",
+  "description": "When a turn stops because the agent account's usage limit was reached, sends the session a message once the limit resets so the agent carries on.",
+  "service": {
+    "command": "./auto-resume"
+  },
+  "permissions": [
+    "EventService/Watch",
+    "SessionService/ListSessions",
+    "SessionService/SendMessage"
+  ],
+  "settings": [
+    {
+      "key": "message",
+      "env": "AUTO_RESUME_MESSAGE",
+      "label": "Message",
+      "type": "string",
+      "default": "Continue where you left off.",
+      "description": "What the session is sent when its limit resets."
+    },
+    {
+      "key": "delay_seconds",
+      "env": "AUTO_RESUME_DELAY_SECONDS",
+      "label": "Delay after reset (s)",
+      "type": "number",
+      "default": "60",
+      "description": "How long to wait after the reset time before sending."
+    },
+    {
+      "key": "retry_minutes",
+      "env": "AUTO_RESUME_RETRY_MINUTES",
+      "label": "Retry without a reset time (min)",
+      "type": "number",
+      "default": "30",
+      "description": "When the agent didn't say when its limit resets, or it was still reached right after the reset: how long to wait before trying again. 0 turns this off."
+    }
+  ]
+}

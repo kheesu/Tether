@@ -6,8 +6,25 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Added
+- Remote workspaces work beyond the agent itself: files, search, review, git and worktrees, terminals (kept alive across dropped connections), agent terminals, project scripts and dev-server ports all run on the workspace's SSH host.
+- Antigravity gets the remote tools too. Other agents (Codex, OpenCode, Copilot) can work on remote workspaces through generated SSH instructions in their scratch directory.
+- Picking an SSH host when adding a workspace, a host health indicator, and the remote host shown in the new-session picker on Web and Android; agents without remote support are greyed out.
+- Plugins: per-node plugins with an MCP server, a skill and a supervised service that calls the node API with scoped permissions, enabled in node settings with hub-wide defaults. See [Plugins](docs/wiki/Plugins.md).
+- The auto-resume plugin resumes sessions stopped by a usage limit once the limit resets; clients show when a limit resets.
+- An account quota plugin UI with slot switching, and the opt-in tailnet-worker plugin.
+- Hub-managed global instructions, skills and plugin defaults for the whole fleet.
 - `tether-hub upgrade` installs a release over the running one and restarts the service: it checks `SHA256SUMS`, keeps the previous programs in `<dir>.prev` and leaves the data directory alone, so devices stay signed in. `--check` only reports whether a newer release exists.
+
+### Changed
+- A new logo: a woven chain-link T.
+
+### Fixed
+- Slow build installs on remote nodes no longer time out, and the build is sent compressed.
+- Antigravity usage with an omitted or empty reset time no longer fails.
+- `setup.ps1` runs under `irm | iex`.
 
 ## [0.1.0] - 2026-12-08
 
@@ -22,5 +39,6 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 ### Fixed
 - Tests no longer write the managed skill into the real home directory.
 
-[Unreleased]: https://github.com/kheesu/Tether/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kheesu/Tether/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/kheesu/Tether/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kheesu/Tether/releases/tag/v0.1.0

@@ -1,43 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="claude-grad" gradientUnits="userSpaceOnUse" x1="31.5" y1="10.5" x2="31.5" y2="34.0">
-      <stop offset="0%" stop-color="#f29f7a"/>
-      <stop offset="48%" stop-color="#d97757"/>
-      <stop offset="100%" stop-color="#a94a27"/>
-    </linearGradient>
-    <linearGradient id="agy-grad" gradientUnits="userSpaceOnUse" x1="31.5" y1="34.0" x2="11.5" y2="43.0">
-      <stop offset="8%" stop-color="#f05a3e"/>
-      <stop offset="26%" stop-color="#e8b938"/>
-      <stop offset="46%" stop-color="#3fc076"/>
-      <stop offset="68%" stop-color="#2e83ff"/>
-      <stop offset="100%" stop-color="#2673fa"/>
-    </linearGradient>
-    <linearGradient id="codex-grad" gradientUnits="userSpaceOnUse" x1="31.0" y1="36.0" x2="45.6" y2="51.4">
-      <stop offset="0%" stop-color="#b58fff"/>
-      <stop offset="38%" stop-color="#6c56eb"/>
-      <stop offset="76%" stop-color="#4544d6"/>
-      <stop offset="100%" stop-color="#3a68e8"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#faf9f5"/>
-  <rect x="0.6" y="0.6" width="62.8" height="62.8" rx="13.4" fill="none" stroke="#141413" stroke-opacity="0.08" stroke-width="0.9"/>
-  <line x1="11.5" y1="43.0" x2="52.5" y2="29.0" stroke="#141413" stroke-opacity="0.14" stroke-width="0.50" stroke-dasharray="1.6 2.2" stroke-linecap="round"/>
-  <g stroke="#141413" stroke-opacity="0.36" stroke-width="0.58" stroke-dasharray="1.8 2.1" stroke-linecap="round">
-    <line x1="31.5" y1="10.5" x2="11.5" y2="43.0"/>
-    <line x1="31.5" y1="10.5" x2="44.0" y2="52.5"/>
-    <line x1="31.5" y1="10.5" x2="52.5" y2="29.0"/>
-    <line x1="11.5" y1="43.0" x2="44.0" y2="52.5"/>
-    <line x1="44.0" y1="52.5" x2="52.5" y2="29.0"/>
+  <rect width="64" height="64" rx="14" fill="#0f766e"/>
+  <g fill="none" stroke="#fff" stroke-width="6">
+    <path d="M39 29 V42 A6.5 6.5 0 0 1 26 42 C26 33 36 34 36 22 C36 18 33 15 28 13"/>
+    <path d="M21 13 H43 A8 8 0 0 1 43 29 H21 A8 8 0 0 1 21 13 Z" stroke="#0f766e" stroke-width="10"/>
+    <path d="M21 13 H43 A8 8 0 0 1 43 29 H21 A8 8 0 0 1 21 13 Z"/>
+    <path d="M26 42 C26 33 36 34 36 22" stroke="#0f766e" stroke-width="10"/>
+    <path d="M26 42 C26 33 36 34 36 22"/>
   </g>
-  <g stroke="#85847e" stroke-linecap="round">
-    <line x1="35.53" y1="32.27" x2="35.87" y2="33.73" stroke-width="1.00"/>
-    <line x1="39.44" y1="31.02" x2="39.94" y2="33.08" stroke-width="1.08"/>
-    <line x1="43.36" y1="29.76" x2="44.00" y2="32.44" stroke-width="1.15"/>
-    <line x1="47.28" y1="28.51" x2="48.06" y2="31.79" stroke-width="1.22"/>
-    <line x1="51.20" y1="27.25" x2="52.12" y2="31.15" stroke-width="1.30"/>
-  </g>
-  <line x1="31.5" y1="34.0" x2="31.5" y2="10.5" stroke="url(#claude-grad)" stroke-width="1.75" stroke-linecap="round"/>
-  <line x1="31.5" y1="34.0" x2="11.5" y2="43.0" stroke="url(#agy-grad)" stroke-width="1.75" stroke-linecap="round"/>
-  <polygon points="31.19,34.21 31.81,33.79 45.53,51.46 42.47,53.54" fill="url(#codex-grad)" stroke="url(#codex-grad)" stroke-width="0.4" stroke-linejoin="round"/>
-  <circle cx="31.5" cy="34.0" r="1.25" fill="#141413"/>
 </svg>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome (themed) Tether mark: only alpha is used, so it omits the gap strokes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="22" android:translateY="22">
+        <path
+            android:pathData="M39,29 L39,42 A6.5,6.5 0 0,1 26,42 C26,33 36,34 36,22 C36,18 33,15 28,13"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6" />
+        <path
+            android:pathData="M21,13 L43,13 A8,8 0 0,1 43,29 L21,29 A8,8 0 0,1 21,13 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6" />
+    </group>
+</vector>

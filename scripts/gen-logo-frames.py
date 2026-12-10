@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Generate 3D rotating Tether tetrahedron Braille frames for setup.sh and setup.ps1.
+"""Generate the rotating 3D Tether logo Braille frames for setup.sh and setup.ps1.
 
-Mirrors docs/assets/logo-dark.svg: central white carbon dot, terracotta Claude bond,
-rainbow Antigravity bond, purple-blue Codex wedge, hashed silver 4th bond, and dashed
-tetrahedron outer edges projected onto a 20x9 Braille grid with TrueColor ANSI escapes.
+Mirrors docs/assets/logo-dark.svg as a wire sculpture: a flat chain link with a
+looped stem woven through it to form a T. The stem rises in front of the link's
+bottom edge and dips behind its top edge, so depth sorting draws the weave (with
+a gap where a strand passes in front) at every angle. The mark spins about its
+vertical axis and is shaded by depth, projected onto a 20x9 Braille grid with
+TrueColor ANSI escapes. Frame 0 faces the viewer; the scripts reuse it as the
+static logo.
 
 Usage:
   python3 scripts/gen-logo-frames.py --preview   # render frame 0 to stdout
@@ -32,185 +36,151 @@ BITS = (
     (1, 3, 128),
 )
 
-R = math.sqrt(8.0) / 3.0
+Point = tuple[float, float]
+Point3 = tuple[float, float, float]
 
 
-def base_v(deg: float) -> tuple[float, float, float]:
-    a = math.radians(deg)
-    return (R * math.cos(a), 1.0 / 3.0, R * math.sin(a))
+def line(a: Point, b: Point, n: int = 8) -> list[Point]:
+    return [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
 
 
-VERTS = (
-    (0.0, -1.0, 0.0),  # V0: up (Claude terracotta)
-    base_v(192.0),     # V1: bottom-left (Antigravity rainbow)
-    base_v(70.0),      # V2: bottom-right-front (Codex purple-blue wedge)
-    base_v(-50.0),     # V3: mid-right-back (hashed silver bond)
+def arc(c: Point, r: float, a0: float, a1: float, n: int = 24) -> list[Point]:
+    """Arc around c from angle a0 to a1 (degrees, y down)."""
+    return [
+        (c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+         c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+        for i in range(n + 1)
+    ]
+
+
+def cubic(p0: Point, p1: Point, p2: Point, p3: Point, n: int = 24) -> list[Point]:
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        out.append((
+            u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+            u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+        ))
+    return out
+
+
+def join(*parts: list[Point]) -> list[Point]:
+    out = list(parts[0])
+    for part in parts[1:]:
+        out.extend(part[1:])
+    return out
+
+
+def lift(pts: list[Point], keys: list[tuple[int, float]]) -> list[Point3]:
+    """Give each point a depth, interpolating smoothly between (index, z) keys."""
+    out = []
+    for i, (x, y) in enumerate(pts):
+        for (i0, z0), (i1, z1) in zip(keys, keys[1:]):
+            if i0 <= i <= i1:
+                t = (i - i0) / (i1 - i0)
+                t = t * t * (3 - 2 * t)
+                out.append((x, y, z0 + (z1 - z0) * t))
+                break
+    return out
+
+
+# Mark geometry in the SVG's 64x64 units (see docs/assets/logo-*.svg); +z is
+# towards the viewer.
+LEG, LOOP, CROSS, TOP = 8, 24, 24, 24
+STRAND = lift(
+    join(
+        line((39, 29), (39, 42), LEG),
+        arc((32.5, 42), 6.5, 0, 180, LOOP),
+        cubic((26, 42), (26, 33), (36, 34), (36, 22), CROSS),
+        cubic((36, 22), (36, 18), (33, 15), (28, 13), TOP),
+    ),
+    [
+        (0, -4.0),                                # leg starts behind the bottom edge
+        (LEG + LOOP // 2, 0.0),
+        (LEG + LOOP + CROSS * 2 // 5, 4.0),       # passes in front of the bottom edge
+        (LEG + LOOP + CROSS + TOP, -4.0),         # tucks behind the top edge
+    ],
 )
-EDGES = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
+LINK = lift(
+    join(
+        line((21, 13), (43, 13), 16),
+        arc((43, 21), 8, -90, 90),
+        line((43, 29), (21, 29), 16),
+        arc((21, 21), 8, 90, 270),
+    ),
+    [(0, 0.0), (16 + 24 + 16 + 24, 0.0)],
+)
+MID = (32.0, 30.75, 0.0)  # centre of the mark (x 10..54, y 10..51.5)
+STROKE_HALF, GAP_HALF = 3.0, 5.0
 
-GRADS = {
-    "claude": (
-        (0.0, 194, 94, 59),    # #c25e3b
-        (0.5, 224, 128, 94),   # #e0805e
-        (1.0, 246, 178, 146),  # #f6b292
-    ),
-    "agy": (
-        (0.08, 242, 105, 79),  # #f2694f
-        (0.28, 239, 195, 72),  # #efc348
-        (0.50, 69, 204, 126),  # #45cc7e
-        (0.72, 60, 143, 255),  # #3c8fff
-        (1.00, 55, 126, 255),  # #377eff
-    ),
-    "codex": (
-        (0.0, 194, 161, 255),  # #c2a1ff
-        (0.38, 124, 102, 245), # #7c66f5
-        (0.76, 85, 84, 230),   # #5554e6
-        (1.0, 71, 117, 245),   # #4775f5
-    ),
-}
-
-PITCH = 0.43
+SCALE = 0.82
+PITCH = 0.18
 PC, PS = math.cos(PITCH), math.sin(PITCH)
+DEPTH = 22.0  # mark half-width, for normalising z in shading
+
+FAR = (12, 92, 84)       # deep teal for strands at the back
+MIDTONE = (45, 212, 191) # teal at the mark's plane, brighter than the tile for dark terminals
+NEAR = (190, 250, 240)   # pale teal for strands at the front
 
 
-def sample_grad(stops: tuple[tuple[float, int, int, int], ...], t: float) -> tuple[int, int, int]:
-    if t <= stops[0][0]:
-        return stops[0][1:]
-    for i in range(1, len(stops)):
-        if t <= stops[i][0]:
-            t0, r0, g0, b0 = stops[i - 1]
-            t1, r1, g1, b1 = stops[i]
-            k = (t - t0) / (t1 - t0 or 1.0)
-            return (
-                round(r0 + (r1 - r0) * k),
-                round(g0 + (g1 - g0) * k),
-                round(b0 + (b1 - b0) * k),
-            )
-    return stops[-1][1:]
-
-
-def project(p: tuple[float, float, float], theta: float) -> tuple[float, float, float]:
-    x, y, z = p
+def project(p: Point3, theta: float) -> Point3:
+    """Spin about the vertical axis, tip slightly forward, add perspective."""
+    x, y, z = p[0] - MID[0], p[1] - MID[1], p[2] - MID[2]
     c, s = math.cos(theta), math.sin(theta)
     rx = x * c + z * s
     rz = -x * s + z * c
-    ry = y * PC + rz * PS
-    fz = -y * PS + rz * PC
-    persp = 3.4 / (3.4 - fz * 0.55)
-    return (PW / 2.0 + rx * 16.4 * persp, PH / 2.0 + 1.4 + ry * 15.8 * persp, fz)
+    ry = y * PC - rz * PS
+    fz = y * PS + rz * PC
+    persp = 90.0 / (90.0 - fz)
+    return (PW / 2.0 + rx * SCALE * persp, PH / 2.0 + ry * SCALE * persp, fz)
+
+
+def nearest(pts: list[Point3], x: float, y: float, closed: bool) -> tuple[float, float]:
+    """(screen distance, depth) of the nearest point on the polyline; butt caps when open."""
+    best = (math.inf, 0.0)
+    segs = list(zip(pts, pts[1:] + pts[:1])) if closed else list(zip(pts, pts[1:]))
+    last = len(segs) - 1
+    for i, (a, b) in enumerate(segs):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy or 1e-9)
+        if not closed and ((i == 0 and t < 0) or (i == last and t > 1)):
+            continue
+        t = max(0.0, min(1.0, t))
+        dist = math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)
+        if dist < best[0]:
+            best = (dist, a[2] + (b[2] - a[2]) * t)
+    return best
 
 
 def render_frame(theta: float) -> list[list[tuple[tuple[int, int, int] | None, str]]]:
     """Return H rows, each a list of (rgb_or_None, braille_run) spans."""
+    strand = [project(p, theta) for p in STRAND]
+    link = [project(p, theta) for p in LINK]
+    stroke, gap = STROKE_HALF * SCALE, GAP_HALF * SCALE
+
     dots = [0] * (PW * PH)
-    cell_prio = [-999.0] * (W * H)
-    cell_rgb: list[tuple[int, int, int] | None] = [None] * (W * H)
-
-    def plot(x: float, y: float, prio: float, rgb: tuple[int, int, int]) -> None:
-        ix, iy = round(x), round(y)
-        if ix < 0 or ix >= PW or iy < 0 or iy >= PH:
-            return
-        dots[iy * PW + ix] = 1
-        ci = (iy >> 2) * W + (ix >> 1)
-        if prio >= cell_prio[ci]:
-            cell_prio[ci] = prio
-            cell_rgb[ci] = rgb
-
-    def draw_line(
-        a: tuple[float, float, float],
-        b: tuple[float, float, float],
-        *,
-        steps: int = 36,
-        dashed: bool = False,
-        base_prio: float = 0.0,
-        radius: float = 0.0,
-        wedge: bool = False,
-        rgb: tuple[int, int, int] | None = None,
-        color_fn=None,
-    ) -> None:
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        length = math.hypot(dx, dy) or 1.0
-        nx, ny = -dy / length, dx / length
-        for i in range(steps + 1):
-            t = i / steps
-            if dashed and (i % 6) >= 3:
+    cell_z = [-math.inf] * (W * H)
+    for iy in range(PH):
+        for ix in range(PW):
+            x, y = ix + 0.5, iy + 0.5
+            # The frontmost strand within gap reach owns the dot: it is lit when
+            # the dot is on that strand, and a gap when it only grazes its edge.
+            hits = [nearest(strand, x, y, False), nearest(link, x, y, True)]
+            near = [h for h in hits if h[0] <= gap]
+            if not near:
                 continue
-            x = a[0] + dx * t
-            y = a[1] + dy * t
-            z = a[2] + (b[2] - a[2]) * t
-            prio = base_prio + z
-            col = color_fn(t, z) if color_fn else rgb
-            rad = (0.55 + t * 1.15) if wedge else radius
-            plot(x, y, prio, col)
-            if rad > 0.4:
-                plot(x + nx * rad, y + ny * rad, prio, col)
-                plot(x - nx * rad, y - ny * rad, prio, col)
-                if rad > 1.05:
-                    plot(x + nx * rad * 0.5, y + ny * rad * 0.5, prio, col)
-                    plot(x - nx * rad * 0.5, y - ny * rad * 0.5, prio, col)
+            dist, z = max(near, key=lambda h: h[1])
+            if dist > stroke:
+                continue
+            dots[iy * PW + ix] = 1
+            ci = (iy >> 2) * W + (ix >> 1)
+            cell_z[ci] = max(cell_z[ci], z)
 
-    o = project((0.0, 0.0, 0.0), theta)
-    pts = [project(v, theta) for v in VERTS]
-
-    # 1. Dashed outer tetrahedron edges
-    for i, j in EDGES:
-        draw_line(
-            pts[i],
-            pts[j],
-            steps=34,
-            dashed=True,
-            base_prio=0.0,
-            color_fn=lambda _t, z: (
-                v := round(112 + max(-1.0, min(1.0, z)) * 38),
-                v + 6,
-                v + 20,
-            ),
-        )
-
-    # 2. Hashed 4th bond (O -> V3): 5 perpendicular hash ticks
-    hdx, hdy = pts[3][0] - o[0], pts[3][1] - o[1]
-    hlen = math.hypot(hdx, hdy) or 1.0
-    hnx, hny = -hdy / hlen, hdx / hlen
-    for k in range(1, 6):
-        t = k / 5.4
-        cx, cy = o[0] + hdx * t, o[1] + hdy * t
-        cz = o[2] + (pts[3][2] - o[2]) * t
-        span = 0.85 + t * 1.25
-        p1 = (cx - hnx * span, cy - hny * span, cz)
-        p2 = (cx + hnx * span, cy + hny * span, cz)
-        draw_line(p1, p2, steps=7, base_prio=4.0, rgb=(164, 170, 192))
-
-    # 3. Three colored hero bonds
-    draw_line(
-        o,
-        pts[0],
-        steps=38,
-        radius=1.05,
-        base_prio=10.0,
-        color_fn=lambda t, _z: sample_grad(GRADS["claude"], t),
-    )
-    draw_line(
-        o,
-        pts[1],
-        steps=38,
-        radius=1.05,
-        base_prio=10.0,
-        color_fn=lambda t, _z: sample_grad(GRADS["agy"], t),
-    )
-    draw_line(
-        o,
-        pts[2],
-        steps=38,
-        wedge=True,
-        base_prio=10.0,
-        color_fn=lambda t, _z: sample_grad(GRADS["codex"], t),
-    )
-
-    # 4. White center carbon node
-    for oy in (-1, 0, 1):
-        for ox in (-1, 0, 1):
-            if ox * ox + oy * oy <= 1.5:
-                plot(o[0] + ox, o[1] + oy, 30.0, (248, 249, 252))
+    def color(z: float) -> tuple[int, int, int]:
+        k = max(-1.0, min(1.0, z / DEPTH))
+        end = NEAR if k > 0 else FAR
+        return tuple(round(m + (e - m) * abs(k)) for m, e in zip(MIDTONE, end))
 
     rows: list[list[tuple[tuple[int, int, int] | None, str]]] = []
     for r in range(H):
@@ -223,7 +193,7 @@ def render_frame(theta: float) -> list[list[tuple[tuple[int, int, int] | None, s
                 if dots[(r * 4 + dy) * PW + (c * 2 + dx)]:
                     code |= bit
             ch = chr(code)
-            col = None if code == 0x2800 else cell_rgb[r * W + c]
+            col = None if code == 0x2800 else color(cell_z[r * W + c])
             if col != cur_col:
                 if buf:
                     spans.append((cur_col, "".join(buf)))

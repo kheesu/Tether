@@ -974,25 +974,33 @@ func (s *Session) startConn(ctx context.Context) error {
 		s.conn = conn
 		return nil
 	}
+	agent, err := s.mgr.agent(s.data.Agent)
+	if err != nil {
+		return err
+	}
 	remote, err := s.mgr.remote(s.data)
 	if err != nil {
 		return err
 	}
 	cwd := s.data.WorktreePath
+	network := false
 	if remote != nil {
 		cwd, err = s.mgr.scratchDir(s.data.Name)
 		if err != nil {
 			return err
+		}
+		// Without remote tools, the agent is told to work over ssh.
+		if !agent.RemoteWorkspaces {
+			if err := writeSSHInstructions(cwd, remote); err != nil {
+				return err
+			}
+			remote, network = nil, true
 		}
 	} else if cwd == "" {
 		cwd, err = s.mgr.workspaces.Path(s.data.Workspace)
 		if err != nil {
 			return err
 		}
-	}
-	agent, err := s.mgr.agent(s.data.Agent)
-	if err != nil {
-		return err
 	}
 	conn, err := s.mgr.driver(s.data.Agent).Start(ctx, driver.Spec{
 		Cwd:             cwd,
@@ -1003,6 +1011,7 @@ func (s *Session) startConn(ctx context.Context) error {
 		Env:             s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
 		ExtraMCPServers: s.mgr.extraMCP(),
 		Remote:          remote,
+		Network:         network,
 	})
 	if err != nil {
 		return err

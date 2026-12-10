@@ -59,6 +59,9 @@ type Spec struct {
 	// scratch directory of the session on this node, and the agent's file
 	// and shell tools are replaced by those Remote.Tools serves.
 	Remote *Remote
+	// Network, when set, has the agent's sandbox, if it has one, let it reach
+	// the network: it works on another machine over ssh.
+	Network bool
 }
 
 // MCPServer describes a stdio MCP server attached to an agent session.

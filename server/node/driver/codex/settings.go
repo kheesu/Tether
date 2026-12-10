@@ -51,6 +51,15 @@ var modes = []*nodev1.AgentMode{
 	{Id: "full-access", Title: l10n.T("Full access"), Description: l10n.T("No sandbox, never asks"), Level: nodev1.ModeLevel_MODE_LEVEL_FULL_ACCESS},
 }
 
+// sandbox is policy as the conn's spec wants it: a workspace-write sandbox
+// that lets commands reach the network when spec.Network is set.
+func (c *conn) sandbox(policy map[string]any) map[string]any {
+	if !c.spec.Network || policy["type"] != "workspaceWrite" {
+		return policy
+	}
+	return map[string]any{"type": "workspaceWrite", "networkAccess": true}
+}
+
 func policyOf(mode string) policy {
 	if p, ok := policies[mode]; ok {
 		return p

@@ -115,16 +115,22 @@ export function NewSession({
   const [worktreePath, setWorktreePath] = useState(worktreeHint ?? "");
 
   const nodeAgents = node?.agents;
-  // On another machine's workspace, agents that can't be kept to its tools are offered greyed out, with why.
-  const remote = remoteHost(workspace) !== "";
+  // On another machine's workspace, agents without remote tools work over ssh as told, which the hint says.
+  const host = remoteHost(workspace);
   const agents = useMemo(
     () =>
       (nodeAgents ?? []).map((a) =>
-        remote && !a.remoteWorkspaces && a.unavailableReason === ""
-          ? { ...a, unavailableReason: tr("it can't work on a workspace on another machine yet") }
+        host && !a.remoteWorkspaces && a.unavailableReason === ""
+          ? {
+              ...a,
+              warning: tr(
+                "Works on {0} over SSH by following instructions: edits go through copies or the shell, and approvals can't tell reading from writing.",
+                host,
+              ),
+            }
           : a,
       ),
-    [nodeAgents, remote],
+    [nodeAgents, host],
   );
   const choice = resolvePrefs(usePrefs(nodeId ?? ""), agents);
   const agent = agents.find((a) => a.id === choice?.agent);

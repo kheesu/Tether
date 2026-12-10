@@ -117,7 +117,9 @@ func (c *conn) turnRequest(in driver.Input, s driver.Settings) (method string, p
 			return "review/start", reviewStartParams{ThreadID: c.threadID, Target: target}
 		}
 	}
-	return "turn/start", turnParams(c.threadID, c.buildUserInputs(in), s, c.threadModel, c.summary)
+	p := turnParams(c.threadID, c.buildUserInputs(in), s, c.threadModel, c.summary)
+	p.SandboxPolicy = c.sandbox(p.SandboxPolicy)
+	return "turn/start", p
 }
 
 func (c *conn) buildUserInputs(in driver.Input) []userInput {

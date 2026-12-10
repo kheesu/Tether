@@ -384,7 +384,9 @@ func (c *conn) Apply(s driver.Settings) <-chan error {
 		c.mu.Lock()
 		threadModel := c.threadModel
 		c.mu.Unlock()
-		if _, err := c.peer.Call("thread/settings/update", settingsParams(c.threadID, s, threadModel)); err != nil {
+		p := settingsParams(c.threadID, s, threadModel)
+		p.SandboxPolicy = c.sandbox(p.SandboxPolicy)
+		if _, err := c.peer.Call("thread/settings/update", p); err != nil {
 			var rpcErr *rpc.Error
 			if errors.As(err, &rpcErr) && rpcErr.Code == rpc.MethodNotFound {
 				c.keep(s)

@@ -34,13 +34,12 @@ fun Workspace.location(): String = remoteHost().let { if (it.isEmpty()) path els
 /** Whether the node's last check found the workspace's machine unreachable. */
 fun Workspace.hostUnreachable(): Boolean = hasTargetStatus() && !targetStatus.reachable
 
-/** Why the agent can't start in workspace, or "" when it can. */
-fun Agent.unavailableIn(workspace: Workspace?): String = when {
-    unavailableReason.isNotEmpty() -> unavailableReason
-    workspace != null && workspace.remoteHost().isNotEmpty() && !remoteWorkspaces ->
-        tr("it can't work on a workspace on another machine yet")
-    else -> ""
-}
+/**
+ * Whether the agent, having no remote tools, works on workspace's machine by
+ * following ssh instructions: weaker than remote tools, so the picker says so.
+ */
+fun Agent.sshInstructionsIn(workspace: Workspace?): Boolean =
+    workspace != null && workspace.remoteHost().isNotEmpty() && !remoteWorkspaces
 
 /** A banner while the node can't reach a remote workspace's host; nothing otherwise. */
 @Composable

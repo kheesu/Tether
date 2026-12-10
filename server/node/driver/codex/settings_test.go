@@ -47,3 +47,22 @@ func TestTurnParams(t *testing.T) {
 		t.Errorf("turn/start params changed; run with -update and review the diff:\n%s", got.Bytes())
 	}
 }
+
+// A session that works on another machine over ssh may reach the network
+// from the workspace sandbox; other sandboxes are left as the mode has them.
+func TestSandboxNetwork(t *testing.T) {
+	ws := policyOf("default").sandboxTurn
+	if got := (&conn{}).sandbox(ws); got["networkAccess"] != nil {
+		t.Fatalf("without Network: %v", got)
+	}
+	net := &conn{spec: driver.Spec{Network: true}}
+	if got := net.sandbox(ws); got["type"] != "workspaceWrite" || got["networkAccess"] != true {
+		t.Fatalf("with Network: %v", got)
+	}
+	if ws["networkAccess"] != nil {
+		t.Fatal("changed the shared policy")
+	}
+	if ro := policyOf("read-only").sandboxTurn; net.sandbox(ro)["networkAccess"] != nil {
+		t.Fatal("read-only sandbox got network access")
+	}
+}

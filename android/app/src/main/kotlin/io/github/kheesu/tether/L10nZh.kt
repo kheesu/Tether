@@ -901,7 +901,7 @@ internal val zhText: Map<String, String> = mapOf(
     "← Directory" to "← 目录",
     "← List" to "← 列表",
     "✓ SHA-256 verified" to "✓ SHA-256 校验通过",
-    "it can't work on a workspace on another machine yet" to "它暂时不能在其他机器上的工作区工作",
+    "{0} · over SSH" to "{0} · 经 SSH",
     "files on {0}" to "文件在 {0}",
     "{0} can't be reached: {1}" to "无法连接 {0}：{1}",
     "{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back." to "无法连接 {0}：{1}。会话会保留；在 {0} 恢复之前，它的工具调用会失败。",

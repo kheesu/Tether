@@ -167,7 +167,7 @@ function MachinePicker({
                 nodeThere.title,
               )
             : trx(
-                "Agents will run on {0} and work on {1}'s files over SSH. Use this for machines that can't run Tether; Claude Code and Antigravity support it.",
+                "Agents will run on {0} and work on {1}'s files over SSH. Use this for machines that can't run Tether. Claude Code and Antigravity get tools that act there; other agents follow SSH instructions.",
                 nodeTitle,
                 host,
               )}

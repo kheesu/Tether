@@ -277,7 +277,7 @@ func (s *Session) Rewind(ctx context.Context, toTurn int32) (*nodev1.Session, in
 		}
 		// Clear queued messages when rewinding so stale follow-ups don't fire unexpectedly.
 		s.data.QueuedMessages = nil
-		s.data.Error = ""
+		s.data.Error, s.data.UsageLimit = "", nil
 		s.data.State = nodev1.SessionState_SESSION_STATE_IDLE
 		s.data.Attention = s.pendingPrompt()
 

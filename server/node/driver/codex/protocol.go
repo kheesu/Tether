@@ -229,11 +229,22 @@ type turnInterruptParams struct {
 }
 
 type turn struct {
-	ID     string `json:"id"`
-	Status string `json:"status"`
-	Error  *struct {
-		Message string `json:"message"`
-	} `json:"error"`
+	ID     string     `json:"id"`
+	Status string     `json:"status"`
+	Error  *turnError `json:"error"`
+}
+
+// turnError is the error of a failed turn, or of an error notification.
+type turnError struct {
+	Message string `json:"message"`
+	// A string such as "usageLimitExceeded", or an object for the kinds
+	// that carry details.
+	CodexErrorInfo json.RawMessage `json:"codexErrorInfo"`
+}
+
+// usageLimit tells whether the account's usage limit caused the error.
+func (e *turnError) usageLimit() bool {
+	return e != nil && string(e.CodexErrorInfo) == `"usageLimitExceeded"`
 }
 
 type turnNotification struct {
@@ -260,10 +271,8 @@ type planNotification struct {
 }
 
 type errorNotification struct {
-	Error struct {
-		Message string `json:"message"`
-	} `json:"error"`
-	WillRetry bool `json:"willRetry"`
+	Error     turnError `json:"error"`
+	WillRetry bool      `json:"willRetry"`
 }
 
 type resolvedNotification struct {

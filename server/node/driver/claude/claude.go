@@ -208,6 +208,10 @@ type conn struct {
 	pendingErr      error
 	runningBgAgents map[string]bool
 	stoppingTasks   map[string]bool
+	// limited is set once a rate_limit_event of this turn said "rejected";
+	// limitReset is the latest reset those events gave.
+	limited    bool
+	limitReset time.Time
 
 	// Send holds messages until the CLI is set up, so the first turn runs
 	// with the settings.
@@ -284,6 +288,7 @@ func (c *conn) beginTurn() uint64 {
 	c.interrupting = false
 	c.pendingUsage = driver.Usage{}
 	c.pendingErr = nil
+	c.limited, c.limitReset = false, time.Time{}
 	return c.turnGen
 }
 
@@ -597,6 +602,7 @@ func (c *conn) handle(line []byte) error {
 	case "control_cancel_request":
 		c.cancelRequest(m.RequestID)
 	case "rate_limit_event":
+		c.noteRejection(m.RateLimitInfo)
 		if lim := c.rateLimitEvent(m.RateLimitInfo); lim != nil {
 			c.emit(driver.RateLimits{Limits: lim})
 		}
@@ -759,6 +765,9 @@ func (c *conn) result(m *message) {
 	c.pendingUsage.CacheWriteTokens += cacheWrite
 	c.pendingUsage.CostUSD += cost
 	c.pendingUsage.GenerationDuration += time.Duration(m.DurationAPIMs) * time.Millisecond
+	if err != nil && c.limited {
+		err = &driver.UsageLimitError{Reset: c.limitReset, Err: err}
+	}
 	if err != nil && c.pendingErr == nil {
 		c.pendingErr = err
 	}

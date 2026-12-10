@@ -407,6 +407,10 @@ func (t turn) run(text string) {
 		})
 		reply = "你的回答：" + string(result)
 	}
+	if strings.Contains(text, "limit-hit") {
+		t.limitHit()
+		return
+	}
 	if strings.Contains(text, "agent") {
 		t.spawnAgent()
 	}
@@ -434,6 +438,23 @@ func (t turn) run(text string) {
 		},
 	})
 	t.notify("turn/completed", map[string]any{"turn": map[string]any{"id": t.id, "items": []any{}, "status": "completed"}})
+}
+
+// limitHit fails the turn on the account's usage limit, as Codex does once
+// a window is used up.
+func (t turn) limitHit() {
+	notify("account/rateLimits/updated", map[string]any{
+		"rateLimits": map[string]any{
+			"limitId":   "codex",
+			"planType":  "pro",
+			"primary":   map[string]any{"usedPercent": 100, "windowDurationMins": 300, "resetsAt": 1796392800},
+			"secondary": map[string]any{"usedPercent": 40, "windowDurationMins": 10080, "resetsAt": 1796887683},
+		},
+	})
+	msg := "You've hit your usage limit. Try again later."
+	t.notify("error", map[string]any{"turnId": t.id, "willRetry": false, "error": map[string]any{"message": msg, "codexErrorInfo": "usageLimitExceeded"}})
+	t.notify("turn/completed", map[string]any{"turn": map[string]any{"id": t.id, "items": []any{}, "status": "failed",
+		"error": map[string]any{"message": msg, "codexErrorInfo": "usageLimitExceeded"}}})
 }
 
 // compact runs the turn thread/compact/start starts.

@@ -110,6 +110,9 @@ type conn struct {
 	hasTotal         bool
 	hasBaseline      bool
 	failure          string // the error Codex reported for this turn, given up on
+	limited          bool   // that error was the account's usage limit
+	// limits are the account's rate limits Codex last reported.
+	limits *nodev1.AgentRateLimits
 }
 
 // pending is a request of Codex that waits for the person.
@@ -474,8 +477,12 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 		}
 		c.endTurn()
 		turnUsage := c.finishTurnUsage()
-		c.emit(driver.TurnEnded{Err: turnErr(n.Turn, c.failure), Usage: turnUsage})
-		c.usage, c.failure = tokenUsage{}, ""
+		err := turnErr(n.Turn, c.failure)
+		if err != nil && (c.limited || n.Turn.Error.usageLimit()) {
+			err = &driver.UsageLimitError{Reset: exhaustedReset(c.limits), Err: err}
+		}
+		c.emit(driver.TurnEnded{Err: err, Usage: turnUsage})
+		c.usage, c.failure, c.limited = tokenUsage{}, "", false
 		c.goEmit(c.listTerminals)
 	case "item/started", "item/completed":
 		var n itemNotification
@@ -579,6 +586,7 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 		// An error Codex gives up on fails the turn, which shows it once.
 		if !n.WillRetry {
 			c.failure = n.Error.Message
+			c.limited = n.Error.usageLimit()
 			return nil
 		}
 		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, n.Error.Message+l10n.T(" (retrying)")))
@@ -590,6 +598,7 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 			return err
 		}
 		if lim := notificationRateLimits(&n.RateLimits, time.Now()); lim != nil {
+			c.limits = lim
 			c.emit(driver.RateLimits{Limits: lim})
 		}
 	}

@@ -252,6 +252,16 @@ type Usage struct {
 	GenerationDuration time.Duration
 }
 
+// UsageLimitError fails a turn the agent's account usage limit stopped.
+// Reset is when that limit resets; zero when the agent did not say.
+type UsageLimitError struct {
+	Reset time.Time
+	Err   error
+}
+
+func (e *UsageLimitError) Error() string { return e.Err.Error() }
+func (e *UsageLimitError) Unwrap() error { return e.Err }
+
 // TurnEnded closes the turn Send started. Err is nil when it completed.
 // UnconsumedSteers carries mid-turn steers accepted by the driver that the run
 // ended without delivering, so the session can enqueue them as follow-up turns.

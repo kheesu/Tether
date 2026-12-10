@@ -182,3 +182,21 @@ func clampPercent(v float64) float64 {
 	}
 	return v
 }
+
+// exhaustedReset is when the account's used-up windows all reset: the latest
+// reset among the windows at 100%. Zero when none is known to be used up.
+func exhaustedReset(lim *nodev1.AgentRateLimits) time.Time {
+	var at time.Time
+	if lim == nil {
+		return at
+	}
+	for _, w := range lim.Windows {
+		if w.UsedPercent < 100 || w.ResetTime == nil {
+			continue
+		}
+		if t := w.ResetTime.AsTime(); t.After(at) {
+			at = t
+		}
+	}
+	return at
+}

@@ -1494,7 +1494,14 @@ func (s *Session) turnEnded(err error, usage driver.Usage, unconsumedSteers []st
 	if rl := s.mgr.getRateLimits(); rl != nil && s.data.Agent != DiscussionAgentID {
 		rl.OnTurnEnd(s.data.Agent)
 	}
-	s.setState(state, errMsg)
+	var limit *nodev1.UsageLimit
+	if lim, ok := errors.AsType[*driver.UsageLimitError](err); ok && state == nodev1.SessionState_SESSION_STATE_FAILED {
+		limit = &nodev1.UsageLimit{}
+		if !lim.Reset.IsZero() {
+			limit.ResetTime = timestamppb.New(lim.Reset)
+		}
+	}
+	s.setStateLimited(state, errMsg, limit)
 	s.interrupting = false
 	s.genStart = time.Time{}
 	s.genElapsed = 0
@@ -1882,7 +1889,13 @@ func (s *Session) pendingPrompt() bool {
 }
 
 func (s *Session) setState(state nodev1.SessionState, errMsg string) {
-	s.data.State, s.data.Error = state, errMsg
+	s.setStateLimited(state, errMsg, nil)
+}
+
+// setStateLimited is setState for a turn that failed on the account's usage
+// limit, when limit is set.
+func (s *Session) setStateLimited(state nodev1.SessionState, errMsg string, limit *nodev1.UsageLimit) {
+	s.data.State, s.data.Error, s.data.UsageLimit = state, errMsg, limit
 	if state == nodev1.SessionState_SESSION_STATE_RUNNING {
 		s.data.TurnStartTime = timestamppb.New(s.turnStart)
 	} else {

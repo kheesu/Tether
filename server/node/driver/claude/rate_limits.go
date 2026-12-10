@@ -107,6 +107,22 @@ func usageToRateLimits(init *initializeResponse, u *usageResponse, now time.Time
 	return out, overage, nil
 }
 
+// noteRejection remembers that the account's usage limit refused a request
+// of this turn, so a turn that then fails is a UsageLimitError.
+func (c *conn) noteRejection(info *rateLimitInfo) {
+	if info == nil || info.Status != "rejected" {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.limited = true
+	if info.ResetsAt != nil {
+		if t := time.Unix(*info.ResetsAt, 0); t.After(c.limitReset) {
+			c.limitReset = t
+		}
+	}
+}
+
 func (c *conn) rateLimitEvent(info *rateLimitInfo) *nodev1.AgentRateLimits {
 	if info == nil || info.Utilization == nil {
 		return nil

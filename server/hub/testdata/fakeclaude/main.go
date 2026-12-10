@@ -422,6 +422,10 @@ func reply(in *bufio.Scanner, turn int, text string) {
 		answers, _ := json.Marshal(awaitResponse(in, reqID).UpdatedInput.Answers)
 		assistant(fmt.Sprintf("%s_answers", msgID), map[string]any{"type": "text", "text": "answers: " + string(answers)})
 	}
+	if strings.Contains(text, "limit-hit") {
+		limitHit()
+		return
+	}
 	if strings.Contains(text, "bg-agent") {
 		bgAgents(msgID, turn, strings.Contains(text, "bg-agent-slow"))
 		return
@@ -538,6 +542,24 @@ func bgAgents(msgID string, turn int, slow bool) {
 			"total_cost_usd": 0.01*float64(turn) + 0.05,
 		})
 	}()
+}
+
+// limitHit fails the turn on the five-hour limit, as Claude Code does: a
+// rejected rate_limit_event, then an error result.
+func limitHit() {
+	emit(map[string]any{
+		"type": "rate_limit_event",
+		"rate_limit_info": map[string]any{
+			"status":        "rejected",
+			"rateLimitType": "five_hour",
+			"utilization":   1.0,
+			"resetsAt":      1796392800,
+		},
+	})
+	emit(map[string]any{
+		"type": "result", "subtype": "success", "is_error": true, "result": "You've hit your limit · resets 2pm", "session_id": state.session,
+		"usage": map[string]any{"input_tokens": 0, "output_tokens": 0},
+	})
 }
 
 func result(turn int, text string) {

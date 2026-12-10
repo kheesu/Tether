@@ -127,6 +127,15 @@ message Session {
   // of KnowledgeService). The agent gets their text with the next message
   // after the set changed; other sessions of the workspace do not.
   repeated string knowledge_pins = 33;
+  // Set while state is SESSION_STATE_FAILED because the agent's account
+  // usage limit was reached. Cleared when the next turn starts.
+  UsageLimit usage_limit = 34;
+}
+
+// UsageLimit tells that a turn failed on the agent account's usage limit.
+message UsageLimit {
+  // When the limit that stopped the turn resets. Unset when the agent did not say.
+  google.protobuf.Timestamp reset_time = 1;
 }
 
 message DiscussionConfig {

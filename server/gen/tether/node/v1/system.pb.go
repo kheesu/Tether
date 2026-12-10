@@ -23,6 +23,60 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type PluginServiceState int32
+
+const (
+	PluginServiceState_PLUGIN_SERVICE_STATE_UNSPECIFIED PluginServiceState = 0
+	// Not running: the plugin is disabled, misses a required setting, or has no service.
+	PluginServiceState_PLUGIN_SERVICE_STATE_STOPPED PluginServiceState = 1
+	PluginServiceState_PLUGIN_SERVICE_STATE_RUNNING PluginServiceState = 2
+	// It exited and the node waits before starting it again.
+	PluginServiceState_PLUGIN_SERVICE_STATE_FAILED PluginServiceState = 3
+)
+
+// Enum value maps for PluginServiceState.
+var (
+	PluginServiceState_name = map[int32]string{
+		0: "PLUGIN_SERVICE_STATE_UNSPECIFIED",
+		1: "PLUGIN_SERVICE_STATE_STOPPED",
+		2: "PLUGIN_SERVICE_STATE_RUNNING",
+		3: "PLUGIN_SERVICE_STATE_FAILED",
+	}
+	PluginServiceState_value = map[string]int32{
+		"PLUGIN_SERVICE_STATE_UNSPECIFIED": 0,
+		"PLUGIN_SERVICE_STATE_STOPPED":     1,
+		"PLUGIN_SERVICE_STATE_RUNNING":     2,
+		"PLUGIN_SERVICE_STATE_FAILED":      3,
+	}
+)
+
+func (x PluginServiceState) Enum() *PluginServiceState {
+	p := new(PluginServiceState)
+	*p = x
+	return p
+}
+
+func (x PluginServiceState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PluginServiceState) Descriptor() protoreflect.EnumDescriptor {
+	return file_tether_node_v1_system_proto_enumTypes[0].Descriptor()
+}
+
+func (PluginServiceState) Type() protoreflect.EnumType {
+	return &file_tether_node_v1_system_proto_enumTypes[0]
+}
+
+func (x PluginServiceState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PluginServiceState.Descriptor instead.
+func (PluginServiceState) EnumDescriptor() ([]byte, []int) {
+	return file_tether_node_v1_system_proto_rawDescGZIP(), []int{0}
+}
+
 type GetInfoRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1201,7 +1255,16 @@ type Plugin struct {
 	HasSkill    bool                   `protobuf:"varint,7,opt,name=has_skill,json=hasSkill,proto3" json:"has_skill,omitempty"`
 	Settings    []*PluginSettingField  `protobuf:"bytes,8,rep,name=settings,proto3" json:"settings,omitempty"`
 	// Non-empty when the plugin manifest or executable has an error.
-	Error         string `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	Error string `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	// The plugin runs a service: a process the node keeps running while the
+	// plugin is enabled, which calls the node API.
+	HasService bool `protobuf:"varint,10,opt,name=has_service,json=hasService,proto3" json:"has_service,omitempty"`
+	// Node API procedures the service may call, as "Service" (every method)
+	// or "Service/Method", e.g. "EventService/Watch".
+	Permissions  []string           `protobuf:"bytes,11,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	ServiceState PluginServiceState `protobuf:"varint,12,opt,name=service_state,json=serviceState,proto3,enum=tether.node.v1.PluginServiceState" json:"service_state,omitempty"`
+	// Why the service is not running, for PLUGIN_SERVICE_STATE_FAILED.
+	ServiceError  string `protobuf:"bytes,13,opt,name=service_error,json=serviceError,proto3" json:"service_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1295,6 +1358,34 @@ func (x *Plugin) GetSettings() []*PluginSettingField {
 func (x *Plugin) GetError() string {
 	if x != nil {
 		return x.Error
+	}
+	return ""
+}
+
+func (x *Plugin) GetHasService() bool {
+	if x != nil {
+		return x.HasService
+	}
+	return false
+}
+
+func (x *Plugin) GetPermissions() []string {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+func (x *Plugin) GetServiceState() PluginServiceState {
+	if x != nil {
+		return x.ServiceState
+	}
+	return PluginServiceState_PLUGIN_SERVICE_STATE_UNSPECIFIED
+}
+
+func (x *Plugin) GetServiceError() string {
+	if x != nil {
+		return x.ServiceError
 	}
 	return ""
 }
@@ -2587,7 +2678,7 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\x13ListPluginsResponse\x120\n" +
 	"\aplugins\x18\x01 \x03(\v2\x16.tether.node.v1.PluginR\aplugins\x12\x1f\n" +
 	"\vplugins_dir\x18\x02 \x01(\tR\n" +
-	"pluginsDir\"\x88\x02\n" +
+	"pluginsDir\"\xb9\x03\n" +
 	"\x06Plugin\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -2597,7 +2688,13 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\ahas_mcp\x18\x06 \x01(\bR\x06hasMcp\x12\x1b\n" +
 	"\thas_skill\x18\a \x01(\bR\bhasSkill\x12>\n" +
 	"\bsettings\x18\b \x03(\v2\".tether.node.v1.PluginSettingFieldR\bsettings\x12\x14\n" +
-	"\x05error\x18\t \x01(\tR\x05error\"\x94\x02\n" +
+	"\x05error\x18\t \x01(\tR\x05error\x12\x1f\n" +
+	"\vhas_service\x18\n" +
+	" \x01(\bR\n" +
+	"hasService\x12 \n" +
+	"\vpermissions\x18\v \x03(\tR\vpermissions\x12G\n" +
+	"\rservice_state\x18\f \x01(\x0e2\".tether.node.v1.PluginServiceStateR\fserviceState\x12#\n" +
+	"\rservice_error\x18\r \x01(\tR\fserviceError\"\x94\x02\n" +
 	"\x12PluginSettingField\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12 \n" +
@@ -2678,7 +2775,12 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\x05build\x18\x02 \x01(\tR\x05build\x12\x16\n" +
 	"\x06sha256\x18\x03 \x01(\fR\x06sha256\x12\x12\n" +
 	"\x04size\x18\x04 \x01(\x04R\x04size\"\x16\n" +
-	"\x14InstallBuildResponse2\xeb\a\n" +
+	"\x14InstallBuildResponse*\x9f\x01\n" +
+	"\x12PluginServiceState\x12$\n" +
+	" PLUGIN_SERVICE_STATE_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cPLUGIN_SERVICE_STATE_STOPPED\x10\x01\x12 \n" +
+	"\x1cPLUGIN_SERVICE_STATE_RUNNING\x10\x02\x12\x1f\n" +
+	"\x1bPLUGIN_SERVICE_STATE_FAILED\x10\x032\xeb\a\n" +
 	"\rSystemService\x12J\n" +
 	"\aGetInfo\x12\x1e.tether.node.v1.GetInfoRequest\x1a\x1f.tether.node.v1.GetInfoResponse\x12M\n" +
 	"\bShutdown\x12\x1f.tether.node.v1.ShutdownRequest\x1a .tether.node.v1.ShutdownResponse\x12V\n" +
@@ -2706,116 +2808,119 @@ func file_tether_node_v1_system_proto_rawDescGZIP() []byte {
 	return file_tether_node_v1_system_proto_rawDescData
 }
 
+var file_tether_node_v1_system_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_tether_node_v1_system_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_tether_node_v1_system_proto_goTypes = []any{
-	(*GetInfoRequest)(nil),            // 0: tether.node.v1.GetInfoRequest
-	(*GetInfoResponse)(nil),           // 1: tether.node.v1.GetInfoResponse
-	(*NodeInfo)(nil),                  // 2: tether.node.v1.NodeInfo
-	(*NodeHealth)(nil),                // 3: tether.node.v1.NodeHealth
-	(*NetInterface)(nil),              // 4: tether.node.v1.NetInterface
-	(*DiskUsage)(nil),                 // 5: tether.node.v1.DiskUsage
-	(*ProcessUsage)(nil),              // 6: tether.node.v1.ProcessUsage
-	(*NodeHealthDetail)(nil),          // 7: tether.node.v1.NodeHealthDetail
-	(*GetHealthRequest)(nil),          // 8: tether.node.v1.GetHealthRequest
-	(*GetHealthResponse)(nil),         // 9: tether.node.v1.GetHealthResponse
-	(*WatchHealthRequest)(nil),        // 10: tether.node.v1.WatchHealthRequest
-	(*WatchHealthResponse)(nil),       // 11: tether.node.v1.WatchHealthResponse
-	(*ShutdownRequest)(nil),           // 12: tether.node.v1.ShutdownRequest
-	(*ShutdownResponse)(nil),          // 13: tether.node.v1.ShutdownResponse
-	(*NodeSettings)(nil),              // 14: tether.node.v1.NodeSettings
-	(*PluginSettings)(nil),            // 15: tether.node.v1.PluginSettings
-	(*ListPluginsRequest)(nil),        // 16: tether.node.v1.ListPluginsRequest
-	(*ListPluginsResponse)(nil),       // 17: tether.node.v1.ListPluginsResponse
-	(*Plugin)(nil),                    // 18: tether.node.v1.Plugin
-	(*PluginSettingField)(nil),        // 19: tether.node.v1.PluginSettingField
-	(*PluginSettingOption)(nil),       // 20: tether.node.v1.PluginSettingOption
-	(*SyncFleetConfigRequest)(nil),    // 21: tether.node.v1.SyncFleetConfigRequest
-	(*SyncFleetConfigResponse)(nil),   // 22: tether.node.v1.SyncFleetConfigResponse
-	(*FleetConfig)(nil),               // 23: tether.node.v1.FleetConfig
-	(*FleetSkill)(nil),                // 24: tether.node.v1.FleetSkill
-	(*AgentSettings)(nil),             // 25: tether.node.v1.AgentSettings
-	(*GetSettingsRequest)(nil),        // 26: tether.node.v1.GetSettingsRequest
-	(*GetSettingsResponse)(nil),       // 27: tether.node.v1.GetSettingsResponse
-	(*UpdateSettingsRequest)(nil),     // 28: tether.node.v1.UpdateSettingsRequest
-	(*UpdateSettingsResponse)(nil),    // 29: tether.node.v1.UpdateSettingsResponse
-	(*OpenControlBridgeRequest)(nil),  // 30: tether.node.v1.OpenControlBridgeRequest
-	(*BridgeHello)(nil),               // 31: tether.node.v1.BridgeHello
-	(*BridgeReply)(nil),               // 32: tether.node.v1.BridgeReply
-	(*OpenControlBridgeResponse)(nil), // 33: tether.node.v1.OpenControlBridgeResponse
-	(*SyncRosterRequest)(nil),         // 34: tether.node.v1.SyncRosterRequest
-	(*SyncRosterResponse)(nil),        // 35: tether.node.v1.SyncRosterResponse
-	(*InstallBuildRequest)(nil),       // 36: tether.node.v1.InstallBuildRequest
-	(*InstallBuildStart)(nil),         // 37: tether.node.v1.InstallBuildStart
-	(*InstallBuildResponse)(nil),      // 38: tether.node.v1.InstallBuildResponse
-	nil,                               // 39: tether.node.v1.NodeSettings.AgentsEntry
-	nil,                               // 40: tether.node.v1.NodeSettings.PluginsEntry
-	nil,                               // 41: tether.node.v1.PluginSettings.ValuesEntry
-	nil,                               // 42: tether.node.v1.FleetConfig.PluginDefaultsEntry
-	nil,                               // 43: tether.node.v1.BridgeHello.RenamedEntry
-	(*timestamppb.Timestamp)(nil),     // 44: google.protobuf.Timestamp
-	(*v1.Signed)(nil),                 // 45: tether.roster.v1.Signed
+	(PluginServiceState)(0),           // 0: tether.node.v1.PluginServiceState
+	(*GetInfoRequest)(nil),            // 1: tether.node.v1.GetInfoRequest
+	(*GetInfoResponse)(nil),           // 2: tether.node.v1.GetInfoResponse
+	(*NodeInfo)(nil),                  // 3: tether.node.v1.NodeInfo
+	(*NodeHealth)(nil),                // 4: tether.node.v1.NodeHealth
+	(*NetInterface)(nil),              // 5: tether.node.v1.NetInterface
+	(*DiskUsage)(nil),                 // 6: tether.node.v1.DiskUsage
+	(*ProcessUsage)(nil),              // 7: tether.node.v1.ProcessUsage
+	(*NodeHealthDetail)(nil),          // 8: tether.node.v1.NodeHealthDetail
+	(*GetHealthRequest)(nil),          // 9: tether.node.v1.GetHealthRequest
+	(*GetHealthResponse)(nil),         // 10: tether.node.v1.GetHealthResponse
+	(*WatchHealthRequest)(nil),        // 11: tether.node.v1.WatchHealthRequest
+	(*WatchHealthResponse)(nil),       // 12: tether.node.v1.WatchHealthResponse
+	(*ShutdownRequest)(nil),           // 13: tether.node.v1.ShutdownRequest
+	(*ShutdownResponse)(nil),          // 14: tether.node.v1.ShutdownResponse
+	(*NodeSettings)(nil),              // 15: tether.node.v1.NodeSettings
+	(*PluginSettings)(nil),            // 16: tether.node.v1.PluginSettings
+	(*ListPluginsRequest)(nil),        // 17: tether.node.v1.ListPluginsRequest
+	(*ListPluginsResponse)(nil),       // 18: tether.node.v1.ListPluginsResponse
+	(*Plugin)(nil),                    // 19: tether.node.v1.Plugin
+	(*PluginSettingField)(nil),        // 20: tether.node.v1.PluginSettingField
+	(*PluginSettingOption)(nil),       // 21: tether.node.v1.PluginSettingOption
+	(*SyncFleetConfigRequest)(nil),    // 22: tether.node.v1.SyncFleetConfigRequest
+	(*SyncFleetConfigResponse)(nil),   // 23: tether.node.v1.SyncFleetConfigResponse
+	(*FleetConfig)(nil),               // 24: tether.node.v1.FleetConfig
+	(*FleetSkill)(nil),                // 25: tether.node.v1.FleetSkill
+	(*AgentSettings)(nil),             // 26: tether.node.v1.AgentSettings
+	(*GetSettingsRequest)(nil),        // 27: tether.node.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),       // 28: tether.node.v1.GetSettingsResponse
+	(*UpdateSettingsRequest)(nil),     // 29: tether.node.v1.UpdateSettingsRequest
+	(*UpdateSettingsResponse)(nil),    // 30: tether.node.v1.UpdateSettingsResponse
+	(*OpenControlBridgeRequest)(nil),  // 31: tether.node.v1.OpenControlBridgeRequest
+	(*BridgeHello)(nil),               // 32: tether.node.v1.BridgeHello
+	(*BridgeReply)(nil),               // 33: tether.node.v1.BridgeReply
+	(*OpenControlBridgeResponse)(nil), // 34: tether.node.v1.OpenControlBridgeResponse
+	(*SyncRosterRequest)(nil),         // 35: tether.node.v1.SyncRosterRequest
+	(*SyncRosterResponse)(nil),        // 36: tether.node.v1.SyncRosterResponse
+	(*InstallBuildRequest)(nil),       // 37: tether.node.v1.InstallBuildRequest
+	(*InstallBuildStart)(nil),         // 38: tether.node.v1.InstallBuildStart
+	(*InstallBuildResponse)(nil),      // 39: tether.node.v1.InstallBuildResponse
+	nil,                               // 40: tether.node.v1.NodeSettings.AgentsEntry
+	nil,                               // 41: tether.node.v1.NodeSettings.PluginsEntry
+	nil,                               // 42: tether.node.v1.PluginSettings.ValuesEntry
+	nil,                               // 43: tether.node.v1.FleetConfig.PluginDefaultsEntry
+	nil,                               // 44: tether.node.v1.BridgeHello.RenamedEntry
+	(*timestamppb.Timestamp)(nil),     // 45: google.protobuf.Timestamp
+	(*v1.Signed)(nil),                 // 46: tether.roster.v1.Signed
 }
 var file_tether_node_v1_system_proto_depIdxs = []int32{
-	2,  // 0: tether.node.v1.GetInfoResponse.info:type_name -> tether.node.v1.NodeInfo
-	44, // 1: tether.node.v1.NodeInfo.start_time:type_name -> google.protobuf.Timestamp
-	3,  // 2: tether.node.v1.NodeInfo.health:type_name -> tether.node.v1.NodeHealth
-	44, // 3: tether.node.v1.NodeHealth.sample_time:type_name -> google.protobuf.Timestamp
-	4,  // 4: tether.node.v1.NodeHealthDetail.net_interfaces:type_name -> tether.node.v1.NetInterface
-	5,  // 5: tether.node.v1.NodeHealthDetail.disks:type_name -> tether.node.v1.DiskUsage
-	6,  // 6: tether.node.v1.NodeHealthDetail.top_cpu:type_name -> tether.node.v1.ProcessUsage
-	6,  // 7: tether.node.v1.NodeHealthDetail.top_mem:type_name -> tether.node.v1.ProcessUsage
-	3,  // 8: tether.node.v1.GetHealthResponse.health:type_name -> tether.node.v1.NodeHealth
-	3,  // 9: tether.node.v1.WatchHealthResponse.health:type_name -> tether.node.v1.NodeHealth
-	7,  // 10: tether.node.v1.WatchHealthResponse.detail:type_name -> tether.node.v1.NodeHealthDetail
-	3,  // 11: tether.node.v1.WatchHealthResponse.history:type_name -> tether.node.v1.NodeHealth
-	39, // 12: tether.node.v1.NodeSettings.agents:type_name -> tether.node.v1.NodeSettings.AgentsEntry
-	40, // 13: tether.node.v1.NodeSettings.plugins:type_name -> tether.node.v1.NodeSettings.PluginsEntry
-	41, // 14: tether.node.v1.PluginSettings.values:type_name -> tether.node.v1.PluginSettings.ValuesEntry
-	18, // 15: tether.node.v1.ListPluginsResponse.plugins:type_name -> tether.node.v1.Plugin
-	19, // 16: tether.node.v1.Plugin.settings:type_name -> tether.node.v1.PluginSettingField
-	20, // 17: tether.node.v1.PluginSettingField.options:type_name -> tether.node.v1.PluginSettingOption
-	23, // 18: tether.node.v1.SyncFleetConfigRequest.config:type_name -> tether.node.v1.FleetConfig
-	24, // 19: tether.node.v1.FleetConfig.skills:type_name -> tether.node.v1.FleetSkill
-	42, // 20: tether.node.v1.FleetConfig.plugin_defaults:type_name -> tether.node.v1.FleetConfig.PluginDefaultsEntry
-	14, // 21: tether.node.v1.GetSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
-	14, // 22: tether.node.v1.UpdateSettingsRequest.settings:type_name -> tether.node.v1.NodeSettings
-	14, // 23: tether.node.v1.UpdateSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
-	31, // 24: tether.node.v1.OpenControlBridgeRequest.hello:type_name -> tether.node.v1.BridgeHello
-	32, // 25: tether.node.v1.OpenControlBridgeRequest.reply:type_name -> tether.node.v1.BridgeReply
-	43, // 26: tether.node.v1.BridgeHello.renamed:type_name -> tether.node.v1.BridgeHello.RenamedEntry
-	45, // 27: tether.node.v1.SyncRosterRequest.statements:type_name -> tether.roster.v1.Signed
-	45, // 28: tether.node.v1.SyncRosterResponse.statements:type_name -> tether.roster.v1.Signed
-	37, // 29: tether.node.v1.InstallBuildRequest.start:type_name -> tether.node.v1.InstallBuildStart
-	25, // 30: tether.node.v1.NodeSettings.AgentsEntry.value:type_name -> tether.node.v1.AgentSettings
-	15, // 31: tether.node.v1.NodeSettings.PluginsEntry.value:type_name -> tether.node.v1.PluginSettings
-	15, // 32: tether.node.v1.FleetConfig.PluginDefaultsEntry.value:type_name -> tether.node.v1.PluginSettings
-	0,  // 33: tether.node.v1.SystemService.GetInfo:input_type -> tether.node.v1.GetInfoRequest
-	12, // 34: tether.node.v1.SystemService.Shutdown:input_type -> tether.node.v1.ShutdownRequest
-	26, // 35: tether.node.v1.SystemService.GetSettings:input_type -> tether.node.v1.GetSettingsRequest
-	28, // 36: tether.node.v1.SystemService.UpdateSettings:input_type -> tether.node.v1.UpdateSettingsRequest
-	16, // 37: tether.node.v1.SystemService.ListPlugins:input_type -> tether.node.v1.ListPluginsRequest
-	21, // 38: tether.node.v1.SystemService.SyncFleetConfig:input_type -> tether.node.v1.SyncFleetConfigRequest
-	30, // 39: tether.node.v1.SystemService.OpenControlBridge:input_type -> tether.node.v1.OpenControlBridgeRequest
-	8,  // 40: tether.node.v1.SystemService.GetHealth:input_type -> tether.node.v1.GetHealthRequest
-	10, // 41: tether.node.v1.SystemService.WatchHealth:input_type -> tether.node.v1.WatchHealthRequest
-	34, // 42: tether.node.v1.SystemService.SyncRoster:input_type -> tether.node.v1.SyncRosterRequest
-	36, // 43: tether.node.v1.SystemService.InstallBuild:input_type -> tether.node.v1.InstallBuildRequest
-	1,  // 44: tether.node.v1.SystemService.GetInfo:output_type -> tether.node.v1.GetInfoResponse
-	13, // 45: tether.node.v1.SystemService.Shutdown:output_type -> tether.node.v1.ShutdownResponse
-	27, // 46: tether.node.v1.SystemService.GetSettings:output_type -> tether.node.v1.GetSettingsResponse
-	29, // 47: tether.node.v1.SystemService.UpdateSettings:output_type -> tether.node.v1.UpdateSettingsResponse
-	17, // 48: tether.node.v1.SystemService.ListPlugins:output_type -> tether.node.v1.ListPluginsResponse
-	22, // 49: tether.node.v1.SystemService.SyncFleetConfig:output_type -> tether.node.v1.SyncFleetConfigResponse
-	33, // 50: tether.node.v1.SystemService.OpenControlBridge:output_type -> tether.node.v1.OpenControlBridgeResponse
-	9,  // 51: tether.node.v1.SystemService.GetHealth:output_type -> tether.node.v1.GetHealthResponse
-	11, // 52: tether.node.v1.SystemService.WatchHealth:output_type -> tether.node.v1.WatchHealthResponse
-	35, // 53: tether.node.v1.SystemService.SyncRoster:output_type -> tether.node.v1.SyncRosterResponse
-	38, // 54: tether.node.v1.SystemService.InstallBuild:output_type -> tether.node.v1.InstallBuildResponse
-	44, // [44:55] is the sub-list for method output_type
-	33, // [33:44] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	3,  // 0: tether.node.v1.GetInfoResponse.info:type_name -> tether.node.v1.NodeInfo
+	45, // 1: tether.node.v1.NodeInfo.start_time:type_name -> google.protobuf.Timestamp
+	4,  // 2: tether.node.v1.NodeInfo.health:type_name -> tether.node.v1.NodeHealth
+	45, // 3: tether.node.v1.NodeHealth.sample_time:type_name -> google.protobuf.Timestamp
+	5,  // 4: tether.node.v1.NodeHealthDetail.net_interfaces:type_name -> tether.node.v1.NetInterface
+	6,  // 5: tether.node.v1.NodeHealthDetail.disks:type_name -> tether.node.v1.DiskUsage
+	7,  // 6: tether.node.v1.NodeHealthDetail.top_cpu:type_name -> tether.node.v1.ProcessUsage
+	7,  // 7: tether.node.v1.NodeHealthDetail.top_mem:type_name -> tether.node.v1.ProcessUsage
+	4,  // 8: tether.node.v1.GetHealthResponse.health:type_name -> tether.node.v1.NodeHealth
+	4,  // 9: tether.node.v1.WatchHealthResponse.health:type_name -> tether.node.v1.NodeHealth
+	8,  // 10: tether.node.v1.WatchHealthResponse.detail:type_name -> tether.node.v1.NodeHealthDetail
+	4,  // 11: tether.node.v1.WatchHealthResponse.history:type_name -> tether.node.v1.NodeHealth
+	40, // 12: tether.node.v1.NodeSettings.agents:type_name -> tether.node.v1.NodeSettings.AgentsEntry
+	41, // 13: tether.node.v1.NodeSettings.plugins:type_name -> tether.node.v1.NodeSettings.PluginsEntry
+	42, // 14: tether.node.v1.PluginSettings.values:type_name -> tether.node.v1.PluginSettings.ValuesEntry
+	19, // 15: tether.node.v1.ListPluginsResponse.plugins:type_name -> tether.node.v1.Plugin
+	20, // 16: tether.node.v1.Plugin.settings:type_name -> tether.node.v1.PluginSettingField
+	0,  // 17: tether.node.v1.Plugin.service_state:type_name -> tether.node.v1.PluginServiceState
+	21, // 18: tether.node.v1.PluginSettingField.options:type_name -> tether.node.v1.PluginSettingOption
+	24, // 19: tether.node.v1.SyncFleetConfigRequest.config:type_name -> tether.node.v1.FleetConfig
+	25, // 20: tether.node.v1.FleetConfig.skills:type_name -> tether.node.v1.FleetSkill
+	43, // 21: tether.node.v1.FleetConfig.plugin_defaults:type_name -> tether.node.v1.FleetConfig.PluginDefaultsEntry
+	15, // 22: tether.node.v1.GetSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
+	15, // 23: tether.node.v1.UpdateSettingsRequest.settings:type_name -> tether.node.v1.NodeSettings
+	15, // 24: tether.node.v1.UpdateSettingsResponse.settings:type_name -> tether.node.v1.NodeSettings
+	32, // 25: tether.node.v1.OpenControlBridgeRequest.hello:type_name -> tether.node.v1.BridgeHello
+	33, // 26: tether.node.v1.OpenControlBridgeRequest.reply:type_name -> tether.node.v1.BridgeReply
+	44, // 27: tether.node.v1.BridgeHello.renamed:type_name -> tether.node.v1.BridgeHello.RenamedEntry
+	46, // 28: tether.node.v1.SyncRosterRequest.statements:type_name -> tether.roster.v1.Signed
+	46, // 29: tether.node.v1.SyncRosterResponse.statements:type_name -> tether.roster.v1.Signed
+	38, // 30: tether.node.v1.InstallBuildRequest.start:type_name -> tether.node.v1.InstallBuildStart
+	26, // 31: tether.node.v1.NodeSettings.AgentsEntry.value:type_name -> tether.node.v1.AgentSettings
+	16, // 32: tether.node.v1.NodeSettings.PluginsEntry.value:type_name -> tether.node.v1.PluginSettings
+	16, // 33: tether.node.v1.FleetConfig.PluginDefaultsEntry.value:type_name -> tether.node.v1.PluginSettings
+	1,  // 34: tether.node.v1.SystemService.GetInfo:input_type -> tether.node.v1.GetInfoRequest
+	13, // 35: tether.node.v1.SystemService.Shutdown:input_type -> tether.node.v1.ShutdownRequest
+	27, // 36: tether.node.v1.SystemService.GetSettings:input_type -> tether.node.v1.GetSettingsRequest
+	29, // 37: tether.node.v1.SystemService.UpdateSettings:input_type -> tether.node.v1.UpdateSettingsRequest
+	17, // 38: tether.node.v1.SystemService.ListPlugins:input_type -> tether.node.v1.ListPluginsRequest
+	22, // 39: tether.node.v1.SystemService.SyncFleetConfig:input_type -> tether.node.v1.SyncFleetConfigRequest
+	31, // 40: tether.node.v1.SystemService.OpenControlBridge:input_type -> tether.node.v1.OpenControlBridgeRequest
+	9,  // 41: tether.node.v1.SystemService.GetHealth:input_type -> tether.node.v1.GetHealthRequest
+	11, // 42: tether.node.v1.SystemService.WatchHealth:input_type -> tether.node.v1.WatchHealthRequest
+	35, // 43: tether.node.v1.SystemService.SyncRoster:input_type -> tether.node.v1.SyncRosterRequest
+	37, // 44: tether.node.v1.SystemService.InstallBuild:input_type -> tether.node.v1.InstallBuildRequest
+	2,  // 45: tether.node.v1.SystemService.GetInfo:output_type -> tether.node.v1.GetInfoResponse
+	14, // 46: tether.node.v1.SystemService.Shutdown:output_type -> tether.node.v1.ShutdownResponse
+	28, // 47: tether.node.v1.SystemService.GetSettings:output_type -> tether.node.v1.GetSettingsResponse
+	30, // 48: tether.node.v1.SystemService.UpdateSettings:output_type -> tether.node.v1.UpdateSettingsResponse
+	18, // 49: tether.node.v1.SystemService.ListPlugins:output_type -> tether.node.v1.ListPluginsResponse
+	23, // 50: tether.node.v1.SystemService.SyncFleetConfig:output_type -> tether.node.v1.SyncFleetConfigResponse
+	34, // 51: tether.node.v1.SystemService.OpenControlBridge:output_type -> tether.node.v1.OpenControlBridgeResponse
+	10, // 52: tether.node.v1.SystemService.GetHealth:output_type -> tether.node.v1.GetHealthResponse
+	12, // 53: tether.node.v1.SystemService.WatchHealth:output_type -> tether.node.v1.WatchHealthResponse
+	36, // 54: tether.node.v1.SystemService.SyncRoster:output_type -> tether.node.v1.SyncRosterResponse
+	39, // 55: tether.node.v1.SystemService.InstallBuild:output_type -> tether.node.v1.InstallBuildResponse
+	45, // [45:56] is the sub-list for method output_type
+	34, // [34:45] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_tether_node_v1_system_proto_init() }
@@ -2836,13 +2941,14 @@ func file_tether_node_v1_system_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_node_v1_system_proto_rawDesc), len(file_tether_node_v1_system_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_tether_node_v1_system_proto_goTypes,
 		DependencyIndexes: file_tether_node_v1_system_proto_depIdxs,
+		EnumInfos:         file_tether_node_v1_system_proto_enumTypes,
 		MessageInfos:      file_tether_node_v1_system_proto_msgTypes,
 	}.Build()
 	File_tether_node_v1_system_proto = out.File

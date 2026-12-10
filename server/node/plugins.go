@@ -14,17 +14,30 @@ import (
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/node/driver"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 )
 
 type pluginManifest struct {
-	ID          string                  `json:"id"`
-	Name        string                  `json:"name"` // fallback when id is omitted
-	Title       string                  `json:"title"`
-	Version     string                  `json:"version"`
-	Description string                  `json:"description"`
-	MCP         *pluginMCPManifest      `json:"mcp"`
+	ID          string                 `json:"id"`
+	Name        string                 `json:"name"` // fallback when id is omitted
+	Title       string                 `json:"title"`
+	Version     string                 `json:"version"`
+	Description string                 `json:"description"`
+	MCP         *pluginMCPManifest     `json:"mcp"`
+	Service     *pluginServiceManifest `json:"service"`
+	// Node API procedures the service may call: "Service" or "Service/Method".
+	Permissions []string                `json:"permissions"`
 	Skill       string                  `json:"skill"`
 	Settings    []pluginSettingManifest `json:"settings"`
+}
+
+// pluginServiceManifest is a process the node keeps running while the
+// plugin is enabled. Its settings reach it in their env variables.
+type pluginServiceManifest struct {
+	Command string            `json:"command"`
+	Args    []string          `json:"args"`
+	Env     map[string]string `json:"env"`
 }
 
 type pluginMCPManifest struct {
@@ -53,12 +66,13 @@ type pluginOptionManifest struct {
 }
 
 type loadedPlugin struct {
-	ID           string
-	Dir          string
-	Manifest     pluginManifest
-	Proto        *nodev1.Plugin
-	MCPCommand   string
-	SkillContent string
+	ID             string
+	Dir            string
+	Manifest       pluginManifest
+	Proto          *nodev1.Plugin
+	MCPCommand     string
+	ServiceCommand string
+	SkillContent   string
 }
 
 // pluginDirs returns the directories scanned for <dir>/*/plugin.json:
@@ -80,6 +94,9 @@ func (n *Node) ListPlugins() *nodev1.ListPluginsResponse {
 	loaded := loadPlugins(n.pluginDirs())
 	out := make([]*nodev1.Plugin, 0, len(loaded))
 	for _, p := range loaded {
+		if p.Proto.HasService {
+			p.Proto.ServiceState, p.Proto.ServiceError = n.plugins.status(p.ID)
+		}
 		out = append(out, p.Proto)
 	}
 	return &nodev1.ListPluginsResponse{
@@ -94,6 +111,7 @@ func (n *Node) ListPlugins() *nodev1.ListPluginsResponse {
 func (n *Node) applyPluginsLocked(ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) {
 	loaded := loadPlugins(n.pluginDirs())
 	n.sessions.SetExtraMCPServers(resolvePluginMCPServers(loaded, ns, fleet))
+	n.plugins.set(resolvePluginServices(loaded, ns, fleet))
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		syncPluginSkills(home, loaded, ns, fleet)
 	}
@@ -183,6 +201,21 @@ func parsePlugin(dir, fallbackID string, raw []byte) loadedPlugin {
 			errs = append(errs, err.Error())
 		} else {
 			p.MCPCommand = cmdPath
+		}
+	}
+	if m.Service != nil && strings.TrimSpace(m.Service.Command) != "" {
+		p.Proto.HasService = true
+		p.Proto.Permissions = slices.Clone(m.Permissions)
+		cmdPath, err := resolvePluginCommand(dir, m.Service.Command)
+		if err != nil {
+			errs = append(errs, err.Error())
+		} else {
+			p.ServiceCommand = cmdPath
+		}
+		for _, perm := range m.Permissions {
+			if !validPluginPermission(perm) {
+				errs = append(errs, fmt.Sprintf("permission %q: want \"Service\" or \"Service/Method\" of tether.node.v1", perm))
+			}
 		}
 	}
 	if s := strings.TrimSpace(m.Skill); s != "" {
@@ -302,23 +335,8 @@ func resolvePluginMCPServers(plugins []loadedPlugin, ns *nodev1.NodeSettings, fl
 		if !enabled || !p.Proto.HasMcp || p.MCPCommand == "" || p.Proto.Error != "" {
 			continue
 		}
-		env := make(map[string]string)
-		maps.Copy(env, p.Manifest.MCP.Env)
-		missingRequired := false
-		for _, f := range p.Manifest.Settings {
-			val := strings.TrimSpace(vals[f.Key])
-			if val == "" {
-				val = strings.TrimSpace(f.Default)
-			}
-			if f.Required && val == "" {
-				missingRequired = true
-				break
-			}
-			if f.Env != "" && val != "" {
-				env[f.Env] = val
-			}
-		}
-		if missingRequired {
+		env, ok := pluginSettingsEnv(p.Manifest.Settings, p.Manifest.MCP.Env, vals)
+		if !ok {
 			continue
 		}
 		name := strings.TrimSpace(p.Manifest.MCP.Name)
@@ -333,6 +351,69 @@ func resolvePluginMCPServers(plugins []loadedPlugin, ns *nodev1.NodeSettings, fl
 		})
 	}
 	return out
+}
+
+// pluginSettingsEnv maps setting values (or their defaults) onto the
+// settings' env variables, over base. ok is false while a required
+// setting has no value.
+func pluginSettingsEnv(settings []pluginSettingManifest, base, vals map[string]string) (env map[string]string, ok bool) {
+	env = make(map[string]string)
+	maps.Copy(env, base)
+	for _, f := range settings {
+		val := strings.TrimSpace(vals[f.Key])
+		if val == "" {
+			val = strings.TrimSpace(f.Default)
+		}
+		if f.Required && val == "" {
+			return nil, false
+		}
+		if f.Env != "" && val != "" {
+			env[f.Env] = val
+		}
+	}
+	return env, true
+}
+
+// resolvePluginServices returns the services that should run: those of
+// enabled plugins without errors whose required settings have values.
+func resolvePluginServices(plugins []loadedPlugin, ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) []pluginServiceSpec {
+	var out []pluginServiceSpec
+	for _, p := range plugins {
+		enabled, vals := effectivePluginSettings(p.ID, ns, fleet)
+		if !enabled || !p.Proto.HasService || p.Proto.Error != "" {
+			continue
+		}
+		env, ok := pluginSettingsEnv(p.Manifest.Settings, p.Manifest.Service.Env, vals)
+		if !ok {
+			continue
+		}
+		out = append(out, pluginServiceSpec{
+			id:          p.ID,
+			command:     p.ServiceCommand,
+			args:        slices.Clone(p.Manifest.Service.Args),
+			env:         env,
+			permissions: slices.Clone(p.Manifest.Permissions),
+		})
+	}
+	return out
+}
+
+// validPluginPermission tells whether perm names a tether.node.v1 service,
+// or one of its methods, that plugins may be given.
+func validPluginPermission(perm string) bool {
+	service, method, hasMethod := strings.Cut(perm, "/")
+	d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName("tether.node.v1." + service))
+	if err != nil {
+		return false
+	}
+	sd, ok := d.(protoreflect.ServiceDescriptor)
+	if !ok {
+		return false
+	}
+	if !hasMethod {
+		return true
+	}
+	return sd.Methods().ByName(protoreflect.Name(method)) != nil && !pluginForbidden[perm]
 }
 
 func syncPluginSkills(homeDir string, plugins []loadedPlugin, ns *nodev1.NodeSettings, fleet *nodev1.FleetConfig) {

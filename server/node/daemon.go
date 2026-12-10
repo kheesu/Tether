@@ -97,6 +97,14 @@ func (l Layout) Scripts() string { return filepath.Join(l.Root, "scripts.json") 
 // Plugins is the directory scanned for modular node plugins (<dir>/*/plugin.json).
 func (l Layout) Plugins() string { return filepath.Join(l.Root, "plugins") }
 
+// PluginData holds a directory per plugin service for its state.
+func (l Layout) PluginData() string { return filepath.Join(l.Root, "plugin-data") }
+
+// PluginSocket serves the node API to plugin services, beside node.sock.
+func (l Layout) PluginSocket() string {
+	return filepath.Join(sockpath.Dir(filepath.Join(l.Root, "run"), len("plugins.sock")), "plugins.sock")
+}
+
 // SSHControl holds the sockets of ssh master connections to targets.
 func (l Layout) SSHControl() string { return filepath.Join(l.Root, "run", "ssh") }
 
@@ -115,7 +123,7 @@ func (r Restart) Error() string { return "restart with " + r.Exe }
 // connection carries HTTP/2 without TLS (prior knowledge).
 func Serve(ctx context.Context, layout Layout) error {
 	// The sockets may live apart from <root> (sockpath.Dir).
-	dirs := []string{filepath.Dir(layout.lock()), layout.OrchDir(), filepath.Dir(layout.Socket()), filepath.Dir(layout.OrchSocket())}
+	dirs := []string{filepath.Dir(layout.lock()), layout.OrchDir(), filepath.Dir(layout.Socket()), filepath.Dir(layout.OrchSocket()), filepath.Dir(layout.PluginSocket())}
 	for _, dir := range dirs {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return err
@@ -149,6 +157,9 @@ func Serve(ctx context.Context, layout Layout) error {
 	if err := os.Remove(layout.OrchSocket()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
+	if err := os.Remove(layout.PluginSocket()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	ln, err := net.Listen("unix", layout.Socket())
 	if err != nil {
 		return err
@@ -167,6 +178,18 @@ func Serve(ctx context.Context, layout Layout) error {
 		ln.Close()
 		return err
 	}
+	pluginLn, err := net.Listen("unix", layout.PluginSocket())
+	if err != nil {
+		orchLn.Close()
+		ln.Close()
+		return err
+	}
+	if err := os.Chmod(layout.PluginSocket(), 0o600); err != nil {
+		pluginLn.Close()
+		orchLn.Close()
+		ln.Close()
+		return err
+	}
 	adoptLoginPath()
 	if home, err := os.UserHomeDir(); err == nil {
 		ensureDelegationSkills(home)
@@ -175,6 +198,7 @@ func Serve(ctx context.Context, layout Layout) error {
 	defer stop()
 	n, err := Open(ctx, layout, stop)
 	if err != nil {
+		pluginLn.Close()
 		orchLn.Close()
 		ln.Close()
 		return err
@@ -185,7 +209,20 @@ func Serve(ctx context.Context, layout Layout) error {
 	handler := n.Handler()
 	h2Opts := &http2.ServeConnOpts{Context: withOwner(ctx), Handler: handler, BaseConfig: &http.Server{}}
 	orchH2Opts := &http2.ServeConnOpts{Context: ctx, Handler: n.OrchHandler(), BaseConfig: &http.Server{}}
+	pluginH2Opts := &http2.ServeConnOpts{Context: ctx, Handler: n.plugins, BaseConfig: &http.Server{}}
 	n.connectors.start(handler)
+	n.plugins.start(handler)
+	pluginDone := make(chan struct{})
+	go func() {
+		defer close(pluginDone)
+		for {
+			conn, err := pluginLn.Accept()
+			if err != nil {
+				return
+			}
+			go h2.ServeConn(conn, pluginH2Opts)
+		}
+	}()
 	orchDone := make(chan struct{})
 	go func() {
 		defer close(orchDone)
@@ -199,6 +236,7 @@ func Serve(ctx context.Context, layout Layout) error {
 	}()
 	go func() {
 		<-ctx.Done()
+		pluginLn.Close()
 		orchLn.Close()
 		ln.Close()
 	}()
@@ -206,7 +244,9 @@ func Serve(ctx context.Context, layout Layout) error {
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
+			pluginLn.Close()
 			orchLn.Close()
+			<-pluginDone
 			<-orchDone
 			n.connectors.wait()
 			if ctx.Err() != nil {

@@ -185,6 +185,24 @@ message Plugin {
   repeated PluginSettingField settings = 8;
   // Non-empty when the plugin manifest or executable has an error.
   string error = 9;
+  // The plugin runs a service: a process the node keeps running while the
+  // plugin is enabled, which calls the node API.
+  bool has_service = 10;
+  // Node API procedures the service may call, as "Service" (every method)
+  // or "Service/Method", e.g. "EventService/Watch".
+  repeated string permissions = 11;
+  PluginServiceState service_state = 12;
+  // Why the service is not running, for PLUGIN_SERVICE_STATE_FAILED.
+  string service_error = 13;
+}
+
+enum PluginServiceState {
+  PLUGIN_SERVICE_STATE_UNSPECIFIED = 0;
+  // Not running: the plugin is disabled, misses a required setting, or has no service.
+  PLUGIN_SERVICE_STATE_STOPPED = 1;
+  PLUGIN_SERVICE_STATE_RUNNING = 2;
+  // It exited and the node waits before starting it again.
+  PLUGIN_SERVICE_STATE_FAILED = 3;
 }
 
 message PluginSettingField {

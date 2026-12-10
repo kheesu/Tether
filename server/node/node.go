@@ -77,6 +77,8 @@ type Node struct {
 	health      *healthSampler
 	factories   map[string]factory
 	settings    nodeSettings
+	// plugins runs the services of enabled plugins.
+	plugins *pluginHost
 }
 
 // Open loads the node's state from the layout. stop ends the daemon; the
@@ -115,6 +117,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 		attachments: files.NewAttachments(layout.Attachments()),
 		bridge:      newControlBridge(),
 		factories:   fs,
+		plugins:     newPluginHost(ctx, layout.PluginSocket(), layout.PluginData()),
 	}
 	n.review = review.NewManager(st, layout.ReviewBlobs(), n.publish, func(workspace string) (wstarget.Target, error) {
 		t, _, err := n.workspaces.Place(workspace)
@@ -247,6 +250,7 @@ func (n *Node) OrchHandler() http.Handler {
 
 // Close stops every agent process and terminal and closes the store.
 func (n *Node) Close() error {
+	n.plugins.close()
 	n.browser.Close()
 	n.health.Close()
 	n.terminals.Close()

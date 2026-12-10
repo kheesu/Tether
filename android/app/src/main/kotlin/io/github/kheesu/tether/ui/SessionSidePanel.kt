@@ -672,7 +672,7 @@ private fun SidePanelOverview(
                             try {
                                 hub.node(nodeId).ports.killPort(killPortRequest {
                                     pid = p.pid
-                                    if (p.host.isNotEmpty()) workspace = p.workspace
+                                    if (p.host.isNotEmpty()) this.workspace = p.workspace
                                 }).getOrThrow()
                             } finally {
                                 killingPid = null

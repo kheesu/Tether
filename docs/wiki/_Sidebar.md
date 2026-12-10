@@ -23,6 +23,7 @@
 - [Event Sync](Event-Sync.md)
 - [Node Internals](Node-Internals.md)
 - [Node Services](Node-Services.md)
+- [Plugins](Plugins.md)
 
 **Agents**
 
@@ -67,6 +68,7 @@
 - [事件同步](Event-Sync-zh.md)
 - [节点内部机制](Node-Internals-zh.md)
 - [节点工作台服务](Node-Services-zh.md)
+- [插件](Plugins-zh.md)
 
 **智能体**
 

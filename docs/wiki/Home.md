@@ -29,7 +29,7 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano). It adds [Re
 ## Architecture & Internals Index
 
 - **System Overview**: [Architecture](Architecture.md), [Event Sync](Event-Sync.md)
-- **Node Daemon**: [Node Internals](Node-Internals.md), [Node Services](Node-Services.md)
+- **Node Daemon**: [Node Internals](Node-Internals.md), [Node Services](Node-Services.md), [Plugins](Plugins.md)
 - **Agents**: [Agent Drivers](Agent-Drivers.md), [Multi-Agent Orchestration](Orchestration.md), [Discussion Rooms](Discussion-Rooms.md)
 - **Clients & Development**: [Client Internals](Client-Internals.md), [Development Guide](Development.md)
 - **Project & Community**: [Contributing](Contributing.md), [Project Status & Roadmap](Roadmap.md)

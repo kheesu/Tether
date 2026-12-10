@@ -418,6 +418,18 @@ ACP 智能体（OpenCode、Antigravity 等）不读它们的私有存储（OpenC
 - **边界约束**：讨论室跳过 `RewriteDelegationMentions`（包含投喂给参与者的 `<discussion_context>` 提示）；讨论室自身轮次不写 `usage_records`（避免与参与者子会话重复计费，仅实时聚合费用与 token 用于展示与预算上限）；`ExtractTurns` 识别 `DiscussionEntry` 以支持向编码智能体 handoff；明确拒绝 `ForkSession`、`RewindSession`、原生终端以及 `UpdateSession` 修改 `model`/`mode`/`plan`/`options`；删除讨论室时默认归档参与者子会话而不硬删。
 - **编排入口**：除 Web/Android 直接调 `CreateSession` 外，还经 `/internal/orch/discuss.{start,post,read,stop}`、CLI（`tether-node discuss start|post|read|stop`）与 MCP（`tether_discuss_{start,post,read,stop}`）开放给其他智能体调用（`start` 和 `post` 支持 `--watch`），并在托管技能 `tether-delegation` 中附带用法说明。`tether-node discuss modes` 在本地运行、不需要会话 token：列出模式；`--check` 静态校验用户级和当前目录的清单与脚本；`--dump <id>` 打印清单条目和脚本；`--dry-run <id>` 用真实引擎配假参与者跑完整个脚本，按 `outputs` 随机作答，打出阶段轨迹、每人看到的条目和结束原因，不花 token；`--guide` 打印写法说明。写法说明随二进制按需读取，不进托管技能。
 
+### 5.7 插件
+
+插件是节点上的一个目录（`<node-root>/plugins/<id>/`，开发时可用 `TETHER_PLUGIN_DIRS` 追加目录），由 `plugin.json` 描述，`node/plugins.go` 每次列插件、改设置时重读。启用与设置值存在 `NodeSettings.plugins`，hub 的 `FleetConfig.plugin_defaults` 给出全局默认，节点设置覆盖它。插件可以提供三样东西，任意组合：
+
+- **MCP 与技能**：`mcp` 声明的 stdio 服务器加进新会话智能体的 MCP 配置，`skill` 写进 `~/.claude/skills/<id>` 和 `~/.agents/skills/<id>`。它们只在智能体调用时才运行，只能给智能体加工具。
+- **服务（service）**：`service` 声明一个进程，插件启用且必填设置齐全时由节点启动、退出后按 1 秒起、最长 1 分钟的退避重启（运行满 1 分钟后退避复位），停用或设置变化时先吊销 token 再 SIGTERM（Windows 上直接结束），5 秒后强杀（`node/plugin_host.go`）。设置值按各自的 `env` 传入；另有 `TETHER_PLUGIN_SOCKET`、`TETHER_PLUGIN_TOKEN`、`TETHER_PLUGIN_ID`、`TETHER_PLUGIN_DATA`（`<node-root>/plugin-data/<id>`，也是工作目录）。进程的输出逐行写进节点日志。`ListPlugins` 返回 `service_state`（STOPPED、RUNNING、FAILED）和 `service_error`，设置页据此显示。
+- **权限（permissions）**：服务经第三个 unix socket `<root>/run/plugins.sock`（0600，与 `node.sock` 同目录）调用节点 API（`tether.node.v1`，h2c 上的 Connect），每个请求带 `X-Tether-Plugin-Token`。token 每次启动随机生成，只在进程活着时有效。`permissions` 列出允许的过程，写成 `Service`（整个服务）或 `Service/Method`，解析时按 protobuf 描述符校验，写错或写了禁用过程的插件带 `error`、不会运行。hub 对外拒绝的 `SystemService/Shutdown`、`OpenControlBridge`、`SyncRoster`、`InstallBuild` 对插件也一律拒绝；`/raw`、`/attachments`、`/internal/*` 不对插件开放。插件请求不带 owner 身份。
+
+服务能订阅 `EventService.Watch` 的全部事件，也能调用声明过的任何 RPC，所以插件能改变的行为不限于给智能体加工具；它看到的状态和客户端相同，变更也走同一套 RPC，状态的 owner 仍是节点。Go 写的服务用 `server/plugin` 包：`plugin.Connect()` 返回带 token 的 Connect 客户端，不依赖 `node` 包。第一期没有同步钩子（插件在节点动作之前拦截或改写，例如审批策略），也不能往客户端加界面；以后加钩子时沿用同一个 socket 和 `permissions`。
+
+**用量上限与自动续跑**：驱动把账号用量上限导致的失败报成 `driver.UsageLimitError{Reset}`。Claude 驱动看本轮的 `rate_limit_event` 里有没有 `status: "rejected"`（`resetsAt` 取最晚的一个），Codex 驱动看错误的 `codexErrorInfo: "usageLimitExceeded"`，重置时间取最近一次 `account/rateLimits/updated` 里用满（100%）窗口中最晚的 `resetsAt`。会话收到后在 `Session.usage_limit` 记下 `reset_time`，只在 `SESSION_STATE_FAILED` 期间存在，下一轮开始即清除；客户端在输入框上方显示「已达用量上限 · N 后重置」。`plugins/auto-resume` 是第一个服务插件：权限只有 `EventService/Watch`、`SessionService/ListSessions`、`SessionService/SendMessage`；它在每次连上事件流（hello 之后）先 `ListSessions` 对账，再跟踪 `SessionChanged`，到 `reset_time` 加上设定的延迟时给会话发一条消息（默认「Continue where you left off.」）。不知道重置时间，或续跑后又撞上限时，至少隔 `retry_minutes` 再试（设 0 则不再试），避免过期的重置时间造成循环。它的状态全部从会话推出，不需要自己持久化，节点重启后照常续跑。
+
 ## 6. 多机管理（SSH 引导）
 
 新增机器的流程：

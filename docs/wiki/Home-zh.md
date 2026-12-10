@@ -29,7 +29,7 @@ Tether 是 [Trizano](https://github.com/1molchuan/Trizano) 的分支，新增了
 ## 架构与源码索引
 
 - **整体结构**：[架构总览](Architecture-zh.md)、[事件同步](Event-Sync-zh.md)
-- **节点端**：[节点内部机制](Node-Internals-zh.md)、[节点工作台服务](Node-Services-zh.md)
+- **节点端**：[节点内部机制](Node-Internals-zh.md)、[节点工作台服务](Node-Services-zh.md)、[插件](Plugins-zh.md)
 - **智能体**：[智能体驱动](Agent-Drivers-zh.md)、[多智能体编排](Orchestration-zh.md)、[讨论室](Discussion-Rooms-zh.md)
 - **客户端与开发**：[客户端实现](Client-Internals-zh.md)、[开发指南](Development-zh.md)
 - **项目与社区**：[参与贡献](Contributing-zh.md)、[项目现状与路线图](Roadmap-zh.md)

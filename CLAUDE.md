@@ -20,7 +20,7 @@ The Makefile puts Go, `$HOME/go/bin` (buf's protoc plugins) and Node on `PATH`; 
 |---|---|
 | `pnpm install` | Install the workspace's dependencies (`web`, `packages/proto-ts`) |
 | `make gen` | `buf lint` and `buf generate`: generate `server/gen` (Go and connect-go) and `packages/proto-ts/src/gen` (TS) from `proto/`. Generated code is committed; never edit it by hand |
-| `make test` | `go vet`, `GOOS=windows go vet`, `TETHER_TEST_SSHD=1 go test -race ./...` (starts a throwaway sshd) and the web `tsc --noEmit`. Not `desktop-go`: CI's `desktop-go.yml` vets and tests it |
+| `make test` | `go vet`, `GOOS=windows go vet`, `TETHER_TEST_SSHD=1 go test -race ./...` (starts a throwaway sshd), the same vet and tests for `plugins/auto-resume`, and the web `tsc --noEmit`. Not `desktop-go`: CI's `desktop-go.yml` vets and tests it |
 | `make dev` and `make dev-web` | In two terminals: the hub on `127.0.0.1:47900` with a local node; Vite on `localhost:5733`, proxying `/tether.hub.v1.*` and `/nodes/` to the hub |
 | `make build` | Build the web client into the hub (`-tags embedweb`), the local node, and `bin/dist/tether-node_<os>_<arch>` for linux, darwin and windows × amd64 and arm64 |
 | `make android` / `make android-test` | Build the Android release APK. `android-test` runs `make build`, then drives `bin/tether-hub` from the Kotlin client in contract tests (`HubContractTest`) |
@@ -62,6 +62,10 @@ When adding text, write English and add the Chinese to the catalog. After mergin
 - **Build replacement**: a node's "build" is the hash of its executable; `internal/version.Version` is set with `-ldflags`. Remote nodes keep each build in its own immutable `<remote-dir>/bin/<build>/` and collect old ones at start (`node/builds.go`). Between release builds the hub only upgrades; if either side is a dev build it replaces by hash. A node is replaced only when no turn is running (`hub/nodes/node.go`), so after changing node code, rebuild `bin/dist/*` too.
 - **Event sync**: each session on a node is an actor goroutine (`node/session/session.go`); code outside its run goroutine posts operations through `do`. Timeline items carry a per-session monotonic `rev`; each node has its own `node_seq` and replay window and a new `boot` per start. Clients open one `EventService.Watch` with the entry's cursor and a `{boot, seq}` cursor per node, and the hub forwards one stream per online node (`hub/events.go`). Web (`web/src/state/sync.ts`, `timeline.ts`) and Android (`state/Store`) implement the same logic; change both together.
 - **Display model normalised on the node**: each driver's events become the items in `proto/tether/node/v1/item.proto`; clients only render.
+
+### Plugins (`server/node/plugins.go`, `plugin_host.go`)
+
+A plugin is `<node root>/plugins/<id>/plugin.json` (dev: `TETHER_PLUGIN_DIRS`), enabled per node in `NodeSettings.plugins` with hub defaults in `FleetConfig.plugin_defaults`. It may provide an MCP server and a skill for agents, and a `service`: a process the node supervises that calls the node API over `<root>/run/plugins.sock` with a per-start token (`X-Tether-Plugin-Token`), limited to the `permissions` it declares (`Service` or `Service/Method`, checked against the proto descriptors; the procedures the hub refuses from outside are always refused). Go services use `server/plugin` (`plugin.Connect()`), not `server/node`. `plugins/auto-resume` is one: it resumes sessions whose `Session.usage_limit` (set from `driver.UsageLimitError`) has reset. Design in `docs/tech-route.md` §5.7, user docs in `docs/wiki/Plugins.md`.
 
 ### Agent drivers (`server/node/driver`)
 

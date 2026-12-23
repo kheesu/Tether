@@ -6,6 +6,25 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+- **Open the original CLI in a terminal** resumes the selected session's conversation. The sidebar groups the terminal under its session and labels the link **Live**, **History** or **Resume**. See [Daily use](docs/wiki/Daily-Use.md) for supported versions and limits.
+- Live links for local Codex sessions (Linux and macOS) and OpenCode sessions: messages sent from the terminal or from Tether, and streaming replies, appear in both.
+- History links for local Antigravity and Claude Code sessions: completed prompts typed in the terminal and their final replies are imported into the session.
+- Experimental: attach the Claude Code CLI to a session through Claude Remote Control.
+- Native Codex subagents appear as cards in the parent timeline, with their steps and results.
+
+### Changed
+- The default font on Web, Desktop and Android is Cascadia Mono, replacing Maple Mono, which is no longer bundled.
+- The Windows logon task keeps running on battery, has no run-time limit and restarts after a crash.
+
+### Fixed
+- Nodes that connect to the hub themselves can reconnect when their signed roster is larger than 8 KiB.
+- The code font setting applies to code and the editor, including the editor's popups.
+- OpenCode subagents and tasks started from a linked CLI are tracked and settle correctly.
+- Generated session titles no longer show placeholder text or raw JSON.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
@@ -67,7 +86,8 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 ### Fixed
 - Tests no longer write the managed skill into the real home directory.
 
-[Unreleased]: https://github.com/kheesu/Tether/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kheesu/Tether/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/kheesu/Tether/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kheesu/Tether/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kheesu/Tether/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kheesu/Tether/compare/v0.1.0...v0.2.0

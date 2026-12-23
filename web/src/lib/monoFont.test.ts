@@ -18,9 +18,9 @@ describe("monoFontStack", () => {
   });
 
   it("uses the concrete fallback in the editor and terminal, even when the setting is cleared", () => {
-    const fallback = '"Maple Mono", monospace';
-    expect(monoFontStack("Missing Font, 'DejaVu Sans Mono'", fallback)).toBe('"Missing Font", "DejaVu Sans Mono", "Maple Mono", monospace');
+    const fallback = '"CaskaydiaMono Nerd Font Mono", monospace';
+    expect(monoFontStack("Missing Font, 'DejaVu Sans Mono'", fallback)).toBe('"Missing Font", "DejaVu Sans Mono", "CaskaydiaMono Nerd Font Mono", monospace');
     expect(monoFontStack("  ", fallback)).toBe(fallback);
-    expect(monoFontStack("monospace", fallback)).toBe('monospace, "Maple Mono", monospace');
+    expect(monoFontStack("monospace", fallback)).toBe('monospace, "CaskaydiaMono Nerd Font Mono", monospace');
   });
 });

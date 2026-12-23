@@ -373,20 +373,23 @@ val LocalAppearanceConfig = staticCompositionLocalOf { AppearanceConfig() }
 val LocalAppearanceStore = staticCompositionLocalOf<AppearanceStore?> { null }
 val LocalOpenAppearance = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** Maple Mono (https://github.com/subframe7536/maple-font, OFL-1.1) — default typeface across the app. */
-val MapleMonoFontFamily: FontFamily by lazy {
+/**
+ * Cascadia Mono as patched by Nerd Fonts (CaskaydiaMono, https://github.com/ryanoasis/nerd-fonts, OFL-1.1), without
+ * its icons — default typeface across the app. It has no Medium; SemiBold serves it so Medium text still stands out.
+ */
+val CascadiaFontFamily: FontFamily by lazy {
     FontFamily(
-        Font(R.font.maple_mono_regular, FontWeight.Normal),
-        Font(R.font.maple_mono_medium, FontWeight.Medium),
-        Font(R.font.maple_mono_semibold, FontWeight.SemiBold),
-        Font(R.font.maple_mono_bold, FontWeight.Bold),
-        Font(R.font.maple_mono_italic, FontWeight.Normal, FontStyle.Italic),
+        Font(R.font.caskaydia_mono_regular, FontWeight.Normal),
+        Font(R.font.caskaydia_mono_semibold, FontWeight.Medium),
+        Font(R.font.caskaydia_mono_semibold, FontWeight.SemiBold),
+        Font(R.font.caskaydia_mono_bold, FontWeight.Bold),
+        Font(R.font.caskaydia_mono_italic, FontWeight.Normal, FontStyle.Italic),
     )
 }
 
 private val typography: Typography by lazy {
     val base = Typography()
-    val ff = MapleMonoFontFamily
+    val ff = CascadiaFontFamily
     base.copy(
         displayLarge = base.displayLarge.copy(fontFamily = ff),
         displayMedium = base.displayMedium.copy(fontFamily = ff),
@@ -407,7 +410,7 @@ private val typography: Typography by lazy {
 }
 
 val Mono: TextStyle by lazy {
-    TextStyle(fontFamily = MapleMonoFontFamily, fontSize = 12.sp, lineHeight = 18.sp)
+    TextStyle(fontFamily = CascadiaFontFamily, fontSize = 12.sp, lineHeight = 18.sp)
 }
 
 @Composable

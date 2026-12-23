@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -115,7 +114,7 @@ fun SetupScreen(account: Account) {
             is Pairing.Code -> {
                 Text(
                     p.code.chunked(1).joinToString(" "),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 2.sp),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = CascadiaFontFamily, fontWeight = FontWeight.Bold, letterSpacing = 2.sp),
                     modifier = Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = tr("Code {0}", p.code) },
                 )
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

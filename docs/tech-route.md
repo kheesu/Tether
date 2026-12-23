@@ -137,7 +137,7 @@ hub 和 node 都是 Go 写的静态二进制（`CGO_ENABLED=0`）。
   - 保留：`components/ui/*` 原语（Base UI + shadcn 风格）、`index.css` 主题 token、侧栏布局与可拖拽宽度、主题切换。
   - 重写：侧栏、新建会话页、会话时间线、Composer、权限卡片、工作区目录选择，按 t3code 的结构与样式实现，直接用我们的契约。
   - 删除：t3code 的其余业务代码和品牌资源，都留在历史里可以找回。
-  - 换品牌：名称、图标、配色和字体都换掉，不用 T3 的资源。配色是内置的多套预设，默认 `codex`，另有 `claude`、`claude-code`、`oled` 等，也可以自定义（见 `web/src/hooks/useTheme.ts`）；默认字体是 Maple Mono。
+  - 换品牌：名称、图标、配色和字体都换掉，不用 T3 的资源。配色是内置的多套预设，默认 `codex`，另有 `claude`、`claude-code`、`oled` 等，也可以自定义（见 `web/src/hooks/useTheme.ts`）；默认字体是 Cascadia Mono（Nerd Fonts 的 CaskaydiaMono）。
 - `web/LICENSE-t3code` 按 MIT 要求保留 t3code 的版权与许可声明。
 
 ### D10 桌面端用 MyGo

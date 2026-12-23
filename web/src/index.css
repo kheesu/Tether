@@ -1,37 +1,32 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
+/* Cascadia Mono as patched by Nerd Fonts, without its icons: those come from Symbols Nerd Font Mono below. */
 @font-face {
-  font-family: "Maple Mono";
-  src: local("Maple Mono Regular"), url("/fonts/MapleMono-Regular.ttf.woff2") format("woff2");
+  font-family: "CaskaydiaMono Nerd Font Mono";
+  src: local("CaskaydiaMono NFM Regular"), url("/fonts/CaskaydiaMonoNerdFontMono-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
+/* The family has no Medium; SemiBold serves it so font-medium still stands out. */
 @font-face {
-  font-family: "Maple Mono";
-  src: local("Maple Mono Medium"), url("/fonts/MapleMono-Medium.ttf.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "CaskaydiaMono Nerd Font Mono";
+  src: local("CaskaydiaMono NFM SemiBold"), url("/fonts/CaskaydiaMonoNerdFontMono-SemiBold.woff2") format("woff2");
+  font-weight: 500 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Maple Mono";
-  src: local("Maple Mono SemiBold"), url("/fonts/MapleMono-SemiBold.ttf.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Maple Mono";
-  src: local("Maple Mono Bold"), url("/fonts/MapleMono-Bold.ttf.woff2") format("woff2");
+  font-family: "CaskaydiaMono Nerd Font Mono";
+  src: local("CaskaydiaMono NFM Bold"), url("/fonts/CaskaydiaMonoNerdFontMono-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Maple Mono";
-  src: local("Maple Mono Italic"), url("/fonts/MapleMono-Italic.ttf.woff2") format("woff2");
+  font-family: "CaskaydiaMono Nerd Font Mono";
+  src: local("CaskaydiaMono NFM Italic"), url("/fonts/CaskaydiaMonoNerdFontMono-Italic.woff2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -52,8 +47,8 @@
 
 @theme {
   --font-sans:
-    "Maple Mono", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
-    Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    "CaskaydiaMono Nerd Font Mono", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable Text", "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   /* The code font setting puts its family in front of this stack (useSettingsEffects). */
   --font-mono: var(--font-mono-stack);
   /* Two steps below text-xs for dense UI: 2xs is 11px, 3xs is 10px. */
@@ -256,7 +251,7 @@
   --toaster-right: 1rem;
   --chat-content-max-width: 48rem;
   --font-mono-stack:
-    "Maple Mono", "Symbols Nerd Font Mono", "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC",
+    "CaskaydiaMono Nerd Font Mono", "Symbols Nerd Font Mono", "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC",
     "Microsoft YaHei", monospace;
   --code-font-size: 13px;
   --control-radius: 0.5rem;

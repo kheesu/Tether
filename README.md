@@ -133,4 +133,4 @@ Tests run against fake agent CLIs in `server/hub/testdata/` and never call real 
 
 - Tether is licensed under the [GNU Affero General Public License v3.0](LICENSE), like [Trizano](https://github.com/1molchuan/Trizano), from which it is derived; Trizano's copyright stays with its authors. Tether's changes are listed in the [changelog](CHANGELOG.md) and the Git history.
 - `web/` includes MIT-licensed code from [pingdotgg/t3code](https://github.com/pingdotgg/t3code); see [`web/LICENSE-t3code`](web/LICENSE-t3code).
-- Bundled fonts in [`web/public/fonts/`](web/public/fonts/): [Maple Mono](https://github.com/subframe7536/maple-font) (SIL OFL 1.1) and Nerd Fonts Symbols (MIT).
+- Bundled fonts in [`web/public/fonts/`](web/public/fonts/): CaskaydiaMono, the [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) build of [Cascadia Mono](https://github.com/microsoft/cascadia-code) (SIL OFL 1.1), and Nerd Fonts Symbols (MIT).

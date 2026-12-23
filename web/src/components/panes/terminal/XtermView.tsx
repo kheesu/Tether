@@ -59,8 +59,8 @@ function settingsOptions(): ITerminalOptions {
 function loadTerminalFonts(fontSize: number, fontFamily: string): Promise<unknown> {
   const specs = [
     `${fontSize}px ${fontFamily}`,
-    `${fontSize}px "Maple Mono"`,
-    `700 ${fontSize}px "Maple Mono"`,
+    `${fontSize}px "CaskaydiaMono Nerd Font Mono"`,
+    `700 ${fontSize}px "CaskaydiaMono Nerd Font Mono"`,
     `${fontSize}px "Symbols Nerd Font Mono"`,
   ];
   return Promise.all([...specs.map((spec) => document.fonts.load(spec).catch(() => {})), document.fonts.ready]);

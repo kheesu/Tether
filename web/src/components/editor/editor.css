@@ -1,3 +1,8 @@
+/* Code in Monaco's own widgets (hovers, suggestions); :root outranks Monaco's default whatever the load order. */
+:root .monaco-editor {
+  --monaco-monospace-font: var(--font-mono);
+}
+
 /* Cursor-style diff gutter accents and per-hunk floating action buttons. */
 
 .modified-in-monaco-diff-editor .gutter-insert,

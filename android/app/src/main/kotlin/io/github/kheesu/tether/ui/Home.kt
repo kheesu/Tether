@@ -83,7 +83,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -1426,7 +1425,7 @@ private fun PairingCard(standing: Standing.SignedIn, p: Pairing) {
                 Text(tr("\"{0}\" wants to sign in", p.title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Muted(tr("From {0}. Check that the code on its screen matches", p.remoteAddr))
-            Text(p.code, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 4.sp)
+            Text(p.code, fontFamily = CascadiaFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 4.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 OutlinedButton(onClick = { decide(false) }, shape = CircleShape) { Text(tr("Deny")) }
                 Spacer(Modifier.width(8.dp))
@@ -1485,7 +1484,7 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
                 )
             }
             if (hostLine.isNotBlank()) {
-                Text(hostLine, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(hostLine, fontFamily = CascadiaFontFamily, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             val sourceLine = buildList {
                 add(tr("From {0}", e.remoteAddr.ifBlank { tr("unknown address") }))
@@ -1499,7 +1498,7 @@ private fun NodeEnrollmentCard(standing: Standing.SignedIn, e: NodeEnrollment) {
                 singleLine = true,
                 label = { Text(if (entry) tr("Enter the new entry's 6-digit code") else tr("Enter the 6-digit code from the node's terminal")) },
                 textStyle = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = CascadiaFontFamily,
                     letterSpacing = 4.sp,
                 ),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1543,7 +1542,7 @@ private fun AddNodeGuideCard(hubUrl: String) {
             Muted(tr("Run this on the machine, then enter the 6-digit code its terminal shows in the approval card above:"))
             Text(
                 cmd,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = CascadiaFontFamily,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier

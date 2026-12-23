@@ -596,7 +596,7 @@ private fun gitChangeBadge(change: GitChange): Pair<String, Color> {
 }
 
 /**
- * Crisp line-numbered unified diff view rendered in Maple Mono, used by both the Git Diff pane
+ * Crisp line-numbered unified diff view rendered in Cascadia Mono, used by both the Git Diff pane
  * and inline tool-call detail sheets.
  */
 @Composable

@@ -675,7 +675,7 @@ const zh: Record<string, string> = {
   "Deep sea (Ocean)": "深海（Ocean）",
   "Deep sea blue": "深海蓝",
   "Default": "默认",
-  "Default (Maple Mono)": "默认（Maple Mono）",
+  "Default (Cascadia Mono)": "默认（Cascadia Mono）",
   "Default (code font)": "默认（同代码字体）",
   "Default agent and model": "默认智能体与模型",
   "Default model": "默认模型",

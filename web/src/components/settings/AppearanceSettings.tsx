@@ -318,7 +318,7 @@ export function AppearanceSettings() {
         title={tr("Code font")}
         description={tr("Name of a monospace font installed on this device; leave empty for the default.")}
         setting="codeFontFamily"
-        control={<SettingInput setting="codeFontFamily" placeholder={tr("Default (Maple Mono)")} />}
+        control={<SettingInput setting="codeFontFamily" placeholder={tr("Default (Cascadia Mono)")} />}
       />
       <SettingsRow
         id="code-wrap"

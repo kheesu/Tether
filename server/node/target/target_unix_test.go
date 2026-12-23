@@ -123,10 +123,38 @@ func testKill(t *testing.T, tg target.Target) {
 	if err := p.Terminate(); err != nil {
 		t.Fatal(err)
 	}
-	if code := target.ExitCode(p.Wait()); code == 0 {
-		t.Fatalf("exit %d after terminate", code)
+	if err := p.Wait(); target.ExitCode(err) == 0 || errors.Is(err, target.ErrOutcomeUnknown) {
+		t.Fatalf("after terminate: %v", err)
 	}
 	waitGone(t, child)
+}
+
+// A command that survives the signal and then loses its connection still runs.
+func TestSSHLostAfterSignal(t *testing.T) {
+	tg := targets(t)["ssh"](t).(*target.SSH)
+	pidFile := filepath.Join(t.TempDir(), "pid")
+	p, err := tg.Start(context.Background(), target.ExecSpec{
+		Argv: []string{"sh", "-c", `trap "" TERM; echo $$ > "$1"; while :; do sleep 1; done`, "sh", pidFile},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pid int
+	for deadline := time.Now().Add(10 * time.Second); pid == 0; time.Sleep(20 * time.Millisecond) {
+		data, _ := os.ReadFile(pidFile)
+		pid, _ = strconv.Atoi(strings.TrimSpace(string(data)))
+		if time.Now().After(deadline) {
+			t.Fatal("command did not start")
+		}
+	}
+	t.Cleanup(func() { syscall.Kill(-pid, syscall.SIGKILL) })
+	if err := p.Terminate(); err != nil {
+		t.Fatal(err)
+	}
+	tg.SSH.CloseMaster(sshdtest.Alias)
+	if err := p.Wait(); !errors.Is(err, target.ErrOutcomeUnknown) {
+		t.Fatalf("after losing the connection: %v", err)
+	}
 }
 
 func testCancel(t *testing.T, tg target.Target) {

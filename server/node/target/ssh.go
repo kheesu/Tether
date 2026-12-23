@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -150,6 +151,8 @@ type sshProc struct {
 	done    chan struct{}
 	pidOnce sync.Once
 	remote  int
+
+	signalled atomic.Int64 // the remote pid once signal acts on it
 }
 
 func (p *sshProc) Wait() error {
@@ -157,10 +160,25 @@ func (p *sshProc) Wait() error {
 		p.err = p.cmd.Wait()
 		if ExitCode(p.err) == 255 {
 			p.err = ErrOutcomeUnknown
+			if pid := p.signalled.Load(); pid != 0 && p.gone(pid) {
+				p.err = errSignalled
+			}
 		}
 		close(p.done)
 	})
 	return p.err
+}
+
+// errSignalled is Wait's error for a command that a signal of ours ended.
+var errSignalled = errors.New("terminated by a signal")
+
+// gone asks the host whether pid has ended: ssh exits with 255 both when a
+// signal ends the command and when the connection breaks.
+func (p *sshProc) gone(pid int64) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := p.t.SSH.Run(ctx, p.t.Host, fmt.Sprintf("kill -0 %d 2>/dev/null || echo gone", pid), nil)
+	return err == nil && strings.TrimSpace(string(out)) == "gone"
 }
 
 // remotePid waits briefly for the remote shell to report its pid; 0 when it
@@ -186,6 +204,7 @@ func (p *sshProc) signal(sig string) error {
 	if pid == 0 {
 		return p.cmd.Process.Kill()
 	}
+	p.signalled.Store(int64(pid))
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	_, err := p.t.SSH.Run(ctx, p.t.Host, fmt.Sprintf("kill -%s -- -%d 2>/dev/null || kill -%s %d", sig, pid, sig, pid), nil)

@@ -6,6 +6,12 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+### Fixed
+- Stopping a background command over plain SSH no longer reports a lost connection when the command has ended.
+- The desktop app's tray menu, dialogs, updater and error messages are in English by default. They follow `TETHER_LANG` (`en` or `zh`).
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
@@ -86,7 +92,8 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 ### Fixed
 - Tests no longer write the managed skill into the real home directory.
 
-[Unreleased]: https://github.com/kheesu/Tether/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/kheesu/Tether/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/kheesu/Tether/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/kheesu/Tether/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kheesu/Tether/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kheesu/Tether/compare/v0.2.0...v0.3.0

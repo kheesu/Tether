@@ -19,6 +19,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 )
 
@@ -59,10 +60,10 @@ func (m *Manager) List() []desktop.ForwardEntry {
 // same loopback port. Fails if another process or another node holds port.
 func (m *Manager) Start(node string, port uint16, dial desktop.TunnelDialFunc) (desktop.ForwardEntry, error) {
 	if port == 0 {
-		return desktop.ForwardEntry{}, errors.New("端口号必须在 1–65535 之间")
+		return desktop.ForwardEntry{}, errors.New(l10n.T("The port must be between 1 and 65535"))
 	}
 	if node == "" || strings.ContainsAny(node, "/\\") || strings.Contains(node, "..") || strings.IndexFunc(node, unicode.IsSpace) >= 0 {
-		return desktop.ForwardEntry{}, errors.New("无效的节点标识")
+		return desktop.ForwardEntry{}, errors.New(l10n.T("Invalid node ID"))
 	}
 
 	m.mu.Lock()
@@ -71,15 +72,15 @@ func (m *Manager) Start(node string, port uint16, dial desktop.TunnelDialFunc) (
 		if existing.node == node {
 			return desktop.ForwardEntry{Node: node, Port: port}, nil
 		}
-		return desktop.ForwardEntry{}, fmt.Errorf("本机端口 %d 已被占用", port)
+		return desktop.ForwardEntry{}, fmt.Errorf(l10n.T("Port %d on this machine is already in use"), port)
 	}
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		if isAddrInUse(err) {
-			return desktop.ForwardEntry{}, fmt.Errorf("本机端口 %d 已被占用", port)
+			return desktop.ForwardEntry{}, fmt.Errorf(l10n.T("Port %d on this machine is already in use"), port)
 		}
-		return desktop.ForwardEntry{}, fmt.Errorf("监听本机端口 %d 失败：%w", port, err)
+		return desktop.ForwardEntry{}, fmt.Errorf(l10n.T("Couldn't listen on local port %d: %w"), port, err)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -224,11 +225,11 @@ readLoop:
 func writeDialErrorHTTP(tcp *net.TCPConn, msg string) {
 	escaped := html.EscapeString(msg)
 	body := fmt.Sprintf(
-		`<!doctype html><meta charset="utf-8"><title>预览连接失败</title>`+
+		`<!doctype html><meta charset="utf-8"><title>%s</title>`+
 			`<body style="font-family:system-ui,sans-serif;padding:24px;color:#334155">`+
-			`<h3 style="margin:0 0 8px;font-size:15px">无法连接预览服务</h3>`+
+			`<h3 style="margin:0 0 8px;font-size:15px">%s</h3>`+
 			`<p style="margin:0;font-size:13px">%s</p></body>`,
-		escaped,
+		html.EscapeString(l10n.T("Preview connection failed")), html.EscapeString(l10n.T("Couldn't connect to the preview")), escaped,
 	)
 	resp := fmt.Sprintf(
 		"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s",

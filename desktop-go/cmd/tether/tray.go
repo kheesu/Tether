@@ -7,6 +7,8 @@ import (
 	"runtime"
 
 	"github.com/egoist/mygo"
+
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 )
 
 //go:embed tray_icon.png
@@ -15,33 +17,33 @@ var trayIconPNG []byte
 func (s *shell) initTray() {
 	s.statusItem = &mygo.MenuItem{
 		ID:       "status",
-		Label:    "状态：空闲",
+		Label:    l10n.T("Status: idle"),
 		Disabled: true,
 	}
 	s.webItem = &mygo.MenuItem{
 		ID:       "open_web",
-		Label:    "本地 Web 端（未启动）",
+		Label:    l10n.T("Local web app (not running)"),
 		Disabled: true,
 		Click:    func(*mygo.MenuItem, *mygo.Window) { s.openTrayWebURL() },
 	}
 	s.updateItem = &mygo.MenuItem{
 		ID:    "check_updates",
-		Label: "检查更新…",
+		Label: l10n.T("Check for Updates…"),
 		Click: func(*mygo.MenuItem, *mygo.Window) { s.updater.handleMenuClick() },
 	}
 	menu := mygo.NewMenu([]*mygo.MenuItem{
-		{ID: "show", Label: "打开 Tether", Click: func(*mygo.MenuItem, *mygo.Window) { s.focusWindow() }},
+		{ID: "show", Label: l10n.T("Open Tether"), Click: func(*mygo.MenuItem, *mygo.Window) { s.focusWindow() }},
 		s.statusItem,
 		s.webItem,
 		mygo.Separator(),
 		s.updateItem,
-		{ID: "reload", Label: "重新加载界面", Click: func(*mygo.MenuItem, *mygo.Window) {
+		{ID: "reload", Label: l10n.T("Reload"), Click: func(*mygo.MenuItem, *mygo.Window) {
 			if w := s.win.Load(); w != nil {
 				w.Page().Reload()
 			}
 		}},
 		mygo.Separator(),
-		{ID: "quit", Label: "退出 Tether", Click: func(*mygo.MenuItem, *mygo.Window) {
+		{ID: "quit", Label: l10n.T("Quit Tether"), Click: func(*mygo.MenuItem, *mygo.Window) {
 			s.explicitQuit.Store(true)
 			mygo.App.Quit()
 		}},
@@ -92,22 +94,22 @@ func (s *shell) updateTrayStatus(waiting, running uint32) {
 	var label string
 	switch {
 	case waiting == 0 && running == 0:
-		label = "状态：空闲"
+		label = l10n.T("Status: idle")
 	case running == 0:
-		label = fmt.Sprintf("待确认：%d", waiting)
+		label = fmt.Sprintf(l10n.T("Needs approval: %d"), waiting)
 	case waiting == 0:
-		label = fmt.Sprintf("运行中：%d", running)
+		label = fmt.Sprintf(l10n.T("Running: %d"), running)
 	default:
-		label = fmt.Sprintf("待确认：%d · 运行中：%d", waiting, running)
+		label = fmt.Sprintf(l10n.T("Needs approval: %d · Running: %d"), waiting, running)
 	}
 	s.statusItem.SetLabel(label)
 
 	var tip string
 	switch {
 	case waiting > 0:
-		tip = fmt.Sprintf("Tether（%d 个待确认）", waiting)
+		tip = fmt.Sprintf(l10n.T("Tether (%d need approval)"), waiting)
 	case running > 0:
-		tip = fmt.Sprintf("Tether（%d 个运行中）", running)
+		tip = fmt.Sprintf(l10n.T("Tether (%d running)"), running)
 	default:
 		tip = appName
 	}
@@ -122,10 +124,10 @@ func (s *shell) setTrayWebURL(webURL string) {
 		return
 	}
 	if webURL != "" {
-		s.webItem.SetLabel(fmt.Sprintf("打开本地 Web 端 (%s)", webURL))
+		s.webItem.SetLabel(fmt.Sprintf(l10n.T("Open local web app (%s)"), webURL))
 		s.webItem.SetEnabled(true)
 	} else {
-		s.webItem.SetLabel("本地 Web 端（未启动）")
+		s.webItem.SetLabel(l10n.T("Local web app (not running)"))
 		s.webItem.SetEnabled(false)
 	}
 }

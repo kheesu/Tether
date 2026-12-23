@@ -23,6 +23,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
@@ -138,7 +139,7 @@ func (m *Manager) Start(ctx context.Context, port uint16, listenAll bool) (uint1
 	}
 	bins, ok := m.findBins()
 	if !ok {
-		return fail(errors.New("未找到内嵌的本机节点程序（tether-node），请确认使用完整安装包"))
+		return fail(errors.New(l10n.T("The bundled node program (tether-node) is missing. Reinstall Tether from the full installer")))
 	}
 
 	hubDir := m.hubDataDir()
@@ -152,11 +153,11 @@ func (m *Manager) Start(ctx context.Context, port uint16, listenAll bool) (uint1
 	}
 	if err := os.MkdirAll(hubDir, 0o700); err != nil {
 		ln.Close()
-		return fail(fmt.Errorf("无法创建本机 Hub 目录：%w", err))
+		return fail(fmt.Errorf(l10n.T("Couldn't create the local hub's directory: %w"), err))
 	}
 	if err := os.MkdirAll(nodeDir, 0o700); err != nil {
 		ln.Close()
-		return fail(fmt.Errorf("无法创建本机 Node 目录：%w", err))
+		return fail(fmt.Errorf(l10n.T("Couldn't create the local node's directory: %w"), err))
 	}
 	nodeBin, err := stageNodeBin(bins.node, nodeDir)
 	if err != nil {
@@ -175,7 +176,7 @@ func (m *Manager) Start(ctx context.Context, port uint16, listenAll bool) (uint1
 	if err != nil {
 		cancel()
 		ln.Close()
-		return fail(fmt.Errorf("启动本机 Hub 失败：%w", err))
+		return fail(fmt.Errorf(l10n.T("Couldn't start the local hub: %w"), err))
 	}
 
 	protocols := new(http.Protocols)
@@ -214,7 +215,7 @@ func (m *Manager) Start(ctx context.Context, port uint16, listenAll bool) (uint1
 			m.mu.Lock()
 			owned := m.running == r
 			if owned {
-				m.lastError = fmt.Sprintf("本机端点已退出：%v", err)
+				m.lastError = fmt.Sprintf(l10n.T("The local hub stopped: %v"), err)
 				m.running = nil
 			}
 			m.mu.Unlock()
@@ -260,7 +261,7 @@ func (m *Manager) stopLocked() {
 // StopNode stops the standalone local node daemon, if it is running.
 func (m *Manager) StopNode(ctx context.Context) error {
 	if err := node.Stop(ctx, node.Layout{Root: m.nodeDataDir()}); err != nil {
-		return fmt.Errorf("停止本机节点失败：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't stop the local node: %w"), err)
 	}
 	return nil
 }
@@ -270,19 +271,19 @@ func (m *Manager) StopNode(ctx context.Context) error {
 func (m *Manager) AutoApprove(ctx context.Context, code string) error {
 	trimmed := strings.TrimSpace(code)
 	if trimmed == "" {
-		return errors.New("配对码不能为空")
+		return errors.New(l10n.T("Enter a pairing code"))
 	}
 	m.mu.Lock()
 	r := m.running
 	m.mu.Unlock()
 	if r == nil {
-		return errors.New("本机端点未运行")
+		return errors.New(l10n.T("The local hub isn't running"))
 	}
 	if _, err := r.admin.DecidePairing(ctx, &hubv1.DecidePairingRequest{
 		Pairing: trimmed,
 		Approve: true,
 	}); err != nil {
-		return fmt.Errorf("自动批准本机配对失败：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't approve the local pairing: %w"), err)
 	}
 	return nil
 }
@@ -370,7 +371,7 @@ func fileBuildID(path string) (string, error) {
 func stageNodeBin(src, nodeDir string) (string, error) {
 	build, err := fileBuildID(src)
 	if err != nil {
-		return "", fmt.Errorf("计算本机节点构建号失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't compute the local node's build: %w"), err)
 	}
 	dst := node.Layout{Root: nodeDir}.BuildBin(build)
 	if isFile(dst) {
@@ -378,17 +379,17 @@ func stageNodeBin(src, nodeDir string) (string, error) {
 	}
 	dir := filepath.Dir(dst)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", fmt.Errorf("创建本机节点构建目录失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't create the local node's build directory: %w"), err)
 	}
 	in, err := os.Open(src)
 	if err != nil {
-		return "", fmt.Errorf("读取内嵌本机节点失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't read the bundled node: %w"), err)
 	}
 	defer in.Close()
 
 	tmp, err := os.CreateTemp(dir, ".tether-node-*")
 	if err != nil {
-		return "", fmt.Errorf("创建本机节点临时文件失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't create a temporary file for the local node: %w"), err)
 	}
 	tmpPath := tmp.Name()
 	cleanup := true
@@ -399,17 +400,17 @@ func stageNodeBin(src, nodeDir string) (string, error) {
 	}()
 	if _, err := io.Copy(tmp, in); err != nil {
 		_ = tmp.Close()
-		return "", fmt.Errorf("复制本机节点程序失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't copy the local node program: %w"), err)
 	}
 	if err := tmp.Chmod(0o700); err != nil {
 		_ = tmp.Close()
-		return "", fmt.Errorf("设置本机节点可执行权限失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't make the local node program executable: %w"), err)
 	}
 	if err := tmp.Close(); err != nil {
-		return "", fmt.Errorf("写入本机节点程序失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't write the local node program: %w"), err)
 	}
 	if err := os.Rename(tmpPath, dst); err != nil {
-		return "", fmt.Errorf("落盘本机节点程序失败：%w", err)
+		return "", fmt.Errorf(l10n.T("Couldn't install the local node program: %w"), err)
 	}
 	cleanup = false
 	return dst, nil
@@ -446,7 +447,7 @@ func pickListener(preferred uint16, listenAll bool) (net.Listener, uint16, error
 			return ln, uint16(candidate), nil
 		}
 	}
-	return nil, 0, fmt.Errorf("端口 %d 附近均被占用，请换一个端口号", preferred)
+	return nil, 0, fmt.Errorf(l10n.T("Port %d and the ports after it are in use. Choose another port"), preferred)
 }
 
 // stopStaleHub stops a hub left holding hubDir by an earlier run (including a
@@ -466,13 +467,13 @@ func waitStaleLock(ctx context.Context, lockPath, pidPath string) error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("无法检查本机 Hub 的数据目录：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't check the local hub's data directory: %w"), err)
 	}
 	defer f.Close()
 
 	locked, err := tryLockFile(f)
 	if err != nil {
-		return fmt.Errorf("无法检查本机 Hub 的数据目录：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't check the local hub's data directory: %w"), err)
 	}
 	if locked {
 		return nil
@@ -480,15 +481,15 @@ func waitStaleLock(ctx context.Context, lockPath, pidPath string) error {
 
 	rawPID, err := os.ReadFile(pidPath)
 	if err != nil {
-		return fmt.Errorf("上次运行的本机 Hub 还占用着数据目录，读不到它的进程号（%w），请在任务管理器里结束 tether-hub 后重试", err)
+		return fmt.Errorf(l10n.T("A local hub from an earlier run still holds the data directory and its process ID can't be read (%w). End tether-hub in the task manager and try again"), err)
 	}
 	pidStr := strings.TrimSpace(string(rawPID))
 	pid, err := strconv.Atoi(pidStr)
 	if err != nil || pid <= 0 {
-		return fmt.Errorf("上次运行的本机 Hub 还占用着数据目录，进程号无效（%q），请在任务管理器里结束 tether-hub 后重试", pidStr)
+		return fmt.Errorf(l10n.T("A local hub from an earlier run still holds the data directory and its process ID is invalid (%q). End tether-hub in the task manager and try again"), pidStr)
 	}
 	if pid == os.Getpid() {
-		return errors.New("当前进程已占用本机 Hub 数据目录")
+		return errors.New(l10n.T("This process already holds the local hub's data directory"))
 	}
 
 	terminatePID(pid)
@@ -496,13 +497,13 @@ func waitStaleLock(ctx context.Context, lockPath, pidPath string) error {
 	for {
 		locked, err = tryLockFile(f)
 		if err != nil {
-			return fmt.Errorf("无法检查本机 Hub 的数据目录：%w", err)
+			return fmt.Errorf(l10n.T("Couldn't check the local hub's data directory: %w"), err)
 		}
 		if locked {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("上次运行的本机 Hub（进程 %d）没有退出，请在任务管理器里结束它后重试", pid)
+			return fmt.Errorf(l10n.T("The local hub from an earlier run (process %d) hasn't stopped. End it in the task manager and try again"), pid)
 		}
 		select {
 		case <-time.After(100 * time.Millisecond):

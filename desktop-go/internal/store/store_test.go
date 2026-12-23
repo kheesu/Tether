@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 )
 
 func TestLoadTauriHubsJSONRoundTrip(t *testing.T) {
@@ -236,5 +238,22 @@ func TestMultiEntrySwitchPinAndUpdate(t *testing.T) {
 	route, _ = reloaded.ActiveRoute()
 	if route.Current != 0 || len(route.Entries) != 2 || route.Entries[1].Origin != "https://entry-c.example.com" {
 		t.Fatalf("after drop + reload: route = %+v", route)
+	}
+}
+
+// The default hub's title follows the language, also when an earlier run saved it in another.
+func TestDefaultHubTitleFollowsLanguage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hubs.json")
+	saved := l10n.Lang
+	defer func() { l10n.Lang = saved }()
+	for _, c := range []struct{ lang, want string }{{"zh", "已有本机服务 (47900)"}, {"en", "Local hub (47900)"}} {
+		l10n.Lang = c.lang
+		s, err := LoadHubStore(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := s.cfg.Hubs[0].Title; got != c.want {
+			t.Fatalf("%s: title %q, want %q", c.lang, got, c.want)
+		}
 	}
 }

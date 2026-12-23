@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/plugins/updater"
 
 	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 	"github.com/kheesu/tether/desktop-go/internal/store"
 )
 
@@ -109,7 +110,7 @@ func (u *shellUpdater) Relaunch(action desktop.RelaunchAction) error {
 		installed := u.installed
 		u.mu.Unlock()
 		if !installed {
-			return errors.New("当前没有已下载完成的更新")
+			return errors.New(l10n.T("No update has been downloaded"))
 		}
 		u.forceRelaunch()
 		return nil
@@ -118,7 +119,7 @@ func (u *shellUpdater) Relaunch(action desktop.RelaunchAction) error {
 		installed := u.installed
 		u.mu.Unlock()
 		if !installed {
-			return errors.New("当前没有已下载完成的更新")
+			return errors.New(l10n.T("No update has been downloaded"))
 		}
 		if u.hubs.Mode() != store.ModeStandalone {
 			u.forceRelaunch()
@@ -132,7 +133,7 @@ func (u *shellUpdater) Relaunch(action desktop.RelaunchAction) error {
 		u.startWaitRestart(n)
 		return nil
 	default:
-		return errors.New("无效的重启操作")
+		return errors.New(l10n.T("Invalid restart action"))
 	}
 }
 
@@ -207,9 +208,9 @@ func (u *shellUpdater) showRelaunchDialog(n int) {
 	res, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Parent:        u.shell.win.Load(),
 		Type:          mygo.MessageWarning,
-		Title:         "重新启动以完成更新",
-		Message:       fmt.Sprintf("本机还有 %d 个任务在运行，它们会在后台继续，界面会短暂重连", n),
-		Buttons:       []string{"仍要重启", "等任务结束后重启", "取消"},
+		Title:         l10n.T("Restart to finish updating"),
+		Message:       fmt.Sprintf(l10n.T("Tasks still running on this machine: %d. They continue in the background while the window briefly reconnects."), n),
+		Buttons:       []string{l10n.T("Restart Anyway"), l10n.T("Restart When Tasks Finish"), l10n.T("Cancel")},
 		DefaultButton: 1,
 		CancelButton:  2,
 	})
@@ -298,18 +299,18 @@ func (u *shellUpdater) syncMenus() {
 	pkgManaged := !enabled && !mygo.IsDev()
 	avail := updater.AvailableVersion()
 
-	trayLabel := "检查更新…"
-	appLabel := "检查更新…"
+	trayLabel := l10n.T("Check for Updates…")
+	appLabel := l10n.T("Check for Updates…")
 	switch {
 	case pending:
-		trayLabel = fmt.Sprintf("等待 %d 个任务完成后重启（点击取消）", waitTasks)
+		trayLabel = fmt.Sprintf(l10n.T("Restarting when tasks finish: %d left (click to cancel)"), waitTasks)
 		appLabel = trayLabel
 	case installed:
-		trayLabel = fmt.Sprintf("重启并更新到 %s", installedVer)
+		trayLabel = fmt.Sprintf(l10n.T("Restart to Update to %s"), installedVer)
 		appLabel = trayLabel
 	case avail != "":
-		trayLabel = fmt.Sprintf("有新版本 %s 可用…", avail)
-		appLabel = fmt.Sprintf("检查更新…（%s 可用）", avail)
+		trayLabel = fmt.Sprintf(l10n.T("Version %s Is Available…"), avail)
+		appLabel = fmt.Sprintf(l10n.T("Check for Updates… (%s available)"), avail)
 	}
 
 	mygo.RunOnMain(func() {

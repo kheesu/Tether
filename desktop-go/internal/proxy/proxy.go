@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 	"github.com/kheesu/tether/desktop-go/internal/store"
 	"github.com/kheesu/tether/server/hub/webui"
 )
@@ -354,7 +355,7 @@ func (s *Server) apiPinHub(w http.ResponseWriter, r *http.Request) {
 	}
 	route, ok := s.rt.Hubs.HubRoute(body.HubID)
 	if !ok {
-		writeJSONError(w, http.StatusBadRequest, "指定的 Hub 不存在")
+		writeJSONError(w, http.StatusBadRequest, l10n.T("No such hub"))
 		return
 	}
 	origin := route.Entries[route.Current].Origin
@@ -570,7 +571,7 @@ func (s *Server) apiRelaunchUpdate(w http.ResponseWriter, r *http.Request) {
 	switch body.Action {
 	case desktop.RelaunchNow, desktop.RelaunchWait, desktop.RelaunchCancel:
 	default:
-		writeJSONError(w, http.StatusBadRequest, "无效的重启操作")
+		writeJSONError(w, http.StatusBadRequest, l10n.T("Invalid restart action"))
 		return
 	}
 	if err := s.rt.Updater.Relaunch(body.Action); err != nil {

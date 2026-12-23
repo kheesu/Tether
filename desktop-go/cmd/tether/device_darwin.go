@@ -5,6 +5,8 @@ package main
 import (
 	"os/exec"
 	"strings"
+
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 )
 
 func desktopPlatform() string { return "macos" }
@@ -17,5 +19,5 @@ func detectDeviceNames() (string, string) {
 			friendly = name
 		}
 	}
-	return host, friendly + " · macOS 桌面端"
+	return host, friendly + l10n.T(" · macOS desktop")
 }

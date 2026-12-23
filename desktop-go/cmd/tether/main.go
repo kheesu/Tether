@@ -21,6 +21,7 @@ import (
 
 	"github.com/kheesu/tether/desktop-go/internal/desktop"
 	"github.com/kheesu/tether/desktop-go/internal/forward"
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 	"github.com/kheesu/tether/desktop-go/internal/proxy"
 	"github.com/kheesu/tether/desktop-go/internal/standalone"
 	"github.com/kheesu/tether/desktop-go/internal/store"
@@ -58,7 +59,7 @@ func main() {
 
 	dataDir, err := store.DataDir()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "无法解析应用数据目录：%v\n", err)
+		fmt.Fprintf(os.Stderr, l10n.T("Couldn't find the app data directory: %v\n"), err)
 		os.Exit(1)
 	}
 	mygo.App.SetPath(mygo.PathUserData, dataDir)
@@ -67,8 +68,12 @@ func main() {
 		return
 	}
 
+	language := "en"
+	if l10n.Lang == "zh" {
+		language = "zh-Hans"
+	}
 	mygo.Use(updater.New(updater.Options{
-		Language: "zh-Hans",
+		Language: language,
 	}))
 
 	s := &shell{}
@@ -92,14 +97,14 @@ func main() {
 	mygo.App.WhenReady(func() {
 		if err := s.start(dataDir); err != nil {
 			fmt.Fprintf(os.Stderr, "%v\n", err)
-			mygo.Dialog.Error("无法启动 Tether", err.Error())
+			mygo.Dialog.Error(l10n.T("Couldn't start Tether"), err.Error())
 			exitCode = 1
 			mygo.App.Quit()
 		}
 	})
 
 	if err := mygo.App.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "启动 Tether 失败：%v\n", err)
+		fmt.Fprintf(os.Stderr, l10n.T("Couldn't start Tether: %v\n"), err)
 		s.shutdown()
 		os.Exit(1)
 	}
@@ -116,11 +121,11 @@ func (s *shell) start(dataDir string) error {
 
 	deviceKey, err := store.LoadOrCreateDeviceKey(filepath.Join(dataDir, "device_key.pem"))
 	if err != nil {
-		return fmt.Errorf("初始化设备密钥失败：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't set up the device key: %w"), err)
 	}
 	hubs, err := store.LoadHubStore(filepath.Join(dataDir, "hubs.json"))
 	if err != nil {
-		return fmt.Errorf("加载 Hub 配置失败：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't load the hub settings: %w"), err)
 	}
 
 	resourceDir, _ := mygo.App.Path(mygo.PathResources)
@@ -168,7 +173,7 @@ func (s *shell) start(dataDir string) error {
 		Updater:     s.updater,
 	})
 	if err != nil {
-		return fmt.Errorf("启动本地代理服务失败：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't start the local proxy: %w"), err)
 	}
 	s.proxy = srv
 
@@ -314,10 +319,10 @@ func rawHostname() string {
 func missingWebViewMessage() string {
 	switch runtime.GOOS {
 	case "linux":
-		return "未检测到系统 WebView 运行时（WebKitGTK），无法打开 Tether 界面。请安装系统包后重试（Debian/Ubuntu：libwebkit2gtk-4.1-0；Fedora：webkit2gtk4.1）。"
+		return l10n.T("Tether needs the WebKitGTK WebView runtime. Install it and try again (Debian/Ubuntu: libwebkit2gtk-4.1-0; Fedora: webkit2gtk4.1).")
 	case "windows":
-		return "未检测到 Microsoft Edge WebView2 运行时，无法打开 Tether 界面。请安装 WebView2 Runtime 后重试。"
+		return l10n.T("Tether needs the Microsoft Edge WebView2 Runtime. Install it and try again.")
 	default:
-		return "当前系统缺少可用的 WebView 运行时，无法打开 Tether 界面。"
+		return l10n.T("Tether can't open its window because this system has no WebView runtime.")
 	}
 }

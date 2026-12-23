@@ -8,6 +8,7 @@ these move it behind the lookup:
 |---|---|---|---|
 | web | `tr("…", …)` / `trx(…)` in `web/src/lib/i18n.ts` | `web/src/locales/zh.ts` | `node scripts/i18n/web.mjs extract\|rewrite` |
 | server | `l10n.T("…")` in `server/internal/l10n` | `server/internal/l10n/zh.go` | `go run ./internal/l10n/wrap extract\|rewrite` (from `server/`) |
+| Desktop shell | `l10n.T("…")` in `desktop-go/internal/l10n` | `desktop-go/internal/l10n/zh.go` | none; `TestCatalog` reports Chinese left in the code |
 | Android | `tr("…", …)` in `L10n.kt` | `L10nZh.kt` | `python3 scripts/i18n/kotlin.py extract\|rewrite` |
 
 After a merge: `extract` lists the Chinese text in `<part>.zh.json`; add the

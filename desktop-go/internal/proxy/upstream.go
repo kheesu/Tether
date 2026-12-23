@@ -24,6 +24,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 	"github.com/kheesu/tether/desktop-go/internal/store"
 	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 )
@@ -44,7 +45,7 @@ var protoJSONUnmarshal = protojson.UnmarshalOptions{DiscardUnknown: true}
 func (s *Server) proxyHTTP(w http.ResponseWriter, r *http.Request) {
 	route, ok := s.rt.Hubs.ActiveRoute()
 	if !ok {
-		writeText(w, http.StatusServiceUnavailable, "请先选择启动模式或配置 Hub 地址")
+		writeText(w, http.StatusServiceUnavailable, l10n.T("Choose how to start or set a hub address first"))
 		return
 	}
 
@@ -62,7 +63,7 @@ func (s *Server) proxyHTTP(w http.ResponseWriter, r *http.Request) {
 	// Failover replays the request, so buffer the body once.
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		writeText(w, http.StatusBadRequest, fmt.Sprintf("读取请求失败：%v", err))
+		writeText(w, http.StatusBadRequest, fmt.Sprintf(l10n.T("Couldn't read the request: %v"), err))
 		return
 	}
 
@@ -159,7 +160,7 @@ func raceHello(
 		if err2 == nil {
 			return next, key2, nil
 		}
-		return 0, "", fmt.Errorf("%v；%v", r1.err, err2)
+		return 0, "", fmt.Errorf("%v; %v", r1.err, err2)
 	case <-timer.C:
 	}
 
@@ -183,7 +184,7 @@ func raceHello(
 			if r2.err == nil {
 				return next, r2.key, nil
 			}
-			return 0, "", fmt.Errorf("%v；%v", r1.err, r2.err)
+			return 0, "", fmt.Errorf("%v; %v", r1.err, r2.err)
 		}
 	case r2 := <-secondCh:
 		if r2.err == nil {
@@ -196,7 +197,7 @@ func raceHello(
 			if r1.err == nil {
 				return current, r1.key, nil
 			}
-			return 0, "", fmt.Errorf("%v；%v", r1.err, r2.err)
+			return 0, "", fmt.Errorf("%v; %v", r1.err, r2.err)
 		}
 	}
 }
@@ -243,7 +244,7 @@ func viaGroup[T any](
 		winner, key, err := raceHello(ctx, route.Entries, current, func(rctx context.Context, entry store.Entry) (string, error) {
 			k, hErr := s.hello(rctx, entry.Origin, entry.Key)
 			if hErr != nil {
-				return "", fmt.Errorf("%s：%w", entry.Origin, hErr)
+				return "", fmt.Errorf("%s: %w", entry.Origin, hErr)
 			}
 			return k, nil
 		})
@@ -279,7 +280,7 @@ func viaGroup[T any](
 			key, err := s.hello(ctx, entry.Origin, entry.Key)
 			if err != nil {
 				s.markUnreachable(route.HubID)
-				failures = append(failures, fmt.Sprintf("%s：%v", entry.Origin, err))
+				failures = append(failures, fmt.Sprintf("%s: %v", entry.Origin, err))
 				continue
 			}
 			if _, err := s.recordVerified(route.HubID, entry, key); err != nil {
@@ -291,7 +292,7 @@ func viaGroup[T any](
 		att := send(ctx, entry.Origin)
 		if att.unreachable != "" {
 			s.markUnreachable(route.HubID)
-			failures = append(failures, fmt.Sprintf("%s：%s", entry.Origin, att.unreachable))
+			failures = append(failures, fmt.Sprintf("%s: %s", entry.Origin, att.unreachable))
 			continue
 		}
 		if i != current {
@@ -302,7 +303,7 @@ func viaGroup[T any](
 		s.markReached(route.HubID)
 		return att.value, checked, att.err
 	}
-	return zero, false, fmt.Errorf("无法连接 Hub：%s", strings.Join(failures, "；"))
+	return zero, false, fmt.Errorf(l10n.T("Couldn't connect to the hub: %s"), strings.Join(failures, "; "))
 }
 
 func (s *Server) isVerified(entry store.Entry) bool {
@@ -366,7 +367,7 @@ func (s *Server) sendUpstream(
 	resp, checked, err := viaGroup(ctx, s, route, func(reqCtx context.Context, base string) attempt[*http.Response] {
 		req, err := http.NewRequestWithContext(reqCtx, method, base+pathAndQuery, bytes.NewReader(body))
 		if err != nil {
-			return attempt[*http.Response]{err: fmt.Errorf("无法连接 Hub (%s)：%w", base, err)}
+			return attempt[*http.Response]{err: fmt.Errorf(l10n.T("Couldn't connect to the hub (%s): %w"), base, err)}
 		}
 		for name, vals := range headers {
 			req.Header[name] = append([]string(nil), vals...)
@@ -383,15 +384,15 @@ func (s *Server) sendUpstream(
 		resp, err := client.Do(req)
 		if err != nil {
 			if reqCtx.Err() != nil {
-				return attempt[*http.Response]{err: fmt.Errorf("无法连接 Hub (%s)：%w", base, err)}
+				return attempt[*http.Response]{err: fmt.Errorf(l10n.T("Couldn't connect to the hub (%s): %w"), base, err)}
 			}
 			if watch && isTimeoutErr(err) {
-				return attempt[*http.Response]{unreachable: "入口没有应答事件流"}
+				return attempt[*http.Response]{unreachable: l10n.T("the entry didn't answer the event stream")}
 			}
 			if isUnreachableErr(err) {
 				return attempt[*http.Response]{unreachable: err.Error()}
 			}
-			return attempt[*http.Response]{err: fmt.Errorf("无法连接 Hub (%s)：%w", base, err)}
+			return attempt[*http.Response]{err: fmt.Errorf(l10n.T("Couldn't connect to the hub (%s): %w"), base, err)}
 		}
 		if isGatewayError(resp.StatusCode, resp.Header) {
 			_ = resp.Body.Close()
@@ -447,18 +448,18 @@ func (s *Server) hello(ctx context.Context, base, pinned string) (string, error)
 	}
 	pubKeyB64 := base64.StdEncoding.EncodeToString(res.PublicKey)
 	if pinned != "" && pinned != pubKeyB64 {
-		return "", errors.New("这个地址上的入口不是配对时的那一台")
+		return "", errors.New(l10n.T("The entry at this address isn't the one this device paired with"))
 	}
 	diff := time.Now().UnixMilli() - res.Timestamp
 	if diff < -helloMaxSkewMs || diff > helloMaxSkewMs {
-		return "", errors.New("入口的时钟与本机相差超过 5 分钟")
+		return "", errors.New(l10n.T("The entry's clock is more than 5 minutes off from this machine's"))
 	}
 	msg := fmt.Sprintf("tether-hello-v1\n%s\n%s",
 		base64.RawURLEncoding.EncodeToString(nonce[:]),
 		strconv.FormatInt(res.Timestamp, 10),
 	)
 	if err := store.VerifyASN1DER(res.PublicKey, []byte(msg), res.Signature); err != nil {
-		return "", fmt.Errorf("Hello 的签名不对：%w", err)
+		return "", fmt.Errorf(l10n.T("The Hello signature is wrong: %w"), err)
 	}
 	return pubKeyB64, nil
 }
@@ -469,7 +470,7 @@ func readProtoJSON(resp *http.Response, dst proto.Message) error {
 		return err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("%s：%s", resp.Status, string(raw))
+		return fmt.Errorf("%s: %s", resp.Status, string(raw))
 	}
 	return protoJSONUnmarshal.Unmarshal(raw, dst)
 }
@@ -477,7 +478,7 @@ func readProtoJSON(resp *http.Response, dst proto.Message) error {
 func (s *Server) spawnRefreshEntries(hubID string) {
 	s.wg.Go(func() {
 		if err := s.listEntries(s.ctx, hubID); err != nil && s.ctx.Err() == nil {
-			fmt.Fprintf(os.Stderr, "刷新 Hub %s 的入口列表失败：%v\n", hubID, err)
+			fmt.Fprintf(os.Stderr, l10n.T("Couldn't refresh the entries of hub %s: %v\n"), hubID, err)
 		}
 	})
 }
@@ -485,7 +486,7 @@ func (s *Server) spawnRefreshEntries(hubID string) {
 func (s *Server) listEntries(ctx context.Context, hubID string) error {
 	route, ok := s.rt.Hubs.HubRoute(hubID)
 	if !ok {
-		return errors.New("指定的 Hub 不存在")
+		return errors.New(l10n.T("No such hub"))
 	}
 	hdr := http.Header{"Content-Type": {"application/json"}}
 	resp, _, err := s.sendUpstream(ctx, route, http.MethodPost, "/tether.hub.v1.DeviceService/ListEntries", hdr, false, []byte("{}"))
@@ -547,7 +548,7 @@ func isRosterChanged(msg []byte) bool {
 func (s *Server) proxyWebSocket(w http.ResponseWriter, r *http.Request) {
 	route, ok := s.rt.Hubs.ActiveRoute()
 	if !ok {
-		writeText(w, http.StatusServiceUnavailable, "请先选择启动模式或配置 Hub 地址")
+		writeText(w, http.StatusServiceUnavailable, l10n.T("Choose how to start or set a hub address first"))
 		return
 	}
 	clientWS, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
@@ -561,7 +562,7 @@ func (s *Server) proxyWebSocket(w http.ResponseWriter, r *http.Request) {
 func (s *Server) dialPreviewTunnel(ctx context.Context, node string) (*websocket.Conn, error) {
 	route, ok := s.rt.Hubs.ActiveRoute()
 	if !ok {
-		return nil, errors.New("请先选择启动模式或配置 Hub 地址")
+		return nil, errors.New(l10n.T("Choose how to start or set a hub address first"))
 	}
 	path := fmt.Sprintf("/nodes/%s/tether.node.v1.PreviewService/Dial", node)
 	return s.dialUpstreamWS(ctx, route, path)

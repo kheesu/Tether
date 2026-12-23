@@ -47,6 +47,7 @@ English is the source text; Chinese comes from generated catalogs:
 
 - Web: `tr("…", …)` / `trx(…)` from `web/src/lib/i18n.ts`, catalog `web/src/locales/zh.ts`, language from the Language setting.
 - Server: `l10n.T("…")` from `server/internal/l10n`, catalog `zh.go`, language from `TETHER_LANG`.
+- Desktop shell (tray, dialogs, errors): `l10n.T("…")` from `desktop-go/internal/l10n`, catalog `zh.go`, language from `TETHER_LANG`.
 - Android: `tr("…")` from `L10n.kt`, catalog `L10nZh.kt`.
 
 When adding text, write English and add the Chinese to the catalog. After merging upstream (whose text is Chinese), run the codemods in `scripts/i18n/` (see its README). Lines marked `i18n-ignore` hold Chinese the code parses from agents' output; leave them alone.

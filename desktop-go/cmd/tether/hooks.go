@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 )
 
 type nativeHooks struct {
@@ -17,7 +18,7 @@ var _ desktop.NativeHooks = (*nativeHooks)(nil)
 
 func (h *nativeHooks) OpenExternal(url string) error {
 	if err := mygo.Shell.OpenExternal(url); err != nil {
-		return fmt.Errorf("无法打开外部链接：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't open the link: %w"), err)
 	}
 	return nil
 }
@@ -29,7 +30,7 @@ func (h *nativeHooks) SetBadge(waiting, running uint32) {
 
 func (h *nativeHooks) Notify(title, body, tag string) error {
 	if !mygo.NotificationsSupported() {
-		return errors.New("当前运行环境不支持系统通知")
+		return errors.New(l10n.T("System notifications aren't available here"))
 	}
 	n := mygo.NewNotification(mygo.NotificationOptions{
 		ID:    tag,
@@ -38,9 +39,9 @@ func (h *nativeHooks) Notify(title, body, tag string) error {
 	})
 	if err := n.Show(); err != nil {
 		if errors.Is(err, mygo.ErrNotificationsDenied) {
-			return errors.New("系统已关闭 Tether 的通知权限，请在系统设置中允许通知")
+			return errors.New(l10n.T("Notifications are turned off for Tether. Allow them in the system settings"))
 		}
-		return fmt.Errorf("发送系统通知失败：%w", err)
+		return fmt.Errorf(l10n.T("Couldn't send the notification: %w"), err)
 	}
 	return nil
 }

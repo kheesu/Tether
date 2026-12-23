@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"github.com/kheesu/tether/desktop-go/internal/desktop"
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 )
 
 const (
@@ -122,7 +123,7 @@ func requestNotificationPermission() (desktop.NotificationPermission, error) {
 			if nsErr != 0 {
 				var msg string
 				withAutoreleasePool(func() { msg = nsErrorMessage(nsErr) })
-				ch <- result{err: fmt.Errorf("请求通知权限失败：%s", msg)}
+				ch <- result{err: fmt.Errorf(l10n.T("Couldn't ask for notification permission: %s"), msg)}
 				return
 			}
 			if granted {

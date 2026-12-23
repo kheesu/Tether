@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/kheesu/tether/desktop-go/internal/l10n"
 )
 
 const (
@@ -17,7 +19,7 @@ const (
 	StandaloneHubID              = "standalone"
 
 	defaultRemoteHubID    = "existing-local"
-	defaultRemoteHubTitle = "已有本机服务 (47900)"
+	defaultRemoteHubTitle = "Local hub (47900)"
 	defaultRemoteHubURL   = "http://127.0.0.1:47900"
 )
 
@@ -39,7 +41,7 @@ func (m *DesktopMode) UnmarshalJSON(data []byte) error {
 		*m = DesktopMode(s)
 		return nil
 	default:
-		return fmt.Errorf("无效的桌面端模式：%q", s)
+		return fmt.Errorf(l10n.T("Invalid desktop mode: %q"), s)
 	}
 }
 
@@ -195,6 +197,10 @@ func LoadHubStore(path string) (*HubStore, error) {
 		cfg.ActiveID = defaultRemoteHubID
 	}
 	for i := range cfg.Hubs {
+		// The default title was saved in the language of the time.
+		if t := cfg.Hubs[i].Title; t == defaultRemoteHubTitle || t == l10n.Chinese(defaultRemoteHubTitle) {
+			cfg.Hubs[i].Title = l10n.T(defaultRemoteHubTitle)
+		}
 		if cfg.Hubs[i].Entries == nil {
 			cfg.Hubs[i].Entries = []EntryRef{}
 		}
@@ -237,7 +243,7 @@ func (s *HubStore) SetMode(mode DesktopMode) error {
 
 func (s *HubStore) UpdateStandaloneSettings(port uint16, listenAll bool) error {
 	if port < 1024 {
-		return errors.New("端口号需在 1024 - 65535 之间")
+		return errors.New(l10n.T("The port must be between 1024 and 65535"))
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -311,7 +317,7 @@ func (s *HubStore) PinKey(hubID, origin, key string) error {
 	}
 	pos, ok := hub.position(origin)
 	if !ok {
-		return fmt.Errorf("%s 不在这个 Hub 的入口列表里", origin)
+		return fmt.Errorf(l10n.T("%s isn't one of this hub's entries"), origin)
 	}
 	if pos == 0 {
 		hub.Key = key
@@ -437,7 +443,7 @@ func (s *HubStore) RemoveHub(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.cfg.Hubs) <= 1 {
-		return errors.New("至少需要保留一个远端 Hub 配置")
+		return errors.New(l10n.T("Keep at least one remote hub"))
 	}
 	s.cfg.Hubs = slices.DeleteFunc(s.cfg.Hubs, func(h StoredHub) bool { return h.ID == id })
 	if !slices.ContainsFunc(s.cfg.Hubs, func(h StoredHub) bool { return h.ID == s.cfg.ActiveID }) {
@@ -497,7 +503,7 @@ func (s *HubStore) persistLocked() error {
 func defaultRemoteHubs() []StoredHub {
 	return []StoredHub{{
 		ID:      defaultRemoteHubID,
-		Title:   defaultRemoteHubTitle,
+		Title:   l10n.T(defaultRemoteHubTitle),
 		URL:     defaultRemoteHubURL,
 		Entries: []EntryRef{},
 	}}
@@ -509,14 +515,14 @@ func findHub(hubs []StoredHub, id string) (*StoredHub, error) {
 			return &hubs[i], nil
 		}
 	}
-	return nil, errors.New("指定的 Hub 不存在")
+	return nil, errors.New(l10n.T("No such hub"))
 }
 
 // NormalizeHubURL validates and normalizes a user-supplied Hub URL at the input boundary.
 func NormalizeHubURL(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return "", errors.New("Hub 地址不能为空")
+		return "", errors.New(l10n.T("Enter a hub address"))
 	}
 	candidate := trimmed
 	if !strings.Contains(trimmed, "://") {
@@ -524,13 +530,13 @@ func NormalizeHubURL(raw string) (string, error) {
 	}
 	parsed, err := url.Parse(candidate)
 	if err != nil {
-		return "", fmt.Errorf("Hub 地址格式无效：%w", err)
+		return "", fmt.Errorf(l10n.T("Invalid hub address: %w"), err)
 	}
 	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return "", errors.New("Hub 地址必须以 http:// 或 https:// 开头")
+		return "", errors.New(l10n.T("The hub address must start with http:// or https://"))
 	}
 	if parsed.Hostname() == "" {
-		return "", errors.New("Hub 地址缺少主机名")
+		return "", errors.New(l10n.T("The hub address has no host name"))
 	}
 	return strings.TrimRight(parsed.String(), "/"), nil
 }
